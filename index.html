@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dexterity — 2-Agent Curious Pinch-and-Carry Simulation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --foreground: #e2e8f0;
+      --muted-foreground: #94a3b8;
+      --card: #111827;
+      --card-border: #1e293b;
+      --content: #0f172a;
+      --border: #334155;
+      --primary: #10b981;
+      --primary-foreground: #ffffff;
+      --agent-a: #06b6d4;
+      --agent-b: #f43f5e;
+      --warn: #f59e0b;
+      --error: #ef4444;
+    }
+    html.light {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --content: #f1f5f9;
+      --border: #cbd5e1;
+      --primary: #059669;
+      --primary-foreground: #ffffff;
+      --agent-a: #0891b2;
+      --agent-b: #e11d48;
+      --warn: #d97706;
+      --error: #dc2626;
+    }
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-[1440px] mx-auto space-y-3.5">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)] mb-1">
+          <a href="https://github.com/CorelliaLab/dexterity" class="hover:underline text-[var(--primary)] font-medium">CorelliaLab / dexterity</a>
+          <span>&middot;</span>
+          <a href="https://github.com/CorelliaLab/curious_tpush" class="hover:underline">Based on curious_tpush</a>
+          <span>&middot;</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono">0 Oracles · 0 Telepathy · 2 Decentralized Minds</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight">Dexterity — 2-Agent Curious Pinch-and-Carry Sandbox</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5 max-w-4xl">
+          Two independent curious agents (<span class="font-semibold" style="color:var(--agent-a);">Agent A</span> &amp; <span class="font-semibold" style="color:var(--agent-b);">Agent B</span>) share one workspace with zero shape, wrench, or telepathy oracles. Compare <strong>Partner-as-World-Dynamics</strong> (learning each other online via RLS to pinch &amp; carry cooperatively) against <strong>Naive Independent Agents</strong> (watch deadlocks, tripping, blocking, landing bounces &amp; partner-shoves!). Drag the T-block in any arena to perturb live.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button id="btnPlay" class="px-3 py-1.5 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Pause</button>
+        <button id="btnSpeed" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer font-mono">2&times;</button>
+        <button id="btnCoach" class="px-2.5 py-1.5 rounded-md border border-violet-500/60 bg-violet-500/15 text-violet-300 hover:bg-violet-500/25 cursor-pointer font-medium" title="Physically guide both bumpers to pinch & carry for 15s (zero weight injection!)">Coach Pinch 15s</button>
+        <button id="btnSabotage" class="px-2.5 py-1.5 rounded-md border border-pink-500/60 bg-pink-500/15 text-pink-300 hover:bg-pink-500/25 cursor-pointer font-medium" title="Shift Partner B's motor dynamics to test online re-learning">Partner B: Normal</button>
+        <button id="btnGust" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Gust</button>
+        <button id="btnFlip" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Swap Pad</button>
+        <button id="btnExam" class="px-2.5 py-1.5 rounded-md border border-[var(--primary)] text-[var(--primary)] hover:opacity-85 cursor-pointer font-medium">Synced Exam</button>
+        <button id="btnReset" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Blank Slate</button>
+        <button id="btnTheme" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Theme</button>
+      </div>
+    </div>
+
+    <!-- Controls Strip -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)] font-medium mr-1">View:</span>
+          <div id="viewBtns" class="flex flex-wrap gap-1"></div>
+          <span class="text-[var(--muted-foreground)] font-medium ml-2 mr-1">Shape:</span>
+          <div id="shapeBtns" class="flex flex-wrap gap-1"></div>
+          <span class="text-[var(--muted-foreground)] font-medium ml-2 mr-1">Textbook (A):</span>
+          <div id="chapterBtns" class="flex flex-wrap gap-1"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)] font-medium mr-1">Physics:</span>
+          <div id="regimeBtns" class="flex flex-wrap gap-1"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1.5 border-t border-[var(--card-border)]">
+        <div class="flex flex-wrap items-center gap-3 text-[var(--muted-foreground)]">
+          <span class="font-medium text-[var(--foreground)]">Live Toggles:</span>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkPinchPhys" type="checkbox" checked class="accent-emerald-400" />Pinch Grip Physics</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkBF" type="checkbox" checked class="accent-teal-400" />Boredom+Focus</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkFrust" type="checkbox" checked class="accent-orange-400" />Deadlock Escape</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkMultiSlot" type="checkbox" checked class="accent-sky-400" />Multi-Slot Bank</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkShowMind" type="checkbox" checked class="accent-violet-400" />Mental Maps &amp; Paths</label>
+        </div>
+        <div id="globalClock" class="font-mono text-[var(--primary)]"></div>
+      </div>
+      <div id="regimeDesc" class="text-xs text-[var(--muted-foreground)]"></div>
+    </div>
+
+    <!-- Arena Grid (2x2 or 1x1 Focus) -->
+    <div id="arenaGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+    <!-- Dual-Mind & Emergent Pathology Inspector -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">Dual-Mind Partner-Dynamics &amp; Emergent Pathology Inspector</h2>
+          <p class="text-[11px] text-[var(--muted-foreground)]">Inspect each agent's independent touch map, learned RLS model of its partner, inferred goal channels, and live multi-agent event feed.</p>
+        </div>
+        <div id="inspectTabs" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+        <!-- Touch Maps -->
+        <div class="lg:col-span-5 grid grid-cols-2 gap-2.5">
+          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold" style="color:var(--agent-a);">Agent A Touch Map</span>
+              <span id="mindACells" class="font-mono text-[11px] text-[var(--muted-foreground)]">0 cells</span>
+            </div>
+            <canvas id="cvMindA" class="w-full rounded border border-[var(--card-border)] block" style="aspect-ratio: 1 / 1;"></canvas>
+            <div id="mindAMods" class="grid grid-cols-4 gap-1 text-[10px] font-mono"></div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold" style="color:var(--agent-b);">Agent B Touch Map</span>
+              <span id="mindBCells" class="font-mono text-[11px] text-[var(--muted-foreground)]">0 cells</span>
+            </div>
+            <canvas id="cvMindB" class="w-full rounded border border-[var(--card-border)] block" style="aspect-ratio: 1 / 1;"></canvas>
+            <div id="mindBMods" class="grid grid-cols-4 gap-1 text-[10px] font-mono"></div>
+          </div>
+        </div>
+
+        <!-- Partner-as-World-Dynamics Models & Goal Inference -->
+        <div class="lg:col-span-4 space-y-2.5">
+          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-2">
+            <div class="text-xs font-semibold">Partner-as-World-Dynamics (Online RLS)</div>
+            <div id="partnerModelBox" class="space-y-2 text-[11px]"></div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold">Goal Hypothesis (Agent A / B)</span>
+              <span id="goalConfSummary" class="font-mono text-[11px] text-emerald-400"></span>
+            </div>
+            <div id="goalChannelsBox" class="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px]"></div>
+          </div>
+        </div>
+
+        <!-- Emergent Pathology & Cooperative Event Feed -->
+        <div class="lg:col-span-3 p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] flex flex-col">
+          <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+            <span>Emergent Event Feed</span>
+            <span id="eventSummary" class="font-mono text-[10px] text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="eventFeed" class="space-y-1 text-[11px] font-mono overflow-y-auto max-h-64 pr-1"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="sim.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const Sim = window.DexterityPinchSim;
+
+      const ARENA_SPECS = [
+        {
+          key: 'A', title: 'A. Partner-Dynamics + Textbook (Sparse)',
+          accent: '#10b981', badge: 'Coupled RLS · Sparse',
+          worldOpts: { curriculumEnabled: true, startChapter: 1 },
+          agentOpts: { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true },
+        },
+        {
+          key: 'B', title: 'B. Coached Start (15s Coach → Solo)',
+          accent: '#8b5cf6', badge: '15s Physical Coach',
+          worldOpts: { curriculumEnabled: false, initialCoachSec: 15 },
+          agentOpts: { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true },
+        },
+        {
+          key: 'C', title: 'C. Naive Independent (Blind to Partner)',
+          accent: '#f43f5e', badge: 'No Partner Model',
+          worldOpts: { curriculumEnabled: false },
+          agentOpts: { oracleGoal: true, enablePartnerDynamics: false, enablePartnerAvoidance: false },
+        },
+        {
+          key: 'D', title: 'D. Partner-Dynamics Unstructured (Oracle)',
+          accent: '#f59e0b', badge: 'Coupled RLS · Unstruct',
+          worldOpts: { curriculumEnabled: false },
+          agentOpts: { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true },
+        },
+      ];
+
+      let seed = 101;
+      let shapeId = 'T';
+      let regimeIdx = 0;
+      let running = true;
+      let speedMult = 2;
+      let showMind = true;
+      let viewMode = 'grid'; // 'grid' | 'A' | 'B' | 'C' | 'D'
+      let inspectedKey = 'A';
+      let examRunning = false;
+      let simTime = 0;
+      const SABOTAGE_MODES = ['none', 'reversed', 'sluggish', 'frozen'];
+      let sabotageIdx = 0;
+
+      const arenas = {};
+      const arenaGridEl = document.getElementById('arenaGrid');
+
+      // Build Arena Cards DOM
+      function buildArenaCards() {
+        arenaGridEl.innerHTML = '';
+        ARENA_SPECS.forEach((spec) => {
+          const card = document.createElement('div');
+          card.id = 'card-' + spec.key;
+          card.className = 'bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2 min-w-0 flex flex-col justify-between';
+          card.innerHTML = `
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${spec.accent};"></span>
+                  <span class="font-semibold text-sm truncate">${spec.title}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${spec.badge}</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-mono tabular-nums">
+                  <span>Goals: <strong id="g-${spec.key}" class="text-emerald-400">0</strong></span>
+                  <span>Pinch%: <strong id="p-${spec.key}" style="color:${spec.accent};">0%</strong></span>
+                  <span id="iou-${spec.key}" class="text-[var(--muted-foreground)]">0%</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span id="drill-${spec.key}" class="font-medium truncate" style="color:${spec.accent};"></span>
+                <span id="pinchTag-${spec.key}" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)]">FREE</span>
+              </div>
+              <canvas id="cv-${spec.key}" class="w-full rounded-md border border-[var(--card-border)] block cursor-grab active:cursor-grabbing" style="aspect-ratio: 1.32 / 1;"></canvas>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                <div class="px-2 py-1 rounded bg-[var(--content)] border border-[var(--card-border)] truncate">
+                  <span class="font-bold mr-1" style="color:var(--agent-a);">A:</span><span id="narA-${spec.key}"></span>
+                </div>
+                <div class="px-2 py-1 rounded bg-[var(--content)] border border-[var(--card-border)] truncate">
+                  <span class="font-bold mr-1" style="color:var(--agent-b);">B:</span><span id="narB-${spec.key}"></span>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5 text-[10px] font-mono tabular-nums">
+              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+                <div class="text-[var(--muted-foreground)]">Pinch s</div>
+                <div id="mPinch-${spec.key}" class="font-semibold text-emerald-400">0.0s</div>
+              </div>
+              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+                <div class="text-[var(--muted-foreground)]">Deadlocks</div>
+                <div id="mDead-${spec.key}" class="font-semibold text-rose-400">0</div>
+              </div>
+              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+                <div class="text-[var(--muted-foreground)]">Trips</div>
+                <div id="mTrip-${spec.key}" class="font-semibold text-amber-400">0</div>
+              </div>
+              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+                <div class="text-[var(--muted-foreground)]">Overshoot</div>
+                <div id="mOver-${spec.key}" class="font-semibold text-sky-400">0</div>
+              </div>
+              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]" title="Times one agent physically shoved its partner toward the goal zone">
+                <div class="text-[var(--muted-foreground)]">Shoves</div>
+                <div id="mShove-${spec.key}" class="font-semibold text-fuchsia-400">0</div>
+              </div>
+            </div>
+          `;
+          arenaGridEl.appendChild(card);
+
+          const cv = document.getElementById('cv-' + spec.key);
+          attachCanvasDrag(cv, spec.key);
+        });
+      }
+
+      // Interactive drag to perturb the T-block inside any arena!
+      function attachCanvasDrag(cv, key) {
+        let dragging = false;
+        function toWorld(evt) {
+          const rect = cv.getBoundingClientRect();
+          const dpr = cv.width / Math.max(1, rect.width);
+          const px = (evt.clientX - rect.left) * dpr;
+          const py = (evt.clientY - rect.top) * dpr;
+          const pad = 14 * dpr;
+          const scale = Math.min((cv.width - 2 * pad) / (2 * Sim.ARENA_X), (cv.height - 2 * pad) / (2 * Sim.ARENA_Y));
+          return {
+            wx: (px - cv.width * 0.5) / scale,
+            wy: (cv.height * 0.5 - py) / scale,
+          };
+        }
+        cv.addEventListener('pointerdown', (e) => {
+          const a = arenas[key]; if (!a) return;
+          const pt = toWorld(e);
+          if (Math.hypot(pt.wx - a.world.tx, pt.wy - a.world.ty) < 0.48) {
+            dragging = true;
+            cv.setPointerCapture(e.pointerId);
+          } else {
+            inspectedKey = key;
+            updateInspectTabs();
+            updateInspector();
+          }
+        });
+        cv.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const a = arenas[key]; if (!a) return;
+          const pt = toWorld(e);
+          const nx = Sim.clamp(pt.wx, -Sim.OBJ_LIM_X, Sim.OBJ_LIM_X);
+          const ny = Sim.clamp(pt.wy, -Sim.OBJ_LIM_Y, Sim.OBJ_LIM_Y);
+          a.world.tvx = (nx - a.world.tx) * 10;
+          a.world.tvy = (ny - a.world.ty) * 10;
+          a.world.tx = nx; a.world.ty = ny;
+        });
+        const stopDrag = () => { dragging = false; };
+        cv.addEventListener('pointerup', stopDrag);
+        cv.addEventListener('pointercancel', stopDrag);
+      }
+
+      function getToggleOpts() {
+        const bf = document.getElementById('chkBF').checked;
+        return {
+          pinchGripPhysics: document.getElementById('chkPinchPhys').checked,
+          enableBoredom: bf,
+          enableFocus: bf,
+          enableFrustration: document.getElementById('chkFrust').checked,
+          enableMultiSlot: document.getElementById('chkMultiSlot').checked,
+        };
+      }
+
+      function initAll(newSeed) {
+        seed = newSeed != null ? newSeed : seed;
+        simTime = 0;
+        examRunning = false;
+        sabotageIdx = 0;
+        updateSabotageButton();
+        const toggles = getToggleOpts();
+
+        ARENA_SPECS.forEach((spec) => {
+          const wOpts = Object.assign({ regimeIdx, shapeId, pinchGripPhysics: toggles.pinchGripPhysics }, spec.worldOpts);
+          const world = Sim.createWorld(seed, wOpts);
+          const a0 = Sim.createAgent(Object.assign({ id: 0, seed: seed * 17 + 1 }, toggles, spec.agentOpts));
+          const a1 = Sim.createAgent(Object.assign({ id: 1, seed: seed * 31 + 7 }, toggles, spec.agentOpts));
+          const cv = document.getElementById('cv-' + spec.key);
+          arenas[spec.key] = { spec, world, a0, a1, cv, ctx: cv.getContext('2d') };
+        });
+
+        updateAllButtons();
+        updateUI();
+      }
+
+      function startSyncedExam() {
+        examRunning = true;
+        const examSeed = seed + Math.floor(simTime) + 777;
+        ARENA_SPECS.forEach((spec) => {
+          const a = arenas[spec.key];
+          a.world.examMode = true;
+          a.world.curriculumEnabled = false;
+          a.world.coachTimer = 0;
+          a.world.iouThresh = Sim.GOAL_IOU_THRESH;
+          a.world.holdTime = 0.22;
+          let st = (examSeed ^ 0x9e3779b9) >>> 0;
+          a.world.rng = function () {
+            st |= 0; st = (st + 0x6d2b79f5) | 0;
+            let t = Math.imul(st ^ (st >>> 15), 1 | st);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+          Sim.setRegime(a.world, regimeIdx);
+          Sim.spawnFullRandomGoal(a.world, true, 'spread');
+        });
+        updateAllButtons();
+        updateUI();
+      }
+
+      // Build Toolbar Button Groups
+      const viewBtnsEl = document.getElementById('viewBtns');
+      const shapeBtnsEl = document.getElementById('shapeBtns');
+      const chapterBtnsEl = document.getElementById('chapterBtns');
+      const regimeBtnsEl = document.getElementById('regimeBtns');
+      const inspectTabsEl = document.getElementById('inspectTabs');
+
+      const VIEW_OPTIONS = [
+        { id: 'grid', label: '2×2 Grid' },
+        { id: 'A', label: 'Focus A' },
+        { id: 'B', label: 'Focus B' },
+        { id: 'C', label: 'Focus C' },
+        { id: 'D', label: 'Focus D' },
+      ];
+      VIEW_OPTIONS.forEach((v) => {
+        const b = document.createElement('button');
+        b.textContent = v.label;
+        b.className = 'px-2 py-1 rounded-md border text-xs font-medium cursor-pointer';
+        b.addEventListener('click', () => {
+          viewMode = v.id;
+          if (v.id !== 'grid') inspectedKey = v.id;
+          applyViewMode();
+          updateAllButtons();
+        });
+        viewBtnsEl.appendChild(b);
+      });
+
+      Sim.SHAPE_IDS.forEach((sh) => {
+        const b = document.createElement('button');
+        b.textContent = sh;
+        b.title = 'Unseen shape ' + Sim.SHAPE_DEFS[sh].name + ' (restarts blank slate, 0 agent edits!)';
+        b.className = 'px-2 py-1 rounded-md border text-xs font-mono font-bold cursor-pointer';
+        b.addEventListener('click', () => { shapeId = sh; initAll(seed); });
+        shapeBtnsEl.appendChild(b);
+      });
+
+      Sim.CHAPTERS.forEach((ch) => {
+        const b = document.createElement('button');
+        b.textContent = 'Ch.' + ch.id;
+        b.title = ch.name + ' — ' + ch.desc;
+        b.className = 'px-2 py-1 rounded-md border text-xs font-medium cursor-pointer';
+        b.addEventListener('click', () => {
+          examRunning = false;
+          Sim.setChapter(arenas.A.world, ch.id);
+          updateAllButtons(); updateUI();
+        });
+        chapterBtnsEl.appendChild(b);
+      });
+
+      Sim.REGIMES.forEach((reg, idx) => {
+        const b = document.createElement('button');
+        b.textContent = reg.shortName;
+        b.title = reg.desc;
+        b.className = 'px-2 py-1 rounded-md border text-xs font-medium cursor-pointer';
+        b.addEventListener('click', () => {
+          regimeIdx = idx;
+          ARENA_SPECS.forEach((sp) => Sim.setRegime(arenas[sp.key].world, idx));
+          updateAllButtons(); updateUI();
+        });
+        regimeBtnsEl.appendChild(b);
+      });
+
+      ARENA_SPECS.forEach((spec) => {
+        const b = document.createElement('button');
+        b.textContent = 'Arena ' + spec.key;
+        b.className = 'px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer';
+        b.addEventListener('click', () => { inspectedKey = spec.key; updateInspectTabs(); updateInspector(); });
+        inspectTabsEl.appendChild(b);
+      });
+
+      function applyViewMode() {
+        if (viewMode === 'grid') {
+          arenaGridEl.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4';
+          ARENA_SPECS.forEach((sp) => {
+            const el = document.getElementById('card-' + sp.key);
+            if (el) el.style.display = '';
+          });
+        } else {
+          arenaGridEl.className = 'grid grid-cols-1 gap-4 max-w-4xl mx-auto';
+          ARENA_SPECS.forEach((sp) => {
+            const el = document.getElementById('card-' + sp.key);
+            if (el) el.style.display = sp.key === viewMode ? '' : 'none';
+          });
+        }
+      }
+
+      function styleBtn(b, active, color) {
+        if (active) {
+          b.style.backgroundColor = color;
+          b.style.borderColor = color;
+          b.style.color = '#ffffff';
+        } else {
+          b.style.backgroundColor = 'var(--content)';
+          b.style.borderColor = 'var(--border)';
+          b.style.color = 'var(--foreground)';
+        }
+      }
+
+      function updateInspectTabs() {
+        Array.from(inspectTabsEl.children).forEach((b, i) => {
+          const sp = ARENA_SPECS[i];
+          styleBtn(b, sp.key === inspectedKey, sp.accent);
+        });
+      }
+
+      function updateSabotageButton() {
+        const mode = SABOTAGE_MODES[sabotageIdx];
+        const btn = document.getElementById('btnSabotage');
+        const label = mode === 'none' ? 'Partner B: Normal' : 'Partner B: ' + mode.toUpperCase();
+        btn.textContent = label;
+      }
+
+      function updateAllButtons() {
+        Array.from(viewBtnsEl.children).forEach((b, i) => styleBtn(b, VIEW_OPTIONS[i].id === viewMode, '#10b981'));
+        Array.from(shapeBtnsEl.children).forEach((b, i) => styleBtn(b, Sim.SHAPE_IDS[i] === shapeId, '#10b981'));
+        Array.from(chapterBtnsEl.children).forEach((b, i) => styleBtn(b, !examRunning && arenas.A && arenas.A.world.chapter === i + 1, '#8b5cf6'));
+        Array.from(regimeBtnsEl.children).forEach((b, i) => styleBtn(b, i === regimeIdx, Sim.REGIMES[i].color));
+        updateInspectTabs();
+
+        const reg = Sim.REGIMES[regimeIdx];
+        const ch = arenas.A ? Sim.CHAPTERS[arenas.A.world.chapter - 1] : Sim.CHAPTERS[0];
+        document.getElementById('regimeDesc').textContent = examRunning
+          ? 'SYNCED EXAM (' + Sim.SHAPE_DEFS[shapeId].name + ' · ' + reg.name + '): All 4 pairs face the exact same full-precision (78% IoU) target stream!'
+          : 'Physics: ' + reg.name + ' — ' + reg.desc + ' | Arena A Textbook: ' + ch.name + ' — ' + ch.desc;
+      }
+
+      // Wire Controls
+      document.getElementById('btnPlay').addEventListener('click', () => {
+        running = !running;
+        document.getElementById('btnPlay').textContent = running ? 'Pause' : 'Play';
+      });
+      document.getElementById('btnSpeed').addEventListener('click', () => {
+        speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : speedMult === 4 ? 8 : 1;
+        document.getElementById('btnSpeed').textContent = speedMult + '×';
+      });
+      document.getElementById('btnCoach').addEventListener('click', () => {
+        if (viewMode === 'grid') {
+          ARENA_SPECS.forEach((sp) => Sim.startCoaching(arenas[sp.key].world, 15));
+        } else {
+          Sim.startCoaching(arenas[viewMode].world, 15);
+        }
+      });
+      document.getElementById('btnSabotage').addEventListener('click', () => {
+        sabotageIdx = (sabotageIdx + 1) % SABOTAGE_MODES.length;
+        const mode = SABOTAGE_MODES[sabotageIdx];
+        ARENA_SPECS.forEach((sp) => Sim.setPartnerBSabotage(arenas[sp.key].world, mode));
+        updateSabotageButton();
+      });
+      document.getElementById('btnGust').addEventListener('click', () => {
+        ARENA_SPECS.forEach((sp) => Sim.triggerGust(arenas[sp.key].world));
+      });
+      document.getElementById('btnFlip').addEventListener('click', () => {
+        ARENA_SPECS.forEach((sp) => Sim.flipRewardPad(arenas[sp.key].world));
+        updateUI();
+      });
+      document.getElementById('btnExam').addEventListener('click', startSyncedExam);
+      document.getElementById('btnReset').addEventListener('click', () => initAll(seed + 13));
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        document.documentElement.classList.toggle('light');
+        updateUI();
+      });
+      document.getElementById('chkShowMind').addEventListener('change', (e) => { showMind = e.target.checked; });
+      ['chkPinchPhys', 'chkBF', 'chkFrust', 'chkMultiSlot'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', () => initAll(seed));
+      });
+
+      // ==================== Canvas Rendering ====================
+      function getCanvasTheme() {
+        const isLight = document.documentElement.classList.contains('light');
+        return {
+          isLight,
+          bg: isLight ? '#f8fafc' : '#0f172a',
+          matBg: isLight ? '#ffffff' : '#162033',
+          grid: isLight ? 'rgba(15,23,42,0.06)' : 'rgba(226,232,240,0.06)',
+          border: isLight ? 'rgba(15,23,42,0.18)' : 'rgba(226,232,240,0.20)',
+          tFill: isLight ? '#cbd5e1' : '#334155',
+        };
+      }
+
+      function resizeCanvas(cv, minW, minH) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = cv.getBoundingClientRect();
+        const w = Math.max(minW || 300, Math.round(rect.width * dpr));
+        const h = Math.max(minH || 225, Math.round(rect.height * dpr));
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        return { w, h, dpr };
+      }
+
+      function drawBlockShape(ctx, shape, tx, ty, theta, toX, toY, scale, fill, stroke, lineWidth, dashed) {
+        ctx.save();
+        ctx.translate(toX(tx), toY(ty));
+        ctx.rotate(-theta);
+        if (dashed) ctx.setLineDash([5, 4]);
+        const boxes = shape.boxes;
+        if (fill) {
+          ctx.fillStyle = fill;
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i];
+            ctx.fillRect((b.cx - b.hx) * scale, -(b.cy + b.hy) * scale, 2 * b.hx * scale, 2 * b.hy * scale);
+          }
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth;
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i];
+            ctx.strokeRect((b.cx - b.hx) * scale, -(b.cy + b.hy) * scale, 2 * b.hx * scale, 2 * b.hy * scale);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawArena(a) {
+        const { world, a0, a1, cv, ctx } = a;
+        if (cv.offsetParent === null) return;
+        const { w, h, dpr } = resizeCanvas(cv, 300, 225);
+        const th = getCanvasTheme();
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = th.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const pad = 14 * dpr;
+        const scale = Math.min((w - 2 * pad) / (2 * Sim.ARENA_X), (h - 2 * pad) / (2 * Sim.ARENA_Y));
+        const cx = w * 0.5, cy = h * 0.5;
+        const toX = (wx) => cx + wx * scale;
+        const toY = (wy) => cy - wy * scale;
+
+        // Arena outer & object mat
+        ctx.strokeStyle = th.border; ctx.lineWidth = 1.5 * dpr;
+        ctx.strokeRect(toX(-Sim.ARENA_X), toY(Sim.ARENA_Y), 2 * Sim.ARENA_X * scale, 2 * Sim.ARENA_Y * scale);
+        ctx.fillStyle = th.matBg;
+        ctx.fillRect(toX(-Sim.OBJ_LIM_X), toY(Sim.OBJ_LIM_Y), 2 * Sim.OBJ_LIM_X * scale, 2 * Sim.OBJ_LIM_Y * scale);
+
+        // Subtle grid
+        ctx.strokeStyle = th.grid; ctx.lineWidth = 1 * dpr; ctx.beginPath();
+        for (let gx = -1.5; gx <= 1.51; gx += 0.3) { ctx.moveTo(toX(gx), toY(Sim.ARENA_Y)); ctx.lineTo(toX(gx), toY(-Sim.ARENA_Y)); }
+        for (let gy = -1.2; gy <= 1.21; gy += 0.3) { ctx.moveTo(toX(-Sim.ARENA_X), toY(gy)); ctx.lineTo(toX(Sim.ARENA_X), toY(gy)); }
+        ctx.stroke();
+
+        // Reward / Gust / Coach overlays
+        if (world.rewardFlash > 0.02) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(16, 185, 129, ' + (world.rewardFlash * 0.22).toFixed(2) + ')';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#10b981'; ctx.font = 'bold ' + Math.round(11 * dpr) + 'px sans-serif';
+          ctx.fillText('REWARD +1', 10 * dpr, 20 * dpr);
+          ctx.restore();
+        }
+        if (world.gustActive) {
+          ctx.save(); ctx.fillStyle = 'rgba(245, 158, 11, 0.14)'; ctx.fillRect(0, 0, w, h); ctx.restore();
+        }
+        if (world.coachTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(139, 92, 246, 0.55)'; ctx.lineWidth = 3 * dpr;
+          ctx.strokeRect(2 * dpr, 2 * dpr, w - 4 * dpr, h - 4 * dpr);
+          ctx.fillStyle = '#a78bfa'; ctx.font = 'bold ' + Math.round(10.5 * dpr) + 'px monospace';
+          ctx.fillText('PHYSICAL COACH: ' + world.coachTimer.toFixed(1) + 's', 10 * dpr, h - 10 * dpr);
+          ctx.restore();
+        }
+
+        // Pads
+        const greenActive = world.rewardPad === 'green';
+        drawBlockShape(ctx, world.shape, world.bluePad.x, world.bluePad.y, world.bluePad.th, toX, toY, scale,
+          !greenActive ? 'rgba(56, 189, 248, 0.22)' : 'rgba(56, 189, 248, 0.08)', '#38bdf8', (!greenActive ? 2.2 : 1.4) * dpr, true);
+        ctx.save(); ctx.fillStyle = '#38bdf8'; ctx.font = 'bold ' + Math.round(9 * dpr) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(!greenActive ? '★ BLUE' : 'BLUE', toX(world.bluePad.x), toY(world.bluePad.y) + 3 * dpr); ctx.restore();
+
+        if (world.iouThresh < 0.74) {
+          ctx.save();
+          const tolR = (0.34 + (0.78 - world.iouThresh) * 0.45) * scale;
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.25)'; ctx.lineWidth = 1.4 * dpr; ctx.setLineDash([4 * dpr, 4 * dpr]);
+          ctx.beginPath(); ctx.arc(toX(world.gx), toY(world.gy), tolR, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+        drawBlockShape(ctx, world.shape, world.greenPad.x, world.greenPad.y, world.greenPad.th, toX, toY, scale,
+          greenActive ? (world.iou >= world.iouThresh ? 'rgba(16, 185, 129, 0.32)' : 'rgba(16, 185, 129, 0.12)') : 'rgba(16, 185, 129, 0.06)',
+          '#10b981', (greenActive ? 2.2 : 1.4) * dpr, true);
+        ctx.save(); ctx.fillStyle = '#10b981'; ctx.font = 'bold ' + Math.round(9 * dpr) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(greenActive ? '★ GREEN' : 'GREEN', toX(world.greenPad.x), toY(world.greenPad.y) + 3 * dpr); ctx.restore();
+
+        // Trails for Agent A (cyan) and Agent B (rose)
+        const trailColors = ['rgba(6, 182, 212, 0.38)', 'rgba(244, 63, 94, 0.38)'];
+        for (let k = 0; k < 2; k++) {
+          const tr = world.bodies[k].trail;
+          if (tr.length > 1) {
+            ctx.save();
+            ctx.strokeStyle = trailColors[k];
+            ctx.lineWidth = 1.8 * dpr;
+            ctx.beginPath();
+            tr.forEach((pt, i) => { if (i === 0) ctx.moveTo(toX(pt[0]), toY(pt[1])); else ctx.lineTo(toX(pt[0]), toY(pt[1])); });
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Deadlock pulsing warning halo around T
+        if (world.metrics.inDeadlock) {
+          ctx.save();
+          const pulse = 0.5 + 0.5 * Math.sin(world.time * 12);
+          ctx.strokeStyle = 'rgba(239, 68, 68, ' + (0.45 + 0.45 * pulse).toFixed(2) + ')';
+          ctx.lineWidth = 3 * dpr;
+          ctx.setLineDash([6 * dpr, 4 * dpr]);
+          ctx.beginPath();
+          ctx.arc(toX(world.tx), toY(world.ty), 0.42 * scale, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Object block
+        const blockStroke = world.pinchActive ? '#10b981' : world.regime.color;
+        drawBlockShape(ctx, world.shape, world.tx, world.ty, world.theta, toX, toY, scale, th.tFill, blockStroke, (world.pinchActive ? 2.8 : 2.1) * dpr, false);
+
+        // Object-local Mental Maps & Dijkstra paths
+        if (showMind) {
+          ctx.save();
+          ctx.translate(toX(world.tx), toY(world.ty));
+          ctx.rotate(-world.theta);
+          const ct = Math.cos(world.theta), st = Math.sin(world.theta);
+          const pair = [a0, a1];
+          const pathCols = ['rgba(6, 182, 212, 0.72)', 'rgba(244, 63, 94, 0.72)'];
+          for (let k = 0; k < 2; k++) {
+            const ag = pair[k], b = world.bodies[k];
+            if (ag.plannedPath && ag.plannedPath.length > 1) {
+              ctx.save();
+              ctx.strokeStyle = pathCols[k];
+              ctx.lineWidth = 1.4 * dpr;
+              ctx.setLineDash([4 * dpr, 3 * dpr]);
+              ctx.beginPath();
+              const plx = ct * (b.px - world.tx) + st * (b.py - world.ty);
+              const ply = -st * (b.px - world.tx) + ct * (b.py - world.ty);
+              ctx.moveTo(plx * scale, -ply * scale);
+              for (let i = 0; i < ag.plannedPath.length; i++) {
+                ctx.lineTo(ag.plannedPath[i][0] * scale, -ag.plannedPath[i][1] * scale);
+              }
+              ctx.stroke();
+              ctx.restore();
+            }
+            // Chosen affordance dot
+            if (ag.chosenAffIdx >= 0 && ag.chosenAffIdx < ag.affordances.length && ag.behaviorMode !== 'poke') {
+              const aff = ag.affordances[ag.chosenAffIdx];
+              ctx.beginPath();
+              ctx.arc(aff.rx * scale, -aff.ry * scale, 4 * dpr, 0, Math.PI * 2);
+              ctx.fillStyle = k === 0 ? '#22d3ee' : '#fb7185';
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+
+        // Physical Pinch Tension Bridge between Agent A and Agent B when Pinch is active!
+        if (world.pinchQuality > 0.15) {
+          const b0 = world.bodies[0], b1 = world.bodies[1];
+          ctx.save();
+          ctx.strokeStyle = 'rgba(16, 185, 129, ' + clampAlpha(0.25 + 0.75 * world.pinchQuality) + ')';
+          ctx.lineWidth = (2.0 + 3.0 * world.pinchQuality) * dpr;
+          ctx.beginPath();
+          ctx.moveTo(toX(b0.px), toY(b0.py));
+          ctx.lineTo(toX(b1.px), toY(b1.py));
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Agent-Agent Collision Spark!
+        if (world.agentCollision) {
+          const b0 = world.bodies[0], b1 = world.bodies[1];
+          const mx = toX(0.5 * (b0.px + b1.px)), my = toY(0.5 * (b0.py + b1.py));
+          ctx.save();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.5 * dpr;
+          ctx.beginPath();
+          ctx.arc(mx, my, 10 * dpr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw Agent A (Cyan) & Agent B (Rose)
+        const agents = [a0, a1];
+        const fills = ['#06b6d4', '#f43f5e'];
+        const labels = ['A', 'B'];
+        for (let k = 0; k < 2; k++) {
+          const b = world.bodies[k], ag = agents[k];
+          const x = toX(b.px), y = toY(b.py), r = Sim.R_PUSH * scale;
+
+          // Outer glow when pinching or focused
+          if (world.pinchActive && b.inContact) {
+            ctx.save();
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2.8 * dpr;
+            ctx.beginPath(); ctx.arc(x, y, r + 3.5 * dpr, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          } else if (ag.focus > 0.25) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(20, 184, 166, 0.7)';
+            ctx.lineWidth = 2 * dpr;
+            ctx.beginPath(); ctx.arc(x, y, r + 2.5 * dpr, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = fills[k]; ctx.fill();
+          ctx.lineWidth = 1.8 * dpr;
+          ctx.strokeStyle = b.inContact ? '#ffffff' : 'rgba(15, 23, 42, 0.6)';
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold ' + Math.round(10 * dpr) + 'px sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(labels[k], x, y + 0.5 * dpr);
+          ctx.restore();
+        }
+      }
+
+      function clampAlpha(v) { return Math.max(0, Math.min(1, v)).toFixed(2); }
+
+      function drawTouchMap(cv, ag, accent) {
+        const { w, h, dpr } = resizeCanvas(cv, 160, 160);
+        const ctx = cv.getContext('2d');
+        const th = getCanvasTheme();
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+        const N = Sim.GRID_N;
+        const cellW = w / N, cellH = h / N;
+        for (let gy = 0; gy < N; gy++) {
+          for (let gx = 0; gx < N; gx++) {
+            const v = ag.bumpGrid[gy * N + gx];
+            if (v < 0.08) continue;
+            const sy = (N - 1 - gy) * cellH;
+            ctx.fillStyle = 'rgba(251, 191, 36, ' + (v * 0.85).toFixed(2) + ')';
+            ctx.fillRect(gx * cellW, sy, cellW - 0.5, cellH - 0.5);
+          }
+        }
+        // Affordances
+        for (let i = 0; i < ag.affordances.length; i++) {
+          const a = ag.affordances[i];
+          const px = ((a.rx + Sim.GRID_HALF) / (2 * Sim.GRID_HALF)) * w;
+          const py = (1 - (a.ry + Sim.GRID_HALF) / (2 * Sim.GRID_HALF)) * h;
+          ctx.beginPath();
+          ctx.arc(px, py, (i === ag.chosenAffIdx ? 4.2 : 2.8) * dpr, 0, Math.PI * 2);
+          ctx.fillStyle = a.strength >= 0.65 ? '#10b981' : accent;
+          ctx.fill();
+        }
+      }
+
+      function updateInspector() {
+        const a = arenas[inspectedKey];
+        if (!a) return;
+        const { world, a0, a1 } = a;
+
+        drawTouchMap(document.getElementById('cvMindA'), a0, '#06b6d4');
+        drawTouchMap(document.getElementById('cvMindB'), a1, '#f43f5e');
+        document.getElementById('mindACells').textContent = a0.mappedSolidCells + ' cells · ' + a0.ltmCount + ' LTM';
+        document.getElementById('mindBCells').textContent = a1.mappedSolidCells + ' cells · ' + a1.ltmCount + ' LTM';
+
+        const modHTML = (ag) => `
+          <div class="p-1 rounded bg-[var(--card)] text-center"><div class="text-[var(--muted-foreground)]">Surp</div><div>${Math.round(ag.surprise*100)}%</div></div>
+          <div class="p-1 rounded bg-[var(--card)] text-center"><div class="text-[var(--muted-foreground)]">Bore</div><div>${Math.round(ag.boredom*100)}%</div></div>
+          <div class="p-1 rounded bg-[var(--card)] text-center"><div class="text-[var(--muted-foreground)]">Foc</div><div>${Math.round(ag.focus*100)}%</div></div>
+          <div class="p-1 rounded bg-[var(--card)] text-center"><div class="text-[var(--muted-foreground)]">Frust</div><div>${Math.round(ag.frustration*100)}%</div></div>
+        `;
+        document.getElementById('mindAMods').innerHTML = modHTML(a0);
+        document.getElementById('mindBMods').innerHTML = modHTML(a1);
+
+        // Partner-as-World-Dynamics cards
+        const pmRow = (label, col, ag) => {
+          const pm = ag.partnerModel;
+          return `
+            <div class="p-2 rounded bg-[var(--card)] border border-[var(--card-border)] space-y-1">
+              <div class="flex justify-between items-center">
+                <span class="font-semibold" style="color:${col};">${label}</span>
+                <span class="font-mono text-[10px] text-[var(--muted-foreground)]">${pm.roleText}</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 font-mono text-[10px]">
+                <div><span class="text-[var(--muted-foreground)]">PinchG</span><br><strong>${pm.wVel[0].toFixed(2)}</strong></div>
+                <div><span class="text-[var(--muted-foreground)]">CarryG</span><br><strong>${pm.wVel[1].toFixed(2)}</strong></div>
+                <div><span class="text-[var(--muted-foreground)]">LiftEst</span><br><strong class="text-emerald-400">${pm.pinchLiftEst.toFixed(2)}x</strong></div>
+                <div><span class="text-[var(--muted-foreground)]">PSurp</span><br><strong class="${pm.partnerSurprise > 0.35 ? 'text-rose-400' : ''}">${Math.round(pm.partnerSurprise*100)}%</strong></div>
+              </div>
+            </div>
+          `;
+        };
+        document.getElementById('partnerModelBox').innerHTML =
+          pmRow('Agent A → modeling B', 'var(--agent-a)', a0) +
+          pmRow('Agent B → modeling A', 'var(--agent-b)', a1);
+
+        // Goal channels
+        document.getElementById('goalConfSummary').textContent =
+          'A: ' + a0.goalModel.inferredLandmark.toUpperCase() + ' (' + Math.round(a0.goalModel.confidence * 100) + '%) · ' +
+          'B: ' + a1.goalModel.inferredLandmark.toUpperCase() + ' (' + Math.round(a1.goalModel.confidence * 100) + '%)';
+
+        document.getElementById('goalChannelsBox').innerHTML = Sim.GOAL_CHANNELS.map((ch) => {
+          const wA = Math.round((a0.goalModel.oracleGoal ? (ch.key.startsWith('tGreen') ? 1 : 0) : a0.goalModel.channels[ch.key].weight) * 100);
+          const wB = Math.round((a1.goalModel.oracleGoal ? (ch.key.startsWith('tGreen') ? 1 : 0) : a1.goalModel.channels[ch.key].weight) * 100);
+          return `
+            <div class="space-y-0.5">
+              <div class="flex justify-between"><span>${ch.label}</span><span class="font-mono">${wA}% / ${wB}%</span></div>
+              <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden flex">
+                <div style="width:${wA*0.5}%;background:var(--agent-a);"></div>
+                <div style="width:${wB*0.5}%;background:var(--agent-b);"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Event Feed
+        const m = world.metrics;
+        document.getElementById('eventSummary').textContent =
+          'Carry ' + m.pinchCarryDist.toFixed(1) + 'm · Blk ' + m.blockingTime.toFixed(1) + 's';
+        const kindBadge = {
+          goal: 'text-emerald-400',
+          deadlock: 'text-rose-400',
+          trip: 'text-amber-400',
+          shove: 'text-fuchsia-400',
+          landing: 'text-sky-400',
+          coach: 'text-violet-400',
+          shift: 'text-pink-400',
+        };
+        const evs = world.events.slice().reverse();
+        document.getElementById('eventFeed').innerHTML = evs.length === 0
+          ? '<div class="text-[var(--muted-foreground)]">Observing live interactions...</div>'
+          : evs.map((ev) => `
+              <div class="flex gap-1.5 leading-snug">
+                <span class="text-[var(--muted-foreground)] shrink-0">${ev.t.toFixed(0).padStart(3, '0')}s</span>
+                <span class="${kindBadge[ev.kind] || ''}">${ev.text}</span>
+              </div>
+            `).join('');
+      }
+
+      function updateUI() {
+        document.getElementById('globalClock').textContent = 't = ' + simTime.toFixed(1) + 's · seed ' + seed;
+        ARENA_SPECS.forEach((sp) => {
+          const a = arenas[sp.key]; if (!a) return;
+          const w = a.world, m = w.metrics;
+          const pinchPct = w.goalsScored > 0 ? Math.round((100 * w.pinchSolves) / w.goalsScored) : 0;
+
+          document.getElementById('g-' + sp.key).textContent = w.goalsScored + ' (' + w.fullGoalsScored + ')';
+          document.getElementById('p-' + sp.key).textContent = pinchPct + '%';
+          document.getElementById('iou-' + sp.key).textContent = Math.round(w.iou * 100) + '%';
+          document.getElementById('drill-' + sp.key).textContent = w.drillLabel;
+
+          const tagEl = document.getElementById('pinchTag-' + sp.key);
+          if (w.metrics.inDeadlock) {
+            tagEl.textContent = 'DEADLOCK';
+            tagEl.style.color = '#f87171';
+            tagEl.style.borderColor = '#ef4444';
+          } else if (w.pinchActive) {
+            tagEl.textContent = 'PINCH ' + Math.round(w.pinchQuality * 100) + '%';
+            tagEl.style.color = '#34d399';
+            tagEl.style.borderColor = '#10b981';
+          } else if (w.coachTimer > 0) {
+            tagEl.textContent = 'COACH ' + Math.ceil(w.coachTimer) + 's';
+            tagEl.style.color = '#a78bfa';
+            tagEl.style.borderColor = '#8b5cf6';
+          } else {
+            tagEl.textContent = 'FREE';
+            tagEl.style.color = 'var(--muted-foreground)';
+            tagEl.style.borderColor = 'var(--card-border)';
+          }
+
+          document.getElementById('narA-' + sp.key).textContent = a.a0.modeText;
+          document.getElementById('narB-' + sp.key).textContent = a.a1.modeText;
+          document.getElementById('mPinch-' + sp.key).textContent = m.pinchTime.toFixed(1) + 's';
+          document.getElementById('mDead-' + sp.key).textContent = m.deadlockCount + ' (' + m.deadlockTime.toFixed(0) + 's)';
+          document.getElementById('mTrip-' + sp.key).textContent = m.tripCount;
+          document.getElementById('mOver-' + sp.key).textContent = m.landingOvershoots;
+          document.getElementById('mShove-' + sp.key).textContent = m.partnerGoalShoves;
+
+          drawArena(a);
+        });
+        updateInspector();
+      }
+
+      // Main 60 FPS Loop
+      let uiTick = 0;
+      function frame() {
+        if (running) {
+          for (let step = 0; step < speedMult; step++) {
+            ARENA_SPECS.forEach((sp) => {
+              const a = arenas[sp.key];
+              Sim.stepEpisode(a.world, a.a0, a.a1, Sim.DT);
+            });
+            simTime += Sim.DT;
+          }
+        }
+        ARENA_SPECS.forEach((sp) => drawArena(arenas[sp.key]));
+        uiTick++;
+        if (uiTick % 5 === 0) {
+          updateUI();
+          updateAllButtons();
+        }
+        requestAnimationFrame(frame);
+      }
+
+      buildArenaCards();
+      initAll(seed);
+      applyViewMode();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
