@@ -55,18 +55,18 @@
           <span>&middot;</span>
           <a href="https://github.com/CorelliaLab/curious_tpush" class="hover:underline">Based on curious_tpush</a>
           <span>&middot;</span>
-          <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono">0 Oracles · 0 Telepathy · 2 Decentralized Minds</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono">0 Oracles · Minimal Hand Bus · Online Trust Gate</span>
         </div>
-        <h1 class="text-lg sm:text-xl font-semibold tracking-tight">Dexterity — 2-Agent Curious Pinch-and-Carry Sandbox</h1>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight">Dexterity — 2-Agent Coupled Pinch-and-Carry Sandbox</h1>
         <p class="text-xs text-[var(--muted-foreground)] mt-0.5 max-w-4xl">
-          Two independent curious agents (<span class="font-semibold" style="color:var(--agent-a);">Agent A</span> &amp; <span class="font-semibold" style="color:var(--agent-b);">Agent B</span>) share one workspace with zero shape, wrench, or telepathy oracles. Compare <strong>Partner-as-World-Dynamics</strong> (learning each other online via RLS to pinch &amp; carry cooperatively) against <strong>Naive Independent Agents</strong> (watch deadlocks, tripping, blocking, landing bounces &amp; partner-shoves!). Drag the T-block in any arena to perturb live.
+          Two curious fingers (<span class="font-semibold" style="color:var(--agent-a);">Agent A</span> &amp; <span class="font-semibold" style="color:var(--agent-b);">Agent B</span>) share one workspace with zero shape, contact, or pinch oracles. Compare <strong>Coupled Hand Bus</strong> (minimal shared antipodal role, readiness handshake &amp; consensus twist with an online <strong>Trust Gate</strong> that auto-decouples if Partner B is sabotaged) side-by-side against <strong>Uncoupled Visual-Only</strong> and <strong>Naive Independent</strong> (watch adversarial fighting, trips &amp; partner-shoves!). Drag the block in any arena to perturb live.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 text-xs">
         <button id="btnPlay" class="px-3 py-1.5 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Pause</button>
         <button id="btnSpeed" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer font-mono">2&times;</button>
         <button id="btnCoach" class="px-2.5 py-1.5 rounded-md border border-violet-500/60 bg-violet-500/15 text-violet-300 hover:bg-violet-500/25 cursor-pointer font-medium" title="Physically guide both bumpers to pinch & carry for 15s (zero weight injection!)">Coach Pinch 15s</button>
-        <button id="btnSabotage" class="px-2.5 py-1.5 rounded-md border border-pink-500/60 bg-pink-500/15 text-pink-300 hover:bg-pink-500/25 cursor-pointer font-medium" title="Shift Partner B's motor dynamics to test online re-learning">Partner B: Normal</button>
+        <button id="btnSabotage" class="px-2.5 py-1.5 rounded-md border border-pink-500/60 bg-pink-500/15 text-pink-300 hover:bg-pink-500/25 cursor-pointer font-medium" title="Shift Partner B's motor dynamics to test online re-learning & Trust Gate auto-decoupling">Partner B: Normal</button>
         <button id="btnGust" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Gust</button>
         <button id="btnFlip" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Swap Pad</button>
         <button id="btnExam" class="px-2.5 py-1.5 rounded-md border border-[var(--primary)] text-[var(--primary)] hover:opacity-85 cursor-pointer font-medium">Synced Exam</button>
@@ -95,11 +95,12 @@
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1.5 border-t border-[var(--card-border)]">
         <div class="flex flex-wrap items-center gap-3 text-[var(--muted-foreground)]">
           <span class="font-medium text-[var(--foreground)]">Live Toggles:</span>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none" title="Fuse both fingers' touch-discovered surface maps into a shared somatosensory map (zero oracles)"><input id="chkSharedMap" type="checkbox" class="accent-cyan-400" />Shared Touch Map</label>
           <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkPinchPhys" type="checkbox" checked class="accent-emerald-400" />Pinch Grip Physics</label>
           <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkBF" type="checkbox" checked class="accent-teal-400" />Boredom+Focus</label>
           <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkFrust" type="checkbox" checked class="accent-orange-400" />Deadlock Escape</label>
           <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkMultiSlot" type="checkbox" checked class="accent-sky-400" />Multi-Slot Bank</label>
-          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkShowMind" type="checkbox" checked class="accent-violet-400" />Mental Maps &amp; Paths</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkShowMind" type="checkbox" checked class="accent-violet-400" />Mental Maps &amp; Bus</label>
         </div>
         <div id="globalClock" class="font-mono text-[var(--primary)]"></div>
       </div>
@@ -113,8 +114,8 @@
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-sm font-semibold">Dual-Mind Partner-Dynamics &amp; Emergent Pathology Inspector</h2>
-          <p class="text-[11px] text-[var(--muted-foreground)]">Inspect each agent's independent touch map, learned RLS model of its partner, inferred goal channels, and live multi-agent event feed.</p>
+          <h2 class="text-sm font-semibold">Dual-Mind Hand-Coupling &amp; Emergent Pathology Inspector</h2>
+          <p class="text-[11px] text-[var(--muted-foreground)]">Inspect each agent's touch map, Anchor/Complement coupling role &amp; online Trust Gate, learned RLS partner dynamics, inferred goal channels, and live multi-agent event feed.</p>
         </div>
         <div id="inspectTabs" class="flex flex-wrap gap-1.5 text-xs"></div>
       </div>
@@ -143,7 +144,7 @@
         <!-- Partner-as-World-Dynamics Models & Goal Inference -->
         <div class="lg:col-span-4 space-y-2.5">
           <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-2">
-            <div class="text-xs font-semibold">Partner-as-World-Dynamics (Online RLS)</div>
+            <div class="text-xs font-semibold">Hand Coupling &amp; Partner Dynamics (Online RLS)</div>
             <div id="partnerModelBox" class="space-y-2 text-[11px]"></div>
           </div>
           <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
@@ -176,28 +177,28 @@
 
       const ARENA_SPECS = [
         {
-          key: 'A', title: 'A. Partner-Dynamics + Textbook (Sparse)',
-          accent: '#10b981', badge: 'Coupled RLS · Sparse',
+          key: 'A', title: 'A. Coupled Hand Bus + Textbook (Sparse)',
+          accent: '#10b981', badge: 'Hand Bus · Sparse',
           worldOpts: { curriculumEnabled: true, startChapter: 1 },
-          agentOpts: { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true },
+          agentOpts: { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: true },
         },
         {
-          key: 'B', title: 'B. Coached Start (15s Coach → Solo)',
-          accent: '#8b5cf6', badge: '15s Physical Coach',
-          worldOpts: { curriculumEnabled: false, initialCoachSec: 15 },
-          agentOpts: { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true },
-        },
-        {
-          key: 'C', title: 'C. Naive Independent (Blind to Partner)',
-          accent: '#f43f5e', badge: 'No Partner Model',
+          key: 'B', title: 'B. Coupled Hand Bus (Unstructured)',
+          accent: '#8b5cf6', badge: 'Hand Bus · Oracle',
           worldOpts: { curriculumEnabled: false },
-          agentOpts: { oracleGoal: true, enablePartnerDynamics: false, enablePartnerAvoidance: false },
+          agentOpts: { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: true },
         },
         {
-          key: 'D', title: 'D. Partner-Dynamics Unstructured (Oracle)',
-          accent: '#f59e0b', badge: 'Coupled RLS · Unstruct',
+          key: 'C', title: 'C. Uncoupled Visual-Only (Partner RLS)',
+          accent: '#f59e0b', badge: 'Visual-Only RLS',
           worldOpts: { curriculumEnabled: false },
-          agentOpts: { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true },
+          agentOpts: { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: false },
+        },
+        {
+          key: 'D', title: 'D. Naive Independent (Blind to Partner)',
+          accent: '#f43f5e', badge: 'Blind · Naive',
+          worldOpts: { curriculumEnabled: false },
+          agentOpts: { oracleGoal: true, enablePartnerDynamics: false, enablePartnerAvoidance: false, enableCoupling: false },
         },
       ];
 
@@ -252,13 +253,17 @@
                 </div>
               </div>
             </div>
-            <div class="grid grid-cols-5 gap-1.5 text-[10px] font-mono tabular-nums">
+            <div class="grid grid-cols-6 gap-1 text-[10px] font-mono tabular-nums">
               <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
                 <div class="text-[var(--muted-foreground)]">Pinch s</div>
                 <div id="mPinch-${spec.key}" class="font-semibold text-emerald-400">0.0s</div>
               </div>
+              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]" title="Adversarial fighting (tug-of-war / opposing torque / hard collisions)">
+                <div class="text-[var(--muted-foreground)]">Fights</div>
+                <div id="mFight-${spec.key}" class="font-semibold text-red-400">0 (0s)</div>
+              </div>
               <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
-                <div class="text-[var(--muted-foreground)]">Deadlocks</div>
+                <div class="text-[var(--muted-foreground)]">Deadlock</div>
                 <div id="mDead-${spec.key}" class="font-semibold text-rose-400">0</div>
               </div>
               <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
@@ -327,6 +332,7 @@
       function getToggleOpts() {
         const bf = document.getElementById('chkBF').checked;
         return {
+          sharedTouchMap: document.getElementById('chkSharedMap').checked,
           pinchGripPhysics: document.getElementById('chkPinchPhys').checked,
           enableBoredom: bf,
           enableFocus: bf,
@@ -344,7 +350,11 @@
         const toggles = getToggleOpts();
 
         ARENA_SPECS.forEach((spec) => {
-          const wOpts = Object.assign({ regimeIdx, shapeId, pinchGripPhysics: toggles.pinchGripPhysics }, spec.worldOpts);
+          const wOpts = Object.assign({
+            regimeIdx, shapeId,
+            pinchGripPhysics: toggles.pinchGripPhysics,
+            sharedTouchMap: toggles.sharedTouchMap && !!spec.agentOpts.enableCoupling,
+          }, spec.worldOpts);
           const world = Sim.createWorld(seed, wOpts);
           const a0 = Sim.createAgent(Object.assign({ id: 0, seed: seed * 17 + 1 }, toggles, spec.agentOpts));
           const a1 = Sim.createAgent(Object.assign({ id: 1, seed: seed * 31 + 7 }, toggles, spec.agentOpts));
@@ -542,6 +552,12 @@
         updateUI();
       });
       document.getElementById('chkShowMind').addEventListener('change', (e) => { showMind = e.target.checked; });
+      document.getElementById('chkSharedMap').addEventListener('change', (e) => {
+        const on = e.target.checked;
+        ARENA_SPECS.forEach((sp) => {
+          if (arenas[sp.key]) arenas[sp.key].world.sharedTouchMap = on && !!sp.agentOpts.enableCoupling;
+        });
+      });
       ['chkPinchPhys', 'chkBF', 'chkFrust', 'chkMultiSlot'].forEach((id) => {
         document.getElementById(id).addEventListener('change', () => initAll(seed));
       });
@@ -674,24 +690,26 @@
           }
         }
 
-        // Deadlock pulsing warning halo around T
-        if (world.metrics.inDeadlock) {
+        // Deadlock or Adversarial Fight pulsing warning halo around T
+        if (world.metrics.inDeadlock || world.metrics.inFight) {
           ctx.save();
-          const pulse = 0.5 + 0.5 * Math.sin(world.time * 12);
-          ctx.strokeStyle = 'rgba(239, 68, 68, ' + (0.45 + 0.45 * pulse).toFixed(2) + ')';
-          ctx.lineWidth = 3 * dpr;
-          ctx.setLineDash([6 * dpr, 4 * dpr]);
+          const pulse = 0.5 + 0.5 * Math.sin(world.time * 14);
+          ctx.strokeStyle = world.metrics.inFight
+            ? 'rgba(248, 113, 113, ' + (0.40 + 0.50 * pulse).toFixed(2) + ')'
+            : 'rgba(239, 68, 68, ' + (0.45 + 0.45 * pulse).toFixed(2) + ')';
+          ctx.lineWidth = (world.metrics.inDeadlock ? 3.0 : 2.2) * dpr;
+          ctx.setLineDash(world.metrics.inFight ? [3 * dpr, 3 * dpr] : [6 * dpr, 4 * dpr]);
           ctx.beginPath();
-          ctx.arc(toX(world.tx), toY(world.ty), 0.42 * scale, 0, Math.PI * 2);
+          ctx.arc(toX(world.tx), toY(world.ty), (world.metrics.inDeadlock ? 0.42 : 0.36) * scale, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
 
         // Object block
-        const blockStroke = world.pinchActive ? '#10b981' : world.regime.color;
+        const blockStroke = world.metrics.inFight ? '#f87171' : (world.pinchActive ? '#10b981' : world.regime.color);
         drawBlockShape(ctx, world.shape, world.tx, world.ty, world.theta, toX, toY, scale, th.tFill, blockStroke, (world.pinchActive ? 2.8 : 2.1) * dpr, false);
 
-        // Object-local Mental Maps & Dijkstra paths
+        // Object-local Mental Maps, Dijkstra paths & Coupled Anchor/Comp spots
         if (showMind) {
           ctx.save();
           ctx.translate(toX(world.tx), toY(world.ty));
@@ -716,16 +734,40 @@
               ctx.stroke();
               ctx.restore();
             }
-            // Chosen affordance dot
+            // Chosen affordance dot + Anchor/Complement coupling ring
             if (ag.chosenAffIdx >= 0 && ag.chosenAffIdx < ag.affordances.length && ag.behaviorMode !== 'poke') {
               const aff = ag.affordances[ag.chosenAffIdx];
               ctx.beginPath();
               ctx.arc(aff.rx * scale, -aff.ry * scale, 4 * dpr, 0, Math.PI * 2);
               ctx.fillStyle = k === 0 ? '#22d3ee' : '#fb7185';
               ctx.fill();
+              if (ag.enableCoupling && ag.handSignal && ag.handSignal.active && ag.handSignal.hasSpot) {
+                ctx.beginPath();
+                ctx.arc(aff.rx * scale, -aff.ry * scale, (ag.handSignal.isAnchor ? 8.2 : 6.5) * dpr, 0, Math.PI * 2);
+                ctx.strokeStyle = ag.handSignal.isAnchor ? 'rgba(52, 211, 153, 0.90)' : 'rgba(167, 139, 250, 0.85)';
+                ctx.lineWidth = (ag.handSignal.isAnchor ? 2.0 : 1.5) * dpr;
+                ctx.stroke();
+              }
             }
           }
           ctx.restore();
+
+          // Subtle Hand Bus coupling link between Agent A and B when synchronized!
+          if (a0.enableCoupling && a0.handSignal && a1.handSignal && a0.handSignal.active && a1.handSignal.active) {
+            const b0 = world.bodies[0], b1 = world.bodies[1];
+            const minTrust = Math.min(a0.couplingTrust, a1.couplingTrust);
+            ctx.save();
+            ctx.strokeStyle = minTrust > 0.70
+              ? 'rgba(52, 211, 153, ' + clampAlpha(0.28 + 0.35 * minTrust) + ')'
+              : 'rgba(251, 191, 36, ' + clampAlpha(0.25 + 0.45 * minTrust) + ')';
+            ctx.lineWidth = 1.5 * dpr;
+            ctx.setLineDash([3 * dpr, 4 * dpr]);
+            ctx.beginPath();
+            ctx.moveTo(toX(b0.px), toY(b0.py));
+            ctx.lineTo(toX(b1.px), toY(b1.py));
+            ctx.stroke();
+            ctx.restore();
+          }
         }
 
         // Physical Pinch Tension Bridge between Agent A and Agent B when Pinch is active!
@@ -842,15 +884,21 @@
         document.getElementById('mindAMods').innerHTML = modHTML(a0);
         document.getElementById('mindBMods').innerHTML = modHTML(a1);
 
-        // Partner-as-World-Dynamics cards
+        // Partner-as-World-Dynamics + Coupling Trust Gate cards
         const pmRow = (label, col, ag) => {
           const pm = ag.partnerModel;
+          const roleBadge = !ag.enableCoupling
+            ? '<span class="px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300">UNCOUPLED</span>'
+            : ag.couplingTrust <= 0.35
+              ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">DECOUPLED · ' + Math.round(ag.couplingTrust * 100) + '%</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">' + ag.couplingRole.toUpperCase() + ' · Trust ' + Math.round(ag.couplingTrust * 100) + '%</span>';
           return `
             <div class="p-2 rounded bg-[var(--card)] border border-[var(--card-border)] space-y-1">
-              <div class="flex justify-between items-center">
+              <div class="flex flex-wrap justify-between items-center gap-1">
                 <span class="font-semibold" style="color:${col};">${label}</span>
-                <span class="font-mono text-[10px] text-[var(--muted-foreground)]">${pm.roleText}</span>
+                <span class="font-mono text-[10px]">${roleBadge}</span>
               </div>
+              <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate">${pm.roleText}</div>
               <div class="grid grid-cols-4 gap-1.5 font-mono text-[10px]">
                 <div><span class="text-[var(--muted-foreground)]">PinchG</span><br><strong>${pm.wVel[0].toFixed(2)}</strong></div>
                 <div><span class="text-[var(--muted-foreground)]">CarryG</span><br><strong>${pm.wVel[1].toFixed(2)}</strong></div>
@@ -886,9 +934,10 @@
         // Event Feed
         const m = world.metrics;
         document.getElementById('eventSummary').textContent =
-          'Carry ' + m.pinchCarryDist.toFixed(1) + 'm · Blk ' + m.blockingTime.toFixed(1) + 's';
+          'Carry ' + m.pinchCarryDist.toFixed(1) + 'm · Fights ' + m.fightTime.toFixed(1) + 's';
         const kindBadge = {
           goal: 'text-emerald-400',
+          fight: 'text-red-400 font-semibold',
           deadlock: 'text-rose-400',
           trip: 'text-amber-400',
           shove: 'text-fuchsia-400',
@@ -924,6 +973,10 @@
             tagEl.textContent = 'DEADLOCK';
             tagEl.style.color = '#f87171';
             tagEl.style.borderColor = '#ef4444';
+          } else if (w.metrics.inFight) {
+            tagEl.textContent = 'FIGHT!';
+            tagEl.style.color = '#fca5a5';
+            tagEl.style.borderColor = '#ef4444';
           } else if (w.pinchActive) {
             tagEl.textContent = 'PINCH ' + Math.round(w.pinchQuality * 100) + '%';
             tagEl.style.color = '#34d399';
@@ -941,6 +994,7 @@
           document.getElementById('narA-' + sp.key).textContent = a.a0.modeText;
           document.getElementById('narB-' + sp.key).textContent = a.a1.modeText;
           document.getElementById('mPinch-' + sp.key).textContent = m.pinchTime.toFixed(1) + 's';
+          document.getElementById('mFight-' + sp.key).textContent = m.fightCount + ' (' + m.fightTime.toFixed(0) + 's)';
           document.getElementById('mDead-' + sp.key).textContent = m.deadlockCount + ' (' + m.deadlockTime.toFixed(0) + 's)';
           document.getElementById('mTrip-' + sp.key).textContent = m.tripCount;
           document.getElementById('mOver-' + sp.key).textContent = m.landingOvershoots;

@@ -277,6 +277,23 @@
     if (world.events.length > 24) world.events.shift();
   }
 
+  function createHandSignal() {
+    return {
+      active: false,
+      phase: 'explore',
+      isAnchor: false,
+      commitScore: 0,
+      hasSpot: false,
+      rx: 0, ry: 0, nx: 0, ny: 0,
+      ready: false,
+      inContact: false,
+      twistLx: 0, twistLy: 0, twistW: 0,
+      goalConf: 0,
+      estIoU: 0,
+      stalled: false,
+    };
+  }
+
   function createWorld(seed, opts) {
     opts = opts || {};
     const rng = mulberry32(seed || 42);
@@ -285,14 +302,17 @@
     const curriculumEnabled = !!opts.curriculumEnabled;
     const startChapter = curriculumEnabled ? (opts.startChapter || 1) : 4;
     const pinchGripPhysics = opts.pinchGripPhysics !== false;
+    const sharedTouchMap = !!opts.sharedTouchMap;
 
     const world = {
       seed: seed || 42, rng, time: 0, regimeIdx: rIdx, regime: REGIMES[rIdx],
       shapeId, shape: SHAPE_DEFS[shapeId],
       pinchGripPhysics,
+      sharedTouchMap,
       partnerBSabotage: 'none', // 'none' | 'reversed' | 'frozen' | 'sluggish'
 
       bodies: [createBody(0), createBody(1)],
+      handBus: [createHandSignal(), createHandSignal()],
       tx: -0.25, ty: 0.0, theta: 0.4, tvx: 0, tvy: 0, omega: 0,
 
       greenPad: { x: 0.35, y: 0.05, th: 0.0 },
@@ -337,7 +357,7 @@
       gustTimer: 0, gustFx: 0, gustFy: 0, gustTau: 0, gustActive: false, gustCount: 0,
       tTrail: [],
 
-      // Emergent multi-agent telemetry (deadlocks, trips, blocking, overshoots, partner shoves!)
+      // Emergent multi-agent telemetry (deadlocks, fighting, trips, blocking, overshoots, partner shoves!)
       metrics: {
         pinchTime: 0,
         pinchCarryDist: 0,
@@ -345,6 +365,10 @@
         deadlockCount: 0,
         inDeadlock: false,
         deadlockTimer: 0,
+        fightTime: 0,
+        fightCount: 0,
+        inFight: false,
+        fightDebounce: 0,
         tripCount: 0,
         tripDebounce: 0,
         blockingTime: 0,
@@ -1084,6 +1108,42 @@
       if (m.deadlockTimer < 0.15) m.inDeadlock = false;
     }
 
+    // Adversarial Fighting: true tug-of-war, stalled opposing torque fights, or hard near-block collisions!
+    // (Carefully excludes harmonious antipodal stem-pinch squeeze moments that cancel to zero while carrying the T!)
+    if (m.fightDebounce > 0) m.fightDebounce = Math.max(0, m.fightDebounce - dt);
+    let fightingNow = false;
+    if (contacts[0].inContact && contacts[1].inContact && contacts[0].totalFn > 0.55 && contacts[1].totalFn > 0.55 && world.iou < world.iouThresh) {
+      const gxL = ct * (world.gx - world.tx) + st * (world.gy - world.ty);
+      const gyL = -st * (world.gx - world.tx) + ct * (world.gy - world.ty);
+      const gD = Math.hypot(gxL, gyL);
+      const dTh = wrapAngle(world.gtheta - world.theta);
+      const gHatX = gD > 0.03 ? gxL / gD : 0, gHatY = gD > 0.03 ? gyL / gD : 0;
+      const p0 = contacts[0].fxLoc * gHatX + contacts[0].fyLoc * gHatY;
+      const p1 = contacts[1].fxLoc * gHatX + contacts[1].fyLoc * gHatY;
+      const vTowardGoal = tvLx * gHatX + tvLy * gHatY;
+      // Tug-of-war: one drives hard toward goal while the other pushes hard BACKWARD against it, stalling progress!
+      const tugOfWar = gD > 0.14 && vTowardGoal < 0.12 &&
+        ((p0 > 1.4 && p1 < -1.8) || (p1 > 1.4 && p0 < -1.8));
+      // Opposing torque fight: non-collinear / misaligned torques fighting each other while failing to rotate toward goal
+      const rotProgress = world.omega * (dTh >= 0 ? 1 : -1);
+      const pinchCollinear = world.pinchActive && world.pinchQuality > 0.45;
+      const torqueCancel = contacts[0].tau0 * contacts[1].tau0 < -0.14;
+      const torqueFight = torqueCancel && Math.abs(dTh) > 0.24 && rotProgress < 0.15 &&
+        (!pinchCollinear || (tSpd < 0.09 && Math.abs(contacts[0].tau0 + contacts[1].tau0) < 0.14));
+      if (tugOfWar || torqueFight) fightingNow = true;
+    } else if (world.agentCollision && world.agentCollisionForce > 2.8 && Math.hypot(b0.px - world.tx, b0.py - world.ty) < 0.72) {
+      fightingNow = true;
+    }
+    m.inFight = fightingNow;
+    if (fightingNow) {
+      m.fightTime += dt;
+      if (m.fightDebounce <= 0) {
+        m.fightCount++;
+        m.fightDebounce = 1.4;
+        pushWorldEvent(world, 'fight', 'Adversarial fight #' + m.fightCount + ' (tug-of-war / opposing torque)');
+      }
+    }
+
     // Tripping (agent-agent collisions)
     if (m.tripDebounce > 0) m.tripDebounce = Math.max(0, m.tripDebounce - dt);
     if (world.agentCollision && world.agentCollisionForce > 1.2 && m.tripDebounce <= 0) {
@@ -1219,8 +1279,23 @@
   }
 
   // Build strict zero-oracle public observation view for agent `idx`
-  function makeAgentView(world, idx, oracleGoal) {
+  function makeAgentView(world, idx, oracleGoal, enableCoupling) {
     const me = world.bodies[idx], ot = world.bodies[1 - idx];
+    const pBus = enableCoupling ? world.handBus[1 - idx] : null;
+    const partnerSignal = (pBus && pBus.active) ? {
+      active: true,
+      phase: pBus.phase,
+      isAnchor: pBus.isAnchor,
+      commitScore: pBus.commitScore,
+      hasSpot: pBus.hasSpot,
+      rx: pBus.rx, ry: pBus.ry, nx: pBus.nx, ny: pBus.ny,
+      ready: pBus.ready,
+      inContact: pBus.inContact,
+      twistLx: pBus.twistLx, twistLy: pBus.twistLy, twistW: pBus.twistW,
+      goalConf: pBus.goalConf,
+      estIoU: pBus.estIoU,
+      stalled: pBus.stalled,
+    } : null;
     return {
       id: idx,
       time: world.time,
@@ -1231,6 +1306,7 @@
       greenPad: { x: world.greenPad.x, y: world.greenPad.y, th: world.greenPad.th },
       bluePad:  { x: world.bluePad.x,  y: world.bluePad.y,  th: world.bluePad.th },
       oracleGoalPose: oracleGoal ? { x: world.gx, y: world.gy, th: world.gtheta, pad: world.rewardPad } : null,
+      partnerSignal,
     };
   }
 
@@ -2058,6 +2134,7 @@
     const enableMultiSlot = opts.enableMultiSlot !== false;
     const enablePartnerDynamics = opts.enablePartnerDynamics !== false;
     const enablePartnerAvoidance = opts.enablePartnerAvoidance !== false && enablePartnerDynamics;
+    const enableCoupling = !!opts.enableCoupling && enablePartnerDynamics;
 
     const agent = {
       id,
@@ -2072,6 +2149,13 @@
       fastSingleSlot: !enableMultiSlot,
       enablePartnerDynamics,
       enablePartnerAvoidance,
+      enableCoupling,
+      couplingTrust: enableCoupling ? 1.0 : 0.0,
+      couplingRole: enableCoupling ? 'seeking' : 'none',
+      waitTimer: 0,
+      regripTimer: 0,
+      partnerStallTimer: 0,
+      handSignal: createHandSignal(),
       goalModel: createGoalModel(!!opts.oracleGoal),
       partnerModel: createPartnerModel(),
 
@@ -2168,8 +2252,9 @@
     if (kin.active && !obs.hitWall) {
       const fMag = kin.fMag;
       const tAccel = Math.hypot(obs.obsTaLocX, obs.obsTaLocY) + 0.25 * Math.abs(obs.obsAlpha);
-      // Accept contact spots either when T accelerates OR when cleanly opposing partner in a pinch!
-      if (fMag > 0.55 && (tAccel > 0.25 || agent.partnerModel.estPinchScore > 0.30 || obs.coachedStep)) {
+      // Accept contact spots when T accelerates, when cleanly opposing partner in a pinch, or when partner holds block steady!
+      const partnerHolding = !!(agent.enableCoupling && view.partnerSignal && view.partnerSignal.inContact);
+      if (fMag > 0.55 && (tAccel > 0.25 || agent.partnerModel.estPinchScore > 0.30 || partnerHolding || obs.coachedStep)) {
         const nx = -kin.fx / fMag, ny = -kin.fy / fMag;
         const rx = clamp(obs.plx - nx * (R_PUSH + 0.004), -0.48, 0.48);
         const ry = clamp(obs.ply - ny * (R_PUSH + 0.004), -0.48, 0.48);
@@ -2457,6 +2542,33 @@
     }
     agent.blendedModel = blendModel(agent);
 
+    // Online Coupling Trust Gate: verify partner's physical behavior matches its broadcast intent!
+    if (agent.enableCoupling) {
+      const pSig = view.partnerSignal;
+      const pm = agent.partnerModel;
+      const pSpd = Math.hypot(view.ovx, view.ovy);
+      const pDistT = Math.hypot(obs.olx, obs.oly);
+      let pMismatch = pm.partnerSurprise > 0.44;
+      if (pSig && pSig.hasSpot) {
+        const dClaim = Math.hypot(obs.olx - pSig.rx, obs.oly - pSig.ry);
+        if (dClaim > 0.34 && pSpd < 0.045) agent.partnerStallTimer += DT;
+        else agent.partnerStallTimer = Math.max(0, agent.partnerStallTimer - DT * 2.0);
+        if (agent.partnerStallTimer > 2.4) pMismatch = true;
+      } else if (pSpd < 0.03 && pDistT > 0.56) {
+        agent.partnerStallTimer += DT;
+        if (agent.partnerStallTimer > 2.8) pMismatch = true;
+      } else {
+        agent.partnerStallTimer = Math.max(0, agent.partnerStallTimer - DT * 2.0);
+      }
+
+      if (pMismatch) {
+        agent.couplingTrust = Math.max(0.0, agent.couplingTrust - DT * 0.55);
+      } else {
+        agent.couplingTrust = Math.min(1.0, agent.couplingTrust + DT * 0.28);
+      }
+      if (agent.regripTimer > 0) agent.regripTimer = Math.max(0, agent.regripTimer - DT);
+    }
+
     // Detect new trial / pad move
     const goalKey = view.greenPad.x.toFixed(2) + ',' + view.greenPad.y.toFixed(2) + ',' + view.bluePad.x.toFixed(2);
     if (obs.scored || goalKey !== agent.lastGoalKey) {
@@ -2479,6 +2591,8 @@
     agent.frustration = 0;
     agent.frustTimer = 0;
     agent.joltEscape = null;
+    agent.waitTimer = 0;
+    agent.regripTimer = 0;
     for (let i = 0; i < agent.affordances.length; i++) agent.affordances[i].recentVisits = 0;
     agent.prevPoseCost = curCost;
   }
@@ -2576,16 +2690,280 @@
     agent.pokeHistory.push(bestAng); if (agent.pokeHistory.length > 8) agent.pokeHistory.shift();
   }
 
+  function startTargetedAntipodalPoke(agent, view, targetNx, targetNy, anchorRx, anchorRy) {
+    agent.behaviorMode = 'poke';
+    agent.pokePhase = 'outer';
+    agent.pokeTimer = 2.0;
+    agent.boredom = Math.max(0.15, agent.boredom * 0.35);
+    const ang = Math.atan2(targetNy, targetNx);
+    const tangX = -targetNy, tangY = targetNx;
+    const off = clamp(anchorRx * tangX + anchorRy * tangY, -0.18, 0.18);
+    agent.pokeAngle = ang;
+    agent.pokeOffset = off;
+    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
+    const plx = ct * (view.px - view.tx) + st * (view.py - view.ty);
+    const ply = -st * (view.px - view.tx) + ct * (view.py - view.ty);
+    const curAng = Math.atan2(ply, plx);
+    if (Math.abs(wrapAngle(curAng - ang)) < 0.45 && Math.hypot(plx, ply) < 0.65) {
+      agent.pokePhase = 'inward';
+    }
+  }
+
+  function updateHandSignal(agent, view, phase, isAnchor, commitScore, aff, ready, twist, estIoU) {
+    const hs = agent.handSignal;
+    hs.active = agent.enableCoupling && agent.couplingTrust > 0.35;
+    hs.phase = phase;
+    hs.isAnchor = !!isAnchor;
+    hs.commitScore = commitScore || 0;
+    hs.hasSpot = !!aff;
+    if (aff) {
+      hs.rx = aff.rx; hs.ry = aff.ry; hs.nx = aff.nx; hs.ny = aff.ny;
+    }
+    hs.ready = !!ready;
+    hs.inContact = !!agent.estInContact;
+    hs.twistLx = twist ? twist.vx : 0;
+    hs.twistLy = twist ? twist.vy : 0;
+    hs.twistW  = twist ? twist.w  : 0;
+    hs.goalConf = agent.goalModel.confidence;
+    hs.estIoU = estIoU || 0;
+    hs.stalled = agent.regripTimer > 0 || agent.boredom > 0.72 || agent.frustration > 0.75;
+  }
+
+  function computeDesiredTwistLocal(agent, view, estTarget) {
+    if (!estTarget) return { vx: 0, vy: 0, w: 0 };
+    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
+    const gxL = ct * (estTarget.x - view.tx) + st * (estTarget.y - view.ty);
+    const gyL = -st * (estTarget.x - view.tx) + ct * (estTarget.y - view.ty);
+    const dTh = wrapAngle(estTarget.th - view.theta);
+    const tvLx = ct * view.tvx + st * view.tvy;
+    const tvLy = -st * view.tvx + ct * view.tvy;
+    const dist = Math.hypot(gxL, gyL);
+    const fFocus = agent.enableFocus ? agent.focus : 0;
+    const inLanding = dist < 0.16 && Math.abs(dTh) < 0.36;
+    const fineDamp = dist < 0.22 ? clamp(0.95 - 0.32 * fFocus, 0.50, 0.95) : 1.0;
+    const kp = inLanding ? 2.65 * fineDamp : 3.15 * fineDamp;
+    const kd = inLanding ? 0.58 : 0.26;
+    const kw = inLanding ? 3.50 * fineDamp : 4.20 * fineDamp;
+    const kdw = inLanding ? 0.54 : 0.28;
+    const maxV = inLanding ? 0.48 : 0.88;
+    const maxW = inLanding ? 1.55 : 2.50;
+    const vx = clamp(gxL * kp - tvLx * kd, -maxV, maxV);
+    const vy = clamp(gyL * kp - tvLy * kd, -maxV, maxV);
+    const w  = clamp(dTh * kw - view.omega * kdw, -maxW, maxW);
+    return { vx, vy, w };
+  }
+
+  // Minimal Shared-Bus Collaborative Antipodal Grasp Planner (0 shape/contact/pinch oracles!)
+  function planCoupledGrasp(agent, view, estTarget, estIoU) {
+    const affs = agent.affordances;
+    const pSig = view.partnerSignal;
+    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
+    const plx = ct * (view.px - view.tx) + st * (view.py - view.ty);
+    const ply = -st * (view.px - view.tx) + ct * (view.py - view.ty);
+    const olx = ct * (view.ox - view.tx) + st * (view.oy - view.ty);
+    const oly = -st * (view.ox - view.tx) + ct * (view.oy - view.ty);
+    const pAng = Math.atan2(ply, plx);
+    const dMeT = Math.hypot(plx, ply);
+    const twist = computeDesiredTwistLocal(agent, view, estTarget);
+
+    // Goal direction in T-local frame (used to pick grasp axes that carry cleanly!)
+    const gxL = ct * (estTarget.x - view.tx) + st * (estTarget.y - view.ty);
+    const gyL = -st * (estTarget.x - view.tx) + ct * (estTarget.y - view.ty);
+    const gD = Math.hypot(gxL, gyL);
+    const gHatX = gD > 0.04 ? gxL / gD : 0;
+    const gHatY = gD > 0.04 ? gyL / gD : 0;
+
+    // Coordinated Re-Grip if stalled in a bad grasp (never fire adversarial solo jolt!)
+    if (agent.regripTimer > 0) {
+      agent.behaviorMode = 'regrip';
+      agent.couplingRole = 'regrip';
+      agent.chosenStrength = 0;
+      updateHandSignal(agent, view, 'regrip', false, 0, null, false, { vx: 0, vy: 0, w: 0 }, estIoU);
+      agent.modeText = 'COUPLED RE-GRIP: rotating to fresh antipodal pinch';
+      return true;
+    }
+    const partnerNeedsRegrip = !!(pSig && (pSig.phase === 'regrip' || pSig.stalled));
+    // Count how good our best discovered antipodal pair is (shape-agnostic!)
+    let maxPairQual = 0;
+    for (let i = 0; i < affs.length; i++) {
+      const a = affs[i];
+      for (let j = i + 1; j < affs.length; j++) {
+        const b = affs[j];
+        const opp = -(a.nx * b.nx + a.ny * b.ny);
+        const sep = Math.hypot(b.rx - a.rx, b.ry - a.ry);
+        const sh = Math.abs((b.rx - a.rx) * (-a.ny) + (b.ry - a.ry) * a.nx);
+        if (opp > 0.55 && sep >= 0.08 && sep <= 0.36 && sh < 0.14) {
+          const narrow = clamp(1.0 - Math.abs(sep - 0.17) / 0.22, 0.2, 1.0);
+          const q = opp * narrow * clamp(1.0 - sh / 0.14, 0.2, 1.0);
+          if (q > maxPairQual) maxPairQual = q;
+        }
+      }
+    }
+
+    if ((agent.boredom > 0.58 || agent.frustration > 0.64) && (affs.length < 7 || (maxPairQual < 0.55 && affs.length < 11)) && estIoU < 0.45) {
+      startCuriousPoke(agent, view, false);
+      updateHandSignal(agent, view, 'explore', false, 0.15, null, false, twist, estIoU);
+      agent.modeText = 'COUPLED EXPLORE: mapping cleaner antipodal faces';
+      return true;
+    }
+
+    if ((agent.boredom > 0.66 || agent.frustration > 0.68) && affs.length >= 3) {
+      if (agent.chosenAffIdx >= 0 && agent.chosenAffIdx < affs.length) {
+        affs[agent.chosenAffIdx].recentVisits += 2.6;
+      }
+      agent.regripTimer = 0.55;
+      agent.boredom = 0.18;
+      agent.frustration = 0.12;
+      agent.frustTimer = 0;
+      agent.waitTimer = 0;
+      agent.behaviorMode = 'regrip';
+      agent.couplingRole = 'regrip';
+      agent.chosenStrength = 0;
+      updateHandSignal(agent, view, 'regrip', false, 0, null, false, { vx: 0, vy: 0, w: 0 }, estIoU);
+      agent.modeText = 'COUPLED RE-GRIP: easing off to rotate grip';
+      return true;
+    }
+    // If partner is regripping/stalled while we were Anchor on a non-working spot, mark our spot stale too!
+    if (partnerNeedsRegrip && agent.couplingRole === 'anchor' && agent.chosenAffIdx >= 0 && agent.chosenAffIdx < affs.length) {
+      affs[agent.chosenAffIdx].recentVisits += 0.35;
+    }
+
+    // 1. Role Negotiation (Anchor vs Antipodal Complement)
+    const myCommitScore = (1.0 - clamp(dMeT / 0.9, 0, 1))
+      + (agent.estInContact ? 0.50 : 0)
+      + (agent.couplingRole === 'anchor' && agent.estInContact ? 0.24 : 0)
+      + (affs.length >= 4 ? 0.25 : 0)
+      + (agent.id === 0 ? 0.08 : 0);
+
+    const partnerAnchored = !!(pSig && pSig.active && pSig.isAnchor && pSig.hasSpot && !pSig.stalled && pSig.phase !== 'regrip');
+    const yieldToPartner = partnerAnchored && (pSig.commitScore >= myCommitScore - 0.12 || (agent.couplingRole === 'complement' && pSig.inContact));
+    const isAnchor = !yieldToPartner;
+    agent.couplingRole = isAnchor ? 'anchor' : 'complement';
+
+    let chosenIdx = -1;
+    if (isAnchor) {
+      // Anchor picks a wall-clear, core-centered, goal-aligned face that ALSO supports a clean antipodal partner!
+      let bestSc = Infinity;
+      for (let i = 0; i < affs.length; i++) {
+        const a = affs[i];
+        const swx = view.tx + ct * a.sx - st * a.sy, swy = view.ty + st * a.sx + ct * a.sy;
+        if (Math.abs(swx) > ARENA_X - R_PUSH - 0.03 || Math.abs(swy) > ARENA_Y - R_PUSH - 0.03) continue;
+        // Check that antipodal side around the object is also clear of arena walls
+        const oppLx = a.rx - a.nx * 0.28, oppLy = a.ry - a.ny * 0.28;
+        const owx = view.tx + ct * oppLx - st * oppLy, owy = view.ty + st * oppLx + ct * oppLy;
+        const oppWallPen = (Math.abs(owx) > ARENA_X - R_PUSH - 0.02 || Math.abs(owy) > ARENA_Y - R_PUSH - 0.02) ? 1.4 : 0;
+
+        // Core distance: low lever arm = stable pinch with minimal parasitic torque!
+        const coreDist = Math.hypot(a.rx, a.ry);
+        // Goal drive alignment: reward faces pushing into the goal OR perpendicular stem-carry faces!
+        const pushIntoGoal = -(a.nx * gHatX + a.ny * gHatY); // +1 = face directly behind T pushing toward goal!
+        const goalBonus = gD > 0.08 ? (-0.28 * Math.max(0, pushIntoGoal) - 0.12 * (1.0 - Math.abs(pushIntoGoal))) : 0;
+
+        // Score the best collinear, narrow antipodal pair in our own touch map (naturally discovers clean stem/neck pinches on ANY shape!)
+        let pairBonus = 0;
+        for (let j = 0; j < affs.length; j++) {
+          if (j === i) continue;
+          const b = affs[j];
+          const opp = -(a.nx * b.nx + a.ny * b.ny);
+          const sep = Math.hypot(b.rx - a.rx, b.ry - a.ry);
+          const sh = Math.abs((b.rx - a.rx) * (-a.ny) + (b.ry - a.ry) * a.nx);
+          if (opp > 0.55 && sep >= 0.08 && sep <= 0.42 && sh < 0.14) {
+            const narrowScore = clamp(1.0 - Math.abs(sep - 0.17) / 0.25, 0.2, 1.0);
+            const qual = opp * narrowScore * clamp(1.0 - sh / 0.14, 0.2, 1.0);
+            const cand = -0.35 * qual;
+            if (cand < pairBonus) pairBonus = cand;
+          }
+        }
+
+        const arcDist = Math.abs(wrapAngle(Math.atan2(a.sy, a.sx) - pAng));
+        const pOutDot = (a.nx * olx + a.ny * oly) / Math.max(0.05, Math.hypot(olx, oly));
+        const partnerSideCost = pOutDot > 0.30 ? 0.38 * pOutDot : -0.14 * (-pOutDot);
+        // Only hold strong hysteresis when actually in contact and not stalled!
+        const hyst = (i === agent.chosenAffIdx && !partnerNeedsRegrip) ? (agent.estInContact ? -0.24 : -0.09) : 0;
+        const ltmBonus = a.strength >= 0.65 ? -0.10 : 0;
+        const sc = coreDist * 0.90 + arcDist * 0.14 + partnerSideCost + oppWallPen + goalBonus + pairBonus + hyst + ltmBonus + a.recentVisits * 0.22;
+        if (sc < bestSc) { bestSc = sc; chosenIdx = i; }
+      }
+      if (chosenIdx < 0) return false;
+    } else {
+      // Complement selects the best COLLINEAR ANTIPODAL affordance directly opposing Anchor's committed spot!
+      const arx = pSig.rx, ary = pSig.ry, anx = pSig.nx, any = pSig.ny;
+      let bestSc = Infinity;
+      for (let i = 0; i < affs.length; i++) {
+        const a = affs[i];
+        const swx = view.tx + ct * a.sx - st * a.sy, swy = view.ty + st * a.sx + ct * a.sy;
+        if (Math.abs(swx) > ARENA_X - R_PUSH - 0.03 || Math.abs(swy) > ARENA_Y - R_PUSH - 0.03) continue;
+        const opp = -(a.nx * anx + a.ny * any); // +1 = exact 180-deg antipodal normal!
+        const dx = a.rx - arx, dy = a.ry - ary;
+        const sep = Math.hypot(dx, dy);
+        if (opp < 0.35 || sep < 0.08 || sep > 0.52) continue;
+        // Perpendicular offset (shear moment arm between the two squeeze lines -> 0 = zero torque fight!)
+        const shear = Math.abs(dx * (-any) + dy * anx);
+        const dPartner = Math.hypot(a.sx - olx, a.sy - oly);
+        const crowdPen = dPartner < 2.2 * R_PUSH ? 1.2 : 0;
+        const hyst = (i === agent.chosenAffIdx) ? (agent.estInContact ? -0.20 : -0.08) : 0;
+        const ltmBonus = a.strength >= 0.65 ? -0.08 : 0;
+        const sc = (1.0 - opp) * 2.2 + shear * 2.4 + Math.abs(sep - 0.20) * 0.45 + crowdPen + hyst + ltmBonus + a.recentVisits * 0.14;
+        if (sc < bestSc) { bestSc = sc; chosenIdx = i; }
+      }
+      if (chosenIdx < 0) {
+        // Complement hasn't discovered an opposing handle yet -> targeted antipodal poke right across from Anchor!
+        startTargetedAntipodalPoke(agent, view, -anx, -any, arx, ary);
+        updateHandSignal(agent, view, 'explore', false, myCommitScore, null, false, twist, estIoU);
+        agent.modeText = 'COMPLEMENT: probing antipodal face opposite Anchor';
+        return true;
+      }
+    }
+
+    const aff = affs[chosenIdx];
+    const tangX = -aff.ny, tangY = aff.nx;
+    const dNorm = (plx - aff.rx) * aff.nx + (ply - aff.ry) * aff.ny;
+    const dTang = Math.abs((plx - aff.rx) * tangX + (ply - aff.ry) * tangY);
+    // Strict tangential window (0.14m) so a finger off a corner never claims "ready"!
+    const readyNow = dNorm > R_PUSH - 0.075 && dNorm < R_PUSH + 0.16 && dTang < 0.14;
+    const partnerReady = !!(pSig && (pSig.ready || pSig.inContact || pSig.phase === 'pinch'));
+
+    agent.behaviorMode = 'pinch';
+    agent.pinchPlanActive = true;
+    agent.chosenAffIdx = chosenIdx;
+    agent.chosenAngle = 0;
+    agent.chosenStrength = 3.0;
+    agent.predictedEndPose = { tx: view.tx + ct * twist.vx * 0.25 - st * twist.vy * 0.25, ty: view.ty + st * twist.vx * 0.25 + ct * twist.vy * 0.25, th: wrapAngle(view.theta + twist.w * 0.25) };
+
+    const phase = (readyNow && partnerReady) ? 'pinch' : readyNow ? 'wait' : 'approach';
+    updateHandSignal(agent, view, phase, isAnchor, myCommitScore, aff, readyNow, twist, estIoU);
+
+    const roleTag = isAnchor ? 'ANCHOR' : 'COMP';
+    if (phase === 'pinch') {
+      agent.modeText = roleTag + ' SYNC-PINCH #' + aff.id + ' (trust ' + Math.round(agent.couplingTrust * 100) + '%)';
+    } else if (phase === 'wait') {
+      agent.modeText = roleTag + ' WAITING softly on #' + aff.id + ' for partner...';
+    } else {
+      agent.modeText = roleTag + ' approaching antipodal #' + aff.id;
+    }
+    return true;
+  }
+
   function planBehavior(agent, view) {
     const affs = agent.affordances, model = agent.blendedModel, pm = agent.partnerModel;
     const estTarget = getEstimatedTargetPose(agent, view);
     const curCost = computeAgentInternalCost(agent, view, view.tx, view.ty, view.theta);
+    const effectiveCoupling = agent.enableCoupling && agent.couplingTrust > 0.35;
     agent.pinchPlanActive = false;
     agent.chosenTangCarry = 0;
 
     if (!estTarget) {
       if (agent.behaviorMode === 'poke' && agent.pokeTimer > 0) return;
+      const pSig = view.partnerSignal;
+      if (effectiveCoupling && pSig && pSig.hasSpot && pSig.isAnchor) {
+        startTargetedAntipodalPoke(agent, view, -pSig.nx, -pSig.ny, pSig.rx, pSig.ry);
+        updateHandSignal(agent, view, 'explore', false, 0.2, null, false, null, 0);
+        agent.modeText = 'Phase 0 (Coupled): poking opposite partner to discover pinch!';
+        return;
+      }
       startCuriousPoke(agent, view, true);
+      const ca = Math.cos(agent.pokeAngle), sa = Math.sin(agent.pokeAngle);
+      updateHandSignal(agent, view, 'explore', agent.id === 0, 0.5, { rx: ca * 0.12, ry: sa * 0.12, nx: ca, ny: sa }, false, null, 0);
       agent.modeText = 'Phase 0: Discovering goal & pinch spots (' + agent.goalModel.rewardCount + ' rew)';
       return;
     }
@@ -2599,16 +2977,33 @@
       agent.chosenStrength = 0;
       agent.chosenTangCarry = 0;
       agent.predictedEndPose = { tx: view.tx, ty: view.ty, th: view.theta };
+      const curAff = (agent.chosenAffIdx >= 0 && agent.chosenAffIdx < affs.length) ? affs[agent.chosenAffIdx] : null;
+      updateHandSignal(agent, view, 'hold', agent.couplingRole === 'anchor', 1.2, curAff, true, { vx: 0, vy: 0, w: 0 }, estIoU);
       agent.modeText = 'Holding steady on target (' + Math.round(estIoU * 100) + '%)';
       return;
     }
 
     if (agent.behaviorMode === 'poke' && agent.pokeTimer > 0) return;
     if (affs.length === 0) {
-      startCuriousPoke(agent, view, true);
+      const pSig = view.partnerSignal;
+      if (effectiveCoupling && pSig && pSig.hasSpot && pSig.isAnchor) {
+        startTargetedAntipodalPoke(agent, view, -pSig.nx, -pSig.ny, pSig.rx, pSig.ry);
+        updateHandSignal(agent, view, 'explore', false, 0.2, null, false, null, estIoU);
+      } else {
+        startCuriousPoke(agent, view, true);
+        const ca = Math.cos(agent.pokeAngle), sa = Math.sin(agent.pokeAngle);
+        updateHandSignal(agent, view, 'explore', agent.id === 0, 0.5, { rx: ca * 0.12, ry: sa * 0.12, nx: ca, ny: sa }, false, null, estIoU);
+      }
       agent.modeText = 'Poking object to map touch spots...';
       return;
     }
+
+    // Use Coupled Antipodal Grasp Planner when minimal hand coupling is enabled & trusted!
+    if (effectiveCoupling && planCoupledGrasp(agent, view, estTarget, estIoU)) {
+      return;
+    }
+    agent.couplingRole = agent.enableCoupling ? 'decoupled' : 'none';
+    updateHandSignal(agent, view, 'solo', false, 0, null, false, null, estIoU);
 
     const ct = Math.cos(view.theta), st = Math.sin(view.theta);
     const plx = ct*(view.px - view.tx) + st*(view.py - view.ty);
@@ -2838,7 +3233,17 @@
     let goalLocX = plx, goalLocY = ply, maxSpd = 1.4, pushingNow = false;
     let carryWx = 0, carryWy = 0;
 
-    if (agent.behaviorMode === 'poke') {
+    const effectiveCoupling = agent.enableCoupling && agent.couplingTrust > 0.35 && !!view.partnerSignal;
+    const pSig = effectiveCoupling ? view.partnerSignal : null;
+
+    if (agent.behaviorMode === 'regrip') {
+      // Smoothly pull back 10 cm radially away from the block so both fingers re-index cleanly!
+      const rD = Math.hypot(plx, ply) || 1;
+      goalLocX = (plx / rD) * Math.max(0.50, rD + 0.08);
+      goalLocY = (ply / rD) * Math.max(0.50, rD + 0.08);
+      maxSpd = 1.35;
+      agent.plannedPath = [[goalLocX, goalLocY]];
+    } else if (agent.behaviorMode === 'poke') {
       const ca = Math.cos(agent.pokeAngle), sa = Math.sin(agent.pokeAngle), tx = -sa, ty = ca;
       const outerX = ca*0.54 + tx*agent.pokeOffset, outerY = sa*0.54 + ty*agent.pokeOffset;
       const innerX = tx*agent.pokeOffset, innerY = ty*agent.pokeOffset;
@@ -2858,11 +3263,17 @@
       const aff = agent.affordances[agent.chosenAffIdx], tangX = -aff.ny, tangY = aff.nx;
       const dNorm = (plx - aff.rx)*aff.nx + (ply - aff.ry)*aff.ny;
       const dTang = Math.abs((plx - aff.rx)*tangX + (ply - aff.ry)*tangY);
-      const readyWin = agent.pinchPlanActive ? 0.20 : 0.15;
-      const readyTang = agent.pinchPlanActive ? 0.20 : 0.16;
+      const readyWin = agent.pinchPlanActive ? (effectiveCoupling ? 0.17 : 0.20) : 0.15;
+      const readyTang = agent.pinchPlanActive ? (effectiveCoupling ? 0.15 : 0.22) : 0.16;
       const readyToPush = dNorm > R_PUSH - 0.08 && dNorm < R_PUSH + readyWin && dTang < readyTang;
       let usingHybridPinch = false;
       let hybridVDesWx = 0, hybridVDesWy = 0;
+
+      // Update 60 Hz readiness on handSignal for crisp handshake!
+      if (agent.enableCoupling) {
+        agent.handSignal.ready = readyToPush;
+        agent.handSignal.inContact = agent.estInContact;
+      }
 
       if (readyToPush) {
         const pushAng = Math.atan2(-aff.ny, -aff.nx) + agent.chosenAngle;
@@ -2870,9 +3281,90 @@
         const fFocus = agent.enableFocus ? agent.focus : 0;
         const isFineTouch = agent.enableFocus && fFocus > 0.12 && agent.chosenStrength < 1.55;
         const pm = agent.partnerModel;
-        const activePinchCarry = agent.pinchPlanActive && agent.enablePartnerDynamics && pm.estPinchScore > 0.18 && pm.partnerSurprise < 0.55;
 
-        if (activePinchCarry) {
+        // Synchronized Coupled Bimanual Handshake & Shared Consensus Twist!
+        const coupledPartnerReady = !!(pSig && (pSig.ready || pSig.inContact || pSig.phase === 'pinch' || pSig.phase === 'hold'));
+        const maxWait = (pSig && pSig.phase === 'approach') ? 1.5 : 0.75;
+        const coupledWaitForPartner = !!(effectiveCoupling && agent.pinchPlanActive && !coupledPartnerReady && pSig && pSig.phase !== 'regrip' && agent.waitTimer < maxWait);
+        const activeCoupledPinch = !!(effectiveCoupling && agent.pinchPlanActive && (coupledPartnerReady || pm.estPinchScore > 0.18 || agent.waitTimer >= maxWait));
+        const activeVisualPinch = !effectiveCoupling && agent.pinchPlanActive && agent.enablePartnerDynamics && pm.estPinchScore > 0.18 && pm.partnerSurprise < 0.55;
+
+        if (coupledWaitForPartner) {
+          // Soft light-touch wait right at the surface so we NEVER kick the T away before partner closes!
+          agent.waitTimer += DT;
+          goalLocX = aff.rx + aff.nx * (R_PUSH + 0.010);
+          goalLocY = aff.ry + aff.ny * (R_PUSH + 0.010);
+          maxSpd = 1.25;
+        } else if (activeCoupledPinch) {
+          if (coupledPartnerReady) agent.waitTimer = 0;
+          usingHybridPinch = true;
+          const estT = getEstimatedTargetPose(agent, view);
+          const myTw = computeDesiredTwistLocal(agent, view, estT);
+          // Publish our fresh 60 Hz twist proposal to the hand bus
+          agent.handSignal.twistLx = myTw.vx;
+          agent.handSignal.twistLy = myTw.vy;
+          agent.handSignal.twistW  = myTw.w;
+
+          // Shared Consensus Twist: both fingers agree on the exact same (vx, vy, w) -> ZERO adversarial tug-of-war!
+          let coopVx = myTw.vx, coopVy = myTw.vy, coopW = myTw.w;
+          if (pSig && pSig.goalConf > 0.25 && (pSig.phase === 'pinch' || pSig.phase === 'wait' || pSig.ready)) {
+            const wP = clamp(pSig.goalConf / Math.max(0.25, pSig.goalConf + agent.goalModel.confidence), 0.25, 0.50);
+            coopVx = (1 - wP) * myTw.vx + wP * pSig.twistLx;
+            coopVy = (1 - wP) * myTw.vy + wP * pSig.twistLy;
+            coopW  = (1 - wP) * myTw.w  + wP * pSig.twistW;
+          }
+
+          const cLx = coopVx - coopW * aff.ry;
+          const cLy = coopVy + coopW * aff.rx;
+          const vNormDes = cLx * aff.nx + cLy * aff.ny;
+          const vTangDes = cLx * tangX + cLy * tangY;
+
+          // Compliant Bilateral Squeeze:
+          // - Trailing finger (vNormDes < 0): firmer drive into the block (up to 4.2cm)
+          // - Leading finger (vNormDes > 0): compliant light guide (down to 1.0cm) so it stays in touch without fighting!
+          // - Lateral carry (|vNormDes| small): balanced firm pinch (~2.5cm) for strong tangential friction!
+          const soloDrive = !coupledPartnerReady && pm.estPinchScore <= 0.18;
+          const inSurfBand = agent.estInContact || dNorm <= R_PUSH + 0.014;
+          const inLandNow = estT && Math.hypot(estT.x - view.tx, estT.y - view.ty) < 0.15 && Math.abs(wrapAngle(estT.th - view.theta)) < 0.34;
+          let basePen;
+          if (soloDrive) {
+            basePen = vNormDes < -0.05 ? clamp(0.024 - vNormDes * 0.022, 0.018, 0.042) : 0.009;
+          } else if (vNormDes > 0.04) {
+            basePen = clamp(0.020 * (1 - 0.18 * fFocus) - vNormDes * 0.028, 0.007, 0.022);
+          } else {
+            basePen = clamp(0.025 * (1 - 0.18 * fFocus) - vNormDes * 0.024, 0.015, 0.040);
+          }
+
+          // Anti-torque-fight compliance: if pure inward squeeze on this spot opposes desired coopW, ease squeeze slightly!
+          const squeezeTau = aff.rx * (-aff.ny) - aff.ry * (-aff.nx);
+          if (!soloDrive && Math.abs(coopW) > 0.35 && squeezeTau * coopW < -0.025) {
+            basePen = Math.max(0.008, basePen * 0.60);
+          }
+
+          const eNorm = (R_PUSH - basePen) - dNorm;
+          const dTangSigned = (plx - aff.rx) * tangX + (ply - aff.ry) * tangY;
+          // Crisp normal tracking on indentation-corrected surface + upper proprioceptive force-relief valve (zero crushing deadlocks!)
+          const fNormSensed = agent.estInContact ? Math.max(0, -(agent.estFx * aff.nx + agent.estFy * aff.ny)) : 0;
+          const fNormCap = vNormDes > 0.04 ? 2.4 : 5.4;
+          const forceRelief = fNormSensed > fNormCap ? clamp((fNormSensed - fNormCap) * 0.20, 0, 0.75) : 0;
+          const ffNorm = vNormDes > 0 ? (inSurfBand ? vNormDes : 0) : vNormDes;
+          const vN = clamp(eNorm * 13.5, -1.25, 1.25) + ffNorm + forceRelief;
+
+          // Anti-edge-slip gating: never drive tangentially off a corner when off-center or not yet touching!
+          const gripGate = agent.estInContact ? 1.0 : clamp(1.0 - Math.max(0, dNorm - R_PUSH) / 0.045, 0.18, 1.0);
+          const tangTrack = clamp(1.0 - Math.abs(dTangSigned) / 0.11, 0.0, 1.0);
+          const recGain = Math.abs(dTangSigned) > 0.060 ? 6.5 : 1.6;
+          const tMult = inLandNow ? 1.45 : 2.10;
+          const tangDrive = soloDrive ? (vTangDes * 0.65) : (vTangDes * tMult * gripGate * tangTrack);
+          const vT = clamp(tangDrive - dTangSigned * recGain, -1.35, 1.35);
+
+          const vDesLx = aff.nx * vN + tangX * vT;
+          const vDesLy = aff.ny * vN + tangY * vT;
+          hybridVDesWx = ct * vDesLx - st * vDesLy;
+          hybridVDesWy = st * vDesLx + ct * vDesLy;
+          goalLocX = aff.rx + aff.nx * (R_PUSH - basePen);
+          goalLocY = aff.ry + aff.ny * (R_PUSH - basePen);
+        } else if (activeVisualPinch) {
           usingHybridPinch = true;
           const estT = getEstimatedTargetPose(agent, view);
           let cLx = agent.chosenCarryLx || 0, cLy = agent.chosenCarryLy || 0;
@@ -2891,7 +3383,6 @@
           const coopGain = clamp(0.75 + 0.25 * pm.coopScore, 0.65, 1.0);
           cLx *= coopGain; cLy *= coopGain;
 
-          // Hybrid Normal-Squeeze / Tangential-Velocity Pinch Control (Raibert & Craig)!
           const vNormDes = cLx * aff.nx + cLy * aff.ny;
           const vTangDes = cLx * tangX + cLy * tangY;
           const basePen = clamp(0.025 * (1 - 0.15 * fFocus) - vNormDes * 0.032, 0.014, 0.044);
@@ -2907,7 +3398,6 @@
           goalLocX = aff.rx + aff.nx * (R_PUSH - basePen);
           goalLocY = aff.ry + aff.ny * (R_PUSH - basePen);
         } else if (agent.pinchPlanActive && agent.enablePartnerDynamics) {
-          // Closing into an opposing pinch: approach briskly into gentle steady contact without bouncing off!
           const closePen = clamp(0.022 + (agent.chosenNormCarry || 0) * 0.018, 0.014, 0.036);
           goalLocX = aff.rx + aff.nx * (R_PUSH - closePen);
           goalLocY = aff.ry + aff.ny * (R_PUSH - closePen);
@@ -2942,6 +3432,7 @@
         pushingNow = true;
         agent.plannedPath = [[goalLocX, goalLocY]];
       } else {
+        agent.waitTimer = Math.max(0, agent.waitTimer - DT * 2.0);
         if (agent.planCounter % 5 === 1 || agent.plannedPath.length === 0) {
           agent.plannedPath = planPathOnLearnedGrid(agent, view, plx, ply, aff.sx, aff.sy);
         }
@@ -3005,7 +3496,6 @@
     let vDesX = (ed > 1e-4 ? (ex/ed)*desSpd : 0) + (pushingNow ? surfVwx*0.90 : 0);
     let vDesY = (ed > 1e-4 ? (ey/ed)*desSpd : 0) + (pushingNow ? surfVwy*0.90 : 0);
 
-    // Local reactive partner collision repulsion during transit (never fights an opposing pinch!)
     if (agent.enablePartnerAvoidance && !pushingNow) {
       const pdx = view.px - view.ox, pdy = view.py - view.oy;
       const pd = Math.hypot(pdx, pdy);
@@ -3037,14 +3527,42 @@
 
   // === AGENT CODE END ===
 
-  // ==================== Coordinator Step (Strictly Decentralized Invocation!) ====================
+  function syncHandBusFromAgents(world, agent0, agent1) {
+    const pair = [agent0, agent1];
+    for (let k = 0; k < 2; k++) {
+      const src = pair[k].handSignal, dst = world.handBus[k];
+      dst.active = src.active; dst.phase = src.phase; dst.isAnchor = src.isAnchor;
+      dst.commitScore = src.commitScore; dst.hasSpot = src.hasSpot;
+      dst.rx = src.rx; dst.ry = src.ry; dst.nx = src.nx; dst.ny = src.ny;
+      dst.ready = src.ready; dst.inContact = src.inContact;
+      dst.twistLx = src.twistLx; dst.twistLy = src.twistLy; dst.twistW = src.twistW;
+      dst.goalConf = src.goalConf; dst.estIoU = src.estIoU; dst.stalled = src.stalled;
+    }
+  }
+
+  function fuseSharedTouchMaps(agent0, agent1) {
+    const g0 = agent0.bumpGrid, g1 = agent1.bumpGrid;
+    let c0 = 0, c1 = 0;
+    for (let i = 0; i < g0.length; i++) {
+      const m = g0[i] > g1[i] ? g0[i] : g1[i];
+      if (m > 0.01) {
+        g0[i] = 0.85 * g0[i] + 0.15 * m;
+        g1[i] = 0.85 * g1[i] + 0.15 * m;
+      }
+      if (g0[i] >= 0.25) c0++;
+      if (g1[i] >= 0.25) c1++;
+    }
+    agent0.mappedSolidCells = c0;
+    agent1.mappedSolidCells = c1;
+  }
+
+  // ==================== Coordinator Step (Strictly Zero-Oracle Invocation!) ====================
   function stepEpisode(world, agent0, agent1, dt) {
-    const view0Before = makeAgentView(world, 0, agent0.goalModel.oracleGoal);
-    const view1Before = makeAgentView(world, 1, agent1.goalModel.oracleGoal);
+    const view0Before = makeAgentView(world, 0, agent0.goalModel.oracleGoal, agent0.enableCoupling);
+    const view1Before = makeAgentView(world, 1, agent1.goalModel.oracleGoal, agent1.enableCoupling);
 
     let act0, act1;
     if (world.coachTimer > 0) {
-      // External physical coach guides both bumpers; agents still observe & learn organically!
       const coachActs = computeCoachActions(world);
       act0 = coachActs[0];
       act1 = coachActs[1];
@@ -3053,14 +3571,19 @@
     } else {
       act0 = computeAction(agent0, view0Before);
       act1 = computeAction(agent1, view1Before);
+      syncHandBusFromAgents(world, agent0, agent1);
     }
 
     const res = stepWorld(world, act0, act1, dt || DT);
 
-    const view0After = makeAgentView(world, 0, agent0.goalModel.oracleGoal);
-    const view1After = makeAgentView(world, 1, agent1.goalModel.oracleGoal);
+    const view0After = makeAgentView(world, 0, agent0.goalModel.oracleGoal, agent0.enableCoupling);
+    const view1After = makeAgentView(world, 1, agent1.goalModel.oracleGoal, agent1.enableCoupling);
     learnAgent(agent0, view0After, res.agentObs[0]);
     learnAgent(agent1, view1After, res.agentObs[1]);
+
+    if (world.sharedTouchMap && agent0.enableCoupling && agent1.enableCoupling) {
+      fuseSharedTouchMaps(agent0, agent1);
+    }
 
     // Advance curriculum / respawn next trial if scored or Ch.1 timeout
     if (res.scored) {
@@ -3081,13 +3604,17 @@
         }
       }
       spawnCurriculumTrial(world, false);
-      resetAgentForNewTrial(agent0, makeAgentView(world, 0, agent0.goalModel.oracleGoal));
-      resetAgentForNewTrial(agent1, makeAgentView(world, 1, agent1.goalModel.oracleGoal));
+      world.handBus[0] = createHandSignal();
+      world.handBus[1] = createHandSignal();
+      resetAgentForNewTrial(agent0, makeAgentView(world, 0, agent0.goalModel.oracleGoal, agent0.enableCoupling));
+      resetAgentForNewTrial(agent1, makeAgentView(world, 1, agent1.goalModel.oracleGoal, agent1.enableCoupling));
     } else if (world.curriculumEnabled && !world.examMode && world.chapter === 1 &&
                (world.time - world.goalSpawnTime > 12.0 || Math.hypot(world.tx - world.gx, world.ty - world.gy) > 0.62)) {
       spawnCurriculumTrial(world, false);
-      resetAgentForNewTrial(agent0, makeAgentView(world, 0, agent0.goalModel.oracleGoal));
-      resetAgentForNewTrial(agent1, makeAgentView(world, 1, agent1.goalModel.oracleGoal));
+      world.handBus[0] = createHandSignal();
+      world.handBus[1] = createHandSignal();
+      resetAgentForNewTrial(agent0, makeAgentView(world, 0, agent0.goalModel.oracleGoal, agent0.enableCoupling));
+      resetAgentForNewTrial(agent1, makeAgentView(world, 1, agent1.goalModel.oracleGoal, agent1.enableCoupling));
     }
 
     return res;

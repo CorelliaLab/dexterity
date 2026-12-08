@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const Sim = require('./sim.js');
 
-// ==================== 1. Strict Zero-Oracle & Decentralization Static Leak Guard ====================
+// ==================== 1. Strict Zero-Oracle Static Leak Guard ====================
 function runStaticLeakGuard() {
   const src = fs.readFileSync(path.join(__dirname, 'sim.js'), 'utf8');
   const startIdx = src.indexOf('// === AGENT CODE START');
@@ -23,7 +23,7 @@ function runStaticLeakGuard() {
     'world.inContact', 'world.contactFx', 'world.contactFy', 'world.pinchActive', 'world.pinchQuality',
     'world.pinchSqueeze', 'world.gustActive', 'world.agentCollision', 'world.iou', 'world.bodies',
     'b.inContact', 'b.contactFx', 'b.contactFn',
-    // Agent-to-agent telepathy
+    // Direct private agent-mind access (coupling MUST go strictly through public view.partnerSignal!)
     'otherAgent', 'partnerAgent', 'agent0', 'agent1',
   ];
 
@@ -35,10 +35,10 @@ function runStaticLeakGuard() {
     console.error('STATIC LEAK GUARD FAILED! Forbidden tokens in agent code:', violations.join(', '));
     process.exit(1);
   }
-  console.log('[PASS] Static Zero-Oracle & Decentralization Leak Guard: 0 violations across ' + forbidden.length + ' forbidden tokens.');
+  console.log('[PASS] Static Zero-Oracle Leak Guard: 0 violations across ' + forbidden.length + ' forbidden tokens.');
 }
 
-// ==================== 2. Multi-Seed Scenario Runner ====================
+// ==================== 2. Multi-Seed Coupling Comparison Runner ====================
 function runScenario(label, seeds, durationSec, worldOpts, agentOpts, midRunHook) {
   const rows = [];
   const totalSteps = Math.round(durationSec * 60);
@@ -48,18 +48,17 @@ function runScenario(label, seeds, durationSec, worldOpts, agentOpts, midRunHook
     const a0 = Sim.createAgent(Object.assign({ id: 0, seed: seed * 17 + 1 }, agentOpts));
     const a1 = Sim.createAgent(Object.assign({ id: 1, seed: seed * 31 + 7 }, agentOpts));
 
-    let preShiftErr = 0, preShiftN = 0, postShiftErrPeak = 0, postShiftErrEnd = 0, postEndN = 0;
+    let preShiftTrust = 0, preN = 0, minPostTrust = 1.0, postPeakSurp = 0;
 
     for (let s = 0; s < totalSteps; s++) {
       if (midRunHook) midRunHook(s, world, a0, a1);
       Sim.stepEpisode(world, a0, a1);
       if (midRunHook) {
         if (s > totalSteps * 0.35 && s < totalSteps * 0.50) {
-          preShiftErr += a0.partnerModel.predErrSmooth; preShiftN++;
-        } else if (s > totalSteps * 0.50 && s < totalSteps * 0.62) {
-          if (a0.partnerModel.partnerSurprise > postShiftErrPeak) postShiftErrPeak = a0.partnerModel.partnerSurprise;
-        } else if (s > totalSteps * 0.85) {
-          postShiftErrEnd += a0.partnerModel.predErrSmooth; postEndN++;
+          preShiftTrust += a0.couplingTrust; preN++;
+        } else if (s > totalSteps * 0.50) {
+          if (a0.couplingTrust < minPostTrust) minPostTrust = a0.couplingTrust;
+          if (a0.partnerModel.partnerSurprise > postPeakSurp) postPeakSurp = a0.partnerModel.partnerSurprise;
         }
       }
     }
@@ -72,6 +71,8 @@ function runScenario(label, seeds, durationSec, worldOpts, agentOpts, midRunHook
       pinchPct: world.goalsScored > 0 ? (100 * world.pinchSolves / world.goalsScored) : 0,
       pinchTime: m.pinchTime,
       pinchCarryDist: m.pinchCarryDist,
+      fights: m.fightCount,
+      fightTime: m.fightTime,
       deadlocks: m.deadlockCount,
       deadlockTime: m.deadlockTime,
       trips: m.tripCount,
@@ -80,24 +81,24 @@ function runScenario(label, seeds, durationSec, worldOpts, agentOpts, midRunHook
       shoves: m.partnerGoalShoves,
       chapter: world.chapter,
       liftEst: 0.5 * (a0.partnerModel.pinchLiftEst + a1.partnerModel.pinchLiftEst),
-      predErr: 0.5 * (a0.partnerModel.predErrSmooth + a1.partnerModel.predErrSmooth),
       cells: 0.5 * (a0.mappedSolidCells + a1.mappedSolidCells),
-      preShiftErr: preShiftN ? preShiftErr / preShiftN : 0,
-      postShiftPeak: postShiftErrPeak,
-      postShiftEnd: postEndN ? postShiftErrEnd / postEndN : 0,
+      preShiftTrust: preN ? preShiftTrust / preN : 0,
+      minPostTrust,
+      postPeakSurp,
     });
   }
 
   const avg = (k) => rows.reduce((s, r) => s + r[k], 0) / rows.length;
   const summary = {
     label,
-    seeds: seeds.length,
     goals: +avg('goals').toFixed(2),
     fullGoals: +avg('fullGoals').toFixed(2),
     pinchSolves: +avg('pinchSolves').toFixed(2),
     pinchPct: +avg('pinchPct').toFixed(1),
     pinchTime: +avg('pinchTime').toFixed(1),
     pinchCarryDist: +avg('pinchCarryDist').toFixed(2),
+    fights: +avg('fights').toFixed(2),
+    fightTime: +avg('fightTime').toFixed(1),
     deadlocks: +avg('deadlocks').toFixed(2),
     deadlockTime: +avg('deadlockTime').toFixed(1),
     trips: +avg('trips').toFixed(1),
@@ -106,19 +107,18 @@ function runScenario(label, seeds, durationSec, worldOpts, agentOpts, midRunHook
     shoves: +avg('shoves').toFixed(2),
     chapter: +avg('chapter').toFixed(2),
     liftEst: +avg('liftEst').toFixed(2),
-    predErr: +avg('predErr').toFixed(3),
     cells: +avg('cells').toFixed(1),
   };
 
   console.log(
     `\n${label} (${seeds.length} seeds, ${durationSec}s):\n` +
     `  Goals: ${summary.goals} (Full >=78%: ${summary.fullGoals}, Ch.${summary.chapter}) | Pinch Solves: ${summary.pinchSolves} (${summary.pinchPct}%)\n` +
-    `  Pinch Time: ${summary.pinchTime}s | Pinch Carry: ${summary.pinchCarryDist}m | Learned LiftEst: ${summary.liftEst}x | Cells: ${summary.cells}\n` +
-    `  Pathologies -> Deadlocks: ${summary.deadlocks} (${summary.deadlockTime}s) | Trips: ${summary.trips} | Block: ${summary.blockingTime}s | Overshoots: ${summary.overshoots} | Goal-Shoves: ${summary.shoves}`
+    `  Pinch Time: ${summary.pinchTime}s | Pinch Carry: ${summary.pinchCarryDist}m | LiftEst: ${summary.liftEst}x | Cells: ${summary.cells}\n` +
+    `  Pathologies -> Fights: ${summary.fights} (${summary.fightTime}s) | Deadlocks: ${summary.deadlocks} (${summary.deadlockTime}s) | Trips: ${summary.trips} | Block: ${summary.blockingTime}s | Overshoots: ${summary.overshoots} | Shoves: ${summary.shoves}`
   );
   if (midRunHook) {
     console.log(
-      `  Partner-Shift Adaptation -> Pre-Shift PredErr: ${avg('preShiftErr').toFixed(3)} | Post-Shift Partner Surprise Peak: ${(avg('postShiftPeak')*100).toFixed(0)}% | End PredErr: ${avg('postShiftEnd').toFixed(3)}`
+      `  Coupling Trust Shift -> Pre-Shift Trust: ${(avg('preShiftTrust')*100).toFixed(0)}% | Min Post-Shift Trust: ${(avg('minPostTrust')*100).toFixed(0)}% | Peak Partner Surprise: ${(avg('postPeakSurp')*100).toFixed(0)}%`
     );
   }
   return summary;
@@ -130,45 +130,52 @@ const SEEDS = [101, 202, 303, 404, 505, 606];
 const DUR = 200;
 
 runScenario(
-  'A. Partner-Dynamics + Textbook (Sparse, Coop Mat)',
+  'A. Coupled Hand Bus + Textbook (Sparse, Coop Mat)',
   SEEDS, DUR,
   { regimeIdx: 0, shapeId: 'T', curriculumEnabled: true, startChapter: 1 },
-  { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true }
+  { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: true }
 );
 
 runScenario(
-  'B. Partner-Dynamics + 15s Physical Coach -> Solo (Sparse, Coop Mat)',
+  'B. Coupled Hand Bus — Unstructured (Oracle Goal, Coop Mat)',
+  SEEDS, DUR,
+  { regimeIdx: 0, shapeId: 'T', curriculumEnabled: false },
+  { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: true }
+);
+
+runScenario(
+  'C. Uncoupled Visual-Only (Partner-as-World-Dynamics, Oracle Goal, Coop Mat)',
+  SEEDS, DUR,
+  { regimeIdx: 0, shapeId: 'T', curriculumEnabled: false },
+  { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: false }
+);
+
+runScenario(
+  'D. Naive Independent (Blind to Partner, Oracle Goal, Coop Mat)',
+  SEEDS, DUR,
+  { regimeIdx: 0, shapeId: 'T', curriculumEnabled: false },
+  { oracleGoal: true, enablePartnerDynamics: false, enablePartnerAvoidance: false, enableCoupling: false }
+);
+
+runScenario(
+  'E. Coupled Hand Bus + 15s Physical Coach -> Solo (Sparse, Coop Mat)',
   SEEDS, DUR,
   { regimeIdx: 0, shapeId: 'T', curriculumEnabled: false, initialCoachSec: 15 },
-  { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true }
+  { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: true }
 );
 
 runScenario(
-  'C. Naive Independent 2-Agent (Blind to Partner, Oracle Goal, Coop Mat)',
-  SEEDS, DUR,
-  { regimeIdx: 0, shapeId: 'T', curriculumEnabled: false },
-  { oracleGoal: true, enablePartnerDynamics: false, enablePartnerAvoidance: false }
-);
-
-runScenario(
-  'D. Unstructured Partner-Dynamics (Oracle Goal, Coop Mat)',
-  SEEDS, DUR,
-  { regimeIdx: 0, shapeId: 'T', curriculumEnabled: false },
-  { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true }
-);
-
-runScenario(
-  'E. Pure Planar Tabletop (No Micro-Lift, Partner-Dynamics, Oracle Goal)',
+  'F. Coupled Hand Bus on Pure Planar Tabletop (No Micro-Lift, Oracle Goal)',
   SEEDS, DUR,
   { regimeIdx: 1, shapeId: 'T', curriculumEnabled: false },
-  { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true }
+  { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: true }
 );
 
 runScenario(
-  'F. Partner B Reversed Mid-Run (t=100s) — Online Partner-Dynamics Shift',
+  'G. Coupled Hand Bus + Partner B Reversed at t=100s (Auto-Decouple Trust Gate)',
   SEEDS, DUR,
   { regimeIdx: 0, shapeId: 'T', curriculumEnabled: false },
-  { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true },
+  { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: true },
   (s, world) => {
     if (s === 100 * 60) Sim.setPartnerBSabotage(world, 'reversed');
   }
