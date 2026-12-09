@@ -1,0 +1,585 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<system_architecture
+  id="full-organism-continual-learning-mvp"
+  name="Full-Organism Continual Learning Architecture (General MVP-Full)"
+  version="1.0"
+  embodiment="agnostic"
+  repo="https://github.com/CorelliaLab/dexterity"
+  interactive_diagram="https://corellialab.github.io/dexterity/architecture/"
+  research_toc="https://corellialab.github.io/dexterity/research/">
+
+  <purpose>
+    Canonical, embodiment-agnostic system graph of a continually plastic living active-learning
+    organism spanning 9 orders of magnitude in time (milliseconds to lifetime). Designed as a
+    machine-readable specification for AI agents and engineers implementing concrete instantiations
+    in downstream projects without inheriting any task- or robot-specific assumptions.
+  </purpose>
+
+  <!-- ===================================================================== -->
+  <!-- 1. HARD ARCHITECTURAL INVARIANTS (MUST HOLD IN ANY IMPLEMENTATION)    -->
+  <!-- ===================================================================== -->
+  <architectural_invariants>
+    <invariant id="INV-01" name="Zero-Oracle Boundary">
+      Agent blocks have zero access to hidden world geometry, ground-truth coordinates,
+      pre-wired kinematics/Jacobians, or semantic skill labels. All body dynamics are
+      learned online from raw motor-to-sensory prediction errors.
+    </invariant>
+    <invariant id="INV-02" name="Embodiment-Agnostic Co-Attachment">
+      Block 1 generalizes to 1..M effectors (B1_ACT) and 1..K sensory modalities (B1_SENS)
+      physically coupled through a shared body morphology (WORLD). Subsystems coordinate via
+      mechanical co-attachment and low-bandwidth broadcast rails rather than centralized
+      inverse kinematics.
+    </invariant>
+    <invariant id="INV-03" name="Latent Setpoints Over Raw Commands">
+      Higher-level action selection (B4) emits target sensory setpoints g_i (equilibrium states)
+      to Block 1 rather than raw actuator torques/commands. Local Block 1 forward models solve
+      low-level realization and online recalibration under wear, load shift, or polarity flips.
+    </invariant>
+    <invariant id="INV-04" name="Decoupled Multi-Timescale Learning">
+      Four interfering learning problems are structurally separated across timescales:
+      (1) fast body calibration (B1, ms), (2) 3-factor habit selection (B4, 0.1-2 s),
+      (3) silent-tag episodic credit bridging (B5, s-min + 50 ms bursts), and
+      (4) slow chemical/gland-mass/rheostatic ecological priors (B0A, hours-lifetime).
+    </invariant>
+    <invariant id="INV-05" name="Anti-Reward-Hack Ground Verification">
+      Viability credit for fuel/energy is gated by physical absorption verification
+      (Neuropod ground truth in B0A) rather than easily spoofed external proxy cues.
+    </invariant>
+    <invariant id="INV-06" name="Optional Removable Cortex">
+      Blocks 0A, 0B, 1, 2, 3, 4, 5, and THAL form a complete, standalone survival and
+      continual-learning organism. Block 6 (optional async cortex / frozen foundation model
+      advisor) may be unplugged at any time without breaking closed-loop physical survival.
+    </invariant>
+    <invariant id="INV-07" name="Lifelong Plasticity Renewal">
+      To prevent catastrophic saturation and Loss of Plasticity over indefinite runs,
+      cumulative synaptic update debt (Process S Adenosine) triggers offline maintenance
+      (B0B_SLEEP): SWR consolidation, SHY multiplicative downscaling, weak-slot microglial
+      pruning/recycling, and zero-NE REM dream recombination with effectors decoupled.
+    </invariant>
+  </architectural_invariants>
+
+  <!-- ===================================================================== -->
+  <!-- 2. TIMESCALE STRATA (BOTTOM = FAST PHYSICS, TOP = SLOW / OFFLINE)     -->
+  <!-- ===================================================================== -->
+  <timescale_layers>
+    <layer id="L0" rank="0" name="Embodied Physical Reality" timescale="Continuous Physics" blocks="WORLD" />
+    <layer id="L1" rank="1" name="Fast Co-Attached Sensorimotor Loops" timescale="100-500 Hz (ms)" blocks="B1_ACT B1_SENS" />
+    <layer id="L2" rank="2" name="Metabolic, Homeostatic &amp; Affective Core" timescale="Continuous (ms-min) to Lifetime" blocks="B0A B2 B3" />
+    <layer id="L3" rank="3" name="Routing, Integrity Monitoring &amp; Action Selection" timescale="5-100 Hz (0.01-2 s) &amp; Beat-to-Beat" blocks="B0B_IMM THAL B4" />
+    <layer id="L4" rank="4" name="Offline Renewal, Async Semantics &amp; Episodic Credit" timescale="0.2-5 Hz + 50 ms SWR Bursts + Hours/Circadian" blocks="B0B_SLEEP B6 B5" />
+  </timescale_layers>
+
+  <!-- ===================================================================== -->
+  <!-- 3. SYSTEM BLOCKS (12 NODES: 1 ENVIRONMENT + 10 CORE + 1 OPTIONAL)     -->
+  <!-- ===================================================================== -->
+  <blocks>
+    <block id="WORLD" layer="L0" optional="false" tag="GROUND REALITY · ZERO ORACLE">
+      <name>Embodied Morphology + Unmodeled Physical Environment</name>
+      <timescale>Continuous Physics</timescale>
+      <role>
+        Shared physical substrate binding distributed actuation and sensing modules into one
+        organism while enforcing honest survival stakes and unmodeled perturbation physics.
+      </role>
+      <state>
+        <item>Physical body state, contact forces, friction, compliance, and morphology dynamics</item>
+        <item>Multi-modal environmental cues (including deceptive proxies vs. true absorbable energy)</item>
+        <item>Hardware/tissue integrity, actuator effort strain, and external diurnal/environmental cycles</item>
+      </state>
+      <biological_homologs>Physical body morphology (muscles, compliance, viscera) coupled into an ecological niche.</biological_homologs>
+      <engineering_techniques>Morphological Computation, Zero-Oracle Anti-Cheat Boundary, Real Perturbation Physics.</engineering_techniques>
+      <circuits>c1 c3 c6 c7</circuits>
+      <paper_ref file="paper/Beyond_Frozen_World_Models.md" section="4-prc-grounded-impedance-bounded-memory-dynamic-timescale-allocation" />
+    </block>
+
+    <block id="B1_ACT" layer="L1" group="B1_FRAME" optional="false" tag="BLOCK 1a · GENERAL ACTUATION (1..M EFFECTORS)">
+      <name>Distributed Actuation &amp; Motor Forward Calibration</name>
+      <timescale>100-500 Hz (ms)</timescale>
+      <role>
+        Embodiment-agnostic motor array (1..M independent co-attached effector modules) that
+        runs autonomous exploratory rhythms, learns local body kinematics online from blank slate,
+        and tracks target sensory setpoints g_i.
+      </role>
+      <inputs>
+        <signal from="WORLD" circuit="c1">Proprioception and physical reaction forces</signal>
+        <signal from="B1_SENS" circuit="c1">Fast sensorimotor / efference-copy coupling</signal>
+        <signal from="B4" circuit="c2">Latent sensory setpoints g_i (not raw actuator commands)</signal>
+        <signal from="B2" circuit="c3">Emergency hardwired CBF recoil override</signal>
+        <signal from="B3" circuit="c4">NE exploration gain and arousal scaling</signal>
+        <signal from="B0A" circuit="c6">Metabolic energy / power budget ceiling</signal>
+      </inputs>
+      <internal_state>
+        <item>Endogenous CPG phase oscillators per effector</item>
+        <item>Local online RLS efference-copy forward models (motor command -> expected proprioceptive/body delta)</item>
+      </internal_state>
+      <outputs>
+        <signal to="WORLD" circuit="c1">Physical actuation forces / motor drive (1..M)</signal>
+        <signal to="THAL" circuit="c2">First-order proprioceptive sensory relay</signal>
+        <signal to="B2" circuit="c3">Motor efference-copy prediction error e_m</signal>
+      </outputs>
+      <biological_homologs>Spinal CPGs, Cerebellar microzones (motor forward models), Octopus distributed brachial ganglia, Starfish radial co-attachment.</biological_homologs>
+      <engineering_techniques>Decentralized Co-Attached Control, Online RLS Efference-Copy System ID, Feldman lambda-Equilibrium Setpoint Tracking, Morphological Computation.</engineering_techniques>
+      <circuits>c1 c2 c3 c4 c6</circuits>
+      <paper_ref file="paper/Systems_Biology_Active_Learning_Atlas.md" section="part-3-systems-biology-platform-10-tiers-of-living-agency" />
+    </block>
+
+    <block id="B1_SENS" layer="L1" group="B1_FRAME" optional="false" tag="BLOCK 1b · GENERAL SENSING (1..K MODALITIES)">
+      <name>Active Sensing, Adaptation &amp; Surprise Filtering</name>
+      <timescale>100-500 Hz (ms)</timescale>
+      <role>
+        Embodiment-agnostic perception front-end (1..K sensory channels) that actively probes the
+        environment, subtracts slow ambient baselines via integral adaptation, and emits compact
+        differentiated change/surprise representations.
+      </role>
+      <inputs>
+        <signal from="WORLD" circuit="c1">Raw multi-modal exteroceptive / environmental flux</signal>
+        <signal from="B1_ACT" circuit="c1">Efference-copy motor corollary discharge for self-motion cancellation</signal>
+        <signal from="B4" circuit="c2">Target active-sensing setpoints g_i</signal>
+        <signal from="B3" circuit="c4">NE active-probing / exploration drive</signal>
+      </inputs>
+      <internal_state>
+        <item>Channel-polarized ecological filters (1..K modalities)</item>
+        <item>Integral adaptation running baselines (CheR/CheB style slow offset subtraction)</item>
+      </internal_state>
+      <outputs>
+        <signal to="WORLD" circuit="c1">Active sensor orienting / environment probing actions</signal>
+        <signal to="B4" circuit="c2">Fast differentiated sensory state z_t (subcortical pathway)</signal>
+        <signal to="THAL" circuit="c2">First-order sensory relay stream</signal>
+        <signal to="B2" circuit="c3">Sensory prediction error e_s</signal>
+      </outputs>
+      <biological_homologs>Peripheral sensory arrays, Superior Colliculus / active orienting, CheR/CheB integral adaptation, Cerebellar sensory cancellation.</biological_homologs>
+      <engineering_techniques>Active Sensing, Ecological Channel Polarization, Integral Baseline Subtraction, Differentiated Change/Surprise Encoding.</engineering_techniques>
+      <circuits>c1 c2 c3 c4</circuits>
+      <paper_ref file="paper/Beyond_Frozen_World_Models.md" section="3-behavior-first-survival-in-chaotic-niches" />
+    </block>
+
+    <block id="B0A" layer="L2" optional="false" tag="BLOCK 0A · ENDOCRINE &amp; METABOLIC BODY">
+      <name>Endocrine-Digestive, Gland Mass &amp; Rheostasis</name>
+      <timescale>ms (Neuropods) to Weeks (Gland Mass) to Lifetime (Rheostatic Setpoints)</timescale>
+      <role>
+        Slow chemical computer spanning 9 orders of magnitude in time: maintains two-tier energy
+        reserves, verifies true physical energy intake against deceptive proxies, and encodes
+        durable multi-week ecological regimes and lifelong temperaments in compact scalar organ
+        masses and rheostatic setpoints immune to synaptic forgetting.
+      </role>
+      <inputs>
+        <signal from="WORLD" circuit="c6">True absorbed energy intake and physical metabolic burn</signal>
+        <signal from="B2" circuit="c6">Chronic homeostatic/allostatic stress load</signal>
+        <signal from="B4" circuit="c6">Learned predictive cue triggers (cephalic anticipation wave)</signal>
+      </inputs>
+      <internal_state>
+        <item>Two-tier energy vault: fast circulating fuel E_f (glucose) + slow reserve E_s (leptin/adipose)</item>
+        <item>Bimodal Neuropod ground-truth absorption verifier</item>
+        <item>Slowly plastic virtual gland masses (M_stress, M_scarcity) via multiplicative integral feedback</item>
+        <item>Ultradian pulsatile hormone oscillators (plasticity carrier waves)</item>
+        <item>Slowly drifting rheostatic target setpoints h* (long-term ecological priors)</item>
+      </internal_state>
+      <outputs>
+        <signal to="B2" circuit="c6">Verified caloric credit and slow reserve signal (Fuel/Leptin)</signal>
+        <signal to="B3" circuit="c6">Gland-mass gain scaling, ultradian pulses, and rheostatic setpoints h*</signal>
+        <signal to="B1_ACT" circuit="c6">Metabolic power/speed budget</signal>
+      </outputs>
+      <biological_homologs>Gut Neuropods -> Vagus -> SNc, ENS Second Brain, Stomach Ghrelin, Pancreatic beta-Cell Mass, Liver Glycogen/Ketones, Adipose Leptin, HPA/HPT Gland Biomass, Epigenetic GR.</biological_homologs>
+      <engineering_techniques>Multi-Capacitor Energy Buffer, Anti-Reward-Hack Ground Verification, Alon Dynamical Compensation (Multiplicative Integral Feedback), Oscillatory Plasticity Carriers, Rheostatic Setpoint Memory.</engineering_techniques>
+      <circuits>c6</circuits>
+      <paper_ref file="paper/Endocrine_Digestive_System_Architecture_MVP.md" section="part-3-testing-four-core-hypotheses-against-systems-endocrinology" />
+    </block>
+
+    <block id="B2" layer="L2" optional="false" tag="BLOCK 2 · VIABILITY &amp; ANTI-REWARD CORE">
+      <name>Homeostasis, Drive Arbitration &amp; Signed TD Error</name>
+      <timescale>Continuous (ms-min)</timescale>
+      <role>
+        Computes endogenous survival stakes by tracking drifting viability variables h(t),
+        dynamically arbitrating competing survival drives (e.g., starvation vs. chronic vs. acute pain),
+        triggering emergency CBF recoil reflexes, and producing signed homeostatic TD error
+        (positive breakthroughs vs. negative disappointment).
+      </role>
+      <inputs>
+        <signal from="WORLD" circuit="c3">Acute physical pain and baseline viability drift</signal>
+        <signal from="B1_ACT" circuit="c3">Motor surprise e_m</signal>
+        <signal from="B1_SENS" circuit="c3">Sensory surprise e_s</signal>
+        <signal from="B4" circuit="c2">Learned expected state value V(z_t) (MBON->DAN bootstrapping)</signal>
+        <signal from="B0A" circuit="c6">Verified Fuel/Leptin viability intake</signal>
+        <signal from="B0B_IMM" circuit="c7">Sickness safe-mode flag and cardiac/effort risk telemetry</signal>
+      </inputs>
+      <internal_state>
+        <item>Viability state vector h(t) and distance-to-setpoint drive D(h)</item>
+        <item>Dynamic multi-drive arbitration gate (AgRP->PBN hunger vs. pain priority)</item>
+        <item>Signed TD comparator: delta = Delta D(h) + gamma * V(z') - V(z)</item>
+      </internal_state>
+      <outputs>
+        <signal to="B1_ACT" circuit="c3">Emergency hardwired CBF survival recoil</signal>
+        <signal to="B3" circuit="c3">Signed homeostatic RPE (VTA positive vs. LHb->RMTg anti-reward) and urgency</signal>
+        <signal to="B0A" circuit="c6">Chronic allostatic stress load driving gland-mass adaptation</signal>
+      </outputs>
+      <biological_homologs>NTS, Area Postrema, Parabrachial (PBN), Hypothalamus (ARC AgRP/POMC, LH, VMH, PVN), PAG columns, Lateral Habenula (LHb) -> RMTg GABA brake.</biological_homologs>
+      <engineering_techniques>Homeostatic RL (Keramati &amp; Gutkin), Control Barrier Functions (CBF), Dynamic Need Arbitration, Signed Prediction-Error Subtraction.</engineering_techniques>
+      <circuits>c2 c3 c6 c7</circuits>
+      <paper_ref file="paper/Brain_Nuclei_System_Architecture_MVP.md" section="part-1-master-catalog-of-major-brain-nuclei-functional-hubs-72-structures" />
+    </block>
+
+    <block id="B3" layer="L2" optional="false" tag="BLOCK 3 · EMERGENT AFFECT &amp; META-CONTROL">
+      <name>4-Rail Neuromodulatory Broadcast (S / Inv-U / U / W)</name>
+      <timescale>Continuous + Slow Meta-Plasticity</timescale>
+      <role>
+        Translates homeostatic urgency, disappointment, and slow endocrine/gland-mass priors
+        through slowly plastic nonlinear gain curves (S, Inverted-U, U, W) into four low-bandwidth
+        global broadcast scalars (DA, NE, ACh, 5-HT) that align all independent subsystems around
+        one coherent behavioral regime (emergent emotion / meta-control).
+      </role>
+      <inputs>
+        <signal from="B2" circuit="c3">Signed RPE delta and multi-drive homeostatic urgency</signal>
+        <signal from="B0A" circuit="c6">Gland-mass gains, ultradian pulses, and rheostatic setpoints h*</signal>
+      </inputs>
+      <internal_state>
+        <item>Slowly plastic nonlinear response curves: S-curve (urgency), Inv-U (ACh precision), U-curve (NE exploration/interrupt), W-curve (5-HT delayed-gratification detour patience)</item>
+        <item>4 global broadcast rails: DA (signed credit), NE (volatility/explore/stop), ACh (precision/encode-vs-replay), 5-HT (discount horizon/patience)</item>
+      </internal_state>
+      <outputs>
+        <signal to="B4" circuit="c4">DA / NE / ACh / 5-HT plasticity, interrupt, and selection gates</signal>
+        <signal to="B5" circuit="c4">DA breakthrough burst (replay trigger) and ACh encode/replay toggle</signal>
+        <signal to="B1_ACT" circuit="c4">NE exploration noise and gain scaling</signal>
+        <signal to="B1_SENS" circuit="c4">NE active-probing sweep drive</signal>
+        <signal to="THAL" circuit="c4">ACh / NE thalamic precision and impedance gate</signal>
+        <signal to="B6" circuit="c4">Sustained-surprise NE wake interrupt for dormant optional cortex</signal>
+      </outputs>
+      <biological_homologs>VTA/SNc (DA), Locus Coeruleus (NE), NBM &amp; Medial Septum (ACh), Dorsal/Median Raphe (5-HT), Interoceptive Constructed Emotion (Barrett/Seth).</biological_homologs>
+      <engineering_techniques>Doya Meta-RL (delta, beta, alpha, gamma), Slowly Plastic Nonlinear Gain Curves (S/Inv-U/U/W), Global Precision &amp; Exploration Broadcast, Ashby Ultrastability.</engineering_techniques>
+      <circuits>c3 c4 c6</circuits>
+      <paper_ref file="paper/Systems_Biology_Active_Learning_Atlas.md" section="part-2-what-an-active-learner-must-have-primitives-vs-emergent-properties" />
+    </block>
+
+    <block id="B0B_IMM" layer="L3" optional="false" tag="BLOCK 0B-1 · INTEGRITY &amp; AUTONOMIC RISK">
+      <name>Immune Fault Monitor &amp; Cardiac/Breath Risk</name>
+      <timescale>Beat-to-Beat (200 ms) to Days</timescale>
+      <role>
+        Performs self-vs.-non-self internal integrity anomaly detection (triggering protective
+        sickness safe-mode when damaged or spoofed) and translates physical effort/actuator strain
+        into calibrated risk caution and fatigue pressure.
+      </role>
+      <inputs>
+        <signal from="WORLD" circuit="c7">Hardware/tissue damage residuals and beat-to-beat actuator/cardiac strain</signal>
+      </inputs>
+      <internal_state>
+        <item>Self-vs.-non-self residual envelope (negative-selection anomaly detector)</item>
+        <item>Cytokine inflammation / sickness safe-mode state</item>
+        <item>Autonomic effort-strain risk calibrator</item>
+      </internal_state>
+      <outputs>
+        <signal to="B2" circuit="c7">Sickness safe-mode signal and cardiac/strain risk bias</signal>
+        <signal to="B0B_SLEEP" circuit="c7">Cytokine fatigue pressure accelerating sleep entry</signal>
+      </outputs>
+      <biological_homologs>TLRs/Macrophages (IL-1beta/TNF-alpha sickness), Vagal Inflammatory Reflex (Tracey), Insular Immune Engrams (Rolls), Baroreceptors -> Posterior Insula (Deisseroth), preBotC -> LC (Krasnow).</biological_homologs>
+      <engineering_techniques>Artificial Immune Anomaly Detection (Negative Selection), Fault Safe-Mode Regime Switch, Physical Strain/Effort Risk Interoception.</engineering_techniques>
+      <circuits>c7</circuits>
+      <paper_ref file="paper/Immune_Autonomic_Sleep_Architecture_MVP.md" section="part-1-master-catalog-of-immune-autonomic-sleep-consolidation-components-42-core-structures-signals" />
+    </block>
+
+    <block id="THAL" layer="L3" optional="false" tag="ROUTING &amp; IMPEDANCE GATE">
+      <name>Thalamus (FO/HO) &amp; TRN / ZI</name>
+      <timescale>10-100 Hz Dynamic Gating</timescale>
+      <role>
+        Master routing switch and impedance-mismatch boundary gate: relays first-order sensory
+        and proprioceptive streams, closes Basal Ganglia disinhibitory loops, and routes
+        higher-order transthalamic signaling to/from optional Block 6 under TRN/ZI precision control.
+      </role>
+      <inputs>
+        <signal from="B1_ACT" circuit="c2">First-order proprioceptive stream</signal>
+        <signal from="B1_SENS" circuit="c2">First-order exteroceptive sensory stream</signal>
+        <signal from="B4" circuit="c2">GPi/SNr disinhibitory release gate</signal>
+        <signal from="B3" circuit="c4">ACh / NE precision and attention gate</signal>
+        <signal from="B6" circuit="c8">Higher-order L5/L6 cortical driver/modulator loops</signal>
+      </inputs>
+      <internal_state>
+        <item>First-order relay channels and higher-order routing matrices</item>
+        <item>Inhibitory TRN / Zona Incerta channel impedance masks</item>
+      </internal_state>
+      <outputs>
+        <signal to="B4" circuit="c2">Gated sensory and disinhibitory loop state</signal>
+        <signal to="B6" circuit="c8">Precision-gated transthalamic state feed</signal>
+      </outputs>
+      <biological_homologs>LGN/MGN/VPL, VA/VL, MD, Pulvinar, POm, CM-Pf, PVT, wrapped by inhibitory Thalamic Reticular Nucleus (TRN) &amp; Zona Incerta (Sherman &amp; Guillery).</biological_homologs>
+      <engineering_techniques>Impedance-Mismatch Boundary Gates, Dynamic Precision Routing, Selective State-Space Gating, Attentional Sensory Filtering.</engineering_techniques>
+      <circuits>c2 c4 c8</circuits>
+      <paper_ref file="paper/Brain_Nuclei_System_Architecture_MVP.md" section="part-2-macro-scale-system-maps-of-the-brain-information-flow" />
+    </block>
+
+    <block id="B4" layer="L3" optional="false" tag="BLOCK 4 · ACTION SELECTION &amp; HABIT MEMORY (5-15 Hz)">
+      <name>Sparse Expansion + Disinhibitory Skill Selector (D1/D2/STN/GPi)</name>
+      <timescale>5-15 Hz (0.1-2 s)</timescale>
+      <role>
+        Expands differentiated sensory state z_t into sparse high-dimensional keys, arbitrates
+        competing unlabeled motor-chord/skill slots via winner-take-most disinhibition, updates
+        procedural habit weights online via anti-drift 3-factor eligibility traces, and bootstraps
+        state value predictions V(z_t).
+      </role>
+      <inputs>
+        <signal from="B1_SENS" circuit="c2">Fast differentiated state z_t</signal>
+        <signal from="THAL" circuit="c2">Precision-gated sensory relay</signal>
+        <signal from="B3" circuit="c4">DA / NE / ACh / 5-HT neuromodulatory gates (RPE, STN stop, LR, horizon)</signal>
+        <signal from="B5" circuit="c5">50 ms awake reverse-burst replay credit for delayed breakthroughs</signal>
+        <signal from="B0B_SLEEP" circuit="c7">Offline NREM SHY downscaling and microglial weak-slot pruning</signal>
+        <signal from="B6" circuit="c8">Optional slow top-down semantic goal bias and covert probes</signal>
+      </inputs>
+      <internal_state>
+        <item>Sparse random projection / expansion layer</item>
+        <item>Unlabeled procedural skill/chord slots (#01..#N) with D1 Go / D2 No-Go weights</item>
+        <item>Dual-channel anti-drift 3-factor eligibility traces (AC5) and utility/activity counters</item>
+        <item>Turrigiano homeostatic synaptic scaling normalizer</item>
+      </internal_state>
+      <outputs>
+        <signal to="B1_ACT" circuit="c2">Selected latent sensory setpoints g_i for effectors</signal>
+        <signal to="B1_SENS" circuit="c2">Selected latent active-sensing setpoints g_i</signal>
+        <signal to="THAL" circuit="c2">Disinhibitory GPi/SNr loop feedback</signal>
+        <signal to="B2" circuit="c2">Expected value prediction V(z_t) (MBON->DAN bootstrapping)</signal>
+        <signal to="B5" circuit="c5">Active state-skill trajectory traces for silent tagging</signal>
+        <signal to="B0A" circuit="c6">Anticipatory cue signal triggering cephalic metabolic wave</signal>
+        <signal to="B0B_SLEEP" circuit="c7">Cumulative synaptic plasticity burn (Process S Adenosine accrual)</signal>
+      </outputs>
+      <biological_homologs>Dorsal &amp; Ventral Striatum (D1/D2 MSNs, AC5 anti-drift), GPe, STN, GPi/SNr, VP; convergent with Drosophila Mushroom Body (KCs->MBONs) &amp; Octopus Vertical Lobe.</biological_homologs>
+      <engineering_techniques>Affordance Competition, Sparse Random Expansion, 3-Factor e-prop Eligibility Traces, Disinhibitory Selection Switch, Options/DMPs, Dual-Channel Anti-Drift, Homeostatic Synaptic Scaling.</engineering_techniques>
+      <circuits>c2 c4 c5 c6 c7 c8</circuits>
+      <paper_ref file="paper/Brain_Nuclei_System_Architecture_MVP.md" section="part-5-the-irreducible-active-learning-mvp-the-lamprey-hippocampal-lite-recipe" />
+    </block>
+
+    <block id="B0B_SLEEP" layer="L4" optional="false" tag="BLOCK 0B-2 · OFFLINE RENEWAL">
+      <name>Sleep Flip-Flop, SHY &amp; Microglial Pruning</name>
+      <timescale>Hours / Circadian Cycle</timescale>
+      <role>
+        Hysteretic online/offline maintenance controller driven by cumulative plasticity debt
+        (Process S Adenosine) x circadian phase (Process C) + immune fatigue. Orchestrates NREM
+        memory consolidation, SHY weight renormalization, microglial dead-slot recycling, and
+        zero-NE REM dream recombination while effectors are safely decoupled.
+      </role>
+      <inputs>
+        <signal from="B0B_IMM" circuit="c7">Cytokine fatigue / sickness sleep pressure</signal>
+        <signal from="B4" circuit="c7">Cumulative synaptic plasticity burn (Process S Adenosine)</signal>
+      </inputs>
+      <internal_state>
+        <item>Process S (adenosine / plasticity saturation debt) accumulator</item>
+        <item>Process C (circadian phase pacemaker)</item>
+        <item>Hysteretic Wake / NREM / REM flip-flop latch</item>
+      </internal_state>
+      <outputs>
+        <signal to="B4" circuit="c7">NREM SHY multiplicative downscaling + microglial weak-slot pruning/recycling</signal>
+        <signal to="B5" circuit="c7">NREM SWR consolidation trigger &amp; zero-NE REM dream recombination</signal>
+      </outputs>
+      <biological_homologs>SCN, VLPO/MnPO &lt;-&gt; Orexin/MA flip-flop, Astrocytes (Adenosine + AQP4 Glymphatics), Microglia (C1q/C3), Pontine REM generator.</biological_homologs>
+      <engineering_techniques>Hysteretic Online/Offline Latch, Periodic Multiplicative Weight Renormalization (SHY), Continual-Backprop Utility Slot Recycling, Offline CLS Distillation.</engineering_techniques>
+      <circuits>c7</circuits>
+      <paper_ref file="paper/Immune_Autonomic_Sleep_Architecture_MVP.md" section="part-2-macro-scale-system-maps-canonical-maintenance-loops" />
+    </block>
+
+    <block id="B6" layer="L4" optional="true" tag="BLOCK 6 · OPTIONAL ASYNC CORTEX (0.2-2 Hz)">
+      <name>Semantic Advisor &amp; Covert Simulator (VLM / JEPA / LBM)</name>
+      <timescale>0.2-2 Hz Async + Offline Sleep</timescale>
+      <role>
+        Optional slow semantic reasoning, world-model compression, and motor-gated covert rollout
+        layer (compatible with frozen-weight foundation models such as VLMs, JEPAs, or LBMs).
+        Remains dormant during routine control, wakes on sustained NE surprise, and may be removed
+        completely while Blocks 0-5 remain 100% viable.
+      </role>
+      <inputs>
+        <signal from="B3" circuit="c4">Wake-on-Surprise sustained NE interrupt</signal>
+        <signal from="THAL" circuit="c8">Higher-order transthalamic L5/L6 precision-gated state</signal>
+        <signal from="B5" circuit="c8">Offline episodic sleep replay for slow prior compression</signal>
+      </inputs>
+      <internal_state>
+        <item>Slow semantic/generative world prior (frozen or slowly sleep-distilled)</item>
+        <item>Covert motor-gated counterfactual rollout workspace</item>
+      </internal_state>
+      <outputs>
+        <signal to="THAL" circuit="c8">Higher-order transthalamic top-down predictions / precision requests</signal>
+        <signal to="B4" circuit="c8">Slow top-down semantic goal bias and covert sensory probe suggestions</signal>
+        <signal to="B5" circuit="c8">Semantic indexing priors / offline sleep distillation</signal>
+      </outputs>
+      <biological_homologs>Neocortex (dlPFC, OFC, ACC, PPC, Anterior Insula, V1/A1/S1) running slow statistical compression and inside-out covert action simulation.</biological_homologs>
+      <engineering_techniques>Predictive Coding, JEPA/PMAX Noise-Filtering Latents, Thousand Brains Reference Frames, Frozen VLM/LBM Priors, Motor-Gated Covert MPC.</engineering_techniques>
+      <circuits>c4 c8</circuits>
+      <paper_ref file="paper/Beyond_Frozen_World_Models.md" section="5-architecture-the-4-timescale-nested-homeostatic-predictive-graph" />
+    </block>
+
+    <block id="B5" layer="L4" optional="false" tag="BLOCK 5 · EPISODIC CREDIT BRIDGE (1-5 Hz)">
+      <name>Silent-Tag Episodic Buffer &amp; Awake Replay</name>
+      <timescale>1-5 Hz + Minutes Silent Tags + 50 ms SWR Bursts</timescale>
+      <role>
+        Bridges multi-second to multi-minute delayed-gratification credit gaps without global
+        backpropagation through time. Cheaply stamps recent state-skill trajectories with silent
+        minutes-long tags; upon a major DA viability breakthrough, fires a 50 ms awake reverse-burst
+        replay that consolidates only the winning trajectory into Block 4 LTM.
+      </role>
+      <inputs>
+        <signal from="B4" circuit="c5">Active state-skill trajectory tuples for silent tagging</signal>
+        <signal from="B3" circuit="c4">DA breakthrough burst (triggers replay) and ACh encode/replay toggle</signal>
+        <signal from="B0B_SLEEP" circuit="c7">NREM offline consolidation &amp; zero-NE REM dream trigger</signal>
+        <signal from="B6" circuit="c8">Optional offline semantic priors</signal>
+      </inputs>
+      <internal_state>
+        <item>Compact Modern-Hopfield auto-associative episodic trajectory index</item>
+        <item>Minutes-long decaying silent eligibility tags (mark without permanent write)</item>
+      </internal_state>
+      <outputs>
+        <signal to="B4" circuit="c5">50 ms awake reverse-order burst replay updating procedural skill weights</signal>
+        <signal to="B6" circuit="c8">Offline sleep consolidation trajectories for optional cortex</signal>
+      </outputs>
+      <biological_homologs>Entorhinal Cortex -> Dentate Gyrus (sparse) -> CA3 (auto-associative) -> CA1 (BTSP &amp; 10-min NMDA silent traces) -> Subiculum / Papez Loop.</biological_homologs>
+      <engineering_techniques>Modern Hopfield Attractor, Behavioral Timescale Synaptic Plasticity (BTSP), Synaptic Tagging &amp; Capture (STC), Reverse-Order Burst Replay.</engineering_techniques>
+      <circuits>c4 c5 c7 c8</circuits>
+      <paper_ref file="paper/Brain_Nuclei_System_Architecture_MVP.md" section="part-5-the-irreducible-active-learning-mvp-the-lamprey-hippocampal-lite-recipe" />
+    </block>
+  </blocks>
+
+  <!-- ===================================================================== -->
+  <!-- 4. EIGHT COLOR-CODED FUNCTIONAL CIRCUITS                              -->
+  <!-- ===================================================================== -->
+  <circuits>
+    <circuit id="c1" number="1" color="#06b6d4" name="Fast Sensorimotor &amp; Efference-Copy" timescale="100-500 Hz (ms)">
+      <blocks>WORLD B1_ACT B1_SENS</blocks>
+      <summary>Co-attached actuation and sensing loops run autonomous exploratory rhythms, calibrate local body dynamics online via efference-copy prediction error, subtract slow sensory baselines, and track latent sensory setpoints without centralized low-level commands.</summary>
+      <paper_ref file="paper/Systems_Biology_Active_Learning_Atlas.md" section="part-3-systems-biology-platform-10-tiers-of-living-agency" />
+    </circuit>
+    <circuit id="c2" number="2" color="#22c55e" name="Action Selection &amp; 3-Factor Habit Loop" timescale="5-15 Hz (0.1-2 s)">
+      <blocks>B1_ACT B1_SENS THAL B4 B2</blocks>
+      <summary>Differentiated sensory state z_t flows through first-order Thalamus and sparse high-dimensional expansion into competing unlabeled skill slots. Winner-take-most disinhibition outputs target sensory setpoints g_i to Block 1 while learned value expectations V(z_t) feed back to Block 2.</summary>
+      <paper_ref file="paper/Brain_Nuclei_System_Architecture_MVP.md" section="part-2-macro-scale-system-maps-of-the-brain-information-flow" />
+    </circuit>
+    <circuit id="c3" number="3" color="#ef4444" name="Homeostatic Drive, Pain &amp; Anti-Reward" timescale="Continuous (s-min)">
+      <blocks>WORLD B1_ACT B1_SENS B2 B3</blocks>
+      <summary>Tracks drifting viability h(t), physical surprise e_m/e_s, and acute pain; arbitrates competing survival drives; executes instant CBF recoil; and computes signed homeostatic TD error (VTA breakthroughs vs. LHb->RMTg disappointment).</summary>
+      <paper_ref file="paper/Brain_Nuclei_System_Architecture_MVP.md" section="part-5-the-irreducible-active-learning-mvp-the-lamprey-hippocampal-lite-recipe" />
+    </circuit>
+    <circuit id="c4" number="4" color="#f59e0b" name="4-Rail Neuromodulatory Bus (Emotion)" timescale="Continuous + Slow Meta-Plasticity">
+      <blocks>B3 B4 B5 THAL B1_ACT B1_SENS B6</blocks>
+      <summary>Broadcasts 4 global scalars (DA credit, NE exploration/interrupt, ACh precision/encode-replay toggle, 5-HT horizon/patience) generated via plastic S, Inv-U, U, and W gain curves to coordinate all independent subsystems.</summary>
+      <paper_ref file="paper/Systems_Biology_Active_Learning_Atlas.md" section="part-2-what-an-active-learner-must-have-primitives-vs-emergent-properties" />
+    </circuit>
+    <circuit id="c5" number="5" color="#a855f7" name="Long-Horizon Credit &amp; Awake Burst Replay" timescale="1-5 Hz + Minutes Silent Tags + 50 ms Bursts">
+      <blocks>B4 B5</blocks>
+      <summary>Decouples cheap minutes-long silent trajectory tagging from permanent weight writes, triggering 50 ms awake reverse-burst replay upon DA breakthroughs to assign delayed multi-step credit.</summary>
+      <paper_ref file="paper/Systems_Biology_Active_Learning_Atlas.md" section="part-4-cross-scale-trends-fundamental-invariants-how-plasticity-assigns-credit" />
+    </circuit>
+    <circuit id="c6" number="6" color="#ec4899" name="Endocrine-Digestive, Gland-Mass &amp; Rheostasis" timescale="ms (Neuropods) to Weeks (Gland Mass) to Lifetime">
+      <blocks>WORLD B0A B2 B3 B4 B1_ACT</blocks>
+      <summary>Manages two-tier energy reserves, verifies true caloric absorption against deceptive proxies, encodes multi-week niche statistics in virtual gland masses and ultradian waves, anticipates meals via cephalic waves, and anchors lifelong priors in rheostatic setpoints h*.</summary>
+      <paper_ref file="paper/Endocrine_Digestive_System_Architecture_MVP.md" section="part-5-upgrading-the-irreducible-active-learning-mvp-the-complete-neuro-endocrine-metabolic-architecture-mvp-e" />
+    </circuit>
+    <circuit id="c7" number="7" color="#14b8a6" name="Immune Faults, Cardiac Strain &amp; Sleep Renewal" timescale="Beat-to-Beat to Hours (NREM/REM)">
+      <blocks>WORLD B0B_IMM B0B_SLEEP B2 B4 B5</blocks>
+      <summary>Detects internal faults (sickness safe-mode), senses effort/cardiac risk, tracks cumulative plasticity debt (Process S Adenosine), and triggers offline NREM/REM sleep renewal (SWR consolidation, SHY downscaling, microglial slot pruning, zero-NE dream recombination).</summary>
+      <paper_ref file="paper/Immune_Autonomic_Sleep_Architecture_MVP.md" section="part-4-completing-the-full-organism-the-master-unified-architecture-mvp-full" />
+    </circuit>
+    <circuit id="c8" number="8" color="#3b82f6" name="Optional Async Cortex &amp; Covert Simulation" timescale="0.2-2 Hz Async + Offline Sleep Priors">
+      <blocks>B6 THAL B4 B5</blocks>
+      <summary>Optional slow semantic advisor (VLM/JEPA/LBM slot) communicating via higher-order transthalamic routing, issuing top-down goal bias and covert rollout suggestions, and distilling priors offline during sleep.</summary>
+      <paper_ref file="paper/Beyond_Frozen_World_Models.md" section="5-architecture-the-4-timescale-nested-homeostatic-predictive-graph" />
+    </circuit>
+  </circuits>
+
+  <!-- ===================================================================== -->
+  <!-- 5. DIRECTED & BIDIRECTIONAL SIGNAL GRAPH (38 EXACT EDGES)             -->
+  <!-- ===================================================================== -->
+  <edges>
+    <!-- Circuit 1: Fast Sensorimotor & Efference-Copy -->
+    <edge id="e01" circuit="c1" from="B1_ACT" to="WORLD" direction="bidirectional" coupling="continuous" signal="Actuation Forces &amp; Proprioception" />
+    <edge id="e02" circuit="c1" from="B1_SENS" to="WORLD" direction="bidirectional" coupling="continuous" signal="Active Sensing &amp; Exteroception" />
+    <edge id="e03" circuit="c1" from="B1_ACT" to="B1_SENS" direction="bidirectional" coupling="efference_copy_dashed" signal="Efference Copy &amp; Morphological Coupling" />
+
+    <!-- Circuit 2: Action Selection & 3-Factor Habit Loop -->
+    <edge id="e04" circuit="c2" from="B1_SENS" to="B4" direction="unidirectional" coupling="direct_subcortical" signal="State z_t" />
+    <edge id="e05" circuit="c2" from="B1_ACT" to="THAL" direction="unidirectional" coupling="first_order_relay" signal="FO Sensory Relay (Proprioception)" />
+    <edge id="e06" circuit="c2" from="B1_SENS" to="THAL" direction="unidirectional" coupling="first_order_relay" signal="FO Sensory Relay (Exteroception)" />
+    <edge id="e07" circuit="c2" from="THAL" to="B4" direction="bidirectional" coupling="disinhibitory_loop" signal="Gated Relay" />
+    <edge id="e08" circuit="c2" from="B4" to="B1_ACT" direction="unidirectional" coupling="setpoint_command" signal="Latent Sensory Setpoints g_i (not raw commands)" />
+    <edge id="e09" circuit="c2" from="B4" to="B1_SENS" direction="unidirectional" coupling="setpoint_command" signal="Latent Active-Sensing Setpoints g_i" />
+    <edge id="e10" circuit="c2" from="B4" to="B2" direction="unidirectional" coupling="value_bootstrap" signal="Value V(z_t) (MBON->DAN)" />
+
+    <!-- Circuit 3: Homeostatic Drive, Pain & Anti-Reward -->
+    <edge id="e11" circuit="c3" from="WORLD" to="B2" direction="unidirectional" coupling="nociceptive_viability" signal="Acute Pain / Drift" />
+    <edge id="e12" circuit="c3" from="B1_ACT" to="B2" direction="unidirectional" coupling="prediction_error" signal="Motor Surprise e_m" />
+    <edge id="e13" circuit="c3" from="B1_SENS" to="B2" direction="unidirectional" coupling="prediction_error" signal="Sensory Surprise e_s" />
+    <edge id="e14" circuit="c3" from="B2" to="B1_ACT" direction="unidirectional" coupling="reflex_override_dashed" signal="CBF Recoil" />
+    <edge id="e15" circuit="c3" from="B2" to="B3" direction="unidirectional" coupling="td_error" signal="Signed RPE" />
+
+    <!-- Circuit 4: 4-Rail Global Neuromodulatory Bus -->
+    <edge id="e16" circuit="c4" from="B3" to="B4" direction="unidirectional" coupling="global_broadcast" signal="DA / NE / ACh / 5-HT Gates" />
+    <edge id="e17" circuit="c4" from="B3" to="B5" direction="unidirectional" coupling="global_broadcast" signal="DA Burst / ACh" />
+    <edge id="e18" circuit="c4" from="B3" to="B1_ACT" direction="unidirectional" coupling="global_broadcast" signal="NE Gain / Explore / Probe" />
+    <edge id="e19" circuit="c4" from="B3" to="B1_SENS" direction="unidirectional" coupling="global_broadcast" signal="NE Active Probing Gain" />
+    <edge id="e20" circuit="c4" from="B3" to="THAL" direction="unidirectional" coupling="precision_gate" signal="ACh / NE Precision Gate" />
+    <edge id="e21" circuit="c4" from="B3" to="B6" direction="unidirectional" coupling="interrupt_dashed" signal="Wake-on-Surprise (NE)" />
+
+    <!-- Circuit 5: Long-Horizon Credit & Awake Burst Replay -->
+    <edge id="e22" circuit="c5" from="B4" to="B5" direction="unidirectional" coupling="silent_tagging" signal="Trace -> Silent Tags" />
+    <edge id="e23" circuit="c5" from="B5" to="B4" direction="unidirectional" coupling="awake_swr_burst" signal="Awake Reverse-Burst Replay" />
+
+    <!-- Circuit 6: Endocrine, Digestive & Gland-Mass Memory -->
+    <edge id="e24" circuit="c6" from="WORLD" to="B0A" direction="unidirectional" coupling="metabolic_flux" signal="Energy &amp; Burn" />
+    <edge id="e25" circuit="c6" from="B0A" to="B2" direction="unidirectional" coupling="verified_intake" signal="Fuel/Leptin" />
+    <edge id="e26" circuit="c6" from="B2" to="B0A" direction="unidirectional" coupling="allostatic_load" signal="Stress Load" />
+    <edge id="e27" circuit="c6" from="B0A" to="B3" direction="unidirectional" coupling="slow_modulation" signal="Gland-Mass Gains, Ultradian Pulses &amp; Rheostatic Setpoints h*" />
+    <edge id="e28" circuit="c6" from="B0A" to="B1_ACT" direction="unidirectional" coupling="power_ceiling" signal="Energy Budget" />
+    <edge id="e29" circuit="c6" from="B4" to="B0A" direction="unidirectional" coupling="predictive_dashed" signal="Cephalic Anticipation Wave" />
+
+    <!-- Circuit 7: Immune Faults, Cardiac Strain & Sleep Renewal -->
+    <edge id="e30" circuit="c7" from="WORLD" to="B0B_IMM" direction="unidirectional" coupling="integrity_strain" signal="Damage &amp; Strain" />
+    <edge id="e31" circuit="c7" from="B0B_IMM" to="B2" direction="unidirectional" coupling="safe_mode_risk" signal="Sickness &amp; Cardiac Risk" />
+    <edge id="e32" circuit="c7" from="B0B_IMM" to="B0B_SLEEP" direction="unidirectional" coupling="fatigue_pressure" signal="Cytokine Fatigue" />
+    <edge id="e33" circuit="c7" from="B4" to="B0B_SLEEP" direction="unidirectional" coupling="plasticity_debt" signal="Plasticity Burn -> Adenosine (Process S)" />
+    <edge id="e34" circuit="c7" from="B0B_SLEEP" to="B4" direction="unidirectional" coupling="offline_maintenance" signal="NREM SHY Downscaling + Microglial Pruning" />
+    <edge id="e35" circuit="c7" from="B0B_SLEEP" to="B5" direction="unidirectional" coupling="offline_maintenance" signal="NREM SWR Consolidation &amp; Zero-NE REM Dream Trigger" />
+
+    <!-- Circuit 8: Optional Async Cortex & Transthalamic Routing -->
+    <edge id="e36" circuit="c8" from="B6" to="THAL" direction="bidirectional" coupling="optional_dashed" signal="Transthalamic L5/L6" />
+    <edge id="e37" circuit="c8" from="B6" to="B4" direction="unidirectional" coupling="optional_dashed" signal="Goal Bias / Covert" />
+    <edge id="e38" circuit="c8" from="B6" to="B5" direction="bidirectional" coupling="optional_dashed" signal="Sleep Priors" />
+  </edges>
+
+  <!-- ===================================================================== -->
+  <!-- 6. NESTED EXECUTION & CREDIT-ASSIGNMENT LOOP                          -->
+  <!-- ===================================================================== -->
+  <execution_model>
+    <phase id="fast_tick" rate="100-500 Hz">
+      B1_SENS transduces WORLD cues and applies integral baseline adaptation; B1_ACT steps CPGs,
+      tracks current latent setpoints g_i under B0A Energy Budget, applies actuation to WORLD,
+      updates local RLS efference-copy forward models from prediction errors (e_m, e_s), and
+      immediately obeys any B2 CBF Recoil override.
+    </phase>
+    <phase id="selection_tick" rate="5-15 Hz">
+      B1_SENS and THAL feed precision-gated state z_t into B4. B4 runs sparse expansion and
+      D1/D2/STN disinhibitory competition (modulated by B3 DA/NE/ACh/5-HT and optional B6 goal bias),
+      emits new latent sensory setpoints g_i to Block 1, reports V(z_t) to B2, logs active
+      traces into B5 silent tags, and accrues synaptic update burn into B0B_SLEEP Process S.
+    </phase>
+    <phase id="homeostatic_affect_tick" rate="Continuous / 10-60 Hz">
+      B0A integrates true absorbed energy vs. burn (Neuropod verification), ultradian oscillators,
+      and slow gland masses/setpoints h*. B0B_IMM updates fault residuals and effort-strain risk.
+      B2 arbitrates viability drives and computes signed TD error delta = Delta D(h) + gamma*V(z') - V(z).
+      B3 maps urgency, RPE, and gland-mass gains through plastic S/Inv-U/U/W curves to broadcast DA/NE/ACh/5-HT.
+    </phase>
+    <phase id="awake_replay_burst" trigger="Major positive DA breakthrough">
+      B5 fires a 50 ms awake reverse-order SWR replay across recently silent-tagged trajectories
+      back into B4, converting delayed-gratification detour sequences into consolidated LTM skills
+      while updating B3's plastic gain curves.
+    </phase>
+    <phase id="async_cortex_wake" trigger="Sustained high NE surprise (optional)">
+      If B6 is attached and NE exceeds wake threshold, B6 reads higher-order THAL state, runs
+      motor-gated covert counterfactual probes, and returns low-frequency semantic goal bias to B4.
+    </phase>
+    <phase id="offline_sleep_cycle" trigger="B0B_SLEEP flip-flop (Process S x Process C + Cytokine Fatigue)">
+      Decouples physical effectors (motor atonia). NREM phase triggers B5 SWR consolidation
+      (and optional B6 prior distillation), applies SHY multiplicative downscaling across B4,
+      prunes/recycles low-utility slots (microglial C1q/C3), and flushes Process S debt. REM phase
+      runs high-ACh / zero-NE dream recombination before returning to waking mode.
+    </phase>
+  </execution_model>
+
+  <!-- ===================================================================== -->
+  <!-- 7. COMPANION RESEARCH CORPUS                                          -->
+  <!-- ===================================================================== -->
+  <paper_references>
+    <paper order="1" slug="beyond-frozen-world-models" path="paper/Beyond_Frozen_World_Models.md" />
+    <paper order="2" slug="systems-biology-atlas" path="paper/Systems_Biology_Active_Learning_Atlas.md" />
+    <paper order="3" slug="brain-nuclei-mvp" path="paper/Brain_Nuclei_System_Architecture_MVP.md" />
+    <paper order="4" slug="endocrine-digestive-mvp" path="paper/Endocrine_Digestive_System_Architecture_MVP.md" />
+    <paper order="5" slug="immune-autonomic-sleep-mvp" path="paper/Immune_Autonomic_Sleep_Architecture_MVP.md" />
+  </paper_references>
+</system_architecture>
