@@ -1,1035 +1,1753 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dexterity — 2-Agent Curious Pinch-and-Carry Simulation</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Mouse in a Maze — Co-Attached Mini-Learners &amp; Nonlinear Emotion Curves</title>
   <style>
     :root {
-      --background: #0b1120;
-      --foreground: #e2e8f0;
-      --muted-foreground: #94a3b8;
-      --card: #111827;
-      --card-border: #1e293b;
-      --content: #0f172a;
-      --border: #334155;
-      --primary: #10b981;
-      --primary-foreground: #ffffff;
-      --agent-a: #06b6d4;
-      --agent-b: #f43f5e;
-      --warn: #f59e0b;
-      --error: #ef4444;
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #171f31;
+      --border: #25314a;
+      --text: #e6edf7;
+      --muted: #8c9bb8;
+      --accent-a: #10b981;
+      --accent-b: #38bdf8;
+      --accent-c: #f59e0b;
+      --accent-d: #f43f5e;
+      --gold: #fbbf24;
+      --canvas-bg: #0d1320;
+      --wall-fill: #334155;
+      --wall-stroke: #64748b;
+      --grid-line: rgba(148, 163, 184, 0.08);
+      --chip-bg: #1b2438;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
     }
-    html.light {
-      --background: #f8fafc;
-      --foreground: #0f172a;
-      --muted-foreground: #475569;
-      --card: #ffffff;
-      --card-border: #e2e8f0;
-      --content: #f1f5f9;
-      --border: #cbd5e1;
-      --primary: #059669;
-      --primary-foreground: #ffffff;
-      --agent-a: #0891b2;
-      --agent-b: #e11d48;
-      --warn: #d97706;
-      --error: #dc2626;
+    [data-theme="light"] {
+      --bg: #f3f6fb;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: #d5dfec;
+      --text: #0f172a;
+      --muted: #52637d;
+      --canvas-bg: #eef2f8;
+      --wall-fill: #475569;
+      --wall-stroke: #1e293b;
+      --grid-line: rgba(30, 41, 59, 0.08);
+      --chip-bg: #e7eef8;
+      --shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
     }
+    * { box-sizing: border-box; }
     body {
-      background: var(--background);
-      color: var(--foreground);
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      min-height: 100vh;
     }
-    canvas { touch-action: none; }
+    a { color: var(--accent-b); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .top-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .pill.link {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent-b);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .pill.link:hover {
+      background: rgba(56, 189, 248, 0.12);
+      text-decoration: none;
+    }
+    .pill.ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--accent-a);
+    }
+
+    /* Controls Bar */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 9px;
+    }
+    .ctrl-label {
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    button {
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+    button:hover {
+      background: var(--chip-bg);
+    }
+    button.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: var(--accent-b);
+    }
+    button.primary {
+      background: #10b981;
+      color: #04130d;
+      border-color: #10b981;
+    }
+    button.primary:hover {
+      background: #34d399;
+    }
+    button.warn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--accent-c);
+    }
+    button.warn:hover {
+      background: rgba(245, 158, 11, 0.28);
+    }
+    button.outline {
+      border-color: var(--border);
+      background: var(--panel);
+    }
+    .sim-clock {
+      margin-left: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Main Content Layout */
+    .main {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 16px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Arena Grid */
+    .arena-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .arena-grid.view-ab {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .arena-grid.view-focus {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 960px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    @media (max-width: 920px) {
+      .arena-grid, .arena-grid.view-ab {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .arena-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .arena-card.selected {
+      border-color: var(--card-accent, var(--accent-b));
+      box-shadow: 0 0 0 1px var(--card-accent, var(--accent-b)), var(--shadow);
+    }
+    .arena-card.hidden {
+      display: none;
+    }
+    .arena-hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .arena-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--card-accent, var(--accent-a));
+      box-shadow: 0 0 8px var(--card-accent, var(--accent-a));
+      flex-shrink: 0;
+    }
+    .arena-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .detour-badge {
+      display: none;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      background: rgba(244, 63, 94, 0.18);
+      color: #fb7185;
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      animation: pulse 1.1s infinite ease-in-out;
+    }
+    .detour-badge.on { display: inline-flex; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    .kpi-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px 13px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.73rem;
+    }
+    .kpi {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .kpi span.k { color: var(--muted); }
+    .kpi strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--canvas-bg);
+    }
+    .canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .arena-ftr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 13px;
+      border-top: 1px solid var(--border);
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+    .arena-ftr .status {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .arena-ftr .wtag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.71rem;
+      flex-shrink: 0;
+      color: var(--text);
+    }
+
+    /* Inspector Section */
+    .inspector {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .insp-hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .insp-hdr h2 {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 9px;
+    }
+    .tab-btn {
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+    }
+    .tab-btn.active {
+      background: var(--tab-color, var(--accent-a));
+      color: #04130d;
+      border-color: transparent;
+    }
+
+    .insp-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 4 Nonlinear Emotion Curves Row */
+    .curves-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1100px) {
+      .curves-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .curves-grid { grid-template-columns: 1fr; }
+    }
+    .curve-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .curve-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .curve-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .curve-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+    .curve-canvas {
+      width: 100%;
+      height: 106px;
+      display: block;
+      background: var(--canvas-bg);
+      border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+    .curve-desc {
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+
+    /* Lower Inspector 3-Column Split */
+    .insp-lower {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.05fr) minmax(360px, 1.55fr) minmax(240px, 0.9fr);
+      gap: 14px;
+    }
+    @media (max-width: 1140px) {
+      .insp-lower { grid-template-columns: 1fr; }
+    }
+
+    .subpanel {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .subpanel-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .subpanel h3 {
+      margin: 0;
+      font-size: 0.81rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .subpanel-meta {
+      font-size: 0.71rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* 3 Independent Mini-Learners */
+    .learner-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .learner-row {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .learner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.77rem;
+      font-weight: 700;
+    }
+    .learner-gains {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.70rem;
+      color: var(--muted);
+    }
+    .bipolar-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--chip-bg);
+      overflow: hidden;
+    }
+    .bipolar-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border);
+    }
+    .bipolar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      transition: width 0.06s, left 0.06s;
+    }
+
+    /* Progress Bars */
+    .bar-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 10px;
+    }
+    .bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .bar-lbl {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+    .bar-lbl strong {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--chip-bg);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.1s;
+    }
+
+    /* Nameless Organic Skill Bank (#01 .. #24) */
+    .skill-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 7px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .skill-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.12s, transform 0.12s, box-shadow 0.12s;
+    }
+    .skill-card.ltm {
+      border-color: rgba(16, 185, 129, 0.48);
+    }
+    .skill-card.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px var(--gold), 0 0 12px rgba(251, 191, 36, 0.28);
+      transform: translateY(-1px);
+    }
+    .skill-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.70rem;
+      font-weight: 700;
+    }
+    .skill-badge {
+      font-size: 0.60rem;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: var(--chip-bg);
+      color: var(--muted);
+    }
+    .skill-card.ltm .skill-badge {
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--accent-a);
+    }
+    .skill-glyph {
+      width: 68px;
+      height: 36px;
+      display: block;
+    }
+    .skill-str-track {
+      width: 100%;
+      height: 4px;
+      background: var(--chip-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .skill-str-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+    .skill-uses {
+      font-size: 0.63rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .empty-note {
+      grid-column: 1 / -1;
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 24px 10px;
+    }
+
+    /* Event Feed */
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+      font-size: 0.73rem;
+    }
+    .feed-item {
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .feed-item.detour {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .feed-item.grad {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.07);
+    }
+    .feed-meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.66rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Stage Legend */
+    .stage-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      align-items: center;
+      justify-content: space-between;
+    }
+    .stage-bar strong { color: var(--text); }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
-  <div class="max-w-[1440px] mx-auto space-y-3.5">
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Mouse in a Maze <span style="font-weight:500;color:var(--muted);font-size:0.86rem;">· Co-Attached Decentralized Control &amp; Nonlinear Emotion Curves</span></h1>
+      <div class="sub">3 Independent Mini-Learners (Left Wheel · Right Wheel · Narrow-FOV Eye Gaze) · Nameless Organic Skill Bank (#01–#24) · Live Plastic vs. Fixed S/U/W A/B Test</div>
+    </div>
+    <div class="top-badges">
+      <span class="pill ok">0 Oracles · Pure Local Senses</span>
+      <a class="pill link" href="./pinch_tpush/">2-Finger Pinch Demo (Archived) &rarr;</a>
+    </div>
+  </header>
 
-    <!-- Header -->
-    <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
-      <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)] mb-1">
-          <a href="https://github.com/CorelliaLab/dexterity" class="hover:underline text-[var(--primary)] font-medium">CorelliaLab / dexterity</a>
-          <span>&middot;</span>
-          <a href="https://github.com/CorelliaLab/curious_tpush" class="hover:underline">Based on curious_tpush</a>
-          <span>&middot;</span>
-          <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono">0 Oracles · Minimal Hand Bus · Online Trust Gate</span>
-        </div>
-        <h1 class="text-lg sm:text-xl font-semibold tracking-tight">Dexterity — 2-Agent Coupled Pinch-and-Carry Sandbox</h1>
-        <p class="text-xs text-[var(--muted-foreground)] mt-0.5 max-w-4xl">
-          Two curious fingers (<span class="font-semibold" style="color:var(--agent-a);">Agent A</span> &amp; <span class="font-semibold" style="color:var(--agent-b);">Agent B</span>) share one workspace with zero shape, contact, or pinch oracles. Compare <strong>Coupled Hand Bus</strong> (minimal shared antipodal role, readiness handshake &amp; consensus twist with an online <strong>Trust Gate</strong> that auto-decouples if Partner B is sabotaged) side-by-side against <strong>Uncoupled Visual-Only</strong> and <strong>Naive Independent</strong> (watch adversarial fighting, trips &amp; partner-shoves!). Drag the block in any arena to perturb live.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5 text-xs">
-        <button id="btnPlay" class="px-3 py-1.5 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Pause</button>
-        <button id="btnSpeed" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer font-mono">2&times;</button>
-        <button id="btnCoach" class="px-2.5 py-1.5 rounded-md border border-violet-500/60 bg-violet-500/15 text-violet-300 hover:bg-violet-500/25 cursor-pointer font-medium" title="Physically guide both bumpers to pinch & carry for 15s (zero weight injection!)">Coach Pinch 15s</button>
-        <button id="btnSabotage" class="px-2.5 py-1.5 rounded-md border border-pink-500/60 bg-pink-500/15 text-pink-300 hover:bg-pink-500/25 cursor-pointer font-medium" title="Shift Partner B's motor dynamics to test online re-learning & Trust Gate auto-decoupling">Partner B: Normal</button>
-        <button id="btnGust" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Gust</button>
-        <button id="btnFlip" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Swap Pad</button>
-        <button id="btnExam" class="px-2.5 py-1.5 rounded-md border border-[var(--primary)] text-[var(--primary)] hover:opacity-85 cursor-pointer font-medium">Synced Exam</button>
-        <button id="btnReset" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Blank Slate</button>
-        <button id="btnTheme" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Theme</button>
-      </div>
+  <section class="controls">
+    <div class="ctrl-group">
+      <button id="btnPlay" class="primary">Pause</button>
+      <button id="btnReset" class="outline">Blank Slate</button>
     </div>
 
-    <!-- Controls Strip -->
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[var(--muted-foreground)] font-medium mr-1">View:</span>
-          <div id="viewBtns" class="flex flex-wrap gap-1"></div>
-          <span class="text-[var(--muted-foreground)] font-medium ml-2 mr-1">Shape:</span>
-          <div id="shapeBtns" class="flex flex-wrap gap-1"></div>
-          <span class="text-[var(--muted-foreground)] font-medium ml-2 mr-1">Textbook (A):</span>
-          <div id="chapterBtns" class="flex flex-wrap gap-1"></div>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[var(--muted-foreground)] font-medium mr-1">Physics:</span>
-          <div id="regimeBtns" class="flex flex-wrap gap-1"></div>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1.5 border-t border-[var(--card-border)]">
-        <div class="flex flex-wrap items-center gap-3 text-[var(--muted-foreground)]">
-          <span class="font-medium text-[var(--foreground)]">Live Toggles:</span>
-          <label class="inline-flex items-center gap-1 cursor-pointer select-none" title="Fuse both fingers' touch-discovered surface maps into a shared somatosensory map (zero oracles)"><input id="chkSharedMap" type="checkbox" class="accent-cyan-400" />Shared Touch Map</label>
-          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkPinchPhys" type="checkbox" checked class="accent-emerald-400" />Pinch Grip Physics</label>
-          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkBF" type="checkbox" checked class="accent-teal-400" />Boredom+Focus</label>
-          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkFrust" type="checkbox" checked class="accent-orange-400" />Deadlock Escape</label>
-          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkMultiSlot" type="checkbox" checked class="accent-sky-400" />Multi-Slot Bank</label>
-          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkShowMind" type="checkbox" checked class="accent-violet-400" />Mental Maps &amp; Bus</label>
-        </div>
-        <div id="globalClock" class="font-mono text-[var(--primary)]"></div>
-      </div>
-      <div id="regimeDesc" class="text-xs text-[var(--muted-foreground)]"></div>
+    <div class="ctrl-group" id="speedGroup">
+      <span class="ctrl-label">Speed</span>
+      <button data-speed="1">1&times;</button>
+      <button data-speed="2">2&times;</button>
+      <button data-speed="4" class="active">4&times;</button>
+      <button data-speed="8">8&times;</button>
+      <button data-speed="16">16&times;</button>
     </div>
 
-    <!-- Arena Grid (2x2 or 1x1 Focus) -->
-    <div id="arenaGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
-
-    <!-- Dual-Mind & Emergent Pathology Inspector -->
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm font-semibold">Dual-Mind Hand-Coupling &amp; Emergent Pathology Inspector</h2>
-          <p class="text-[11px] text-[var(--muted-foreground)]">Inspect each agent's touch map, Anchor/Complement coupling role &amp; online Trust Gate, learned RLS partner dynamics, inferred goal channels, and live multi-agent event feed.</p>
-        </div>
-        <div id="inspectTabs" class="flex flex-wrap gap-1.5 text-xs"></div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-        <!-- Touch Maps -->
-        <div class="lg:col-span-5 grid grid-cols-2 gap-2.5">
-          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold" style="color:var(--agent-a);">Agent A Touch Map</span>
-              <span id="mindACells" class="font-mono text-[11px] text-[var(--muted-foreground)]">0 cells</span>
-            </div>
-            <canvas id="cvMindA" class="w-full rounded border border-[var(--card-border)] block" style="aspect-ratio: 1 / 1;"></canvas>
-            <div id="mindAMods" class="grid grid-cols-4 gap-1 text-[10px] font-mono"></div>
-          </div>
-          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold" style="color:var(--agent-b);">Agent B Touch Map</span>
-              <span id="mindBCells" class="font-mono text-[11px] text-[var(--muted-foreground)]">0 cells</span>
-            </div>
-            <canvas id="cvMindB" class="w-full rounded border border-[var(--card-border)] block" style="aspect-ratio: 1 / 1;"></canvas>
-            <div id="mindBMods" class="grid grid-cols-4 gap-1 text-[10px] font-mono"></div>
-          </div>
-        </div>
-
-        <!-- Partner-as-World-Dynamics Models & Goal Inference -->
-        <div class="lg:col-span-4 space-y-2.5">
-          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-2">
-            <div class="text-xs font-semibold">Hand Coupling &amp; Partner Dynamics (Online RLS)</div>
-            <div id="partnerModelBox" class="space-y-2 text-[11px]"></div>
-          </div>
-          <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
-            <div class="flex justify-between text-xs">
-              <span class="font-semibold">Goal Hypothesis (Agent A / B)</span>
-              <span id="goalConfSummary" class="font-mono text-[11px] text-emerald-400"></span>
-            </div>
-            <div id="goalChannelsBox" class="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px]"></div>
-          </div>
-        </div>
-
-        <!-- Emergent Pathology & Cooperative Event Feed -->
-        <div class="lg:col-span-3 p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)] flex flex-col">
-          <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
-            <span>Emergent Event Feed</span>
-            <span id="eventSummary" class="font-mono text-[10px] text-[var(--muted-foreground)]"></span>
-          </div>
-          <div id="eventFeed" class="space-y-1 text-[11px] font-mono overflow-y-auto max-h-64 pr-1"></div>
-        </div>
-      </div>
+    <div class="ctrl-group" id="viewGroup">
+      <span class="ctrl-label">View</span>
+      <button data-view="grid" class="active">2&times;2 Grid</button>
+      <button data-view="ab">A vs B (Curve A/B)</button>
+      <button data-view="A">Focus A</button>
+      <button data-view="B">Focus B</button>
+      <button data-view="C">Focus C</button>
+      <button data-view="D">Focus D</button>
     </div>
 
-  </div>
+    <div class="ctrl-group" id="stageGroup">
+      <span class="ctrl-label">Stage</span>
+      <button data-stage="1">St.1</button>
+      <button data-stage="2">St.2</button>
+      <button data-stage="3">St.3</button>
+      <button data-stage="4">St.4</button>
+      <button data-stage="5" class="warn">Wall-Trap Exam (St.5)</button>
+    </div>
 
-  <script src="sim.js"></script>
+    <div class="ctrl-group">
+      <button id="btnScent" class="active">Scent Field</button>
+      <button id="btnRays" class="active">Vision &amp; Habituation</button>
+      <button id="btnTheme" class="outline">Light Theme</button>
+    </div>
+
+    <div class="sim-clock">
+      <span id="clockLabel">t = 0.0s</span>
+      <span style="opacity:0.7;">Click inside any maze to drop cheese</span>
+    </div>
+  </section>
+
+  <main class="main">
+    <!-- 4 Synchronized Arenas -->
+    <section class="arena-grid" id="arenaGrid">
+      <!-- Arena A -->
+      <article class="arena-card selected" id="card-A" style="--card-accent: var(--accent-a);">
+        <div class="arena-hdr" data-select="A">
+          <div>
+            <div class="arena-title">
+              <span class="dot"></span>
+              A · Plastic S/U/W Curves + 5-Stage Textbook
+              <span class="detour-badge" id="detour-A">W-DETOUR</span>
+            </div>
+            <div class="arena-sub">Slowly adapting S/Inv-U/U/W curves · 3 independent mini-learners</div>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi"><span class="k">Cheese</span> <strong id="k-cheese-A">0</strong></span>
+          <span class="kpi"><span class="k">Stage</span> <strong id="k-stage-A">St.1</strong></span>
+          <span class="kpi"><span class="k">Wall Detours</span> <strong id="k-det-A">0</strong></span>
+          <span class="kpi"><span class="k">LTM</span> <strong id="k-ltm-A">0/24</strong></span>
+          <span class="kpi"><span class="k">Bumps</span> <strong id="k-bump-A">0</strong></span>
+        </div>
+        <div class="canvas-wrap"><canvas id="cv-A" width="600" height="450"></canvas></div>
+        <div class="arena-ftr">
+          <span class="status" id="st-A">Initializing...</span>
+          <span class="wtag" id="wt-A">W-dip 0.22</span>
+        </div>
+      </article>
+
+      <!-- Arena B -->
+      <article class="arena-card" id="card-B" style="--card-accent: var(--accent-b);">
+        <div class="arena-hdr" data-select="B">
+          <div>
+            <div class="arena-title">
+              <span class="dot"></span>
+              B · Fixed S/U/W Curves + 5-Stage Textbook
+              <span class="detour-badge" id="detour-B">W-DETOUR</span>
+            </div>
+            <div class="arena-sub">A/B Control — identical initial curves, permanently frozen</div>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi"><span class="k">Cheese</span> <strong id="k-cheese-B">0</strong></span>
+          <span class="kpi"><span class="k">Stage</span> <strong id="k-stage-B">St.1</strong></span>
+          <span class="kpi"><span class="k">Wall Detours</span> <strong id="k-det-B">0</strong></span>
+          <span class="kpi"><span class="k">LTM</span> <strong id="k-ltm-B">0/24</strong></span>
+          <span class="kpi"><span class="k">Bumps</span> <strong id="k-bump-B">0</strong></span>
+        </div>
+        <div class="canvas-wrap"><canvas id="cv-B" width="600" height="450"></canvas></div>
+        <div class="arena-ftr">
+          <span class="status" id="st-B">Initializing...</span>
+          <span class="wtag" id="wt-B">Fixed 0.22</span>
+        </div>
+      </article>
+
+      <!-- Arena C -->
+      <article class="arena-card" id="card-C" style="--card-accent: var(--accent-c);">
+        <div class="arena-hdr" data-select="C">
+          <div>
+            <div class="arena-title">
+              <span class="dot"></span>
+              C · Plastic S/U/W — Unstructured Wall Trap
+              <span class="detour-badge" id="detour-C">W-DETOUR</span>
+            </div>
+            <div class="arena-sub">No textbook — dropped straight into Stage 5 Delayed-Gratification Trap</div>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi"><span class="k">Cheese</span> <strong id="k-cheese-C">0</strong></span>
+          <span class="kpi"><span class="k">Stage</span> <strong id="k-stage-C">St.5</strong></span>
+          <span class="kpi"><span class="k">Wall Detours</span> <strong id="k-det-C">0</strong></span>
+          <span class="kpi"><span class="k">LTM</span> <strong id="k-ltm-C">0/24</strong></span>
+          <span class="kpi"><span class="k">Bumps</span> <strong id="k-bump-C">0</strong></span>
+        </div>
+        <div class="canvas-wrap"><canvas id="cv-C" width="600" height="450"></canvas></div>
+        <div class="arena-ftr">
+          <span class="status" id="st-C">Initializing...</span>
+          <span class="wtag" id="wt-C">W-dip 0.22</span>
+        </div>
+      </article>
+
+      <!-- Arena D -->
+      <article class="arena-card" id="card-D" style="--card-accent: var(--accent-d);">
+        <div class="arena-hdr" data-select="D">
+          <div>
+            <div class="arena-title">
+              <span class="dot"></span>
+              D · Linear Drive Ablation + 5-Stage Textbook
+              <span class="detour-badge" id="detour-D">W-DETOUR</span>
+            </div>
+            <div class="arena-sub">Monotonic scent drive — no W-curve valley, no spatial habituation</div>
+          </div>
+        </div>
+        <div class="kpi-row">
+          <span class="kpi"><span class="k">Cheese</span> <strong id="k-cheese-D">0</strong></span>
+          <span class="kpi"><span class="k">Stage</span> <strong id="k-stage-D">St.1</strong></span>
+          <span class="kpi"><span class="k">Wall Detours</span> <strong id="k-det-D">0</strong></span>
+          <span class="kpi"><span class="k">LTM</span> <strong id="k-ltm-D">0/24</strong></span>
+          <span class="kpi"><span class="k">Bumps</span> <strong id="k-bump-D">0</strong></span>
+        </div>
+        <div class="canvas-wrap"><canvas id="cv-D" width="600" height="450"></canvas></div>
+        <div class="arena-ftr">
+          <span class="status" id="st-D">Initializing...</span>
+          <span class="wtag" id="wt-D">Linear</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Mouse Mind, Nonlinear Curves & Nameless Skill Inspector -->
+    <section class="inspector">
+      <div class="insp-hdr">
+        <h2>Mouse Mind, Nonlinear Emotion Curves &amp; Organic Skill Memory <span id="inspTitleBadge" class="pill" style="font-size:0.71rem;">Inspecting Arena A</span></h2>
+        <div class="tabs" id="inspTabs">
+          <button class="tab-btn active" data-tab="A" style="--tab-color: var(--accent-a);">A · Plastic</button>
+          <button class="tab-btn" data-tab="B" style="--tab-color: var(--accent-b);">B · Fixed</button>
+          <button class="tab-btn" data-tab="C" style="--tab-color: var(--accent-c);">C · Unstructured</button>
+          <button class="tab-btn" data-tab="D" style="--tab-color: var(--accent-d);">D · Linear</button>
+        </div>
+      </div>
+
+      <div class="insp-body">
+        <!-- 4 Live Nonlinear Emotion Curves -->
+        <div class="curves-grid">
+          <div class="curve-box">
+            <div class="curve-top">
+              <span class="curve-title">S-Curve · Motor Urgency</span>
+              <span class="curve-val" id="cvVal-S">in 0.00 &rarr; 0.00</span>
+            </div>
+            <canvas class="curve-canvas" id="curve-S" width="300" height="106"></canvas>
+            <div class="curve-desc">Hunger &rarr; cruise speed &amp; persistence. Dashed gray = initial baseline.</div>
+          </div>
+
+          <div class="curve-box">
+            <div class="curve-top">
+              <span class="curve-title">Inv-U · Fine Tracking Focus</span>
+              <span class="curve-val" id="cvVal-InvU">in 0.00 &rarr; 0.00</span>
+            </div>
+            <canvas class="curve-canvas" id="curve-InvU" width="300" height="106"></canvas>
+            <div class="curve-desc">Yerkes-Dodson precision: peaks at moderate scent/arousal; relaxes if bored or trapped.</div>
+          </div>
+
+          <div class="curve-box">
+            <div class="curve-top">
+              <span class="curve-title">U-Curve · Eye Scan Amplitude</span>
+              <span class="curve-val" id="cvVal-U">in 0.00 &rarr; 0.00</span>
+            </div>
+            <canvas class="curve-canvas" id="curve-U" width="300" height="106"></canvas>
+            <div class="curve-desc">Wide gaze sweeps at BOTH extremes (lost low scent OR trapped high frustration).</div>
+          </div>
+
+          <div class="curve-box">
+            <div class="curve-top">
+              <span class="curve-title">W-Curve · Approach / Detour</span>
+              <span class="curve-val" id="cvVal-W">in 0.00 &rarr; 0.00</span>
+            </div>
+            <canvas class="curve-canvas" id="curve-W" width="300" height="106"></canvas>
+            <div class="curve-desc">Dips negative on deceptive wall-traps (delayed gratification!), then spikes on visual lock.</div>
+          </div>
+        </div>
+
+        <!-- Lower 3-Column Inspector -->
+        <div class="insp-lower">
+          <!-- Col 1: 3 Independent Mini-Learners & Slow Associations -->
+          <div class="subpanel">
+            <div class="subpanel-hdr">
+              <h3>3 Independent Co-Attached Learners</h3>
+              <span class="subpanel-meta" id="collabMeta">Sync 0%</span>
+            </div>
+            <div class="learner-list">
+              <div class="learner-row">
+                <div class="learner-top">
+                  <span>Left Wheel</span>
+                  <span class="learner-gains" id="lg-0">fwd +0.00 · yaw +0.00 · conf 0%</span>
+                </div>
+                <div class="bipolar-track"><div class="bipolar-center"></div><div class="bipolar-fill" id="lb-0"></div></div>
+              </div>
+              <div class="learner-row">
+                <div class="learner-top">
+                  <span>Right Wheel</span>
+                  <span class="learner-gains" id="lg-1">fwd +0.00 · yaw +0.00 · conf 0%</span>
+                </div>
+                <div class="bipolar-track"><div class="bipolar-center"></div><div class="bipolar-fill" id="lb-1"></div></div>
+              </div>
+              <div class="learner-row">
+                <div class="learner-top">
+                  <span>Eye Gaze (&plusmn;24&deg; FOV)</span>
+                  <span class="learner-gains" id="lg-2">gaze +0.00 · conf 0%</span>
+                </div>
+                <div class="bipolar-track"><div class="bipolar-center"></div><div class="bipolar-fill" id="lb-2"></div></div>
+              </div>
+            </div>
+
+            <div class="subpanel-hdr" style="margin-top:4px;">
+              <h3>Slow Associations &amp; Drives</h3>
+              <span class="subpanel-meta" id="shiftMeta">&Delta;Curve 0.00</span>
+            </div>
+            <div class="bar-grid">
+              <div class="bar-item">
+                <div class="bar-lbl"><span>Scent Near</span><strong id="v-sn">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="b-sn" style="background:#fbbf24;"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-lbl"><span>Scent Grad</span><strong id="v-sg">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="b-sg" style="background:#f59e0b;"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-lbl"><span>Wall-Bump</span><strong id="v-wb">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="b-wb" style="background:#38bdf8;"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-lbl"><span>Hunger</span><strong id="v-hu">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="b-hu" style="background:#a78bfa;"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-lbl"><span>Frustration</span><strong id="v-fr">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="b-fr" style="background:#f43f5e;"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-lbl"><span>Novelty Ahead</span><strong id="v-nv">0%</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="b-nv" style="background:#10b981;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 2: Organic Nameless Skill Bank (#01 .. #24) -->
+          <div class="subpanel">
+            <div class="subpanel-hdr">
+              <h3>Nameless Organic Skill Bank (IDs Only)</h3>
+              <span class="subpanel-meta" id="skillMeta">0 LTM / 0 total · Recall 0%</span>
+            </div>
+            <div class="skill-grid" id="skillGrid">
+              <div class="empty-note">Skills consolidate slowly across practice problems — watch motor glyphs (#01, #02, &hellip;) emerge here.</div>
+            </div>
+          </div>
+
+          <!-- Col 3: Live Event Feed -->
+          <div class="subpanel">
+            <div class="subpanel-hdr">
+              <h3>Live Milestones</h3>
+              <span class="subpanel-meta" id="feedMeta">Arena A</span>
+            </div>
+            <div class="feed" id="feedList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage-bar">
+      <div><strong>5-Stage Textbook:</strong> St.1 Close Scent &rarr; St.2 Compass Yard &rarr; St.3 Wall Baffle &rarr; St.4 Junction Maze &rarr; <strong>St.5 Delayed-Gratification Wall Trap</strong> (cheese right across a thin wall; mouse must walk far AWAY from intense scent to loop around).</div>
+      <div><strong>Glyph Key:</strong> Left bar = <code>uL</code> · Right bar = <code>uR</code> · Arc arrow = <code>uEye</code> · Gold border = live recall</div>
+    </section>
+  </main>
+
+  <script src="./sim.js"></script>
   <script>
     (function () {
       'use strict';
-      const Sim = window.DexterityPinchSim;
 
-      const ARENA_SPECS = [
-        {
-          key: 'A', title: 'A. Coupled Hand Bus + Textbook (Sparse)',
-          accent: '#10b981', badge: 'Hand Bus · Sparse',
-          worldOpts: { curriculumEnabled: true, startChapter: 1 },
-          agentOpts: { oracleGoal: false, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: true },
+      const Sim = window.MouseMazeSim;
+      const ARENA_IDS = ['A', 'B', 'C', 'D'];
+      const ARENA_CFG = {
+        A: {
+          color: '#10b981',
+          label: 'Arena A · Plastic S/U/W',
+          worldOpts: { curriculumEnabled: true, startStage: 1 },
+          brainOpts: { plasticCurves: true, linearDrive: false },
         },
-        {
-          key: 'B', title: 'B. Coupled Hand Bus (Unstructured)',
-          accent: '#8b5cf6', badge: 'Hand Bus · Oracle',
-          worldOpts: { curriculumEnabled: false },
-          agentOpts: { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: true },
+        B: {
+          color: '#38bdf8',
+          label: 'Arena B · Fixed S/U/W',
+          worldOpts: { curriculumEnabled: true, startStage: 1 },
+          brainOpts: { plasticCurves: false, linearDrive: false },
         },
-        {
-          key: 'C', title: 'C. Uncoupled Visual-Only (Partner RLS)',
-          accent: '#f59e0b', badge: 'Visual-Only RLS',
-          worldOpts: { curriculumEnabled: false },
-          agentOpts: { oracleGoal: true, enablePartnerDynamics: true, enablePartnerAvoidance: true, enableCoupling: false },
+        C: {
+          color: '#f59e0b',
+          label: 'Arena C · Unstructured Trap',
+          worldOpts: { curriculumEnabled: false, startStage: 5 },
+          brainOpts: { plasticCurves: true, linearDrive: false },
         },
-        {
-          key: 'D', title: 'D. Naive Independent (Blind to Partner)',
-          accent: '#f43f5e', badge: 'Blind · Naive',
-          worldOpts: { curriculumEnabled: false },
-          agentOpts: { oracleGoal: true, enablePartnerDynamics: false, enablePartnerAvoidance: false, enableCoupling: false },
+        D: {
+          color: '#f43f5e',
+          label: 'Arena D · Linear Ablation',
+          worldOpts: { curriculumEnabled: true, startStage: 1 },
+          brainOpts: { plasticCurves: false, linearDrive: true },
         },
-      ];
+      };
 
-      let seed = 101;
-      let shapeId = 'T';
-      let regimeIdx = 0;
       let running = true;
-      let speedMult = 2;
-      let showMind = true;
-      let viewMode = 'grid'; // 'grid' | 'A' | 'B' | 'C' | 'D'
-      let inspectedKey = 'A';
-      let examRunning = false;
+      let speed = 4;
+      let viewMode = 'grid';
+      let selectedArena = 'A';
+      let showScent = true;
+      let showRays = true;
       let simTime = 0;
-      const SABOTAGE_MODES = ['none', 'reversed', 'sluggish', 'frozen'];
-      let sabotageIdx = 0;
+      let frameCount = 0;
+      let baseSeed = 101;
 
       const arenas = {};
-      const arenaGridEl = document.getElementById('arenaGrid');
+      const scentOffscreens = {};
 
-      // Build Arena Cards DOM
-      function buildArenaCards() {
-        arenaGridEl.innerHTML = '';
-        ARENA_SPECS.forEach((spec) => {
-          const card = document.createElement('div');
-          card.id = 'card-' + spec.key;
-          card.className = 'bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2 min-w-0 flex flex-col justify-between';
-          card.innerHTML = `
-            <div class="space-y-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${spec.accent};"></span>
-                  <span class="font-semibold text-sm truncate">${spec.title}</span>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${spec.badge}</span>
-                </div>
-                <div class="flex items-center gap-2 text-xs font-mono tabular-nums">
-                  <span>Goals: <strong id="g-${spec.key}" class="text-emerald-400">0</strong></span>
-                  <span>Pinch%: <strong id="p-${spec.key}" style="color:${spec.accent};">0%</strong></span>
-                  <span id="iou-${spec.key}" class="text-[var(--muted-foreground)]">0%</span>
-                </div>
-              </div>
-              <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span id="drill-${spec.key}" class="font-medium truncate" style="color:${spec.accent};"></span>
-                <span id="pinchTag-${spec.key}" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)]">FREE</span>
-              </div>
-              <canvas id="cv-${spec.key}" class="w-full rounded-md border border-[var(--card-border)] block cursor-grab active:cursor-grabbing" style="aspect-ratio: 1.32 / 1;"></canvas>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
-                <div class="px-2 py-1 rounded bg-[var(--content)] border border-[var(--card-border)] truncate">
-                  <span class="font-bold mr-1" style="color:var(--agent-a);">A:</span><span id="narA-${spec.key}"></span>
-                </div>
-                <div class="px-2 py-1 rounded bg-[var(--content)] border border-[var(--card-border)] truncate">
-                  <span class="font-bold mr-1" style="color:var(--agent-b);">B:</span><span id="narB-${spec.key}"></span>
-                </div>
-              </div>
-            </div>
-            <div class="grid grid-cols-6 gap-1 text-[10px] font-mono tabular-nums">
-              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
-                <div class="text-[var(--muted-foreground)]">Pinch s</div>
-                <div id="mPinch-${spec.key}" class="font-semibold text-emerald-400">0.0s</div>
-              </div>
-              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]" title="Adversarial fighting (tug-of-war / opposing torque / hard collisions)">
-                <div class="text-[var(--muted-foreground)]">Fights</div>
-                <div id="mFight-${spec.key}" class="font-semibold text-red-400">0 (0s)</div>
-              </div>
-              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
-                <div class="text-[var(--muted-foreground)]">Deadlock</div>
-                <div id="mDead-${spec.key}" class="font-semibold text-rose-400">0</div>
-              </div>
-              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
-                <div class="text-[var(--muted-foreground)]">Trips</div>
-                <div id="mTrip-${spec.key}" class="font-semibold text-amber-400">0</div>
-              </div>
-              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
-                <div class="text-[var(--muted-foreground)]">Overshoot</div>
-                <div id="mOver-${spec.key}" class="font-semibold text-sky-400">0</div>
-              </div>
-              <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]" title="Times one agent physically shoved its partner toward the goal zone">
-                <div class="text-[var(--muted-foreground)]">Shoves</div>
-                <div id="mShove-${spec.key}" class="font-semibold text-fuchsia-400">0</div>
-              </div>
-            </div>
-          `;
-          arenaGridEl.appendChild(card);
-
-          const cv = document.getElementById('cv-' + spec.key);
-          attachCanvasDrag(cv, spec.key);
-        });
-      }
-
-      // Interactive drag to perturb the T-block inside any arena!
-      function attachCanvasDrag(cv, key) {
-        let dragging = false;
-        function toWorld(evt) {
-          const rect = cv.getBoundingClientRect();
-          const dpr = cv.width / Math.max(1, rect.width);
-          const px = (evt.clientX - rect.left) * dpr;
-          const py = (evt.clientY - rect.top) * dpr;
-          const pad = 14 * dpr;
-          const scale = Math.min((cv.width - 2 * pad) / (2 * Sim.ARENA_X), (cv.height - 2 * pad) / (2 * Sim.ARENA_Y));
-          return {
-            wx: (px - cv.width * 0.5) / scale,
-            wy: (cv.height * 0.5 - py) / scale,
-          };
-        }
-        cv.addEventListener('pointerdown', (e) => {
-          const a = arenas[key]; if (!a) return;
-          const pt = toWorld(e);
-          if (Math.hypot(pt.wx - a.world.tx, pt.wy - a.world.ty) < 0.48) {
-            dragging = true;
-            cv.setPointerCapture(e.pointerId);
-          } else {
-            inspectedKey = key;
-            updateInspectTabs();
-            updateInspector();
-          }
-        });
-        cv.addEventListener('pointermove', (e) => {
-          if (!dragging) return;
-          const a = arenas[key]; if (!a) return;
-          const pt = toWorld(e);
-          const nx = Sim.clamp(pt.wx, -Sim.OBJ_LIM_X, Sim.OBJ_LIM_X);
-          const ny = Sim.clamp(pt.wy, -Sim.OBJ_LIM_Y, Sim.OBJ_LIM_Y);
-          a.world.tvx = (nx - a.world.tx) * 10;
-          a.world.tvy = (ny - a.world.ty) * 10;
-          a.world.tx = nx; a.world.ty = ny;
-        });
-        const stopDrag = () => { dragging = false; };
-        cv.addEventListener('pointerup', stopDrag);
-        cv.addEventListener('pointercancel', stopDrag);
-      }
-
-      function getToggleOpts() {
-        const bf = document.getElementById('chkBF').checked;
-        return {
-          sharedTouchMap: document.getElementById('chkSharedMap').checked,
-          pinchGripPhysics: document.getElementById('chkPinchPhys').checked,
-          enableBoredom: bf,
-          enableFocus: bf,
-          enableFrustration: document.getElementById('chkFrust').checked,
-          enableMultiSlot: document.getElementById('chkMultiSlot').checked,
-        };
-      }
-
-      function initAll(newSeed) {
-        seed = newSeed != null ? newSeed : seed;
+      function createArenas(seed) {
         simTime = 0;
-        examRunning = false;
-        sabotageIdx = 0;
-        updateSabotageButton();
-        const toggles = getToggleOpts();
-
-        ARENA_SPECS.forEach((spec) => {
-          const wOpts = Object.assign({
-            regimeIdx, shapeId,
-            pinchGripPhysics: toggles.pinchGripPhysics,
-            sharedTouchMap: toggles.sharedTouchMap && !!spec.agentOpts.enableCoupling,
-          }, spec.worldOpts);
-          const world = Sim.createWorld(seed, wOpts);
-          const a0 = Sim.createAgent(Object.assign({ id: 0, seed: seed * 17 + 1 }, toggles, spec.agentOpts));
-          const a1 = Sim.createAgent(Object.assign({ id: 1, seed: seed * 31 + 7 }, toggles, spec.agentOpts));
-          const cv = document.getElementById('cv-' + spec.key);
-          arenas[spec.key] = { spec, world, a0, a1, cv, ctx: cv.getContext('2d') };
-        });
-
-        updateAllButtons();
-        updateUI();
-      }
-
-      function startSyncedExam() {
-        examRunning = true;
-        const examSeed = seed + Math.floor(simTime) + 777;
-        ARENA_SPECS.forEach((spec) => {
-          const a = arenas[spec.key];
-          a.world.examMode = true;
-          a.world.curriculumEnabled = false;
-          a.world.coachTimer = 0;
-          a.world.iouThresh = Sim.GOAL_IOU_THRESH;
-          a.world.holdTime = 0.22;
-          let st = (examSeed ^ 0x9e3779b9) >>> 0;
-          a.world.rng = function () {
-            st |= 0; st = (st + 0x6d2b79f5) | 0;
-            let t = Math.imul(st ^ (st >>> 15), 1 | st);
-            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        for (const id of ARENA_IDS) {
+          const cfg = ARENA_CFG[id];
+          const world = Sim.createWorld(seed, cfg.worldOpts);
+          const brain = Sim.createMouseBrain(Object.assign({ seed: seed * 37 + 13 }, cfg.brainOpts));
+          arenas[id] = {
+            id,
+            world,
+            brain,
+            lastScentRef: null,
+            prevLtm: 0,
+            prevStage: world.stage,
+            feed: [{ t: 0, kind: 'info', msg: 'Blank-slate chassis spawned on ' + Sim.STAGES[world.stage - 1].shortName }],
           };
-          Sim.setRegime(a.world, regimeIdx);
-          Sim.spawnFullRandomGoal(a.world, true, 'spread');
-        });
-        updateAllButtons();
-        updateUI();
-      }
-
-      // Build Toolbar Button Groups
-      const viewBtnsEl = document.getElementById('viewBtns');
-      const shapeBtnsEl = document.getElementById('shapeBtns');
-      const chapterBtnsEl = document.getElementById('chapterBtns');
-      const regimeBtnsEl = document.getElementById('regimeBtns');
-      const inspectTabsEl = document.getElementById('inspectTabs');
-
-      const VIEW_OPTIONS = [
-        { id: 'grid', label: '2×2 Grid' },
-        { id: 'A', label: 'Focus A' },
-        { id: 'B', label: 'Focus B' },
-        { id: 'C', label: 'Focus C' },
-        { id: 'D', label: 'Focus D' },
-      ];
-      VIEW_OPTIONS.forEach((v) => {
-        const b = document.createElement('button');
-        b.textContent = v.label;
-        b.className = 'px-2 py-1 rounded-md border text-xs font-medium cursor-pointer';
-        b.addEventListener('click', () => {
-          viewMode = v.id;
-          if (v.id !== 'grid') inspectedKey = v.id;
-          applyViewMode();
-          updateAllButtons();
-        });
-        viewBtnsEl.appendChild(b);
-      });
-
-      Sim.SHAPE_IDS.forEach((sh) => {
-        const b = document.createElement('button');
-        b.textContent = sh;
-        b.title = 'Unseen shape ' + Sim.SHAPE_DEFS[sh].name + ' (restarts blank slate, 0 agent edits!)';
-        b.className = 'px-2 py-1 rounded-md border text-xs font-mono font-bold cursor-pointer';
-        b.addEventListener('click', () => { shapeId = sh; initAll(seed); });
-        shapeBtnsEl.appendChild(b);
-      });
-
-      Sim.CHAPTERS.forEach((ch) => {
-        const b = document.createElement('button');
-        b.textContent = 'Ch.' + ch.id;
-        b.title = ch.name + ' — ' + ch.desc;
-        b.className = 'px-2 py-1 rounded-md border text-xs font-medium cursor-pointer';
-        b.addEventListener('click', () => {
-          examRunning = false;
-          Sim.setChapter(arenas.A.world, ch.id);
-          updateAllButtons(); updateUI();
-        });
-        chapterBtnsEl.appendChild(b);
-      });
-
-      Sim.REGIMES.forEach((reg, idx) => {
-        const b = document.createElement('button');
-        b.textContent = reg.shortName;
-        b.title = reg.desc;
-        b.className = 'px-2 py-1 rounded-md border text-xs font-medium cursor-pointer';
-        b.addEventListener('click', () => {
-          regimeIdx = idx;
-          ARENA_SPECS.forEach((sp) => Sim.setRegime(arenas[sp.key].world, idx));
-          updateAllButtons(); updateUI();
-        });
-        regimeBtnsEl.appendChild(b);
-      });
-
-      ARENA_SPECS.forEach((spec) => {
-        const b = document.createElement('button');
-        b.textContent = 'Arena ' + spec.key;
-        b.className = 'px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer';
-        b.addEventListener('click', () => { inspectedKey = spec.key; updateInspectTabs(); updateInspector(); });
-        inspectTabsEl.appendChild(b);
-      });
-
-      function applyViewMode() {
-        if (viewMode === 'grid') {
-          arenaGridEl.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4';
-          ARENA_SPECS.forEach((sp) => {
-            const el = document.getElementById('card-' + sp.key);
-            if (el) el.style.display = '';
-          });
-        } else {
-          arenaGridEl.className = 'grid grid-cols-1 gap-4 max-w-4xl mx-auto';
-          ARENA_SPECS.forEach((sp) => {
-            const el = document.getElementById('card-' + sp.key);
-            if (el) el.style.display = sp.key === viewMode ? '' : 'none';
-          });
+          if (!scentOffscreens[id]) {
+            const oc = document.createElement('canvas');
+            oc.width = Sim.SG_W;
+            oc.height = Sim.SG_H;
+            scentOffscreens[id] = oc;
+          }
         }
       }
 
-      function styleBtn(b, active, color) {
-        if (active) {
-          b.style.backgroundColor = color;
-          b.style.borderColor = color;
-          b.style.color = '#ffffff';
-        } else {
-          b.style.backgroundColor = 'var(--content)';
-          b.style.borderColor = 'var(--border)';
-          b.style.color = 'var(--foreground)';
-        }
+      function pushFeed(ar, kind, msg) {
+        ar.feed.unshift({ t: ar.world.time, kind, msg });
+        if (ar.feed.length > 26) ar.feed.length = 26;
       }
-
-      function updateInspectTabs() {
-        Array.from(inspectTabsEl.children).forEach((b, i) => {
-          const sp = ARENA_SPECS[i];
-          styleBtn(b, sp.key === inspectedKey, sp.accent);
-        });
-      }
-
-      function updateSabotageButton() {
-        const mode = SABOTAGE_MODES[sabotageIdx];
-        const btn = document.getElementById('btnSabotage');
-        const label = mode === 'none' ? 'Partner B: Normal' : 'Partner B: ' + mode.toUpperCase();
-        btn.textContent = label;
-      }
-
-      function updateAllButtons() {
-        Array.from(viewBtnsEl.children).forEach((b, i) => styleBtn(b, VIEW_OPTIONS[i].id === viewMode, '#10b981'));
-        Array.from(shapeBtnsEl.children).forEach((b, i) => styleBtn(b, Sim.SHAPE_IDS[i] === shapeId, '#10b981'));
-        Array.from(chapterBtnsEl.children).forEach((b, i) => styleBtn(b, !examRunning && arenas.A && arenas.A.world.chapter === i + 1, '#8b5cf6'));
-        Array.from(regimeBtnsEl.children).forEach((b, i) => styleBtn(b, i === regimeIdx, Sim.REGIMES[i].color));
-        updateInspectTabs();
-
-        const reg = Sim.REGIMES[regimeIdx];
-        const ch = arenas.A ? Sim.CHAPTERS[arenas.A.world.chapter - 1] : Sim.CHAPTERS[0];
-        document.getElementById('regimeDesc').textContent = examRunning
-          ? 'SYNCED EXAM (' + Sim.SHAPE_DEFS[shapeId].name + ' · ' + reg.name + '): All 4 pairs face the exact same full-precision (78% IoU) target stream!'
-          : 'Physics: ' + reg.name + ' — ' + reg.desc + ' | Arena A Textbook: ' + ch.name + ' — ' + ch.desc;
-      }
-
-      // Wire Controls
-      document.getElementById('btnPlay').addEventListener('click', () => {
-        running = !running;
-        document.getElementById('btnPlay').textContent = running ? 'Pause' : 'Play';
-      });
-      document.getElementById('btnSpeed').addEventListener('click', () => {
-        speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : speedMult === 4 ? 8 : 1;
-        document.getElementById('btnSpeed').textContent = speedMult + '×';
-      });
-      document.getElementById('btnCoach').addEventListener('click', () => {
-        if (viewMode === 'grid') {
-          ARENA_SPECS.forEach((sp) => Sim.startCoaching(arenas[sp.key].world, 15));
-        } else {
-          Sim.startCoaching(arenas[viewMode].world, 15);
-        }
-      });
-      document.getElementById('btnSabotage').addEventListener('click', () => {
-        sabotageIdx = (sabotageIdx + 1) % SABOTAGE_MODES.length;
-        const mode = SABOTAGE_MODES[sabotageIdx];
-        ARENA_SPECS.forEach((sp) => Sim.setPartnerBSabotage(arenas[sp.key].world, mode));
-        updateSabotageButton();
-      });
-      document.getElementById('btnGust').addEventListener('click', () => {
-        ARENA_SPECS.forEach((sp) => Sim.triggerGust(arenas[sp.key].world));
-      });
-      document.getElementById('btnFlip').addEventListener('click', () => {
-        ARENA_SPECS.forEach((sp) => Sim.flipRewardPad(arenas[sp.key].world));
-        updateUI();
-      });
-      document.getElementById('btnExam').addEventListener('click', startSyncedExam);
-      document.getElementById('btnReset').addEventListener('click', () => initAll(seed + 13));
-      document.getElementById('btnTheme').addEventListener('click', () => {
-        document.documentElement.classList.toggle('light');
-        updateUI();
-      });
-      document.getElementById('chkShowMind').addEventListener('change', (e) => { showMind = e.target.checked; });
-      document.getElementById('chkSharedMap').addEventListener('change', (e) => {
-        const on = e.target.checked;
-        ARENA_SPECS.forEach((sp) => {
-          if (arenas[sp.key]) arenas[sp.key].world.sharedTouchMap = on && !!sp.agentOpts.enableCoupling;
-        });
-      });
-      ['chkPinchPhys', 'chkBF', 'chkFrust', 'chkMultiSlot'].forEach((id) => {
-        document.getElementById(id).addEventListener('change', () => initAll(seed));
-      });
 
       // ==================== Canvas Rendering ====================
-      function getCanvasTheme() {
-        const isLight = document.documentElement.classList.contains('light');
-        return {
-          isLight,
-          bg: isLight ? '#f8fafc' : '#0f172a',
-          matBg: isLight ? '#ffffff' : '#162033',
-          grid: isLight ? 'rgba(15,23,42,0.06)' : 'rgba(226,232,240,0.06)',
-          border: isLight ? 'rgba(15,23,42,0.18)' : 'rgba(226,232,240,0.20)',
-          tFill: isLight ? '#cbd5e1' : '#334155',
-        };
+      function updateScentOffscreen(ar) {
+        const oc = scentOffscreens[ar.id];
+        const ctx = oc.getContext('2d');
+        const img = ctx.createImageData(Sim.SG_W, Sim.SG_H);
+        const d = img.data;
+        const sg = ar.world.scentGrid;
+        const blk = ar.world.scentBlocked;
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        for (let i = 0; i < sg.length; i++) {
+          const s = sg[i];
+          const off = i * 4;
+          if (blk[i]) {
+            d[off + 3] = 0;
+            continue;
+          }
+          const intensity = Math.pow(s, 1.35);
+          if (isLight) {
+            d[off] = 235;
+            d[off + 1] = Math.round(165 - 70 * intensity);
+            d[off + 2] = 20;
+            d[off + 3] = Math.round(intensity * 115);
+          } else {
+            d[off] = Math.round(245);
+            d[off + 1] = Math.round(170 - 65 * intensity);
+            d[off + 2] = Math.round(25);
+            d[off + 3] = Math.round(intensity * 125);
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        ar.lastScentRef = sg;
       }
 
-      function resizeCanvas(cv, minW, minH) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const rect = cv.getBoundingClientRect();
-        const w = Math.max(minW || 300, Math.round(rect.width * dpr));
-        const h = Math.max(minH || 225, Math.round(rect.height * dpr));
-        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-        return { w, h, dpr };
-      }
+      function drawArena(ar) {
+        const cv = document.getElementById('cv-' + ar.id);
+        const ctx = cv.getContext('2d');
+        const W = cv.width, H = cv.height;
+        const sx = W / Sim.WORLD_W, sy = H / Sim.WORLD_H;
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const w = ar.world, b = ar.brain, m = w.mouse;
 
-      function drawBlockShape(ctx, shape, tx, ty, theta, toX, toY, scale, fill, stroke, lineWidth, dashed) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = isLight ? '#eef2f8' : '#0d1320';
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle floor grid
+        ctx.strokeStyle = isLight ? 'rgba(30,41,59,0.06)' : 'rgba(148,163,184,0.06)';
+        ctx.lineWidth = 1;
+        for (let gx = 1; gx < Sim.WORLD_W; gx++) {
+          ctx.beginPath(); ctx.moveTo(gx * sx, 0); ctx.lineTo(gx * sx, H); ctx.stroke();
+        }
+        for (let gy = 1; gy < Sim.WORLD_H; gy++) {
+          ctx.beginPath(); ctx.moveTo(0, gy * sy); ctx.lineTo(W, gy * sy); ctx.stroke();
+        }
+
+        // 1. Scent Field Heatmap
+        if (showScent && w.scentGrid) {
+          if (ar.lastScentRef !== w.scentGrid) updateScentOffscreen(ar);
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(scentOffscreens[ar.id], 0, 0, W, H);
+          ctx.restore();
+        }
+
+        // 2. Trail & Habituation visualization
+        if (w.trail && w.trail.length > 1) {
+          ctx.save();
+          ctx.lineWidth = 2.2;
+          for (let i = 1; i < w.trail.length; i++) {
+            const p0 = w.trail[i - 1], p1 = w.trail[i];
+            const alpha = (i / w.trail.length) * 0.52;
+            ctx.strokeStyle = b.detourActive
+              ? 'rgba(244, 63, 94, ' + alpha.toFixed(2) + ')'
+              : (isLight ? 'rgba(14, 116, 144, ' : 'rgba(56, 189, 248, ') + alpha.toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.moveTo(p0.x * sx, p0.y * sy);
+            ctx.lineTo(p1.x * sx, p1.y * sy);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 3. Narrow-FOV Vision Rays & Cone
+        if (showRays && w.lastVis && w.lastVis.rays) {
+          const rays = w.lastVis.rays;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(m.x * sx, m.y * sy);
+          for (let i = 0; i < rays.length; i++) {
+            ctx.lineTo(rays[i].x * sx, rays[i].y * sy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = w.lastVis.visCheese > 0.15
+            ? 'rgba(251, 191, 36, 0.24)'
+            : (b.detourActive ? 'rgba(244, 63, 94, 0.14)' : 'rgba(56, 189, 248, 0.13)');
+          ctx.fill();
+
+          for (let i = 0; i < rays.length; i++) {
+            const r = rays[i];
+            ctx.strokeStyle = r.hitCheese
+              ? 'rgba(251, 191, 36, 0.92)'
+              : (isLight ? 'rgba(2, 132, 199, 0.35)' : 'rgba(125, 211, 252, 0.35)');
+            ctx.lineWidth = r.hitCheese ? 2 : 1;
+            ctx.beginPath();
+            ctx.moveTo(m.x * sx, m.y * sy);
+            ctx.lineTo(r.x * sx, r.y * sy);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 4. Walls
         ctx.save();
-        ctx.translate(toX(tx), toY(ty));
-        ctx.rotate(-theta);
-        if (dashed) ctx.setLineDash([5, 4]);
-        const boxes = shape.boxes;
-        if (fill) {
-          ctx.fillStyle = fill;
-          for (let i = 0; i < boxes.length; i++) {
-            const b = boxes[i];
-            ctx.fillRect((b.cx - b.hx) * scale, -(b.cy + b.hy) * scale, 2 * b.hx * scale, 2 * b.hy * scale);
-          }
+        for (let i = 0; i < w.walls.length; i++) {
+          const wl = w.walls[i];
+          const isInnerDivider = i >= 4 && w.isWallTrap;
+          ctx.fillStyle = isInnerDivider
+            ? (isLight ? '#b45309' : '#7c2d12')
+            : (isLight ? '#475569' : '#2a364c');
+          ctx.strokeStyle = isInnerDivider
+            ? '#f59e0b'
+            : (isLight ? '#1e293b' : '#4b5e80');
+          ctx.lineWidth = isInnerDivider ? 2 : 1.2;
+          ctx.fillRect(wl.x0 * sx, wl.y0 * sy, (wl.x1 - wl.x0) * sx, (wl.y1 - wl.y0) * sy);
+          ctx.strokeRect(wl.x0 * sx, wl.y0 * sy, (wl.x1 - wl.x0) * sx, (wl.y1 - wl.y0) * sy);
         }
-        if (stroke) {
-          ctx.strokeStyle = stroke;
-          ctx.lineWidth = lineWidth;
-          for (let i = 0; i < boxes.length; i++) {
-            const b = boxes[i];
-            ctx.strokeRect((b.cx - b.hx) * scale, -(b.cy + b.hy) * scale, 2 * b.hx * scale, 2 * b.hy * scale);
-          }
+        ctx.restore();
+
+        // 5. Cheese Wedge + Pulsing Aroma Ring
+        const cx = w.cx * sx, cy = w.cy * sy;
+        const pulseR = (Sim.R_CHEESE + 0.08 + 0.05 * Math.sin(w.time * 4.2)) * sx;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, pulseR, 0, Math.PI * 2); ctx.stroke();
+
+        // Cheese wedge
+        ctx.translate(cx, cy);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-14, 9);
+        ctx.lineTo(15, 4);
+        ctx.lineTo(4, -13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Cheese holes
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath(); ctx.arc(-2, 1, 2.7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(6, -1, 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // 6. Mouse Chassis (with L/R wheel bars, eye turret, and directional bump flash)
+        const mx = m.x * sx, my = m.y * sy;
+        const radPx = Sim.R_MOUSE * sx;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(m.theta);
+
+        // Directional Bump Flash Arc
+        if (m.bumpMag > 0.08) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(244, 63, 94, ' + Math.min(1, m.bumpMag * 1.1).toFixed(2) + ')';
+          ctx.lineWidth = 4.5;
+          let ang = 0;
+          if (m.bumpFront > 0.15) ang = 0;
+          else if (m.bumpLeft > m.bumpRight) ang = Math.PI * 0.5;
+          else if (m.bumpRight > m.bumpLeft) ang = -Math.PI * 0.5;
+          else ang = Math.PI;
+          ctx.beginPath();
+          ctx.arc(0, 0, radPx + 5, ang - 0.7, ang + 0.7);
+          ctx.stroke();
+          ctx.restore();
         }
+
+        // Tail
+        const wag = Math.sin(w.time * 12) * 4;
+        ctx.strokeStyle = isLight ? '#64748b' : '#94a3b8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-radPx * 0.9, 0);
+        ctx.quadraticCurveTo(-radPx * 1.45, wag, -radPx * 1.9, -wag * 0.6);
+        ctx.stroke();
+
+        // Left & Right Wheel Thrust Indicators (Note: +Y is left in screen coords when rotated? Canvas +Y is down, so theta CCW in math = CW on screen. Wait: m.theta uses cos/sin so +omega rotates toward +y!)
+        // In sim.js: omega = (vR - vL) / track, so positive omega moves heading from +x toward +y (clockwise visually on canvas!).
+        // Therefore Right wheel is on the -y side and Left wheel is on the +y side!
+        const drawWheel = (wy, uVal) => {
+          ctx.fillStyle = isLight ? '#334155' : '#1e293b';
+          ctx.strokeStyle = isLight ? '#0f172a' : '#64748b';
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(-8, wy - 3.5, 16, 7);
+          ctx.strokeRect(-8, wy - 3.5, 16, 7);
+          const barLen = Math.abs(uVal) * 12;
+          if (barLen > 1) {
+            ctx.fillStyle = uVal >= 0 ? '#10b981' : '#f43f5e';
+            ctx.fillRect(uVal >= 0 ? 0 : -barLen, wy - 2.3, barLen, 4.6);
+          }
+        };
+        drawWheel(radPx * 0.92, m.uL);
+        drawWheel(-radPx * 0.92, m.uR);
+
+        // Mouse body oval
+        ctx.fillStyle = b.detourActive ? '#fda4af' : (isLight ? '#cbd5e1' : '#e2e8f0');
+        ctx.strokeStyle = ARENA_CFG[ar.id].color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radPx * 1.05, radPx * 0.82, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Ears
+        ctx.fillStyle = isLight ? '#94a3b8' : '#cbd5e1';
+        ctx.beginPath(); ctx.arc(radPx * 0.25, -radPx * 0.62, 5.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(radPx * 0.25, radPx * 0.62, 5.2, 0, Math.PI * 2); ctx.fill();
+
+        // Eye Turret / Gaze pointer
+        ctx.save();
+        ctx.translate(radPx * 0.45, 0);
+        ctx.rotate(m.gaze);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(3, -3.5, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(3, 3.5, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = ARENA_CFG[ar.id].color;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(radPx * 0.85, 0); ctx.stroke();
+        ctx.restore();
+
+        // Nose dot
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath(); ctx.arc(radPx * 1.02, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+
+        ctx.restore();
+
+        // Active Skill Floating Pill above Mouse
+        if (b.activeSkillId != null) {
+          ctx.save();
+          const tag = '#' + String(b.activeSkillId).padStart(2, '0');
+          ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+          const tw = ctx.measureText(tag).width + 10;
+          const bx = Math.max(8, Math.min(W - tw - 8, mx - tw * 0.5));
+          const by = Math.max(18, my - radPx - 18);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(bx, by - 11, tw, 16, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillText(tag, bx + 5, by + 1);
+          ctx.restore();
+        }
+      }
+
+      // ==================== Nonlinear Emotion Curve Plots ====================
+      function drawCurveCanvas(canvasId, fnLive, fnInit, yMin, yMax, opX, opY, accent, isLinear, showZeroDetour) {
+        const cv = document.getElementById(canvasId);
+        const ctx = cv.getContext('2d');
+        const W = cv.width, H = cv.height;
+        const padL = 26, padR = 10, padT = 10, padB = 18;
+        const pw = W - padL - padR, ph = H - padT - padB;
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+
+        const toX = (x) => padL + Sim.clamp(x, 0, 1) * pw;
+        const toY = (y) => padT + (1 - (Sim.clamp(y, yMin, yMax) - yMin) / (yMax - yMin)) * ph;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = isLight ? '#eef2f8' : '#0b111c';
+        ctx.fillRect(0, 0, W, H);
+
+        // Detour shaded zone below y=0 on W-curve
+        if (showZeroDetour && yMin < 0) {
+          const y0 = toY(0);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.11)';
+          ctx.fillRect(padL, y0, pw, (padT + ph) - y0);
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(padL + pw, y0); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.78)';
+          ctx.font = '600 9px ui-monospace, monospace';
+          ctx.fillText('DETOUR (<0)', padL + pw - 62, padT + ph - 4);
+        }
+
+        // Axes & ticks
+        ctx.strokeStyle = isLight ? 'rgba(30,41,59,0.16)' : 'rgba(148,163,184,0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = isLight ? '#64748b' : '#7b8ba8';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(yMax.toFixed(0), 6, padT + 8);
+        ctx.fillText(yMin.toFixed(0), 4, padT + ph);
+        ctx.fillText('0', padL, H - 4);
+        ctx.fillText('1', padL + pw - 6, H - 4);
+
+        // Ghost Initial Baseline Curve (dashed gray)
+        if (!isLinear && fnInit) {
+          ctx.save();
+          ctx.strokeStyle = isLight ? 'rgba(71,85,105,0.45)' : 'rgba(148,163,184,0.42)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          for (let i = 0; i <= 64; i++) {
+            const x = i / 64;
+            const y = fnInit(x);
+            if (i === 0) ctx.moveTo(toX(x), toY(y));
+            else ctx.lineTo(toX(x), toY(y));
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Live Curve (solid accent)
+        ctx.save();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i <= 64; i++) {
+          const x = i / 64;
+          const y = fnLive(x);
+          if (i === 0) ctx.moveTo(toX(x), toY(y));
+          else ctx.lineTo(toX(x), toY(y));
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Current Operating Point Dot
+        const dx = toX(opX), dy = toY(opY);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(dx, padT); ctx.lineTo(dx, padT + ph); ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(dx, dy, 4.6, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
-      function drawArena(a) {
-        const { world, a0, a1, cv, ctx } = a;
-        if (cv.offsetParent === null) return;
-        const { w, h, dpr } = resizeCanvas(cv, 300, 225);
-        const th = getCanvasTheme();
-        ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = th.bg;
-        ctx.fillRect(0, 0, w, h);
+      // ==================== Nameless Skill Motor Glyph SVG ====================
+      function makeSkillGlyphSVG(sk) {
+        // Left wheel bar (x=14), Right wheel bar (x=54), Eye sweep arrow (center x=34)
+        const midY = 18;
+        const hL = Math.max(2, Math.abs(sk.uL) * 14);
+        const yL = sk.uL >= 0 ? midY - hL : midY;
+        const cL = sk.uL >= 0 ? '#10b981' : '#f43f5e';
 
-        const pad = 14 * dpr;
-        const scale = Math.min((w - 2 * pad) / (2 * Sim.ARENA_X), (h - 2 * pad) / (2 * Sim.ARENA_Y));
-        const cx = w * 0.5, cy = h * 0.5;
-        const toX = (wx) => cx + wx * scale;
-        const toY = (wy) => cy - wy * scale;
+        const hR = Math.max(2, Math.abs(sk.uR) * 14);
+        const yR = sk.uR >= 0 ? midY - hR : midY;
+        const cR = sk.uR >= 0 ? '#10b981' : '#f43f5e';
 
-        // Arena outer & object mat
-        ctx.strokeStyle = th.border; ctx.lineWidth = 1.5 * dpr;
-        ctx.strokeRect(toX(-Sim.ARENA_X), toY(Sim.ARENA_Y), 2 * Sim.ARENA_X * scale, 2 * Sim.ARENA_Y * scale);
-        ctx.fillStyle = th.matBg;
-        ctx.fillRect(toX(-Sim.OBJ_LIM_X), toY(Sim.OBJ_LIM_Y), 2 * Sim.OBJ_LIM_X * scale, 2 * Sim.OBJ_LIM_Y * scale);
+        const eyeTipX = 34 + sk.uEye * 13;
+        const eyeTipY = 18 - (12 - Math.abs(sk.uEye) * 3.5);
+        return (
+          '<svg class="skill-glyph" viewBox="0 0 68 36" xmlns="http://www.w3.org/2000/svg">' +
+            '<line x1="6" y1="18" x2="62" y2="18" stroke="rgba(148,163,184,0.25)" stroke-width="1"/>' +
+            '<rect x="9" y="4" width="10" height="28" rx="2" fill="rgba(148,163,184,0.12)"/>' +
+            '<rect x="9" y="' + yL.toFixed(1) + '" width="10" height="' + hL.toFixed(1) + '" rx="2" fill="' + cL + '"/>' +
+            '<rect x="49" y="4" width="10" height="28" rx="2" fill="rgba(148,163,184,0.12)"/>' +
+            '<rect x="49" y="' + yR.toFixed(1) + '" width="10" height="' + hR.toFixed(1) + '" rx="2" fill="' + cR + '"/>' +
+            '<circle cx="34" cy="23" r="4.2" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1.3"/>' +
+            '<line x1="34" y1="23" x2="' + eyeTipX.toFixed(1) + '" y2="' + eyeTipY.toFixed(1) + '" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>' +
+            '<circle cx="' + eyeTipX.toFixed(1) + '" cy="' + eyeTipY.toFixed(1) + '" r="2.2" fill="#fbbf24"/>' +
+          '</svg>'
+        );
+      }
 
-        // Subtle grid
-        ctx.strokeStyle = th.grid; ctx.lineWidth = 1 * dpr; ctx.beginPath();
-        for (let gx = -1.5; gx <= 1.51; gx += 0.3) { ctx.moveTo(toX(gx), toY(Sim.ARENA_Y)); ctx.lineTo(toX(gx), toY(-Sim.ARENA_Y)); }
-        for (let gy = -1.2; gy <= 1.21; gy += 0.3) { ctx.moveTo(toX(-Sim.ARENA_X), toY(gy)); ctx.lineTo(toX(Sim.ARENA_X), toY(gy)); }
-        ctx.stroke();
-
-        // Reward / Gust / Coach overlays
-        if (world.rewardFlash > 0.02) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(16, 185, 129, ' + (world.rewardFlash * 0.22).toFixed(2) + ')';
-          ctx.fillRect(0, 0, w, h);
-          ctx.fillStyle = '#10b981'; ctx.font = 'bold ' + Math.round(11 * dpr) + 'px sans-serif';
-          ctx.fillText('REWARD +1', 10 * dpr, 20 * dpr);
-          ctx.restore();
-        }
-        if (world.gustActive) {
-          ctx.save(); ctx.fillStyle = 'rgba(245, 158, 11, 0.14)'; ctx.fillRect(0, 0, w, h); ctx.restore();
-        }
-        if (world.coachTimer > 0) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(139, 92, 246, 0.55)'; ctx.lineWidth = 3 * dpr;
-          ctx.strokeRect(2 * dpr, 2 * dpr, w - 4 * dpr, h - 4 * dpr);
-          ctx.fillStyle = '#a78bfa'; ctx.font = 'bold ' + Math.round(10.5 * dpr) + 'px monospace';
-          ctx.fillText('PHYSICAL COACH: ' + world.coachTimer.toFixed(1) + 's', 10 * dpr, h - 10 * dpr);
-          ctx.restore();
-        }
-
-        // Pads
-        const greenActive = world.rewardPad === 'green';
-        drawBlockShape(ctx, world.shape, world.bluePad.x, world.bluePad.y, world.bluePad.th, toX, toY, scale,
-          !greenActive ? 'rgba(56, 189, 248, 0.22)' : 'rgba(56, 189, 248, 0.08)', '#38bdf8', (!greenActive ? 2.2 : 1.4) * dpr, true);
-        ctx.save(); ctx.fillStyle = '#38bdf8'; ctx.font = 'bold ' + Math.round(9 * dpr) + 'px sans-serif';
-        ctx.textAlign = 'center'; ctx.fillText(!greenActive ? '★ BLUE' : 'BLUE', toX(world.bluePad.x), toY(world.bluePad.y) + 3 * dpr); ctx.restore();
-
-        if (world.iouThresh < 0.74) {
-          ctx.save();
-          const tolR = (0.34 + (0.78 - world.iouThresh) * 0.45) * scale;
-          ctx.strokeStyle = 'rgba(16, 185, 129, 0.25)'; ctx.lineWidth = 1.4 * dpr; ctx.setLineDash([4 * dpr, 4 * dpr]);
-          ctx.beginPath(); ctx.arc(toX(world.gx), toY(world.gy), tolR, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-        }
-        drawBlockShape(ctx, world.shape, world.greenPad.x, world.greenPad.y, world.greenPad.th, toX, toY, scale,
-          greenActive ? (world.iou >= world.iouThresh ? 'rgba(16, 185, 129, 0.32)' : 'rgba(16, 185, 129, 0.12)') : 'rgba(16, 185, 129, 0.06)',
-          '#10b981', (greenActive ? 2.2 : 1.4) * dpr, true);
-        ctx.save(); ctx.fillStyle = '#10b981'; ctx.font = 'bold ' + Math.round(9 * dpr) + 'px sans-serif';
-        ctx.textAlign = 'center'; ctx.fillText(greenActive ? '★ GREEN' : 'GREEN', toX(world.greenPad.x), toY(world.greenPad.y) + 3 * dpr); ctx.restore();
-
-        // Trails for Agent A (cyan) and Agent B (rose)
-        const trailColors = ['rgba(6, 182, 212, 0.38)', 'rgba(244, 63, 94, 0.38)'];
-        for (let k = 0; k < 2; k++) {
-          const tr = world.bodies[k].trail;
-          if (tr.length > 1) {
-            ctx.save();
-            ctx.strokeStyle = trailColors[k];
-            ctx.lineWidth = 1.8 * dpr;
-            ctx.beginPath();
-            tr.forEach((pt, i) => { if (i === 0) ctx.moveTo(toX(pt[0]), toY(pt[1])); else ctx.lineTo(toX(pt[0]), toY(pt[1])); });
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-
-        // Deadlock or Adversarial Fight pulsing warning halo around T
-        if (world.metrics.inDeadlock || world.metrics.inFight) {
-          ctx.save();
-          const pulse = 0.5 + 0.5 * Math.sin(world.time * 14);
-          ctx.strokeStyle = world.metrics.inFight
-            ? 'rgba(248, 113, 113, ' + (0.40 + 0.50 * pulse).toFixed(2) + ')'
-            : 'rgba(239, 68, 68, ' + (0.45 + 0.45 * pulse).toFixed(2) + ')';
-          ctx.lineWidth = (world.metrics.inDeadlock ? 3.0 : 2.2) * dpr;
-          ctx.setLineDash(world.metrics.inFight ? [3 * dpr, 3 * dpr] : [6 * dpr, 4 * dpr]);
-          ctx.beginPath();
-          ctx.arc(toX(world.tx), toY(world.ty), (world.metrics.inDeadlock ? 0.42 : 0.36) * scale, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Object block
-        const blockStroke = world.metrics.inFight ? '#f87171' : (world.pinchActive ? '#10b981' : world.regime.color);
-        drawBlockShape(ctx, world.shape, world.tx, world.ty, world.theta, toX, toY, scale, th.tFill, blockStroke, (world.pinchActive ? 2.8 : 2.1) * dpr, false);
-
-        // Object-local Mental Maps, Dijkstra paths & Coupled Anchor/Comp spots
-        if (showMind) {
-          ctx.save();
-          ctx.translate(toX(world.tx), toY(world.ty));
-          ctx.rotate(-world.theta);
-          const ct = Math.cos(world.theta), st = Math.sin(world.theta);
-          const pair = [a0, a1];
-          const pathCols = ['rgba(6, 182, 212, 0.72)', 'rgba(244, 63, 94, 0.72)'];
-          for (let k = 0; k < 2; k++) {
-            const ag = pair[k], b = world.bodies[k];
-            if (ag.plannedPath && ag.plannedPath.length > 1) {
-              ctx.save();
-              ctx.strokeStyle = pathCols[k];
-              ctx.lineWidth = 1.4 * dpr;
-              ctx.setLineDash([4 * dpr, 3 * dpr]);
-              ctx.beginPath();
-              const plx = ct * (b.px - world.tx) + st * (b.py - world.ty);
-              const ply = -st * (b.px - world.tx) + ct * (b.py - world.ty);
-              ctx.moveTo(plx * scale, -ply * scale);
-              for (let i = 0; i < ag.plannedPath.length; i++) {
-                ctx.lineTo(ag.plannedPath[i][0] * scale, -ag.plannedPath[i][1] * scale);
-              }
-              ctx.stroke();
-              ctx.restore();
-            }
-            // Chosen affordance dot + Anchor/Complement coupling ring
-            if (ag.chosenAffIdx >= 0 && ag.chosenAffIdx < ag.affordances.length && ag.behaviorMode !== 'poke') {
-              const aff = ag.affordances[ag.chosenAffIdx];
-              ctx.beginPath();
-              ctx.arc(aff.rx * scale, -aff.ry * scale, 4 * dpr, 0, Math.PI * 2);
-              ctx.fillStyle = k === 0 ? '#22d3ee' : '#fb7185';
-              ctx.fill();
-              if (ag.enableCoupling && ag.handSignal && ag.handSignal.active && ag.handSignal.hasSpot) {
-                ctx.beginPath();
-                ctx.arc(aff.rx * scale, -aff.ry * scale, (ag.handSignal.isAnchor ? 8.2 : 6.5) * dpr, 0, Math.PI * 2);
-                ctx.strokeStyle = ag.handSignal.isAnchor ? 'rgba(52, 211, 153, 0.90)' : 'rgba(167, 139, 250, 0.85)';
-                ctx.lineWidth = (ag.handSignal.isAnchor ? 2.0 : 1.5) * dpr;
-                ctx.stroke();
-              }
-            }
-          }
-          ctx.restore();
-
-          // Subtle Hand Bus coupling link between Agent A and B when synchronized!
-          if (a0.enableCoupling && a0.handSignal && a1.handSignal && a0.handSignal.active && a1.handSignal.active) {
-            const b0 = world.bodies[0], b1 = world.bodies[1];
-            const minTrust = Math.min(a0.couplingTrust, a1.couplingTrust);
-            ctx.save();
-            ctx.strokeStyle = minTrust > 0.70
-              ? 'rgba(52, 211, 153, ' + clampAlpha(0.28 + 0.35 * minTrust) + ')'
-              : 'rgba(251, 191, 36, ' + clampAlpha(0.25 + 0.45 * minTrust) + ')';
-            ctx.lineWidth = 1.5 * dpr;
-            ctx.setLineDash([3 * dpr, 4 * dpr]);
-            ctx.beginPath();
-            ctx.moveTo(toX(b0.px), toY(b0.py));
-            ctx.lineTo(toX(b1.px), toY(b1.py));
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-
-        // Physical Pinch Tension Bridge between Agent A and Agent B when Pinch is active!
-        if (world.pinchQuality > 0.15) {
-          const b0 = world.bodies[0], b1 = world.bodies[1];
-          ctx.save();
-          ctx.strokeStyle = 'rgba(16, 185, 129, ' + clampAlpha(0.25 + 0.75 * world.pinchQuality) + ')';
-          ctx.lineWidth = (2.0 + 3.0 * world.pinchQuality) * dpr;
-          ctx.beginPath();
-          ctx.moveTo(toX(b0.px), toY(b0.py));
-          ctx.lineTo(toX(b1.px), toY(b1.py));
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Agent-Agent Collision Spark!
-        if (world.agentCollision) {
-          const b0 = world.bodies[0], b1 = world.bodies[1];
-          const mx = toX(0.5 * (b0.px + b1.px)), my = toY(0.5 * (b0.py + b1.py));
-          ctx.save();
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 2.5 * dpr;
-          ctx.beginPath();
-          ctx.arc(mx, my, 10 * dpr, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Draw Agent A (Cyan) & Agent B (Rose)
-        const agents = [a0, a1];
-        const fills = ['#06b6d4', '#f43f5e'];
-        const labels = ['A', 'B'];
-        for (let k = 0; k < 2; k++) {
-          const b = world.bodies[k], ag = agents[k];
-          const x = toX(b.px), y = toY(b.py), r = Sim.R_PUSH * scale;
-
-          // Outer glow when pinching or focused
-          if (world.pinchActive && b.inContact) {
-            ctx.save();
-            ctx.strokeStyle = '#10b981';
-            ctx.lineWidth = 2.8 * dpr;
-            ctx.beginPath(); ctx.arc(x, y, r + 3.5 * dpr, 0, Math.PI * 2); ctx.stroke();
-            ctx.restore();
-          } else if (ag.focus > 0.25) {
-            ctx.save();
-            ctx.strokeStyle = 'rgba(20, 184, 166, 0.7)';
-            ctx.lineWidth = 2 * dpr;
-            ctx.beginPath(); ctx.arc(x, y, r + 2.5 * dpr, 0, Math.PI * 2); ctx.stroke();
-            ctx.restore();
-          }
-
-          ctx.save();
-          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.fillStyle = fills[k]; ctx.fill();
-          ctx.lineWidth = 1.8 * dpr;
-          ctx.strokeStyle = b.inContact ? '#ffffff' : 'rgba(15, 23, 42, 0.6)';
-          ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold ' + Math.round(10 * dpr) + 'px sans-serif';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(labels[k], x, y + 0.5 * dpr);
-          ctx.restore();
+      // ==================== UI Telemetry Refresh ====================
+      function setBipolarBar(elId, val) {
+        const el = document.getElementById(elId);
+        const clamped = Sim.clamp(val, -1, 1);
+        const pct = Math.abs(clamped) * 50;
+        if (clamped >= 0) {
+          el.style.left = '50%';
+          el.style.width = pct.toFixed(1) + '%';
+          el.style.background = '#10b981';
+        } else {
+          el.style.left = (50 - pct).toFixed(1) + '%';
+          el.style.width = pct.toFixed(1) + '%';
+          el.style.background = '#f43f5e';
         }
       }
 
-      function clampAlpha(v) { return Math.max(0, Math.min(1, v)).toFixed(2); }
-
-      function drawTouchMap(cv, ag, accent) {
-        const { w, h, dpr } = resizeCanvas(cv, 160, 160);
-        const ctx = cv.getContext('2d');
-        const th = getCanvasTheme();
-        ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
-
-        const N = Sim.GRID_N;
-        const cellW = w / N, cellH = h / N;
-        for (let gy = 0; gy < N; gy++) {
-          for (let gx = 0; gx < N; gx++) {
-            const v = ag.bumpGrid[gy * N + gx];
-            if (v < 0.08) continue;
-            const sy = (N - 1 - gy) * cellH;
-            ctx.fillStyle = 'rgba(251, 191, 36, ' + (v * 0.85).toFixed(2) + ')';
-            ctx.fillRect(gx * cellW, sy, cellW - 0.5, cellH - 0.5);
-          }
-        }
-        // Affordances
-        for (let i = 0; i < ag.affordances.length; i++) {
-          const a = ag.affordances[i];
-          const px = ((a.rx + Sim.GRID_HALF) / (2 * Sim.GRID_HALF)) * w;
-          const py = (1 - (a.ry + Sim.GRID_HALF) / (2 * Sim.GRID_HALF)) * h;
-          ctx.beginPath();
-          ctx.arc(px, py, (i === ag.chosenAffIdx ? 4.2 : 2.8) * dpr, 0, Math.PI * 2);
-          ctx.fillStyle = a.strength >= 0.65 ? '#10b981' : accent;
-          ctx.fill();
-        }
+      function setBar(vId, bId, frac) {
+        const pct = Math.round(Sim.clamp(frac, 0, 1) * 100);
+        document.getElementById(vId).textContent = pct + '%';
+        document.getElementById(bId).style.width = pct + '%';
       }
 
-      function updateInspector() {
-        const a = arenas[inspectedKey];
-        if (!a) return;
-        const { world, a0, a1 } = a;
+      function updateHUD() {
+        document.getElementById('clockLabel').textContent = 't = ' + simTime.toFixed(1) + 's';
 
-        drawTouchMap(document.getElementById('cvMindA'), a0, '#06b6d4');
-        drawTouchMap(document.getElementById('cvMindB'), a1, '#f43f5e');
-        document.getElementById('mindACells').textContent = a0.mappedSolidCells + ' cells · ' + a0.ltmCount + ' LTM';
-        document.getElementById('mindBCells').textContent = a1.mappedSolidCells + ' cells · ' + a1.ltmCount + ' LTM';
+        for (const id of ARENA_IDS) {
+          const ar = arenas[id];
+          const w = ar.world, b = ar.brain;
+          document.getElementById('k-cheese-' + id).textContent = w.cheeseCount;
+          document.getElementById('k-stage-' + id).textContent = 'St.' + w.stage;
+          document.getElementById('k-det-' + id).textContent = w.delayedDetourSolves;
+          document.getElementById('k-ltm-' + id).textContent = b.ltmCount + '/' + b.maxSkills;
+          document.getElementById('k-bump-' + id).textContent = w.totalBumps;
+          document.getElementById('st-' + id).textContent = b.statusText;
+          document.getElementById('detour-' + id).classList.toggle('on', !!b.detourActive);
 
-        const modHTML = (ag) => `
-          <div class="p-1 rounded bg-[var(--card)] text-center"><div class="text-[var(--muted-foreground)]">Surp</div><div>${Math.round(ag.surprise*100)}%</div></div>
-          <div class="p-1 rounded bg-[var(--card)] text-center"><div class="text-[var(--muted-foreground)]">Bore</div><div>${Math.round(ag.boredom*100)}%</div></div>
-          <div class="p-1 rounded bg-[var(--card)] text-center"><div class="text-[var(--muted-foreground)]">Foc</div><div>${Math.round(ag.focus*100)}%</div></div>
-          <div class="p-1 rounded bg-[var(--card)] text-center"><div class="text-[var(--muted-foreground)]">Frust</div><div>${Math.round(ag.frustration*100)}%</div></div>
-        `;
-        document.getElementById('mindAMods').innerHTML = modHTML(a0);
-        document.getElementById('mindBMods').innerHTML = modHTML(a1);
-
-        // Partner-as-World-Dynamics + Coupling Trust Gate cards
-        const pmRow = (label, col, ag) => {
-          const pm = ag.partnerModel;
-          const roleBadge = !ag.enableCoupling
-            ? '<span class="px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300">UNCOUPLED</span>'
-            : ag.couplingTrust <= 0.35
-              ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">DECOUPLED · ' + Math.round(ag.couplingTrust * 100) + '%</span>'
-              : '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">' + ag.couplingRole.toUpperCase() + ' · Trust ' + Math.round(ag.couplingTrust * 100) + '%</span>';
-          return `
-            <div class="p-2 rounded bg-[var(--card)] border border-[var(--card-border)] space-y-1">
-              <div class="flex flex-wrap justify-between items-center gap-1">
-                <span class="font-semibold" style="color:${col};">${label}</span>
-                <span class="font-mono text-[10px]">${roleBadge}</span>
-              </div>
-              <div class="font-mono text-[10px] text-[var(--muted-foreground)] truncate">${pm.roleText}</div>
-              <div class="grid grid-cols-4 gap-1.5 font-mono text-[10px]">
-                <div><span class="text-[var(--muted-foreground)]">PinchG</span><br><strong>${pm.wVel[0].toFixed(2)}</strong></div>
-                <div><span class="text-[var(--muted-foreground)]">CarryG</span><br><strong>${pm.wVel[1].toFixed(2)}</strong></div>
-                <div><span class="text-[var(--muted-foreground)]">LiftEst</span><br><strong class="text-emerald-400">${pm.pinchLiftEst.toFixed(2)}x</strong></div>
-                <div><span class="text-[var(--muted-foreground)]">PSurp</span><br><strong class="${pm.partnerSurprise > 0.35 ? 'text-rose-400' : ''}">${Math.round(pm.partnerSurprise*100)}%</strong></div>
-              </div>
-            </div>
-          `;
-        };
-        document.getElementById('partnerModelBox').innerHTML =
-          pmRow('Agent A → modeling B', 'var(--agent-a)', a0) +
-          pmRow('Agent B → modeling A', 'var(--agent-b)', a1);
-
-        // Goal channels
-        document.getElementById('goalConfSummary').textContent =
-          'A: ' + a0.goalModel.inferredLandmark.toUpperCase() + ' (' + Math.round(a0.goalModel.confidence * 100) + '%) · ' +
-          'B: ' + a1.goalModel.inferredLandmark.toUpperCase() + ' (' + Math.round(a1.goalModel.confidence * 100) + '%)';
-
-        document.getElementById('goalChannelsBox').innerHTML = Sim.GOAL_CHANNELS.map((ch) => {
-          const wA = Math.round((a0.goalModel.oracleGoal ? (ch.key.startsWith('tGreen') ? 1 : 0) : a0.goalModel.channels[ch.key].weight) * 100);
-          const wB = Math.round((a1.goalModel.oracleGoal ? (ch.key.startsWith('tGreen') ? 1 : 0) : a1.goalModel.channels[ch.key].weight) * 100);
-          return `
-            <div class="space-y-0.5">
-              <div class="flex justify-between"><span>${ch.label}</span><span class="font-mono">${wA}% / ${wB}%</span></div>
-              <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden flex">
-                <div style="width:${wA*0.5}%;background:var(--agent-a);"></div>
-                <div style="width:${wB*0.5}%;background:var(--agent-b);"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        // Event Feed
-        const m = world.metrics;
-        document.getElementById('eventSummary').textContent =
-          'Carry ' + m.pinchCarryDist.toFixed(1) + 'm · Fights ' + m.fightTime.toFixed(1) + 's';
-        const kindBadge = {
-          goal: 'text-emerald-400',
-          fight: 'text-red-400 font-semibold',
-          deadlock: 'text-rose-400',
-          trip: 'text-amber-400',
-          shove: 'text-fuchsia-400',
-          landing: 'text-sky-400',
-          coach: 'text-violet-400',
-          shift: 'text-pink-400',
-        };
-        const evs = world.events.slice().reverse();
-        document.getElementById('eventFeed').innerHTML = evs.length === 0
-          ? '<div class="text-[var(--muted-foreground)]">Observing live interactions...</div>'
-          : evs.map((ev) => `
-              <div class="flex gap-1.5 leading-snug">
-                <span class="text-[var(--muted-foreground)] shrink-0">${ev.t.toFixed(0).padStart(3, '0')}s</span>
-                <span class="${kindBadge[ev.kind] || ''}">${ev.text}</span>
-              </div>
-            `).join('');
-      }
-
-      function updateUI() {
-        document.getElementById('globalClock').textContent = 't = ' + simTime.toFixed(1) + 's · seed ' + seed;
-        ARENA_SPECS.forEach((sp) => {
-          const a = arenas[sp.key]; if (!a) return;
-          const w = a.world, m = w.metrics;
-          const pinchPct = w.goalsScored > 0 ? Math.round((100 * w.pinchSolves) / w.goalsScored) : 0;
-
-          document.getElementById('g-' + sp.key).textContent = w.goalsScored + ' (' + w.fullGoalsScored + ')';
-          document.getElementById('p-' + sp.key).textContent = pinchPct + '%';
-          document.getElementById('iou-' + sp.key).textContent = Math.round(w.iou * 100) + '%';
-          document.getElementById('drill-' + sp.key).textContent = w.drillLabel;
-
-          const tagEl = document.getElementById('pinchTag-' + sp.key);
-          if (w.metrics.inDeadlock) {
-            tagEl.textContent = 'DEADLOCK';
-            tagEl.style.color = '#f87171';
-            tagEl.style.borderColor = '#ef4444';
-          } else if (w.metrics.inFight) {
-            tagEl.textContent = 'FIGHT!';
-            tagEl.style.color = '#fca5a5';
-            tagEl.style.borderColor = '#ef4444';
-          } else if (w.pinchActive) {
-            tagEl.textContent = 'PINCH ' + Math.round(w.pinchQuality * 100) + '%';
-            tagEl.style.color = '#34d399';
-            tagEl.style.borderColor = '#10b981';
-          } else if (w.coachTimer > 0) {
-            tagEl.textContent = 'COACH ' + Math.ceil(w.coachTimer) + 's';
-            tagEl.style.color = '#a78bfa';
-            tagEl.style.borderColor = '#8b5cf6';
+          const wt = document.getElementById('wt-' + id);
+          if (b.linearDrive) {
+            wt.textContent = 'Linear (No W)';
+          } else if (b.plasticCurves) {
+            wt.textContent = 'W-dip ' + b.curves.approachW.dipDepth.toFixed(2) + ' @ ' + b.curves.approachW.dipX.toFixed(2);
           } else {
-            tagEl.textContent = 'FREE';
-            tagEl.style.color = 'var(--muted-foreground)';
-            tagEl.style.borderColor = 'var(--card-border)';
+            wt.textContent = 'Fixed ' + b.curves.approachW.dipDepth.toFixed(2) + ' @ ' + b.curves.approachW.dipX.toFixed(2);
+          }
+        }
+
+        // Inspector for Selected Arena
+        const ar = arenas[selectedArena];
+        const b = ar.brain;
+        const cfg = ARENA_CFG[selectedArena];
+        const ops = b.curveOps;
+
+        document.getElementById('inspTitleBadge').textContent = 'Inspecting ' + cfg.label;
+        document.getElementById('inspTitleBadge').style.borderColor = cfg.color;
+        document.getElementById('inspTitleBadge').style.color = cfg.color;
+
+        // 4 Emotion Curve Plots
+        document.getElementById('cvVal-S').textContent = 'in ' + ops.sIn.toFixed(2) + ' → ' + ops.sOut.toFixed(2);
+        document.getElementById('cvVal-InvU').textContent = 'in ' + ops.invUIn.toFixed(2) + ' → ' + ops.invUOut.toFixed(2);
+        document.getElementById('cvVal-U').textContent = 'in ' + ops.uIn.toFixed(2) + ' → ' + ops.uOut.toFixed(2);
+        document.getElementById('cvVal-W').textContent = 'in ' + ops.wIn.toFixed(2) + ' → ' + ops.wOut.toFixed(2);
+
+        drawCurveCanvas(
+          'curve-S',
+          (x) => b.linearDrive ? Sim.clamp(0.35 + 0.65 * x, 0, 1) : Sim.evalUrgencyS(b.curves.urgencyS, x),
+          (x) => Sim.evalUrgencyS(b.initialCurves.urgencyS, x),
+          0, 1, ops.sIn, ops.sOut, cfg.color, b.linearDrive, false
+        );
+        drawCurveCanvas(
+          'curve-InvU',
+          (x) => b.linearDrive ? 0.5 : Sim.evalFocusInvU(b.curves.focusInvU, x),
+          (x) => Sim.evalFocusInvU(b.initialCurves.focusInvU, x),
+          0, 1, ops.invUIn, ops.invUOut, cfg.color, b.linearDrive, false
+        );
+        drawCurveCanvas(
+          'curve-U',
+          (x) => b.linearDrive ? 0.25 : Sim.evalScanU(b.curves.scanU, x),
+          (x) => Sim.evalScanU(b.initialCurves.scanU, x),
+          0, 1, ops.uIn, ops.uOut, cfg.color, b.linearDrive, false
+        );
+        drawCurveCanvas(
+          'curve-W',
+          (x) => b.linearDrive ? Sim.clamp(0.15 + 0.85 * x, 0, 1) : Sim.evalApproachW(b.curves.approachW, x),
+          (x) => Sim.evalApproachW(b.initialCurves.approachW, x),
+          -1, 1, ops.wIn, ops.wOut, cfg.color, b.linearDrive, true
+        );
+
+        // 3 Independent Mini-Learners
+        const L0 = b.learners[0], L1 = b.learners[1], L2 = b.learners[2];
+        const fmtS = (v) => (v >= 0 ? '+' : '') + v.toFixed(2);
+        document.getElementById('lg-0').textContent = 'fwd ' + fmtS(L0.gFwd) + ' · yaw ' + fmtS(L0.gYaw) + ' · conf ' + Math.round(L0.bodyConf * 100) + '%';
+        document.getElementById('lg-1').textContent = 'fwd ' + fmtS(L1.gFwd) + ' · yaw ' + fmtS(L1.gYaw) + ' · conf ' + Math.round(L1.bodyConf * 100) + '%';
+        document.getElementById('lg-2').textContent = 'gaze ' + fmtS(L2.gGaze) + ' · conf ' + Math.round(L2.bodyConf * 100) + '%';
+        setBipolarBar('lb-0', b.curCmd.uL);
+        setBipolarBar('lb-1', b.curCmd.uR);
+        setBipolarBar('lb-2', b.curCmd.uEye);
+        document.getElementById('collabMeta').textContent = 'Sync ' + Math.round(b.collabScore * 100) + '%';
+        document.getElementById('shiftMeta').textContent = 'ΔCurve ' + b.curveShiftMag.toFixed(2);
+
+        setBar('v-sn', 'b-sn', b.wScentNear);
+        setBar('v-sg', 'b-sg', b.wScentGrad);
+        setBar('v-wb', 'b-wb', b.wWallBump);
+        setBar('v-hu', 'b-hu', b.hunger);
+        setBar('v-fr', 'b-fr', b.frustration);
+        setBar('v-nv', 'b-nv', b.visNoveltyAhead);
+
+        // Skill Bank (refresh every 6 frames to keep DOM crisp)
+        if (frameCount % 6 === 0) {
+          const recPct = b.totalDecisions > 0 ? Math.round((100 * b.skillRecalls) / b.totalDecisions) : 0;
+          document.getElementById('skillMeta').textContent = b.ltmCount + ' LTM / ' + b.skills.length + ' total · Recall ' + recPct + '%';
+
+          const grid = document.getElementById('skillGrid');
+          if (b.skills.length === 0) {
+            grid.innerHTML = '<div class="empty-note">Skills consolidate slowly across practice problems — watch motor glyphs (#01, #02, &hellip;) emerge here.</div>';
+          } else {
+            const sorted = b.skills.slice().sort((a, c) => (c.ltm - a.ltm) || (c.strength - a.strength));
+            let html = '';
+            for (let i = 0; i < sorted.length; i++) {
+              const sk = sorted[i];
+              const isAct = b.activeSkillId === sk.id;
+              const cls = 'skill-card' + (sk.ltm ? ' ltm' : '') + (isAct ? ' active' : '');
+              const pct = Math.round(sk.strength * 100);
+              html +=
+                '<div class="' + cls + '">' +
+                  '<div class="skill-top"><span>#' + String(sk.id).padStart(2, '0') + '</span><span class="skill-badge">' + (sk.ltm ? 'LTM' : 'STM') + '</span></div>' +
+                  makeSkillGlyphSVG(sk) +
+                  '<div class="skill-str-track"><div class="skill-str-fill" style="width:' + pct + '%;background:' + (sk.ltm ? '#10b981' : '#38bdf8') + ';"></div></div>' +
+                  '<div class="skill-uses">uses ' + sk.uses + ' · ' + pct + '%</div>' +
+                '</div>';
+            }
+            grid.innerHTML = html;
           }
 
-          document.getElementById('narA-' + sp.key).textContent = a.a0.modeText;
-          document.getElementById('narB-' + sp.key).textContent = a.a1.modeText;
-          document.getElementById('mPinch-' + sp.key).textContent = m.pinchTime.toFixed(1) + 's';
-          document.getElementById('mFight-' + sp.key).textContent = m.fightCount + ' (' + m.fightTime.toFixed(0) + 's)';
-          document.getElementById('mDead-' + sp.key).textContent = m.deadlockCount + ' (' + m.deadlockTime.toFixed(0) + 's)';
-          document.getElementById('mTrip-' + sp.key).textContent = m.tripCount;
-          document.getElementById('mOver-' + sp.key).textContent = m.landingOvershoots;
-          document.getElementById('mShove-' + sp.key).textContent = m.partnerGoalShoves;
-
-          drawArena(a);
-        });
-        updateInspector();
+          // Event Feed
+          document.getElementById('feedMeta').textContent = 'Arena ' + selectedArena;
+          const feedEl = document.getElementById('feedList');
+          let fhtml = '';
+          for (let i = 0; i < ar.feed.length; i++) {
+            const ev = ar.feed[i];
+            fhtml +=
+              '<div class="feed-item ' + ev.kind + '">' +
+                '<div class="feed-meta"><span>t=' + ev.t.toFixed(1) + 's</span><span>' + ev.kind.toUpperCase() + '</span></div>' +
+                '<div>' + ev.msg + '</div>' +
+              '</div>';
+          }
+          feedEl.innerHTML = fhtml;
+        }
       }
 
-      // Main 60 FPS Loop
-      let uiTick = 0;
-      function frame() {
+      // ==================== Main Loop ====================
+      function stepAll() {
         if (running) {
-          for (let step = 0; step < speedMult; step++) {
-            ARENA_SPECS.forEach((sp) => {
-              const a = arenas[sp.key];
-              Sim.stepEpisode(a.world, a.a0, a.a1, Sim.DT);
-            });
+          for (let k = 0; k < speed; k++) {
             simTime += Sim.DT;
+            for (const id of ARENA_IDS) {
+              const ar = arenas[id];
+              const res = Sim.stepEpisode(ar.world, ar.brain, Sim.DT);
+              if (res.ateCheese) {
+                if (res.wasDelayedDetour) {
+                  pushFeed(ar, 'detour', 'DELAYED GRATIFICATION! Looped around Stage 5 Wall Trap (W-dip ' + ar.brain.curves.approachW.dipDepth.toFixed(2) + ')');
+                } else {
+                  pushFeed(ar, 'info', 'Cheese #' + ar.world.cheeseCount + ' eaten on St.' + ar.world.stage + ' (ScentGrad ' + Math.round(ar.brain.wScentGrad * 100) + '%)');
+                }
+              }
+              if (res.graduated) {
+                pushFeed(ar, 'grad', 'Graduated to ' + Sim.STAGES[ar.world.stage - 1].name + '!');
+              }
+              if (ar.brain.ltmCount > ar.prevLtm) {
+                ar.prevLtm = ar.brain.ltmCount;
+                const newestLtm = ar.brain.skills.filter((s) => s.ltm).sort((a, c) => c.lastUsed - a.lastUsed)[0];
+                if (newestLtm) {
+                  pushFeed(ar, 'info', 'Skill #' + String(newestLtm.id).padStart(2, '0') + ' consolidated into LTM (' + ar.brain.ltmCount + ' LTM total)');
+                }
+              }
+            }
           }
         }
-        ARENA_SPECS.forEach((sp) => drawArena(arenas[sp.key]));
-        uiTick++;
-        if (uiTick % 5 === 0) {
-          updateUI();
-          updateAllButtons();
+
+        frameCount++;
+        for (const id of ARENA_IDS) {
+          const card = document.getElementById('card-' + id);
+          if (!card.classList.contains('hidden')) drawArena(arenas[id]);
         }
-        requestAnimationFrame(frame);
+        updateHUD();
+        requestAnimationFrame(stepAll);
       }
 
-      buildArenaCards();
-      initAll(seed);
-      applyViewMode();
-      requestAnimationFrame(frame);
+      // ==================== Controls & Interactions ====================
+      function applyView(mode) {
+        viewMode = mode;
+        const grid = document.getElementById('arenaGrid');
+        grid.className = 'arena-grid' + (mode === 'ab' ? ' view-ab' : (mode !== 'grid' ? ' view-focus' : ''));
+        for (const id of ARENA_IDS) {
+          const card = document.getElementById('card-' + id);
+          let visible = true;
+          if (mode === 'ab') visible = (id === 'A' || id === 'B');
+          else if (mode !== 'grid') visible = (id === mode);
+          card.classList.toggle('hidden', !visible);
+        }
+        if (ARENA_IDS.includes(mode)) selectArena(mode);
+        else if (mode === 'ab' && (selectedArena === 'C' || selectedArena === 'D')) selectArena('A');
+      }
+
+      function selectArena(id) {
+        selectedArena = id;
+        for (const aid of ARENA_IDS) {
+          document.getElementById('card-' + aid).classList.toggle('selected', aid === id);
+        }
+        document.querySelectorAll('#inspTabs .tab-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === id);
+        });
+        frameCount = 0; // force immediate skill grid & feed redraw
+        updateHUD();
+      }
+
+      document.getElementById('btnPlay').addEventListener('click', (e) => {
+        running = !running;
+        e.target.textContent = running ? 'Pause' : 'Play';
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        baseSeed += 101;
+        createArenas(baseSeed);
+        frameCount = 0;
+        updateHUD();
+      });
+
+      document.querySelectorAll('#speedGroup button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          speed = Number(btn.dataset.speed);
+          document.querySelectorAll('#speedGroup button').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      document.querySelectorAll('#viewGroup button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#viewGroup button').forEach((b) => b.classList.toggle('active', b === btn));
+          applyView(btn.dataset.view);
+        });
+      });
+
+      document.querySelectorAll('#stageGroup button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const st = Number(btn.dataset.stage);
+          for (const id of ARENA_IDS) {
+            const ar = arenas[id];
+            if (st === 5) ar.world.curriculumEnabled = false;
+            Sim.setStage(ar.world, st);
+            pushFeed(ar, 'grad', 'Jumped to ' + Sim.STAGES[st - 1].name);
+          }
+          frameCount = 0;
+        });
+      });
+
+      document.getElementById('btnScent').addEventListener('click', (e) => {
+        showScent = !showScent;
+        e.target.classList.toggle('active', showScent);
+      });
+
+      document.getElementById('btnRays').addEventListener('click', (e) => {
+        showRays = !showRays;
+        e.target.classList.toggle('active', showRays);
+      });
+
+      document.getElementById('btnTheme').addEventListener('click', (e) => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        e.target.textContent = next === 'dark' ? 'Light Theme' : 'Dark Theme';
+        for (const id of ARENA_IDS) arenas[id].lastScentRef = null;
+      });
+
+      document.querySelectorAll('.arena-hdr').forEach((hdr) => {
+        hdr.addEventListener('click', () => selectArena(hdr.dataset.select));
+      });
+      document.querySelectorAll('#inspTabs .tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => selectArena(btn.dataset.tab));
+      });
+
+      // Click anywhere inside a maze canvas to drop cheese manually!
+      for (const id of ARENA_IDS) {
+        const cv = document.getElementById('cv-' + id);
+        cv.addEventListener('click', (ev) => {
+          const rect = cv.getBoundingClientRect();
+          const wx = ((ev.clientX - rect.left) / rect.width) * Sim.WORLD_W;
+          const wy = ((ev.clientY - rect.top) / rect.height) * Sim.WORLD_H;
+          const ar = arenas[id];
+          Sim.dropCheeseAt(ar.world, wx, wy);
+          ar.lastScentRef = null;
+          pushFeed(ar, 'info', 'Manual cheese dropped at (' + wx.toFixed(1) + 'm, ' + wy.toFixed(1) + 'm)');
+          selectArena(id);
+        });
+      }
+
+      // Boot!
+      createArenas(baseSeed);
+      applyView('grid');
+      requestAnimationFrame(stepAll);
     })();
   </script>
 </body>

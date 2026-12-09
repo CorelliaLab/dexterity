@@ -1,198 +1,50 @@
-/**
- * Dexterity: Decentralized 2-Agent Cooperative Pinch-and-Carry Simulation
+/* Dexterity — Mouse-in-a-Maze: 3 Co-Attached Independent Subsystems + Plastic Nonlinear Emotion Curves
  *
- * A bimanual multi-agent variant of CorelliaLab/curious_tpush where TWO independent,
- * zero-oracle curious agents share a single 2D workspace with a rigid T-block (or unseen
- * L/C/U/I shapes) and learn to:
- *   1. Map the object by touch alone (zero shape geometry oracle),
- *   2. Discover the hidden goal + pinch affordances from sparse rewards,
- *   3. Model the OTHER agent's behavior online via RLS as part of world dynamics
- *      (zero telepathy, zero centralized planner),
- *   4. Establish an opposing friction-cone pinch and cooperatively translate, rotate,
- *      and compliantly dock the object into the goal zone.
- *
- * Also instruments emergent multi-agent pathologies:
- *   - Deadlocks (symmetric opposing squeeze with zero net motion)
- *   - Tripping / agent-agent collisions
- *   - Blocking (one agent wedged between partner and object)
- *   - Landing overshoots (coupled near-goal oscillation)
- *   - Partner-toward-goal shoves (accidentally pushing partner into the goal zone!)
+ * Zero-Oracle Architecture:
+ *  - Simulator owns maze wall geometry, cheese coordinates, dual-component scent field (corridor diffusion
+ *    + through-wall bleed), rigid-body differential drive kinematics, and narrow-FOV raycasting.
+ *  - Mouse brain (between AGENT CODE START / END) NEVER accesses cheese coordinates, wall geometry,
+ *    or hardcoded skill names / differential-drive equations.
+ *  - 3 independent mini-learners (Left Wheel, Right Wheel, Eye Turret) learn from scratch via shared
+ *    body proprioception, narrow-FOV vision, directional bumps, local scalar scent, fading path-integrated
+ *    spatial habituation, and 4 nonlinear emotion curves (S, Inv-U, U, W).
+ *  - Co-activated joint chords slowly consolidate across practice problems into a nameless organic
+ *    skill bank (#01 .. #24) with IDs only.
  */
-
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
   } else {
-    root.DexterityPinchSim = factory();
+    root.MouseMazeSim = factory();
   }
-})(typeof self !== 'undefined' ? self : this, function () {
+}(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  // ==================== World Constants ====================
+  // ==================== Physical & World Constants ====================
   const DT = 1 / 60;
-  const ARENA_X = 1.65;
-  const ARENA_Y = 1.25;
-  const R_PUSH = 0.105;
-  const OBJ_LIM_X = ARENA_X - 0.56;
-  const OBJ_LIM_Y = ARENA_Y - 0.54;
+  const WORLD_W = 6.0;
+  const WORLD_H = 4.5;
+  const WALL_T = 0.14;
+  const R_MOUSE = 0.16;
+  const R_CHEESE = 0.17;
+  const FOV_HALF = (24 * Math.PI) / 180; // Narrow +/-24 deg eye field of view (48 deg total)
+  const MAX_GAZE = 1.18;                 // +/-68 deg independent eye turret sweep
+  const VIS_RANGE = 3.2;
+  const NUM_RAYS = 5;
 
-  // Physics-engine & evaluator-only object geometry bank (NEVER read by agents!)
-  function buildShapeIoUPoints(boxes) {
-    const pts = [];
-    for (let bi = 0; bi < boxes.length; bi++) {
-      const b = boxes[bi];
-      const nx = Math.max(3, Math.round((2 * b.hx) / 0.056));
-      const ny = Math.max(3, Math.round((2 * b.hy) / 0.056));
-      for (let ix = 0; ix < nx; ix++) {
-        const x = (b.cx - b.hx) + (ix + 0.5) * ((2 * b.hx) / nx);
-        for (let iy = 0; iy < ny; iy++) {
-          const y = (b.cy - b.hy) + (iy + 0.5) * ((2 * b.hy) / ny);
-          pts.push({ x, y });
-        }
-      }
-    }
-    return pts;
-  }
+  // Scent field grid (48 x 36 = 0.125 m/cell)
+  const SG_W = 48;
+  const SG_H = 36;
+  const SG_CELL = WORLD_W / SG_W;
 
-  const SHAPE_DEFS = {
-    T: {
-      id: 'T', name: 'T-Block', shortName: 'T',
-      boxes: [
-        { name: 'crossbar', cx: 0.0, cy: 0.120, hx: 0.28, hy: 0.085 },
-        { name: 'stem',     cx: 0.0, cy: -0.160, hx: 0.085, hy: 0.195 },
-      ],
-      coachPinchPairs: [
-        { a: { rx: -0.085, ry: -0.10, nx: -1, ny: 0 }, b: { rx: 0.085, ry: -0.10, nx: 1, ny: 0 } },
-        { a: { rx: -0.28,  ry: 0.12,  nx: -1, ny: 0 }, b: { rx: 0.28,  ry: 0.12,  nx: 1, ny: 0 } },
-      ],
-    },
-    L: {
-      id: 'L', name: 'L-Block', shortName: 'L',
-      boxes: [
-        { name: 'vert', cx: -0.155, cy: 0.000, hx: 0.085, hy: 0.275 },
-        { name: 'foot', cx:  0.075, cy: -0.190, hx: 0.205, hy: 0.085 },
-      ],
-      coachPinchPairs: [
-        { a: { rx: -0.24, ry: 0.05, nx: -1, ny: 0 }, b: { rx: -0.07, ry: 0.05, nx: 1, ny: 0 } },
-        { a: { rx: 0.08, ry: -0.275, nx: 0, ny: -1 }, b: { rx: 0.08, ry: -0.105, nx: 0, ny: 1 } },
-      ],
-    },
-    C: {
-      id: 'C', name: 'C-Bracket', shortName: 'C',
-      boxes: [
-        { name: 'spine',   cx: -0.175, cy:  0.000, hx: 0.080, hy: 0.270 },
-        { name: 'top_arm', cx:  0.030, cy:  0.195, hx: 0.195, hy: 0.075 },
-        { name: 'bot_arm', cx:  0.030, cy: -0.195, hx: 0.195, hy: 0.075 },
-      ],
-      coachPinchPairs: [
-        { a: { rx: 0.02, ry: 0.27, nx: 0, ny: 1 }, b: { rx: 0.02, ry: -0.27, nx: 0, ny: -1 } },
-      ],
-    },
-    U: {
-      id: 'U', name: 'U-Fork', shortName: 'U',
-      boxes: [
-        { name: 'base',        cx:  0.000, cy: -0.185, hx: 0.265, hy: 0.080 },
-        { name: 'left_prong',  cx: -0.190, cy:  0.045, hx: 0.075, hy: 0.215 },
-        { name: 'right_prong', cx:  0.190, cy:  0.045, hx: 0.075, hy: 0.215 },
-      ],
-      coachPinchPairs: [
-        { a: { rx: -0.265, ry: 0.04, nx: -1, ny: 0 }, b: { rx: 0.265, ry: 0.04, nx: 1, ny: 0 } },
-      ],
-    },
-    I: {
-      id: 'I', name: 'I-Beam', shortName: 'I',
-      boxes: [
-        { name: 'top_flange', cx: 0.0, cy:  0.215, hx: 0.245, hy: 0.070 },
-        { name: 'web',        cx: 0.0, cy:  0.000, hx: 0.075, hy: 0.165 },
-        { name: 'bot_flange', cx: 0.0, cy: -0.215, hx: 0.245, hy: 0.070 },
-      ],
-      coachPinchPairs: [
-        { a: { rx: -0.075, ry: 0.0, nx: -1, ny: 0 }, b: { rx: 0.075, ry: 0.0, nx: 1, ny: 0 } },
-      ],
-    },
-  };
-  const SHAPE_IDS = ['T', 'L', 'C', 'U', 'I'];
-  for (let si = 0; si < SHAPE_IDS.length; si++) {
-    const sh = SHAPE_DEFS[SHAPE_IDS[si]];
-    sh.iouPoints = buildShapeIoUPoints(sh.boxes);
-  }
-  const T_BOXES = SHAPE_DEFS.T.boxes;
-  const T_KEYPOINTS = [
-    { x: -0.24, y: 0.120 },
-    { x:  0.24, y: 0.120 },
-    { x:  0.00, y: -0.30 },
-  ];
+  // Path-integrated ego habituation grid (32 x 24 over 12m x 9m ego space -> never clips!)
+  const HAB_W = 32;
+  const HAB_H = 24;
+  const HAB_CELL = 0.375;
+  const HAB_SPAN_W = HAB_W * HAB_CELL;
+  const HAB_SPAN_H = HAB_H * HAB_CELL;
 
-  const GRID_N = 19;
-  const GRID_HALF = 0.66;
-  const GRID_CELL = (2 * GRID_HALF) / GRID_N;
-
-  const MU_PUSH = 7.5;
-  const U_MAX = 16.0;
-  const K_CONTACT = 125.0;
-  const C_CONTACT = 7.5;
-  const MU_SLIDE = 0.88;     // Rubberized fingertips for friction-cone pinching
-  const K_TANG = 20.0;
-  const K_AGENT_AGENT = 190.0;
-  const C_AGENT_AGENT = 11.0;
-  const GOAL_IOU_THRESH = 0.78;
-  const GOAL_HOLD_TIME = 0.22;
-
-  const CHAPTERS = [
-    { id: 1, shortName: 'Ch.1 Pinch Assoc', name: 'Ch. 1: Pinch & Goal Association', iouThresh: 0.44, holdTime: 0.12, reqSolves: 4,
-      desc: 'Both agents start flanking the object near the glowing pad so they discover pinching + target alignment from sparse rewards.' },
-    { id: 2, shortName: 'Ch.2 Pinch & Carry', name: 'Ch. 2: Cooperative Transport & Rotation', iouThresh: 0.50, holdTime: 0.15, reqSolves: 5,
-      desc: 'Wide forgiving pad — lateral pinch-carries, 90° torque-couple rotations, and 180° flips teach opposing grip & partner dynamics.' },
-    { id: 3, shortName: 'Ch.3 Fine Landing', name: 'Ch. 3: Compliant Bimanual Docking', iouThresh: 0.64, holdTime: 0.19, reqSolves: 5,
-      desc: 'Tolerance tightens (56% → 78% IoU), forcing both agents to coordinate Focus & soft-touch admittance without bouncing.' },
-    { id: 4, shortName: 'Ch.4 Full Mastery', name: 'Ch. 4: Full Pinch-Carry + Same-Side Starts', iouThresh: 0.78, holdTime: 0.22, reqSolves: 8,
-      desc: 'Full 78% IoU precision including awkward same-side starts where agents must split around the block without tripping or deadlocking.' },
-    { id: 5, shortName: 'Ch.5 Partner+Phys Exam', name: 'Ch. 5: Dynamics & Partner-Shift Exam', iouThresh: 0.78, holdTime: 0.22, reqSolves: 999,
-      desc: 'Rotates Coop Heavy Mat, Heavy Stem, Heavy Bar, Casters + Ice, and Asymmetric/Reversed Partner B + wind gusts.' },
-  ];
-
-  const REGIMES = [
-    {
-      id: 'coop_heavy', name: 'Coop Heavy Mat (Pinch-Lift)', shortName: 'Coop Mat', color: '#10b981',
-      desc: 'Heavy floor drag solo; opposing pinch micro-lifts the block for crisp bilateral carry & rotation.',
-      B0: [1, 0, 0, 1], B1: [1, 0, 0, 1], M_lin: [1.08, 0, 0, 1.08], m_w: 20.0, pivot: [0.0, 0.0],
-      mu_lin: 5.0, mu_w: 5.0, coopLift: true, soloDragMult: 1.90, soloMobMult: 0.48, pinchMobMult: 1.16, pinchDragMult: 0.74,
-    },
-    {
-      id: 'pure_planar', name: 'Pure Planar Tabletop', shortName: 'Pure Planar', color: '#3b82f6',
-      desc: 'Zero micro-lift — pure 2D Coulomb friction-cone pinching on a standard Push-T table.',
-      B0: [1, 0, 0, 1], B1: [1, 0, 0, 1], M_lin: [1.02, 0, 0, 1.02], m_w: 19.5, pivot: [0.0, 0.0],
-      mu_lin: 5.0, mu_w: 5.0, coopLift: false, soloDragMult: 1.0, soloMobMult: 1.0, pinchMobMult: 1.0, pinchDragMult: 1.0,
-    },
-    {
-      id: 'heavy_stem', name: 'Weighted Base (Coop)', shortName: 'Heavy Stem', color: '#14b8a6',
-      desc: 'Heavy grip pad on base — pivots around lower stem; opposing pinch stabilizes rotation.',
-      B0: [1, 0, 0, 1], B1: [1, 0, 0, 1], M_lin: [0.84, 0, 0, 0.84], m_w: 23.0, pivot: [0.0, -0.25],
-      mu_lin: 5.2, mu_w: 4.5, coopLift: true, soloDragMult: 1.75, soloMobMult: 0.54, pinchMobMult: 1.14, pinchDragMult: 0.78,
-    },
-    {
-      id: 'heavy_bar', name: 'Weighted Top (Coop)', shortName: 'Heavy Bar', color: '#f59e0b',
-      desc: 'Heavy grip pad on top — pivots around upper bar.',
-      B0: [1, 0, 0, 1], B1: [1, 0, 0, 1], M_lin: [0.84, 0, 0, 0.84], m_w: 23.0, pivot: [0.0, 0.165],
-      mu_lin: 5.2, mu_w: 4.5, coopLift: true, soloDragMult: 1.75, soloMobMult: 0.54, pinchMobMult: 1.14, pinchDragMult: 0.78,
-    },
-    {
-      id: 'caster_ice', name: 'Crooked Casters + Ice', shortName: 'Casters + Ice', color: '#06b6d4',
-      desc: 'Skewed +48° casters & slippery ice — bilateral pinch-braking prevents runaway overshoots!',
-      B0: [1, 0, 0, 1], B1: [1, 0, 0, 1], M_lin: scaleMat2(rot2Mat(48), 1.12), m_w: 17.5, pivot: [0.12, 0.08],
-      mu_lin: 2.4, mu_w: 2.8, coopLift: false, soloDragMult: 1.0, soloMobMult: 1.0, pinchMobMult: 1.0, pinchDragMult: 1.0,
-    },
-    {
-      id: 'asym_partner', name: 'Asymmetric / Reversed Partner B', shortName: 'Rev Partner B', color: '#ec4899',
-      desc: 'Agent B motors inverted & rotated 25° + sluggish! Tests live re-learning of partner dynamics.',
-      B0: [1, 0, 0, 1], B1: scaleMat2(rot2Mat(25), -0.82), M_lin: [1.0, 0, 0, 1.0], m_w: 19.0, pivot: [0.0, 0.0],
-      mu_lin: 5.0, mu_w: 5.0, coopLift: true, soloDragMult: 1.65, soloMobMult: 0.58, pinchMobMult: 1.14, pinchDragMult: 0.78,
-    },
-  ];
-
-  // ==================== Math Utilities ====================
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
-
   function wrapAngle(a) {
     while (a > Math.PI) a -= 2 * Math.PI;
     while (a < -Math.PI) a += 2 * Math.PI;
@@ -200,7 +52,7 @@
   }
 
   function mulberry32(seed) {
-    let a = seed >>> 0;
+    let a = (seed >>> 0) || 1;
     return function () {
       a |= 0; a = (a + 0x6d2b79f5) | 0;
       let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -209,3426 +61,1578 @@
     };
   }
 
-  function rot2Mat(deg) {
-    const r = (deg * Math.PI) / 180;
-    const c = Math.cos(r), s = Math.sin(r);
-    return [c, -s, s, c];
+  // ==================== 5-Stage Practice-Problem Textbook ====================
+  const STAGES = [
+    {
+      id: 1,
+      name: 'Stage 1: Close Scent Yard',
+      shortName: 'St.1 Close',
+      solvesToGrad: 2,
+      bleedWeight: 0.20,
+      desc: 'Cheese 0.8–1.3m roughly ahead. Fast close-range scent association & initial forward + gaze skills.',
+    },
+    {
+      id: 2,
+      name: 'Stage 2: Compass Yard',
+      shortName: 'St.2 Compass',
+      solvesToGrad: 2,
+      bleedWeight: 0.22,
+      desc: 'Cheese 1.5–2.6m at wide/rear angles. Builds turning, reversal, and coarse/fine eye-scan skills.',
+    },
+    {
+      id: 3,
+      name: 'Stage 3: Wall Baffle',
+      shortName: 'St.3 Baffle',
+      solvesToGrad: 3,
+      bleedWeight: 0.22,
+      desc: 'Central wall divider with side passage. Teaches bump-to-wall visual association & eyes-lead-wheels.',
+    },
+    {
+      id: 4,
+      name: 'Stage 4: Junction Maze',
+      shortName: 'St.4 Maze',
+      solvesToGrad: 3,
+      bleedWeight: 0.24,
+      desc: 'T-junctions & dead ends. Demands active narrow-FOV scanning at turns & backing out of pockets.',
+    },
+    {
+      id: 5,
+      name: 'Stage 5: Delayed-Gratification Wall Trap',
+      shortName: 'St.5 Wall Trap',
+      solvesToGrad: 999,
+      bleedWeight: 0.58,
+      desc: 'Cheese sits right behind a thin wall (intense through-wall scent!). Mouse must walk FAR AWAY from the scent to loop around.',
+    },
+  ];
+
+  // ==================== Maze Builders ====================
+  function outerWalls() {
+    return [
+      { x0: 0, y0: 0, x1: WORLD_W, y1: WALL_T },
+      { x0: 0, y0: WORLD_H - WALL_T, x1: WORLD_W, y1: WORLD_H },
+      { x0: 0, y0: 0, x1: WALL_T, y1: WORLD_H },
+      { x0: WORLD_W - WALL_T, y0: 0, x1: WORLD_W, y1: WORLD_H },
+    ];
   }
 
-  function scaleMat2(m, s) { return [m[0] * s, m[1] * s, m[2] * s, m[3] * s]; }
+  function buildStageLayout(stageId, variant, rng) {
+    const walls = outerWalls();
+    let mx = 3.0, my = 2.25, mth = 0;
+    let cx = 4.0, cy = 2.25;
+    let isWallTrap = false;
 
-  function pointInBoxesLocal(boxes, lx, ly) {
-    for (let i = 0; i < boxes.length; i++) {
-      const b = boxes[i];
-      if (lx >= b.cx - b.hx && lx <= b.cx + b.hx && ly >= b.cy - b.hy && ly <= b.cy + b.hy) return true;
+    if (stageId === 1) {
+      mx = 2.1 + (rng() - 0.5) * 0.8;
+      my = 2.25 + (rng() - 0.5) * 1.2;
+      mth = (rng() - 0.5) * Math.PI * 2;
+      const dist = 0.80 + rng() * 0.52;
+      const off = (rng() - 0.5) * 0.65;
+      cx = clamp(mx + Math.cos(mth + off) * dist, 0.55, WORLD_W - 0.55);
+      cy = clamp(my + Math.sin(mth + off) * dist, 0.55, WORLD_H - 0.55);
+      // Point roughly toward cheese if clamped
+      mth = wrapAngle(Math.atan2(cy - my, cx - mx) + (rng() - 0.5) * 0.55);
+    } else if (stageId === 2) {
+      mx = 3.0 + (rng() - 0.5) * 1.2;
+      my = 2.25 + (rng() - 0.5) * 1.0;
+      mth = (rng() - 0.5) * Math.PI * 2;
+      for (let tries = 0; tries < 20; tries++) {
+        const ang = mth + (rng() < 0.5 ? 1 : -1) * (1.15 + rng() * 1.95);
+        const dist = 1.45 + rng() * 1.15;
+        const tx = mx + Math.cos(ang) * dist;
+        const ty = my + Math.sin(ang) * dist;
+        if (tx > 0.55 && tx < WORLD_W - 0.55 && ty > 0.55 && ty < WORLD_H - 0.55) {
+          cx = tx; cy = ty; break;
+        }
+      }
+    } else if (stageId === 3) {
+      // Single baffle wall with opening on top or bottom
+      const gapTop = (variant % 2) === 0;
+      if (gapTop) {
+        walls.push({ x0: 2.92, y0: WALL_T, x1: 3.08, y1: 3.25 });
+      } else {
+        walls.push({ x0: 2.92, y0: 1.25, x1: 3.08, y1: WORLD_H - WALL_T });
+      }
+      const leftStart = ((variant >> 1) % 2) === 0;
+      mx = leftStart ? (1.45 + (rng() - 0.5) * 0.4) : (4.55 + (rng() - 0.5) * 0.4);
+      my = gapTop ? (1.35 + rng() * 1.1) : (2.05 + rng() * 1.1);
+      mth = leftStart ? ((rng() - 0.5) * 1.0) : (Math.PI + (rng() - 0.5) * 1.0);
+      cx = leftStart ? (4.55 + (rng() - 0.5) * 0.5) : (1.45 + (rng() - 0.5) * 0.5);
+      cy = gapTop ? (1.4 + rng() * 1.8) : (1.3 + rng() * 1.8);
+    } else if (stageId === 4) {
+      // T-Junction & dead-end corridor maze
+      const flip = (variant % 2) === 1;
+      walls.push({ x0: 1.85, y0: WALL_T, x1: 2.00, y1: 2.90 });
+      walls.push({ x0: 3.85, y0: 1.55, x1: 4.00, y1: WORLD_H - WALL_T });
+      // Short dead-end spur
+      walls.push({ x0: 2.00, y0: 1.35, x1: 3.10, y1: 1.50 });
+      if (!flip) {
+        mx = 0.95; my = 0.95 + rng() * 1.2; mth = Math.PI * 0.45 + (rng() - 0.5) * 0.6;
+        cx = 5.05; cy = 2.8 + (rng() - 0.5) * 1.6;
+      } else {
+        mx = 5.05; my = 3.55 - rng() * 1.2; mth = -Math.PI * 0.55 + (rng() - 0.5) * 0.6;
+        cx = 0.95; cy = 1.1 + rng() * 1.4;
+      }
+    } else {
+      // Stage 5: THE DELAYED-GRATIFICATION WALL TRAP!
+      // Thin horizontal barrier splits lower and upper corridors; opening ONLY at the far end!
+      // Mouse starts right across the thin wall from the cheese -> intense through-wall scent (~0.68),
+      // forcing the mouse to walk ~4m AWAY from the cheese (scent drops to ~0.18) to loop around!
+      isWallTrap = true;
+      const openRight = (variant % 2) === 0;
+      const startBottom = ((variant >> 1) % 2) === 0;
+      if (openRight) {
+        walls.push({ x0: WALL_T, y0: 2.19, x1: 4.75, y1: 2.31 });
+        mx = 1.25 + (rng() - 0.5) * 0.30;
+        cx = 1.25 + (rng() - 0.5) * 0.30;
+      } else {
+        walls.push({ x0: 1.25, y0: 2.19, x1: WORLD_W - WALL_T, y1: 2.31 });
+        mx = 4.75 + (rng() - 0.5) * 0.30;
+        cx = 4.75 + (rng() - 0.5) * 0.30;
+      }
+      if (startBottom) {
+        my = 1.84 + (rng() - 0.5) * 0.14;
+        cy = 2.68 + (rng() - 0.5) * 0.14;
+        mth = Math.PI * 0.5 + (rng() - 0.5) * 0.35; // Facing directly toward the deceptive wall!
+      } else {
+        my = 2.68 + (rng() - 0.5) * 0.14;
+        cy = 1.84 + (rng() - 0.5) * 0.14;
+        mth = -Math.PI * 0.5 + (rng() - 0.5) * 0.35;
+      }
+    }
+
+    return { walls, mx, my, mth, cx, cy, isWallTrap };
+  }
+
+  // ==================== Dual-Component Scent Field (Corridor BFS + Through-Wall Bleed) ====================
+  function pointInWall(walls, x, y, pad) {
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i];
+      if (x >= w.x0 - pad && x <= w.x1 + pad && y >= w.y0 - pad && y <= w.y1 + pad) return true;
     }
     return false;
   }
 
-  function computeShapeIoU(shape, x1, y1, th1, x2, y2, th2) {
-    const c1 = Math.cos(th1), s1 = Math.sin(th1);
-    const c2 = Math.cos(th2), s2 = Math.sin(th2);
-    const dx0 = x1 - x2, dy0 = y1 - y2;
-    let hits = 0;
-    const pts = shape.iouPoints;
-    const boxes = shape.boxes;
-    const n = pts.length;
-    for (let i = 0; i < n; i++) {
-      const p = pts[i];
-      const wx = dx0 + c1 * p.x - s1 * p.y;
-      const wy = dy0 + s1 * p.x + c1 * p.y;
-      if (pointInBoxesLocal(boxes, c2 * wx + s2 * wy, -s2 * wx + c2 * wy)) hits++;
-    }
-    return hits / (2 * n - hits);
-  }
+  function buildScentGrid(world) {
+    const total = SG_W * SG_H;
+    const blocked = new Uint8Array(total);
+    const bfsDist = new Float32Array(total);
+    const scent = new Float32Array(total);
+    const pathScent = new Float32Array(total);
 
-  function computeTIoU(x1, y1, th1, x2, y2, th2) {
-    return computeShapeIoU(SHAPE_DEFS.T, x1, y1, th1, x2, y2, th2);
-  }
-
-  function computeRelGoal(tx, ty, th, gx, gy, gth) {
-    const ct = Math.cos(th), st = Math.sin(th);
-    const dxW = gx - tx, dyW = gy - ty;
-    return {
-      rx: ct * dxW + st * dyW,
-      ry: -st * dxW + ct * dyW,
-      dth: wrapAngle(gth - th),
-    };
-  }
-
-  // ==================== World & Bimanual Curriculum ====================
-  function createBody(id) {
-    return {
-      id,
-      px: id === 0 ? -0.65 : 0.65,
-      py: -0.45,
-      pvx: 0, pvy: 0,
-      // Simulator ground-truth contact fields (NEVER exposed to agents!)
-      inContact: false,
-      contactFx: 0, contactFy: 0, contactTau0: 0,
-      contactRx: 0, contactRy: 0,
-      contactNx: 0, contactNy: 0, contactFn: 0,
-      trail: [],
-    };
-  }
-
-  function pushWorldEvent(world, kind, text) {
-    world.events.push({ t: world.time, kind, text });
-    if (world.events.length > 24) world.events.shift();
-  }
-
-  function createHandSignal() {
-    return {
-      active: false,
-      phase: 'explore',
-      isAnchor: false,
-      commitScore: 0,
-      hasSpot: false,
-      rx: 0, ry: 0, nx: 0, ny: 0,
-      ready: false,
-      inContact: false,
-      twistLx: 0, twistLy: 0, twistW: 0,
-      goalConf: 0,
-      estIoU: 0,
-      stalled: false,
-    };
-  }
-
-  function createWorld(seed, opts) {
-    opts = opts || {};
-    const rng = mulberry32(seed || 42);
-    const rIdx = opts.regimeIdx != null ? opts.regimeIdx : 0;
-    const shapeId = (opts.shapeId && SHAPE_DEFS[opts.shapeId]) ? opts.shapeId : 'T';
-    const curriculumEnabled = !!opts.curriculumEnabled;
-    const startChapter = curriculumEnabled ? (opts.startChapter || 1) : 4;
-    const pinchGripPhysics = opts.pinchGripPhysics !== false;
-    const sharedTouchMap = !!opts.sharedTouchMap;
-
-    const world = {
-      seed: seed || 42, rng, time: 0, regimeIdx: rIdx, regime: REGIMES[rIdx],
-      shapeId, shape: SHAPE_DEFS[shapeId],
-      pinchGripPhysics,
-      sharedTouchMap,
-      partnerBSabotage: 'none', // 'none' | 'reversed' | 'frozen' | 'sluggish'
-
-      bodies: [createBody(0), createBody(1)],
-      handBus: [createHandSignal(), createHandSignal()],
-      tx: -0.25, ty: 0.0, theta: 0.4, tvx: 0, tvy: 0, omega: 0,
-
-      greenPad: { x: 0.35, y: 0.05, th: 0.0 },
-      bluePad:  { x: -0.55, y: 0.42, th: 1.4 },
-      rewardPad: opts.rewardPad || 'green',
-      gx: 0.35, gy: 0.05, gtheta: 0.0,
-
-      curriculumEnabled,
-      chapter: startChapter,
-      chapterSolves: 0,
-      chapterStartTime: 0,
-      drillIdx: 0,
-      drillLabel: curriculumEnabled ? 'Ch.1 Pinch Assoc' : 'Full Pinch-Carry',
-      iouThresh: curriculumEnabled ? CHAPTERS[startChapter - 1].iouThresh : GOAL_IOU_THRESH,
-      holdTime: curriculumEnabled ? CHAPTERS[startChapter - 1].holdTime : GOAL_HOLD_TIME,
-      bucketStats: {
-        lateral:  { sum: 24, cnt: 1 },
-        pivot90:  { sum: 28, cnt: 1 },
-        sameside: { sum: 32, cnt: 1 },
-        dock:     { sum: 22, cnt: 1 },
-      },
-      curBucket: 'lateral',
-      examMode: false,
-
-      // Physical Coach state (external teacher — guides bumpers, never edits weights!)
-      coachTimer: opts.initialCoachSec || 0,
-      coachTotalTime: 0,
-
-      // Simulator ground-truth bimanual state (NEVER read by agents!)
-      pinchQuality: 0,
-      pinchActive: false,
-      pinchSqueeze: 0,
-      pinchOccurredInTrial: false,
-      pinchTimeInTrial: 0,
-      agentCollision: false,
-      agentCollisionForce: 0,
-
-      iou: 0, blueIou: 0, goalHoldTimer: 0,
-      goalsScored: 0, fullGoalsScored: 0, pinchSolves: 0,
-      goalHistory: [], goalSpawnTime: 0,
-      rewardFlash: 0,
-      gustTimer: 0, gustFx: 0, gustFy: 0, gustTau: 0, gustActive: false, gustCount: 0,
-      tTrail: [],
-
-      // Emergent multi-agent telemetry (deadlocks, fighting, trips, blocking, overshoots, partner shoves!)
-      metrics: {
-        pinchTime: 0,
-        pinchCarryDist: 0,
-        deadlockTime: 0,
-        deadlockCount: 0,
-        inDeadlock: false,
-        deadlockTimer: 0,
-        fightTime: 0,
-        fightCount: 0,
-        inFight: false,
-        fightDebounce: 0,
-        tripCount: 0,
-        tripDebounce: 0,
-        blockingTime: 0,
-        landingOvershoots: 0,
-        wasInLandingZone: false,
-        partnerGoalShoves: 0,
-        shoveDebounce: 0,
-      },
-      events: [],
-    };
-    spawnCurriculumTrial(world, true);
-    return world;
-  }
-
-  function setShape(world, shapeId) {
-    if (!SHAPE_DEFS[shapeId]) return;
-    world.shapeId = shapeId;
-    world.shape = SHAPE_DEFS[shapeId];
-    world.iou = computeShapeIoU(world.shape, world.tx, world.ty, world.theta, world.gx, world.gy, world.gtheta);
-    const dPad = getDistractorPad(world);
-    world.blueIou = computeShapeIoU(world.shape, world.tx, world.ty, world.theta, dPad.x, dPad.y, dPad.th);
-  }
-
-  function getActivePad(world) {
-    return world.rewardPad === 'blue' ? world.bluePad : world.greenPad;
-  }
-
-  function getDistractorPad(world) {
-    return world.rewardPad === 'blue' ? world.greenPad : world.bluePad;
-  }
-
-  function syncActiveGoalAliases(world) {
-    const p = getActivePad(world);
-    world.gx = p.x; world.gy = p.y; world.gtheta = p.th;
-  }
-
-  function scrambleDistractor(world) {
-    const act = getActivePad(world);
-    const dist = getDistractorPad(world);
-    for (let tries = 0; tries < 20; tries++) {
-      const bx = (world.rng() * 2 - 1) * (OBJ_LIM_X - 0.22);
-      const by = (world.rng() * 2 - 1) * (OBJ_LIM_Y - 0.18);
-      const bth = (world.rng() * 2 - 1) * Math.PI;
-      dist.x = bx; dist.y = by; dist.th = bth;
-      if (Math.hypot(bx - act.x, by - act.y) > 0.65 && Math.hypot(bx - world.tx, by - world.ty) > 0.55) break;
-    }
-  }
-
-  function placeBodies(world, mode) {
-    const ct = Math.cos(world.theta), st = Math.sin(world.theta);
-    const p0 = world.bodies[0], p1 = world.bodies[1];
-    if (mode === 'flank') {
-      // Flanking opposite sides of the object (clean pinch setup for Ch.1!)
-      const jitter = (world.rng() - 0.5) * 0.18;
-      const dist = 0.42 + world.rng() * 0.08;
-      const ang0 = Math.PI + jitter;
-      const ang1 = 0.0 + jitter;
-      const lx0 = Math.cos(ang0) * dist, ly0 = Math.sin(ang0) * dist - 0.08;
-      const lx1 = Math.cos(ang1) * dist, ly1 = Math.sin(ang1) * dist - 0.08;
-      p0.px = clamp(world.tx + ct * lx0 - st * ly0, -ARENA_X + 0.18, ARENA_X - 0.18);
-      p0.py = clamp(world.ty + st * lx0 + ct * ly0, -ARENA_Y + 0.18, ARENA_Y - 0.18);
-      p1.px = clamp(world.tx + ct * lx1 - st * ly1, -ARENA_X + 0.18, ARENA_X - 0.18);
-      p1.py = clamp(world.ty + st * lx1 + ct * ly1, -ARENA_Y + 0.18, ARENA_Y - 0.18);
-    } else if (mode === 'sameside') {
-      // Deliberately start BOTH agents on the SAME side — forces splitting without tripping!
-      const baseAng = world.rng() * Math.PI * 2;
-      const a0 = baseAng - 0.32, a1 = baseAng + 0.32;
-      p0.px = clamp(world.tx + Math.cos(a0) * 0.64, -ARENA_X + 0.18, ARENA_X - 0.18);
-      p0.py = clamp(world.ty + Math.sin(a0) * 0.64, -ARENA_Y + 0.18, ARENA_Y - 0.18);
-      p1.px = clamp(world.tx + Math.cos(a1) * 0.64, -ARENA_X + 0.18, ARENA_X - 0.18);
-      p1.py = clamp(world.ty + Math.sin(a1) * 0.64, -ARENA_Y + 0.18, ARENA_Y - 0.18);
-    } else {
-      // General spread around the object (at least 0.45 m apart so they don't spawn overlapping)
-      const a0 = world.rng() * Math.PI * 2;
-      const a1 = wrapAngle(a0 + (0.65 + world.rng() * 1.9) * (world.rng() < 0.5 ? 1 : -1));
-      p0.px = clamp(world.tx + Math.cos(a0) * 0.64, -ARENA_X + 0.18, ARENA_X - 0.18);
-      p0.py = clamp(world.ty + Math.sin(a0) * 0.64, -ARENA_Y + 0.18, ARENA_Y - 0.18);
-      p1.px = clamp(world.tx + Math.cos(a1) * 0.64, -ARENA_X + 0.18, ARENA_X - 0.18);
-      p1.py = clamp(world.ty + Math.sin(a1) * 0.64, -ARENA_Y + 0.18, ARENA_Y - 0.18);
-    }
-    // Enforce separation
-    const dx = p1.px - p0.px, dy = p1.py - p0.py, d = Math.hypot(dx, dy);
-    if (d < 0.34) {
-      const nx = d > 1e-4 ? dx / d : 1, ny = d > 1e-4 ? dy / d : 0;
-      p0.px = clamp(p0.px - nx * 0.18, -ARENA_X + 0.18, ARENA_X - 0.18);
-      p0.py = clamp(p0.py - ny * 0.18, -ARENA_Y + 0.18, ARENA_Y - 0.18);
-      p1.px = clamp(p1.px + nx * 0.18, -ARENA_X + 0.18, ARENA_X - 0.18);
-      p1.py = clamp(p1.py + ny * 0.18, -ARENA_Y + 0.18, ARENA_Y - 0.18);
-    }
-    p0.pvx = 0; p0.pvy = 0; p0.trail = [];
-    p1.pvx = 0; p1.pvy = 0; p1.trail = [];
-  }
-
-  function classifyPoseBucket(tx, ty, th, gx, gy, gth, sameSide) {
-    if (sameSide) return 'sameside';
-    const d = Math.hypot(gx - tx, gy - ty);
-    const ang = Math.abs(wrapAngle(gth - th));
-    if (d < 0.34 && ang < 0.45) return 'dock';
-    if (ang >= 0.85) return 'pivot90';
-    return 'lateral';
-  }
-
-  function spawnFullRandomGoal(world, resetT, bodyMode) {
-    if (resetT) {
-      world.tx = (world.rng() * 2 - 1) * 0.42;
-      world.ty = (world.rng() * 2 - 1) * 0.28;
-      world.theta = (world.rng() * 2 - 1) * Math.PI;
-      world.tvx = 0; world.tvy = 0; world.omega = 0;
-      placeBodies(world, bodyMode || 'spread');
-    }
-    const act = getActivePad(world);
-    let bestGx = 0.25, bestGy = 0.0, bestGth = 0.0;
-    for (let tries = 0; tries < 25; tries++) {
-      const gx = (world.rng() * 2 - 1) * (OBJ_LIM_X - 0.24);
-      const gy = (world.rng() * 2 - 1) * (OBJ_LIM_Y - 0.20);
-      const gth = (world.rng() * 2 - 1) * Math.PI;
-      const dist = Math.hypot(gx - world.tx, gy - world.ty);
-      const dth = Math.abs(wrapAngle(gth - world.theta));
-      bestGx = gx; bestGy = gy; bestGth = gth;
-      if (dist > 0.40 && dist < 1.30 && dth > 0.55) break;
-    }
-    act.x = bestGx; act.y = bestGy; act.th = bestGth;
-    syncActiveGoalAliases(world);
-    scrambleDistractor(world);
-    world.curBucket = classifyPoseBucket(world.tx, world.ty, world.theta, act.x, act.y, act.th, bodyMode === 'sameside');
-    world.goalHoldTimer = 0;
-    world.goalSpawnTime = world.time;
-    world.pinchOccurredInTrial = false;
-    world.pinchTimeInTrial = 0;
-    world.metrics.wasInLandingZone = false;
-    world.metrics.deadlockTimer = 0;
-    world.metrics.inDeadlock = false;
-    world.iou = computeShapeIoU(world.shape, world.tx, world.ty, world.theta, world.gx, world.gy, world.gtheta);
-    const dPad = getDistractorPad(world);
-    world.blueIou = computeShapeIoU(world.shape, world.tx, world.ty, world.theta, dPad.x, dPad.y, dPad.th);
-  }
-
-  function placeDrillPose(world, distRange, angRange, bodyMode) {
-    const act = getActivePad(world);
-    const d = distRange[0] + world.rng() * (distRange[1] - distRange[0]);
-    const dir = world.rng() * Math.PI * 2;
-    const sign = world.rng() < 0.5 ? -1 : 1;
-    const dth = sign * (angRange[0] + world.rng() * (angRange[1] - angRange[0]));
-
-    world.tx = clamp((world.rng() * 2 - 1) * 0.42, -OBJ_LIM_X + 0.25, OBJ_LIM_X - 0.25);
-    world.ty = clamp((world.rng() * 2 - 1) * 0.26, -OBJ_LIM_Y + 0.22, OBJ_LIM_Y - 0.22);
-    world.theta = (world.rng() * 2 - 1) * Math.PI;
-    world.tvx = 0; world.tvy = 0; world.omega = 0;
-
-    act.x = clamp(world.tx + Math.cos(dir) * d, -OBJ_LIM_X + 0.24, OBJ_LIM_X - 0.24);
-    act.y = clamp(world.ty + Math.sin(dir) * d, -OBJ_LIM_Y + 0.20, OBJ_LIM_Y - 0.20);
-    act.th = wrapAngle(world.theta + dth);
-
-    placeBodies(world, bodyMode || 'spread');
-    syncActiveGoalAliases(world);
-    scrambleDistractor(world);
-    world.curBucket = classifyPoseBucket(world.tx, world.ty, world.theta, act.x, act.y, act.th, bodyMode === 'sameside');
-    world.goalHoldTimer = 0;
-    world.goalSpawnTime = world.time;
-    world.pinchOccurredInTrial = false;
-    world.pinchTimeInTrial = 0;
-    world.metrics.wasInLandingZone = false;
-    world.metrics.deadlockTimer = 0;
-    world.metrics.inDeadlock = false;
-    world.iou = computeShapeIoU(world.shape, world.tx, world.ty, world.theta, world.gx, world.gy, world.gtheta);
-    const dPad = getDistractorPad(world);
-    world.blueIou = computeShapeIoU(world.shape, world.tx, world.ty, world.theta, dPad.x, dPad.y, dPad.th);
-    world.tTrail = [];
-  }
-
-  function spawnCurriculumTrial(world, isInitial) {
-    if (!world.curriculumEnabled || world.examMode) {
-      world.iouThresh = GOAL_IOU_THRESH;
-      world.holdTime = GOAL_HOLD_TIME;
-      world.drillLabel = world.examMode ? 'FINAL EXAM (Bimanual Push-T)' : 'Unstructured Bimanual Push-T';
-      spawnFullRandomGoal(world, isInitial, 'spread');
-      return;
-    }
-
-    const ch = world.chapter;
-    const chDef = CHAPTERS[ch - 1];
-    world.drillIdx++;
-
-    if (ch === 1) {
-      world.iouThresh = chDef.iouThresh;
-      world.holdTime = chDef.holdTime;
-      world.drillLabel = 'Ch.1 Drill: Flanking Pinch & Goal Assoc (' + (world.chapterSolves + 1) + '/' + chDef.reqSolves + ')';
-      placeDrillPose(world, [0.13, 0.24], [0.02, 0.28], 'flank');
-    } else if (ch === 2) {
-      world.iouThresh = chDef.iouThresh;
-      world.holdTime = chDef.holdTime;
-      const mode = world.drillIdx % 4;
-      if (mode === 1) {
-        world.drillLabel = 'Ch.2 Drill: Lateral Pinch-Carry (wide pad)';
-        placeDrillPose(world, [0.35, 0.65], [0.05, 0.30], 'flank');
-      } else if (mode === 2) {
-        world.drillLabel = 'Ch.2 Drill: 90° Torque-Couple Rotation';
-        placeDrillPose(world, [0.24, 0.52], [0.95, 1.65], 'flank');
-      } else if (mode === 3) {
-        world.drillLabel = 'Ch.2 Drill: 180° Cooperative Flip';
-        placeDrillPose(world, [0.28, 0.60], [2.05, 3.00], 'spread');
-      } else {
-        world.drillLabel = 'Ch.2 Drill: Cross-Table Carry';
-        placeDrillPose(world, [0.62, 1.00], [0.30, 1.05], 'spread');
-      }
-    } else if (ch === 3) {
-      const prog = clamp(world.chapterSolves / Math.max(1, chDef.reqSolves - 1), 0, 1);
-      world.iouThresh = 0.56 + prog * (0.78 - 0.56);
-      world.holdTime = 0.16 + prog * (0.22 - 0.16);
-      const pct = Math.round(world.iouThresh * 100);
-      const mode = world.drillIdx % 3;
-      if (mode === 1) {
-        world.drillLabel = 'Ch.3 Drill: Compliant Pinch Dock (' + pct + '% IoU)';
-        placeDrillPose(world, [0.18, 0.36], [0.04, 0.22], 'flank');
-      } else if (mode === 2) {
-        world.drillLabel = 'Ch.3 Drill: Tilt & Catch (' + pct + '% IoU)';
-        placeDrillPose(world, [0.18, 0.36], [0.38, 0.88], 'spread');
-      } else {
-        world.drillLabel = 'Ch.3 Drill: Approach & Stick Landing (' + pct + '% IoU)';
-        placeDrillPose(world, [0.42, 0.76], [0.45, 1.40], 'spread');
-      }
-    } else if (ch === 4) {
-      world.iouThresh = GOAL_IOU_THRESH;
-      world.holdTime = GOAL_HOLD_TIME;
-      if (world.drillIdx % 3 === 0) {
-        let worstKey = 'sameside', worstAvg = -1;
-        const keys = Object.keys(world.bucketStats);
-        for (let i = 0; i < keys.length; i++) {
-          const st = world.bucketStats[keys[i]];
-          const a = st.sum / st.cnt;
-          if (a > worstAvg) { worstAvg = a; worstKey = keys[i]; }
-        }
-        if (worstKey === 'sameside') {
-          world.drillLabel = 'Ch.4 Adaptive Drill: Same-Side Split & Pinch';
-          placeDrillPose(world, [0.45, 0.85], [0.30, 1.45], 'sameside');
-        } else if (worstKey === 'pivot90') {
-          world.drillLabel = 'Ch.4 Adaptive Drill: Torque-Couple Pivot';
-          placeDrillPose(world, [0.35, 0.68], [1.00, 1.85], 'spread');
-        } else if (worstKey === 'dock') {
-          world.drillLabel = 'Ch.4 Adaptive Drill: Precision Landing';
-          placeDrillPose(world, [0.18, 0.34], [0.05, 0.32], 'flank');
-        } else {
-          world.drillLabel = 'Ch.4 Adaptive Drill: Long Cooperative Carry';
-          placeDrillPose(world, [0.65, 1.05], [0.20, 0.80], 'spread');
-        }
-      } else {
-        world.drillLabel = 'Ch.4 Full Pinch-Carry Mastery (78% IoU)';
-        spawnFullRandomGoal(world, isInitial, world.drillIdx % 4 === 1 ? 'sameside' : 'spread');
-      }
-    } else {
-      world.iouThresh = GOAL_IOU_THRESH;
-      world.holdTime = GOAL_HOLD_TIME;
-      const rotRegimes = [0, 2, 3, 4, 5];
-      const nextReg = rotRegimes[Math.floor(world.chapterSolves / 2) % rotRegimes.length];
-      if (world.regimeIdx !== nextReg) setRegime(world, nextReg);
-      world.drillLabel = 'Ch.5 Exam (' + world.regime.shortName + ')';
-      spawnFullRandomGoal(world, isInitial, 'spread');
-    }
-  }
-
-  function setChapter(world, chNum) {
-    world.chapter = clamp(chNum, 1, 5);
-    world.chapterSolves = 0;
-    world.chapterStartTime = world.time;
-    world.curriculumEnabled = true;
-    world.examMode = false;
-    if (world.chapter < 5 && world.regimeIdx === 5) setRegime(world, 0);
-    spawnCurriculumTrial(world, true);
-  }
-
-  function setRegime(world, regimeIdx) {
-    world.regimeIdx = regimeIdx;
-    world.regime = REGIMES[regimeIdx];
-    pushWorldEvent(world, 'shift', 'Physics → ' + world.regime.shortName);
-  }
-
-  function setPartnerBSabotage(world, mode) {
-    world.partnerBSabotage = mode || 'none';
-    pushWorldEvent(world, 'shift', 'Partner B mode → ' + world.partnerBSabotage.toUpperCase());
-  }
-
-  function startCoaching(world, seconds) {
-    world.coachTimer = Math.max(world.coachTimer, seconds || 15.0);
-    pushWorldEvent(world, 'coach', 'Physical Pinch-Carry Coach active (' + Math.round(world.coachTimer) + 's)');
-  }
-
-  function flipRewardPad(world) {
-    world.rewardPad = world.rewardPad === 'green' ? 'blue' : 'green';
-    syncActiveGoalAliases(world);
-    world.goalHoldTimer = 0;
-    world.iou = computeShapeIoU(world.shape, world.tx, world.ty, world.theta, world.gx, world.gy, world.gtheta);
-    pushWorldEvent(world, 'shift', 'Active pad flipped → ' + world.rewardPad.toUpperCase());
-  }
-
-  function triggerGust(world) {
-    const ang = world.rng() * Math.PI * 2;
-    const mag = 5.5 + world.rng() * 3.0;
-    world.gustFx = Math.cos(ang) * mag;
-    world.gustFy = Math.sin(ang) * mag;
-    world.gustTau = (world.rng() * 2 - 1) * 14.0;
-    world.gustTimer = 0.35;
-    world.gustActive = true;
-    world.gustCount++;
-    pushWorldEvent(world, 'shift', 'Wind gust #' + world.gustCount);
-  }
-
-  // ==================== External Physical Bimanual Coach (Simulator-side) ====================
-  // Physically guides the two bumpers onto opposing sides of the object, establishes a pinch,
-  // and carries/rotates the object smoothly onto the active goal pad — NEVER edits agent weights!
-  function computeCoachActions(world) {
-    const pairs = world.shape.coachPinchPairs || SHAPE_DEFS.T.coachPinchPairs;
-    const pair = pairs[0]; // Long stem / spine pinch pair — huge 39cm contact span!
-    const ct = Math.cos(world.theta), st = Math.sin(world.theta);
-
-    const aWx = world.tx + ct * pair.a.rx - st * pair.a.ry;
-    const aWy = world.ty + st * pair.a.rx + ct * pair.a.ry;
-    const bWx = world.tx + ct * pair.b.rx - st * pair.b.ry;
-    const bWy = world.ty + st * pair.b.rx + ct * pair.b.ry;
-    const p0 = world.bodies[0], p1 = world.bodies[1];
-    const dKeep = Math.hypot(p0.px - aWx, p0.py - aWy) + Math.hypot(p1.px - bWx, p1.py - bWy);
-    const dSwap = Math.hypot(p0.px - bWx, p0.py - bWy) + Math.hypot(p1.px - aWx, p1.py - aWy);
-    const targets = dKeep <= dSwap ? [pair.a, pair.b] : [pair.b, pair.a];
-
-    const dxG = world.gx - world.tx, dyG = world.gy - world.ty;
-    const dG = Math.hypot(dxG, dyG);
-    const dTh = wrapAngle(world.gtheta - world.theta);
-    const vCarrySpd = clamp(dG * 2.8, 0, 0.85);
-    const vCarryWx = dG > 0.008 ? (dxG / dG) * vCarrySpd : 0;
-    const vCarryWy = dG > 0.008 ? (dyG / dG) * vCarrySpd : 0;
-    const wCarry = clamp(dTh * 3.8, -2.4, 2.4);
-
-    const ready = [0, 1].map((k) => {
-      const t = targets[k], b = world.bodies[k];
-      const plx = ct * (b.px - world.tx) + st * (b.py - world.ty);
-      const ply = -st * (b.px - world.tx) + ct * (b.py - world.ty);
-      const dNorm = (plx - t.rx) * t.nx + (ply - t.ry) * t.ny;
-      const tangX = -t.ny, tangY = t.nx;
-      const dTang = Math.abs((plx - t.rx) * tangX + (ply - t.ry) * tangY);
-      return dNorm > R_PUSH - 0.065 && dNorm < R_PUSH + 0.18 && dTang < 0.24;
-    });
-    const bothReady = ready[0] && ready[1];
-
-    const acts = [];
-    for (let k = 0; k < 2; k++) {
-      const t = targets[k], b = world.bodies[k];
-      const plx = ct * (b.px - world.tx) + st * (b.py - world.ty);
-      const ply = -st * (b.px - world.tx) + ct * (b.py - world.ty);
-      const tangX = -t.ny, tangY = t.nx;
-
-      let vDesLx = 0, vDesLy = 0;
-      let useLocalVel = false;
-      let glx = 0, gly = 0, maxSpd = 1.65;
-      if (ready[k]) {
-        const rWx = ct * t.rx - st * t.ry, rWy = st * t.rx + ct * t.ry;
-        if (bothReady) {
-          useLocalVel = true;
-          const pDesWx = vCarryWx - wCarry * rWy;
-          const pDesWy = vCarryWy + wCarry * rWx;
-          const pDesLx = ct * pDesWx + st * pDesWy;
-          const pDesLy = -st * pDesWx + ct * pDesWy;
-          const vNormDes = pDesLx * t.nx + pDesLy * t.ny;
-          const vTangDes = pDesLx * tangX + pDesLy * tangY;
-
-          // Hybrid Normal-Squeeze / Friction-Cone Tangential Pinch Control!
-          const pen = clamp(0.036 - vNormDes * 0.030, 0.018, 0.048);
-          const dNorm = (plx - t.rx) * t.nx + (ply - t.ry) * t.ny;
-          const dTangSigned = (plx - t.rx) * tangX + (ply - t.ry) * tangY;
-          const eNorm = (R_PUSH - pen) - dNorm;
-          const surfVx = (ct * world.tvx + st * world.tvy) - world.omega * t.ry;
-          const surfVy = (-st * world.tvx + ct * world.tvy) + world.omega * t.rx;
-          const surfVN = surfVx * t.nx + surfVy * t.ny;
-          const surfVT = surfVx * tangX + surfVy * tangY;
-          const vN = surfVN + clamp(eNorm * 12.0, -0.9, 0.9) + clamp(vNormDes * 0.50, -0.40, 0.40);
-          // Stay right at Coulomb friction-cone peak (+/-0.26 m/s slip) -> 100% max grip, zero slide-off!
-          const slipCmd = clamp(vTangDes * 0.85, -0.26, 0.26);
-          const recCmd = Math.abs(dTangSigned) > 0.12 ? clamp(-dTangSigned * 1.2, -0.18, 0.18) : 0;
-          const vT = clamp(surfVT + slipCmd + recCmd, -1.2, 1.2);
-          vDesLx = t.nx * vN + tangX * vT;
-          vDesLy = t.ny * vN + tangY * vT;
-        } else {
-          glx = t.rx + t.nx * (R_PUSH + 0.015);
-          gly = t.ry + t.ny * (R_PUSH + 0.015);
-          maxSpd = 1.40;
-        }
-      } else {
-        const standX = t.rx + t.nx * (R_PUSH + 0.12);
-        const standY = t.ry + t.ny * (R_PUSH + 0.12);
-        const curAng = Math.atan2(ply, plx);
-        const tgtAng = Math.atan2(standY, standX);
-        const angDiff = Math.abs(wrapAngle(tgtAng - curAng));
-        if (angDiff < 0.48) {
-          glx = standX; gly = standY;
-        } else {
-          const stepAng = curAng + clamp(wrapAngle(tgtAng - curAng), -0.65, 0.65);
-          glx = Math.cos(stepAng) * 0.58;
-          gly = Math.sin(stepAng) * 0.58;
-        }
-        maxSpd = 1.90;
-      }
-
-      let vDesX, vDesY;
-      if (useLocalVel) {
-        vDesX = ct * vDesLx - st * vDesLy;
-        vDesY = st * vDesLx + ct * vDesLy;
-      } else {
-        const gwx = world.tx + ct * glx - st * gly;
-        const gwy = world.ty + st * glx + ct * gly;
-        const ex = gwx - b.px, ey = gwy - b.py, ed = Math.hypot(ex, ey);
-        const desSpd = Math.min(maxSpd, ed * 11.0);
-        const rWx = ct * t.rx - st * t.ry, rWy = st * t.rx + ct * t.ry;
-        const surfX = ready[k] ? (world.tvx - world.omega * rWy) : 0;
-        const surfY = ready[k] ? (world.tvy + world.omega * rWx) : 0;
-        vDesX = (ed > 1e-4 ? (ex / ed) * desSpd : 0) + surfX;
-        vDesY = (ed > 1e-4 ? (ey / ed) * desSpd : 0) + surfY;
-      }
-      const axDes = (vDesX - b.pvx) * 12.0 + MU_PUSH * b.pvx;
-      const ayDes = (vDesY - b.pvy) * 12.0 + MU_PUSH * b.pvy;
-
-      const B = getBodyMotorMatrix(world, k);
-      const det = B[0] * B[3] - B[1] * B[2];
-      let ux = axDes, uy = ayDes;
-      if (Math.abs(det) > 0.05) {
-        ux = (B[3] * axDes - B[1] * ayDes) / det;
-        uy = (-B[2] * axDes + B[0] * ayDes) / det;
-      }
-      const uMag = Math.hypot(ux, uy);
-      if (uMag > U_MAX) { ux = (ux / uMag) * U_MAX; uy = (uy / uMag) * U_MAX; }
-      acts.push({ ux, uy });
-    }
-    return acts;
-  }
-
-  function getBodyMotorMatrix(world, idx) {
-    const reg = world.regime;
-    if (idx === 0) return reg.B0;
-    if (world.partnerBSabotage === 'reversed') return scaleMat2(rot2Mat(25), -0.90);
-    if (world.partnerBSabotage === 'sluggish') return [0.42, 0, 0, 0.42];
-    if (world.partnerBSabotage === 'frozen')   return [0.02, 0, 0, 0.02];
-    return reg.B1;
-  }
-
-  // ==================== World Physics Step (2 Agents + Object + Pinch + Collisions) ====================
-  function closestPointBox(px, py, box) {
-    const dx = px - box.cx, dy = py - box.cy;
-    const cx = clamp(dx, -box.hx, box.hx), cy = clamp(dy, -box.hy, box.hy);
-    const qx = box.cx + cx, qy = box.cy + cy;
-    const ox = px - qx, oy = py - qy;
-    const distSq = ox * ox + oy * oy;
-    if (distSq > 1e-12) {
-      const dist = Math.sqrt(distSq);
-      return { qx, qy, nx: ox / dist, ny: oy / dist, dist, inside: false };
-    }
-    const penX = box.hx - Math.abs(dx), penY = box.hy - Math.abs(dy);
-    if (penX < penY) {
-      const s = dx >= 0 ? 1 : -1;
-      return { qx: box.cx + s * box.hx, qy: py, nx: s, ny: 0, dist: -penX, inside: true };
-    }
-    const s = dy >= 0 ? 1 : -1;
-    return { qx: px, qy: box.cy + s * box.hy, nx: 0, ny: s, dist: -penY, inside: true };
-  }
-
-  function stepWorld(world, act0, act1, dt) {
-    dt = dt || DT;
-    const reg = world.regime;
-    const rawActs = [act0 || { ux: 0, uy: 0 }, act1 || { ux: 0, uy: 0 }];
-    const cmds = [null, null];
-    for (let k = 0; k < 2; k++) {
-      const uMag = Math.hypot(rawActs[k].ux, rawActs[k].uy);
-      const sc = uMag > U_MAX ? U_MAX / uMag : 1.0;
-      cmds[k] = { ux: rawActs[k].ux * sc, uy: rawActs[k].uy * sc };
-    }
-
-    const prevBodies = world.bodies.map(b => ({ px: b.px, py: b.py, pvx: b.pvx, pvy: b.pvy }));
-    const prevTx = world.tx, prevTy = world.ty;
-    const prevTvx = world.tvx, prevTvy = world.tvy, prevOmega = world.omega, prevTheta = world.theta;
-    const prevGreen = { x: world.greenPad.x, y: world.greenPad.y, th: world.greenPad.th };
-    const prevBlue  = { x: world.bluePad.x,  y: world.bluePad.y,  th: world.bluePad.th };
-    const prevGx = world.gx, prevGy = world.gy, prevGth = world.gtheta;
-
-    if (world.rewardFlash > 0) world.rewardFlash = Math.max(0, world.rewardFlash - dt * 1.8);
-    if (world.coachTimer > 0) {
-      world.coachTimer = Math.max(0, world.coachTimer - dt);
-      world.coachTotalTime += dt;
-    }
-
-    let gfx = 0, gfy = 0, gtau = 0;
-    if (world.gustTimer > 0) {
-      world.gustTimer = Math.max(0, world.gustTimer - dt);
-      world.gustActive = world.gustTimer > 0;
-      gfx = world.gustFx; gfy = world.gustFy; gtau = world.gustTau;
-    } else { world.gustActive = false; }
-
-    const ct = Math.cos(world.theta), st = Math.sin(world.theta);
-    const tvLx = ct * world.tvx + st * world.tvy;
-    const tvLy = -st * world.tvx + ct * world.tvy;
-    const boxes = world.shape.boxes;
-
-    // 1. Per-agent contact forces with object
-    const contacts = [];
-    for (let k = 0; k < 2; k++) {
-      const b = world.bodies[k];
-      const dxw = b.px - world.tx, dyw = b.py - world.ty;
-      const plx = ct * dxw + st * dyw, ply = -st * dxw + ct * dyw;
-      const pvLx = ct * b.pvx + st * b.pvy, pvLy = -st * b.pvx + ct * b.pvy;
-
-      let fxLoc = 0, fyLoc = 0, tau0 = 0, totalFn = 0;
-      let avgRx = 0, avgRy = 0, avgNx = 0, avgNy = 0;
-      let inContact = false, maxPen = 0, pushOutLx = 0, pushOutLy = 0;
-      let bestSurfVx = tvLx, bestSurfVy = tvLy;
-
-      for (let bi = 0; bi < boxes.length; bi++) {
-        const c = closestPointBox(plx, ply, boxes[bi]);
-        const pen = R_PUSH - c.dist;
-        if (pen > 0) {
-          inContact = true;
-          const surfVx = tvLx - world.omega * c.qy, surfVy = tvLy + world.omega * c.qx;
-          const rvx = pvLx - surfVx, rvy = pvLy - surfVy;
-          const vApp = -(rvx * c.nx + rvy * c.ny);
-          const fn = Math.max(0, K_CONTACT * pen + C_CONTACT * Math.max(-0.5, vApp));
-          const txDir = -c.ny, tyDir = c.nx;
-          const ft = clamp((rvx * txDir + rvy * tyDir) * K_TANG, -MU_SLIDE * fn, MU_SLIDE * fn);
-          const fx = -c.nx * fn + txDir * ft, fy = -c.ny * fn + tyDir * ft;
-          const t0 = c.qx * fy - c.qy * fx;
-
-          fxLoc += fx; fyLoc += fy; tau0 += t0;
-          avgRx += c.qx * fn; avgRy += c.qy * fn;
-          avgNx += c.nx * fn; avgNy += c.ny * fn;
-          totalFn += fn;
-          if (pen > maxPen) {
-            maxPen = pen;
-            pushOutLx = c.nx * Math.max(0, pen - 0.048);
-            pushOutLy = c.ny * Math.max(0, pen - 0.048);
-            bestSurfVx = surfVx; bestSurfVy = surfVy;
-          }
-        }
-      }
-      if (totalFn > 1e-6) {
-        avgRx /= totalFn; avgRy /= totalFn;
-        const nl = Math.hypot(avgNx, avgNy) || 1;
-        avgNx /= nl; avgNy /= nl;
-      }
-      const fNorm = Math.hypot(fxLoc, fyLoc);
-      if (fNorm > 20.0) {
-        const sc = 20.0 / fNorm;
-        fxLoc *= sc; fyLoc *= sc; tau0 *= sc;
-      }
-      contacts.push({
-        plx, ply, pvLx, pvLy, fxLoc, fyLoc, tau0, totalFn,
-        avgRx, avgRy, avgNx, avgNy, inContact, maxPen, pushOutLx, pushOutLy,
-        bestSurfVx, bestSurfVy,
-      });
-    }
-
-    // 2. Evaluate Physical Pinch (Opposing Normal Force-Closure Grasp!)
-    let pinchQuality = 0, pinchSqueeze = 0;
-    if (contacts[0].inContact && contacts[1].inContact && contacts[0].totalFn > 0.35 && contacts[1].totalFn > 0.35) {
-      const oppose = -(contacts[0].avgNx * contacts[1].avgNx + contacts[0].avgNy * contacts[1].avgNy);
-      const sep = Math.hypot(contacts[0].avgRx - contacts[1].avgRx, contacts[0].avgRy - contacts[1].avgRy);
-      if (oppose > 0.25 && sep > 0.11) {
-        pinchSqueeze = Math.min(contacts[0].totalFn, contacts[1].totalFn);
-        pinchQuality = clamp((oppose - 0.25) / 0.55, 0, 1) * clamp(pinchSqueeze / 1.5, 0, 1);
-      }
-    }
-    world.pinchQuality = pinchQuality;
-    world.pinchSqueeze = pinchSqueeze;
-    world.pinchActive = pinchQuality >= 0.35;
-
-    // 3. Soft-Finger Elastic-Rubber Pinch Coupling (tangential friction + pad torsional grip!)
-    let softPinchTau = 0;
-    if (world.pinchGripPhysics && pinchQuality > 0.05) {
-      for (let k = 0; k < 2; k++) {
-        const c = contacts[k];
-        const txDir = -c.avgNy, tyDir = c.avgNx;
-        const surfVx = tvLx - world.omega * c.avgRy;
-        const surfVy = tvLy + world.omega * c.avgRx;
-        const rvt = (c.pvLx - surfVx) * txDir + (c.pvLy - surfVy) * tyDir;
-        const ftExtra = clamp(rvt * 18.0 * pinchQuality, -0.68 * pinchSqueeze, 0.68 * pinchSqueeze);
-        const efx = txDir * ftExtra, efy = tyDir * ftExtra;
-        c.fxLoc += efx;
-        c.fyLoc += efy;
-        c.tau0 += c.avgRx * efy - c.avgRy * efx;
-      }
-      // Soft-finger contact pad torsional friction: couples T rotation to the two-finger grip axis!
-      const p0 = world.bodies[0], p1 = world.bodies[1];
-      const gdx = p1.px - p0.px, gdy = p1.py - p0.py;
-      const gd2 = gdx * gdx + gdy * gdy;
-      if (gd2 > 0.025) {
-        const omegaGrip = (gdx * (p1.pvy - p0.pvy) - gdy * (p1.pvx - p0.pvx)) / gd2;
-        const maxSoftTau = 0.28 * pinchSqueeze * pinchQuality;
-        softPinchTau = clamp((omegaGrip - world.omega) * 1.8 * pinchQuality, -maxSoftTau, maxSoftTau);
+    for (let gy = 0; gy < SG_H; gy++) {
+      const y = (gy + 0.5) * SG_CELL;
+      for (let gx = 0; gx < SG_W; gx++) {
+        const x = (gx + 0.5) * SG_CELL;
+        const idx = gy * SG_W + gx;
+        blocked[idx] = pointInWall(world.walls, x, y, 0.04) ? 1 : 0;
+        bfsDist[idx] = 1e6;
       }
     }
 
-    const totalFxLoc = contacts[0].fxLoc + contacts[1].fxLoc;
-    const totalFyLoc = contacts[0].fyLoc + contacts[1].fyLoc;
-    const totalTau0  = contacts[0].tau0  + contacts[1].tau0 + softPinchTau;
+    const cgx = clamp(Math.floor(world.cx / SG_CELL), 1, SG_W - 2);
+    const cgy = clamp(Math.floor(world.cy / SG_CELL), 1, SG_H - 2);
+    const startIdx = cgy * SG_W + cgx;
+    blocked[startIdx] = 0;
+    bfsDist[startIdx] = 0;
 
-    // 4. Integrate Rigid-Body Object (with Cooperative Micro-Lift when pinched in coopLift regimes!)
-    const useLift = world.pinchGripPhysics && reg.coopLift;
-    const liftT = useLift ? pinchQuality : 0;
-    const mobMult  = useLift ? (reg.soloMobMult  + liftT * (reg.pinchMobMult  - reg.soloMobMult))  : 1.0;
-    const dragMult = useLift ? (reg.soloDragMult + liftT * (reg.pinchDragMult - reg.soloDragMult)) : 1.0;
-
-    const cx = reg.pivot[0], cy = reg.pivot[1];
-    const rcxW = ct * cx - st * cy, rcyW = st * cx + ct * cy;
-    let xcw = world.tx + rcxW, ycw = world.ty + rcyW;
-    let vcwX = world.tvx - world.omega * rcyW, vcwY = world.tvy + world.omega * rcxW;
-
-    const tauEff = totalTau0 - cx * totalFyLoc + cy * totalFxLoc;
-    const M = reg.M_lin;
-    const aPivotLocX = (M[0] * totalFxLoc + M[1] * totalFyLoc) * mobMult;
-    const aPivotLocY = (M[2] * totalFxLoc + M[3] * totalFyLoc) * mobMult;
-    const effMuLin = reg.mu_lin * dragMult;
-    const effMuW   = reg.mu_w   * dragMult;
-    const aPivotWx = ct * aPivotLocX - st * aPivotLocY - effMuLin * vcwX + gfx;
-    const aPivotWy = st * aPivotLocX + ct * aPivotLocY - effMuLin * vcwY + gfy;
-    const alpha = reg.m_w * mobMult * tauEff - effMuW * world.omega + gtau;
-
-    vcwX += aPivotWx * dt; vcwY += aPivotWy * dt;
-    world.omega = clamp(world.omega + alpha * dt, -8.0, 8.0);
-    xcw += vcwX * dt; ycw += vcwY * dt;
-    world.theta = wrapAngle(world.theta + world.omega * dt);
-
-    const ct2 = Math.cos(world.theta), st2 = Math.sin(world.theta);
-    const rcxW2 = ct2 * cx - st2 * cy, rcyW2 = st2 * cx + ct2 * cy;
-    world.tx = xcw - rcxW2; world.ty = ycw - rcyW2;
-    world.tvx = vcwX + world.omega * rcyW2; world.tvy = vcwY - world.omega * rcxW2;
-
-    let hitWall = false;
-    if (world.tx < -OBJ_LIM_X) { world.tx = -OBJ_LIM_X; if (world.tvx < 0) world.tvx *= -0.15; hitWall = true; }
-    if (world.tx >  OBJ_LIM_X) { world.tx =  OBJ_LIM_X; if (world.tvx > 0) world.tvx *= -0.15; hitWall = true; }
-    if (world.ty < -OBJ_LIM_Y) { world.ty = -OBJ_LIM_Y; if (world.tvy < 0) world.tvy *= -0.15; hitWall = true; }
-    if (world.ty >  OBJ_LIM_Y) { world.ty =  OBJ_LIM_Y; if (world.tvy > 0) world.tvy *= -0.15; hitWall = true; }
-
-    // 5. Agent-Agent Physical Collision (P0 <-> P1)
-    const b0 = world.bodies[0], b1 = world.bodies[1];
-    const adx = b1.px - b0.px, ady = b1.py - b0.py;
-    const adist = Math.hypot(adx, ady);
-    const minSep = 2 * R_PUSH;
-    let aaFx0 = 0, aaFy0 = 0, aaFx1 = 0, aaFy1 = 0;
-    world.agentCollision = false;
-    world.agentCollisionForce = 0;
-    if (adist < minSep) {
-      world.agentCollision = true;
-      const nx = adist > 1e-5 ? adx / adist : 1.0;
-      const ny = adist > 1e-5 ? ady / adist : 0.0;
-      const pen = minSep - adist;
-      const vRelN = (b1.pvx - b0.pvx) * nx + (b1.pvy - b0.pvy) * ny;
-      const fAA = Math.max(0, K_AGENT_AGENT * pen - C_AGENT_AGENT * Math.min(0.6, vRelN));
-      const fClamped = Math.min(26.0, fAA);
-      world.agentCollisionForce = fClamped;
-      aaFx0 = -nx * fClamped; aaFy0 = -ny * fClamped;
-      aaFx1 =  nx * fClamped; aaFy1 =  ny * fClamped;
-      if (pen > 0.025) {
-        const corr = (pen - 0.025) * 0.45;
-        b0.px -= nx * corr; b0.py -= ny * corr;
-        b1.px += nx * corr; b1.py += ny * corr;
-      }
-    }
-
-    // 6. Integrate Both Agents
-    const pusherWalls = [false, false];
-    const pLimX = ARENA_X - R_PUSH, pLimY = ARENA_Y - R_PUSH;
-    for (let k = 0; k < 2; k++) {
-      const b = world.bodies[k], c = contacts[k];
-      const B = getBodyMotorMatrix(world, k);
-      const ux = cmds[k].ux, uy = cmds[k].uy;
-      const paxFree = B[0] * ux + B[1] * uy - MU_PUSH * b.pvx;
-      const payFree = B[2] * ux + B[3] * uy - MU_PUSH * b.pvy;
-      const reactWx = -(ct * c.fxLoc - st * c.fyLoc) * 0.28;
-      const reactWy = -(st * c.fxLoc + ct * c.fyLoc) * 0.28;
-      const aaFx = k === 0 ? aaFx0 : aaFx1;
-      const aaFy = k === 0 ? aaFy0 : aaFy1;
-
-      b.pvx += (paxFree + reactWx + aaFx * 0.45) * dt;
-      b.pvy += (payFree + reactWy + aaFy * 0.45) * dt;
-      b.px += b.pvx * dt;
-      b.py += b.pvy * dt;
-
-      if (c.maxPen > 0.048) {
-        b.px += (ct * c.pushOutLx - st * c.pushOutLy) * 0.7;
-        b.py += (st * c.pushOutLx + ct * c.pushOutLy) * 0.7;
-      }
-
-      if (b.px < -pLimX) { b.px = -pLimX; b.pvx = Math.max(0, b.pvx); pusherWalls[k] = true; }
-      if (b.px >  pLimX) { b.px =  pLimX; b.pvx = Math.min(0, b.pvx); pusherWalls[k] = true; }
-      if (b.py < -pLimY) { b.py = -pLimY; b.pvy = Math.max(0, b.pvy); pusherWalls[k] = true; }
-      if (b.py >  pLimY) { b.py =  pLimY; b.pvy = Math.min(0, b.pvy); pusherWalls[k] = true; }
-
-      b.inContact = c.inContact;
-      b.contactFx = c.fxLoc; b.contactFy = c.fyLoc; b.contactTau0 = c.tau0;
-      b.contactRx = c.avgRx; b.contactRy = c.avgRy;
-      b.contactNx = c.avgNx; b.contactNy = c.avgNy; b.contactFn = c.totalFn;
-    }
-
-    world.time += dt;
-
-    // 7. Compute Observable Kinematics for Each Agent (zero oracle!)
-    const obsTaWx = (world.tvx - prevTvx) / dt;
-    const obsTaWy = (world.tvy - prevTvy) / dt;
-    const obsTaLocX = ct * obsTaWx + st * obsTaWy;
-    const obsTaLocY = -st * obsTaWx + ct * obsTaWy;
-    const obsAlpha = (world.omega - prevOmega) / dt;
-
-    syncActiveGoalAliases(world);
-    world.iou = computeShapeIoU(world.shape, world.tx, world.ty, world.theta, world.gx, world.gy, world.gtheta);
-    const dPad = getDistractorPad(world);
-    world.blueIou = computeShapeIoU(world.shape, world.tx, world.ty, world.theta, dPad.x, dPad.y, dPad.th);
-
-    // 8. Emergent Pathology & Cooperative Telemetry Instrumentation (Evaluator-only!)
-    const m = world.metrics;
-    const tStepDist = Math.hypot(world.tx - prevTx, world.ty - prevTy);
-    const tSpd = Math.hypot(world.tvx, world.tvy) + 0.25 * Math.abs(world.omega);
-    if (world.pinchActive) {
-      m.pinchTime += dt;
-      world.pinchTimeInTrial += dt;
-      if (world.pinchTimeInTrial > 0.18) world.pinchOccurredInTrial = true;
-      m.pinchCarryDist += tStepDist;
-    }
-
-    // Deadlock: both agents pressing hard on the T (or on each other near T) while T barely moves & isn't on goal
-    const bothPressing = contacts[0].totalFn > 0.65 && contacts[1].totalFn > 0.65;
-    const mutuallyPushing = world.agentCollision && world.agentCollisionForce > 2.0 &&
-      Math.hypot(b0.px - world.tx, b0.py - world.ty) < 0.72;
-    if ((bothPressing || mutuallyPushing) && tSpd < 0.045 && world.iou < world.iouThresh) {
-      m.deadlockTimer += dt;
-      if (m.deadlockTimer >= 1.2) {
-        m.deadlockTime += dt;
-        if (!m.inDeadlock) {
-          m.inDeadlock = true;
-          m.deadlockCount++;
-          pushWorldEvent(world, 'deadlock', 'Deadlock #' + m.deadlockCount + ' (symmetric squeeze / stall)');
-        }
-      }
-    } else {
-      m.deadlockTimer = Math.max(0, m.deadlockTimer - dt * 2.5);
-      if (m.deadlockTimer < 0.15) m.inDeadlock = false;
-    }
-
-    // Adversarial Fighting: true tug-of-war, stalled opposing torque fights, or hard near-block collisions!
-    // (Carefully excludes harmonious antipodal stem-pinch squeeze moments that cancel to zero while carrying the T!)
-    if (m.fightDebounce > 0) m.fightDebounce = Math.max(0, m.fightDebounce - dt);
-    let fightingNow = false;
-    if (contacts[0].inContact && contacts[1].inContact && contacts[0].totalFn > 0.55 && contacts[1].totalFn > 0.55 && world.iou < world.iouThresh) {
-      const gxL = ct * (world.gx - world.tx) + st * (world.gy - world.ty);
-      const gyL = -st * (world.gx - world.tx) + ct * (world.gy - world.ty);
-      const gD = Math.hypot(gxL, gyL);
-      const dTh = wrapAngle(world.gtheta - world.theta);
-      const gHatX = gD > 0.03 ? gxL / gD : 0, gHatY = gD > 0.03 ? gyL / gD : 0;
-      const p0 = contacts[0].fxLoc * gHatX + contacts[0].fyLoc * gHatY;
-      const p1 = contacts[1].fxLoc * gHatX + contacts[1].fyLoc * gHatY;
-      const vTowardGoal = tvLx * gHatX + tvLy * gHatY;
-      // Tug-of-war: one drives hard toward goal while the other pushes hard BACKWARD against it, stalling progress!
-      const tugOfWar = gD > 0.14 && vTowardGoal < 0.12 &&
-        ((p0 > 1.4 && p1 < -1.8) || (p1 > 1.4 && p0 < -1.8));
-      // Opposing torque fight: non-collinear / misaligned torques fighting each other while failing to rotate toward goal
-      const rotProgress = world.omega * (dTh >= 0 ? 1 : -1);
-      const pinchCollinear = world.pinchActive && world.pinchQuality > 0.45;
-      const torqueCancel = contacts[0].tau0 * contacts[1].tau0 < -0.14;
-      const torqueFight = torqueCancel && Math.abs(dTh) > 0.24 && rotProgress < 0.15 &&
-        (!pinchCollinear || (tSpd < 0.09 && Math.abs(contacts[0].tau0 + contacts[1].tau0) < 0.14));
-      if (tugOfWar || torqueFight) fightingNow = true;
-    } else if (world.agentCollision && world.agentCollisionForce > 2.8 && Math.hypot(b0.px - world.tx, b0.py - world.ty) < 0.72) {
-      fightingNow = true;
-    }
-    m.inFight = fightingNow;
-    if (fightingNow) {
-      m.fightTime += dt;
-      if (m.fightDebounce <= 0) {
-        m.fightCount++;
-        m.fightDebounce = 1.4;
-        pushWorldEvent(world, 'fight', 'Adversarial fight #' + m.fightCount + ' (tug-of-war / opposing torque)');
-      }
-    }
-
-    // Tripping (agent-agent collisions)
-    if (m.tripDebounce > 0) m.tripDebounce = Math.max(0, m.tripDebounce - dt);
-    if (world.agentCollision && world.agentCollisionForce > 1.2 && m.tripDebounce <= 0) {
-      m.tripCount++;
-      m.tripDebounce = 0.65;
-      pushWorldEvent(world, 'trip', 'Tripped! Agent A ↔ B collision #' + m.tripCount);
-    }
-
-    // Blocking: one agent directly between the other agent and the T-block
-    for (let k = 0; k < 2; k++) {
-      const me = world.bodies[k], ot = world.bodies[1 - k];
-      const toTx = world.tx - me.px, toTy = world.ty - me.py, dMeT = Math.hypot(toTx, toTy);
-      const toOx = ot.px - me.px, toOy = ot.py - me.py, dMeO = Math.hypot(toOx, toOy);
-      if (dMeT > 0.25 && dMeO > 0.05 && dMeO < dMeT - 0.08 && dMeO < 0.36) {
-        const align = (toTx * toOx + toTy * toOy) / (dMeT * dMeO);
-        if (align > 0.86 && Math.hypot(me.pvx, me.pvy) < 0.35) {
-          m.blockingTime += dt * 0.5;
-        }
-      }
-    }
-
-    // Partner-toward-goal shove: an agent collides with partner and drives partner toward the active goal pad!
-    if (m.shoveDebounce > 0) m.shoveDebounce = Math.max(0, m.shoveDebounce - dt);
-    if (world.agentCollision && world.agentCollisionForce > 1.5 && m.shoveDebounce <= 0) {
-      for (let k = 0; k < 2; k++) {
-        const pusher = world.bodies[k], victim = world.bodies[1 - k];
-        const dgX = world.gx - victim.px, dgY = world.gy - victim.py, dVg = Math.hypot(dgX, dgY);
-        const dPg = Math.hypot(world.gx - pusher.px, world.gy - pusher.py);
-        if (dVg < 0.62 && dPg > dVg + 0.08) {
-          const pushDirX = victim.px - pusher.px, pushDirY = victim.py - pusher.py;
-          const pL = Math.hypot(pushDirX, pushDirY) || 1;
-          const towardGoal = (pushDirX * dgX + pushDirY * dgY) / (pL * (dVg || 1));
-          if (towardGoal > 0.65 && !victim.inContact) {
-            m.partnerGoalShoves++;
-            m.shoveDebounce = 1.6;
-            pushWorldEvent(world, 'shove', 'Weird! Agent ' + (k === 0 ? 'A' : 'B') + ' shoved partner toward goal zone! (#' + m.partnerGoalShoves + ')');
-            break;
-          }
-        }
-      }
-    }
-
-    // Landing overshoots: entering near-goal (>55% IoU) and bouncing back out (<40% IoU)
-    if (world.iou >= 0.56) {
-      m.wasInLandingZone = true;
-    } else if (m.wasInLandingZone && world.iou < 0.40) {
-      m.wasInLandingZone = false;
-      m.landingOvershoots++;
-      pushWorldEvent(world, 'landing', 'Landing overshoot #' + m.landingOvershoots + ' (bounced off pad)');
-    }
-
-    // 9. Sparse Environmental Reward Pulse
-    let reward = 0, scored = false, scoredIoU = 0, solveDuration = 0, pinchSolved = false;
-    const rewardSnapTx = world.tx, rewardSnapTy = world.ty, rewardSnapTh = world.theta;
-    const rewardSnapBodies = [
-      { px: b0.px, py: b0.py },
-      { px: b1.px, py: b1.py },
+    // Fast Dijkstra / 8-neighbor geodesic distance through open corridors
+    const queue = [startIdx];
+    const dirs = [
+      [1, 0, SG_CELL], [-1, 0, SG_CELL], [0, 1, SG_CELL], [0, -1, SG_CELL],
+      [1, 1, SG_CELL * 1.414], [1, -1, SG_CELL * 1.414], [-1, 1, SG_CELL * 1.414], [-1, -1, SG_CELL * 1.414],
     ];
-    const rewardSnapPinch = world.pinchQuality;
-
-    if (world.iou >= world.iouThresh) {
-      world.goalHoldTimer += dt;
-      if (world.goalHoldTimer >= world.holdTime) {
-        reward = 1;
-        scored = true;
-        scoredIoU = world.iou;
-        solveDuration = world.time - world.goalSpawnTime;
-        pinchSolved = world.pinchOccurredInTrial || world.pinchActive;
-        world.goalsScored++;
-        if (world.iouThresh >= 0.76) world.fullGoalsScored++;
-        if (pinchSolved) world.pinchSolves++;
-        world.chapterSolves++;
-        world.rewardFlash = 1.0;
-
-        const b = world.bucketStats[world.curBucket];
-        if (b) { b.sum = b.sum * 0.72 + solveDuration; b.cnt = b.cnt * 0.72 + 1; }
-
-        world.goalHistory.push({
-          t: world.time, chapter: world.chapter, regime: world.regime.id,
-          shape: world.shapeId, iou: scoredIoU, dur: solveDuration,
-          full: world.iouThresh >= 0.76, pinched: pinchSolved,
-        });
-        pushWorldEvent(world, 'goal', (pinchSolved ? 'Pinch-Carried Goal!' : 'Solo-Pushed Goal') + ' (' + Math.round(scoredIoU * 100) + '% in ' + solveDuration.toFixed(1) + 's)');
+    let head = 0;
+    while (head < queue.length) {
+      const u = queue[head++];
+      const ux = u % SG_W, uy = (u - ux) / SG_W;
+      const du = bfsDist[u];
+      for (let d = 0; d < 8; d++) {
+        const vx = ux + dirs[d][0], vy = uy + dirs[d][1];
+        if (vx < 0 || vx >= SG_W || vy < 0 || vy >= SG_H) continue;
+        const v = vy * SG_W + vx;
+        if (blocked[v]) continue;
+        const nd = du + dirs[d][2];
+        if (nd < bfsDist[v] - 1e-5) {
+          bfsDist[v] = nd;
+          queue.push(v);
+        }
       }
-    } else {
-      world.goalHoldTimer = Math.max(0, world.goalHoldTimer - dt * 2.0);
     }
 
-    if (Math.floor(world.time * 20) !== Math.floor((world.time - dt) * 20)) {
-      b0.trail.push([b0.px, b0.py]);
-      b1.trail.push([b1.px, b1.py]);
-      world.tTrail.push([world.tx, world.ty]);
-      if (b0.trail.length > 50) b0.trail.shift();
-      if (b1.trail.length > 50) b1.trail.shift();
-      if (world.tTrail.length > 50) world.tTrail.shift();
+    const stDef = STAGES[clamp(world.stage - 1, 0, STAGES.length - 1)];
+    const wBleed = world.isWallTrap ? 0.72 : stDef.bleedWeight;
+    const wPath = 1.0 - wBleed;
+    const lambdaPath = world.isWallTrap ? 3.8 : 2.8;
+    const lambdaBleed = world.isWallTrap ? 2.45 : 1.75;
+
+    for (let gy = 0; gy < SG_H; gy++) {
+      const y = (gy + 0.5) * SG_CELL;
+      for (let gx = 0; gx < SG_W; gx++) {
+        const x = (gx + 0.5) * SG_CELL;
+        const idx = gy * SG_W + gx;
+        const dEuc = Math.hypot(x - world.cx, y - world.cy);
+        const sBleed = Math.exp(-dEuc / lambdaBleed);
+        const sPath = bfsDist[idx] < 1e5 ? Math.exp(-bfsDist[idx] / lambdaPath) : 0;
+        pathScent[idx] = sPath;
+        scent[idx] = clamp(wPath * sPath + wBleed * sBleed, 0, 1);
+      }
     }
 
-    // Build clean per-agent observation bundles (ZERO oracle contact/pinch/shape/gust fields!)
-    const agentObs = [0, 1].map((k) => {
-      const me = world.bodies[k], ot = world.bodies[1 - k];
-      const prevMe = prevBodies[k], prevOt = prevBodies[1 - k];
-      const dxw = prevMe.px - prevTx, dyw = prevMe.py - prevTy;
-      const odxw = prevOt.px - prevTx, odyw = prevOt.py - prevTy;
-      return {
-        agentId: k,
-        ux: cmds[k].ux, uy: cmds[k].uy,
-        prevPvx: prevMe.pvx, prevPvy: prevMe.pvy,
-        prevOvx: prevOt.pvx, prevOvy: prevOt.pvy,
-        prevTvLocX: tvLx, prevTvLocY: tvLy, prevOmega, prevTheta,
-        prevGreen, prevBlue, prevGx, prevGy, prevGth,
-        rewardSnapTx, rewardSnapTy, rewardSnapTh,
-        rewardSnapPx: rewardSnapBodies[k].px, rewardSnapPy: rewardSnapBodies[k].py,
-        rewardSnapOx: rewardSnapBodies[1 - k].px, rewardSnapOy: rewardSnapBodies[1 - k].py,
-        plx: ct * dxw + st * dyw,
-        ply: -st * dxw + ct * dyw,
-        olx: ct * odxw + st * odyw,
-        oly: -st * odxw + ct * odyw,
-        obsPax: (me.pvx - prevMe.pvx) / dt,
-        obsPay: (me.pvy - prevMe.pvy) / dt,
-        obsOax: (ot.pvx - prevOt.pvx) / dt,
-        obsOay: (ot.pvy - prevOt.pvy) / dt,
-        obsTaLocX, obsTaLocY, obsAlpha,
-        hitWall, pusherWall: pusherWalls[k],
-        reward, scored, scoredIoU, solveDuration, pinchSolved,
-        coachedStep: world.coachTimer > 0,
-      };
-    });
-
-    return {
-      agentObs,
-      reward, scored, scoredIoU, solveDuration, pinchSolved, rewardSnapPinch,
-    };
+    world.scentGrid = scent;
+    world.scentBlocked = blocked;
+    world.bfsDistGrid = bfsDist;
+    // Measure start geodesic distance for delayed-gratification telemetry
+    const mgx = clamp(Math.floor(world.mouse.x / SG_CELL), 0, SG_W - 1);
+    const mgy = clamp(Math.floor(world.mouse.y / SG_CELL), 0, SG_H - 1);
+    world.trialStartGeodesic = bfsDist[mgy * SG_W + mgx];
+    world.trialStartEuclid = Math.hypot(world.mouse.x - world.cx, world.mouse.y - world.cy);
+    world.trialMinScentSeen = sampleScent(world, world.mouse.x, world.mouse.y);
+    world.trialStartScent = world.trialMinScentSeen;
   }
 
-  // Build strict zero-oracle public observation view for agent `idx`
-  function makeAgentView(world, idx, oracleGoal, enableCoupling) {
-    const me = world.bodies[idx], ot = world.bodies[1 - idx];
-    const pBus = enableCoupling ? world.handBus[1 - idx] : null;
-    const partnerSignal = (pBus && pBus.active) ? {
-      active: true,
-      phase: pBus.phase,
-      isAnchor: pBus.isAnchor,
-      commitScore: pBus.commitScore,
-      hasSpot: pBus.hasSpot,
-      rx: pBus.rx, ry: pBus.ry, nx: pBus.nx, ny: pBus.ny,
-      ready: pBus.ready,
-      inContact: pBus.inContact,
-      twistLx: pBus.twistLx, twistLy: pBus.twistLy, twistW: pBus.twistW,
-      goalConf: pBus.goalConf,
-      estIoU: pBus.estIoU,
-      stalled: pBus.stalled,
-    } : null;
-    return {
-      id: idx,
-      time: world.time,
-      tx: world.tx, ty: world.ty, theta: world.theta,
-      tvx: world.tvx, tvy: world.tvy, omega: world.omega,
-      px: me.px, py: me.py, pvx: me.pvx, pvy: me.pvy,
-      ox: ot.px, oy: ot.py, ovx: ot.pvx, ovy: ot.pvy,
-      greenPad: { x: world.greenPad.x, y: world.greenPad.y, th: world.greenPad.th },
-      bluePad:  { x: world.bluePad.x,  y: world.bluePad.y,  th: world.bluePad.th },
-      oracleGoalPose: oracleGoal ? { x: world.gx, y: world.gy, th: world.gtheta, pad: world.rewardPad } : null,
-      partnerSignal,
-    };
-  }
-
-  // === AGENT CODE START (audited by Zero-Oracle & Decentralization Static Leak Guard) ===
-
-  // ==================== Learned Occupancy Grid + Partner-Aware Dijkstra ====================
-  function locToCell(lx, ly) {
-    const gx = clamp(Math.floor((lx + GRID_HALF) / GRID_CELL), 0, GRID_N - 1);
-    const gy = clamp(Math.floor((ly + GRID_HALF) / GRID_CELL), 0, GRID_N - 1);
-    return { gx, gy, idx: gy * GRID_N + gx };
-  }
-  function cellToLoc(gx, gy) {
-    return { lx: -GRID_HALF + (gx + 0.5) * GRID_CELL, ly: -GRID_HALF + (gy + 0.5) * GRID_CELL };
-  }
-
-  function estimatePoseAlignment(tx, ty, th, gx, gy, gth) {
-    const dx = tx - gx, dy = ty - gy;
-    const dth = wrapAngle(th - gth);
-    return Math.exp(-(dx * dx + dy * dy) / (2 * 0.14 * 0.14) - (dth * dth) / (2 * 0.55 * 0.55));
-  }
-
-  function sampleBumpGridBilinear(grid, lx, ly) {
-    const fx = (lx + GRID_HALF) / GRID_CELL - 0.5;
-    const fy = (ly + GRID_HALF) / GRID_CELL - 0.5;
-    if (fx < -0.5 || fx > GRID_N - 0.5 || fy < -0.5 || fy > GRID_N - 0.5) return 0;
-    const x0 = clamp(Math.floor(fx), 0, GRID_N - 1);
-    const y0 = clamp(Math.floor(fy), 0, GRID_N - 1);
-    const x1 = clamp(x0 + 1, 0, GRID_N - 1);
-    const y1 = clamp(y0 + 1, 0, GRID_N - 1);
-    const wx = clamp(fx - x0, 0, 1);
-    const wy = clamp(fy - y0, 0, 1);
-    const v00 = grid[y0 * GRID_N + x0], v10 = grid[y0 * GRID_N + x1];
-    const v01 = grid[y1 * GRID_N + x0], v11 = grid[y1 * GRID_N + x1];
+  function sampleScent(world, x, y) {
+    const fx = clamp(x / SG_CELL - 0.5, 0, SG_W - 1.001);
+    const fy = clamp(y / SG_CELL - 0.5, 0, SG_H - 1.001);
+    const x0 = Math.floor(fx), y0 = Math.floor(fy);
+    const x1 = Math.min(SG_W - 1, x0 + 1), y1 = Math.min(SG_H - 1, y0 + 1);
+    const wx = fx - x0, wy = fy - y0;
+    const g = world.scentGrid;
+    const v00 = g[y0 * SG_W + x0], v10 = g[y0 * SG_W + x1];
+    const v01 = g[y1 * SG_W + x0], v11 = g[y1 * SG_W + x1];
     return (v00 * (1 - wx) + v10 * wx) * (1 - wy) + (v01 * (1 - wx) + v11 * wx) * wy;
   }
 
-  function estimateLearnedGridOverlap(agent, tx, ty, th, gx, gy, gth) {
-    const poseEst = estimatePoseAlignment(tx, ty, th, gx, gy, gth);
-    const grid = agent.bumpGrid;
-    const c1 = Math.cos(th), s1 = Math.sin(th);
-    const c2 = Math.cos(gth), s2 = Math.sin(gth);
-    let nOcc = 0, mass = 0, inter = 0;
-    for (let cy = 0; cy < GRID_N; cy++) {
-      const ly = -GRID_HALF + (cy + 0.5) * GRID_CELL;
-      const row = cy * GRID_N;
-      for (let cx = 0; cx < GRID_N; cx++) {
-        const w = grid[row + cx];
-        if (w < 0.25) continue;
-        nOcc++;
-        const lx = -GRID_HALF + (cx + 0.5) * GRID_CELL;
-        const wx = tx + c1 * lx - s1 * ly - gx;
-        const wy = ty + s1 * lx + c1 * ly - gy;
-        const lx2 = c2 * wx + s2 * wy;
-        const ly2 = -s2 * wx + c2 * wy;
-        const w2 = sampleBumpGridBilinear(grid, lx2, ly2);
-        mass += w;
-        inter += (w < w2 ? w : w2);
-      }
+  // ==================== Raycasting for Narrow-FOV Eyes ====================
+  function rayRectDist(ox, oy, dx, dy, r, maxD) {
+    let tmin = 0, tmax = maxD;
+    if (Math.abs(dx) < 1e-8) {
+      if (ox < r.x0 || ox > r.x1) return maxD;
+    } else {
+      let t1 = (r.x0 - ox) / dx, t2 = (r.x1 - ox) / dx;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return maxD;
     }
-    if (nOcc < 3 || mass <= 1e-6) return poseEst;
-    const gridIoU = inter / Math.max(1e-6, 2 * mass - inter);
-    const blend = clamp((nOcc - 2) / 6, 0, 1);
-    return (1 - blend) * poseEst + blend * gridIoU;
+    if (Math.abs(dy) < 1e-8) {
+      if (oy < r.y0 || oy > r.y1) return maxD;
+    } else {
+      let t1 = (r.y0 - oy) / dy, t2 = (r.y1 - oy) / dy;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return maxD;
+    }
+    return tmin >= 0 ? tmin : maxD;
   }
 
-  // Zero-oracle proprioceptive contact & partner-bump disambiguator!
-  function estimateKinematicContact(agent, obs) {
-    const m = agent.blendedModel;
-    const ct = Math.cos(obs.prevTheta), st = Math.sin(obs.prevTheta);
+  function rayCircleDist(ox, oy, dx, dy, cx, cy, rad, maxD) {
+    const fx = ox - cx, fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - rad * rad;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return maxD;
+    const sq = Math.sqrt(disc);
+    const t1 = (-b - sq) * 0.5;
+    if (t1 >= 0 && t1 < maxD) return t1;
+    const t2 = (-b + sq) * 0.5;
+    if (t2 >= 0 && t2 < maxD) return t2;
+    return maxD;
+  }
 
-    // 1. Predicted free-space pusher acceleration vs observed
-    const predPax = m.Bx[0] * obs.ux + m.Bx[1] * obs.uy - MU_PUSH * obs.prevPvx;
-    const predPay = m.By[0] * obs.ux + m.By[1] * obs.uy - MU_PUSH * obs.prevPvy;
-    const defWx = predPax - obs.obsPax;
-    const defWy = predPay - obs.obsPay;
-    const daLocX = ct * defWx + st * defWy;
-    const daLocY = -st * defWx + ct * defWy;
-    const daMag = Math.hypot(daLocX, daLocY);
+  function castEyeRays(world) {
+    const m = world.mouse;
+    const baseAng = m.theta + m.gaze;
+    const rays = new Array(NUM_RAYS);
+    let sumD = 0, minD = VIS_RANGE, sumL = 0, sumR = 0;
+    let cheeseBest = 0, cheeseOffSum = 0, cheeseW = 0;
 
-    // 2. Check if bumper deflection came from hitting the OTHER agent disc!
-    const dPartner = Math.hypot(obs.plx - obs.olx, obs.ply - obs.oly);
-    const nearPartner = dPartner < 2 * R_PUSH + 0.032;
-    let partnerBump = false;
-    if (nearPartner && daMag > 0.14) {
-      const toPartnerX = (obs.olx - obs.plx) / Math.max(1e-4, dPartner);
-      const toPartnerY = (obs.oly - obs.ply) / Math.max(1e-4, dPartner);
-      const alignP = (daLocX * toPartnerX + daLocY * toPartnerY) / daMag;
-      if (alignP > 0.45) partnerBump = true;
-    }
+    for (let i = 0; i < NUM_RAYS; i++) {
+      const frac = NUM_RAYS === 1 ? 0 : (i / (NUM_RAYS - 1)) * 2 - 1; // -1 .. +1
+      const ang = baseAng + frac * FOV_HALF;
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      let wDist = VIS_RANGE;
+      for (let w = 0; w < world.walls.length; w++) {
+        const d = rayRectDist(m.x, m.y, dx, dy, world.walls[w], wDist);
+        if (d < wDist) wDist = d;
+      }
+      const cDist = rayCircleDist(m.x, m.y, dx, dy, world.cx, world.cy, R_CHEESE + 0.05, wDist);
+      const hitCheese = cDist < wDist - 0.01;
+      const effDist = hitCheese ? cDist : wDist;
 
-    // 3. Predicted free-space object acceleration vs observed
-    const freeAx = -m.muX * obs.prevTvLocX + m.dXw * obs.prevOmega;
-    const freeAy = -m.muY * obs.prevTvLocY + m.dYw * obs.prevOmega;
-    const freeAl = -m.muW * obs.prevOmega;
-    const objAccErr = Math.hypot(obs.obsTaLocX - freeAx, obs.obsTaLocY - freeAy) + 0.14 * Math.abs(obs.obsAlpha - freeAl);
-
-    const nearObj = Math.hypot(obs.plx, obs.ply) < 0.62;
-    const trustEff = agent.effSurprise < 0.52;
-    const filterPartner = agent.enablePartnerDynamics && partnerBump;
-    const kinContact = !obs.pusherWall && nearObj && !filterPartner && (
-      (!obs.hitWall && objAccErr > 0.14 && daMag > 0.055) ||
-      (trustEff && daMag > 0.22 && Math.hypot(obs.plx, obs.ply) < 0.46) ||
-      (obs.hitWall && trustEff && daMag > 0.14)
-    );
-
-    // 4. Kinematic inference of whether PARTNER is near/touching the object!
-    const partnerDistObj = Math.hypot(obs.olx, obs.oly);
-    const partnerNearObj = partnerDistObj < 0.50;
-    const pRadX = partnerDistObj > 1e-4 ? -obs.olx / partnerDistObj : 0;
-    const pRadY = partnerDistObj > 1e-4 ? -obs.oly / partnerDistObj : 0;
-    const myDistObj = Math.hypot(obs.plx, obs.ply);
-    const myRadX = myDistObj > 1e-4 ? -obs.plx / myDistObj : 0;
-    const myRadY = myDistObj > 1e-4 ? -obs.ply / myDistObj : 0;
-    const opposingSide = (pRadX * myRadX + pRadY * myRadY) < -0.25;
-
-    if (!kinContact || !trustEff) {
-      return {
-        active: false, fx: 0, fy: 0, tau0: 0, fMag: 0, trustForce: trustEff,
-        partnerBump, partnerNearObj, opposingSide, objAccErr,
+      rays[i] = {
+        ang, frac,
+        dist: effDist,
+        normDist: clamp(effDist / VIS_RANGE, 0, 1),
+        wallDist: wDist,
+        hitCheese,
       };
+      const nd = clamp(wDist / VIS_RANGE, 0, 1);
+      sumD += nd;
+      if (wDist < minD) minD = wDist;
+      if (frac < 0) sumL += nd;
+      else if (frac > 0) sumR += nd;
+      if (hitCheese) {
+        const str = clamp(1.0 - cDist / VIS_RANGE, 0.15, 1.0);
+        if (str > cheeseBest) cheeseBest = str;
+        cheeseOffSum += frac * str;
+        cheeseW += str;
+      }
     }
 
-    const fx = clamp(daLocX / 0.28, -20.0, 20.0);
-    const fy = clamp(daLocY / 0.28, -20.0, 20.0);
-    const fMag = Math.hypot(fx, fy);
-    let tau0 = 0;
-    if (fMag > 0.20) {
-      const rx = obs.plx + (fx / fMag) * R_PUSH;
-      const ry = obs.ply + (fy / fMag) * R_PUSH;
-      tau0 = rx * fy - ry * fx;
-    }
-    return {
-      active: true, fx, fy, tau0, fMag, trustForce: true,
-      partnerBump, partnerNearObj, opposingSide, objAccErr,
+    const vis = {
+      rays,
+      visOpen: sumD / NUM_RAYS,
+      visOpenL: sumL / Math.max(1, Math.floor(NUM_RAYS / 2)),
+      visOpenR: sumR / Math.max(1, Math.floor(NUM_RAYS / 2)),
+      visMin: clamp(minD / VIS_RANGE, 0, 1),
+      visCheese: cheeseBest,
+      visCheeseOff: cheeseW > 0 ? clamp(cheeseOffSum / cheeseW, -1, 1) : 0,
     };
+    world.lastVis = vis;
+    return vis;
   }
 
-  function updateLearnedBumpGrid(agent, obs, kin) {
-    const grid = agent.bumpGrid, plx = obs.plx, ply = obs.ply;
-    if (kin.active) {
-      const fMag = kin.fMag;
-      if (fMag > 0.40) {
-        const dirX = kin.fx / fMag, dirY = kin.fy / fMag;
-        const pts = [
-          [plx + dirX * R_PUSH, ply + dirY * R_PUSH, 0.50],
-          [plx + dirX * (R_PUSH + 0.065), ply + dirY * (R_PUSH + 0.065), 0.42],
-          [plx + dirX * (R_PUSH + 0.125), ply + dirY * (R_PUSH + 0.125), 0.30],
-        ];
-        for (let p = 0; p < pts.length; p++) {
-          const [px, py, add] = pts[p];
-          if (Math.abs(px) < GRID_HALF && Math.abs(py) < GRID_HALF) {
-            const c = locToCell(px, py);
-            const prev = grid[c.idx];
-            grid[c.idx] = Math.min(1.0, prev + add);
-            if (prev < 0.25 && grid[c.idx] >= 0.25) agent.mappedSolidCells++;
-          }
-        }
-        agent.totalBumps++;
-      }
-    } else if (!kin.partnerBump && Math.abs(plx) < GRID_HALF && Math.abs(ply) < GRID_HALF) {
-      const c = locToCell(plx, ply);
-      grid[c.idx] = Math.max(0, grid[c.idx] - 0.03);
-    }
-  }
-
-  const _dist = new Float32Array(GRID_N * GRID_N);
-  const _prev = new Int16Array(GRID_N * GRID_N);
-  const _vis = new Uint8Array(GRID_N * GRID_N);
-  const _infCost = new Float32Array(GRID_N * GRID_N);
-
-  function planPathOnLearnedGrid(agent, view, startLx, startLy, goalLx, goalLy) {
-    const N = GRID_N, total = N * N, grid = agent.bumpGrid;
-    const sc = locToCell(startLx, startLy), gc = locToCell(goalLx, goalLy);
-    if (sc.idx === gc.idx) return [[goalLx, goalLy]];
-
-    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
-    // Partner position in object-local frame (predicted 0.12s ahead!)
-    const odx = view.ox - view.tx, ody = view.oy - view.ty;
-    const olx = ct * odx + st * ody + (ct * view.ovx + st * view.ovy) * 0.10;
-    const oly = -st * odx + ct * ody + (-st * view.ovx + ct * view.ovy) * 0.10;
-    const avoidPartner = agent.enablePartnerAvoidance;
-
-    for (let gy = 0; gy < N; gy++) {
-      for (let gx = 0; gx < N; gx++) {
-        const idx = gy * N + gx;
-        let maxVal = grid[idx];
-        for (let dy = -2; dy <= 2; dy++) {
-          const ny = gy + dy; if (ny < 0 || ny >= N) continue;
-          for (let dx = -2; dx <= 2; dx++) {
-            const nx = gx + dx; if (nx < 0 || nx >= N) continue;
-            const d2 = dx * dx + dy * dy; if (d2 > 5) continue;
-            const v = grid[ny * N + nx] * (d2 === 0 ? 1.0 : d2 <= 2 ? 0.92 : 0.72);
-            if (v > maxVal) maxVal = v;
-          }
-        }
-        const loc = cellToLoc(gx, gy);
-        const wx = view.tx + ct * loc.lx - st * loc.ly;
-        const wy = view.ty + st * loc.lx + ct * loc.ly;
-        const wallPen = (Math.abs(wx) > ARENA_X - R_PUSH - 0.02 || Math.abs(wy) > ARENA_Y - R_PUSH - 0.02) ? 48.0 : 0;
-        let partnerPen = 0;
-        if (avoidPartner) {
-          const dp = Math.hypot(loc.lx - olx, loc.ly - oly);
-          if (dp < 2.4 * R_PUSH) {
-            partnerPen = 42.0 * (1.0 - dp / (2.4 * R_PUSH));
-          }
-        }
-        _infCost[idx] = maxVal * 58.0 + wallPen + partnerPen;
-        _dist[idx] = 1e9; _prev[idx] = -1; _vis[idx] = 0;
-      }
-    }
-    _infCost[sc.idx] *= 0.15; _infCost[gc.idx] *= 0.15;
-    _dist[sc.idx] = 0;
-    const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
-
-    for (let iter = 0; iter < total; iter++) {
-      let u = -1, bestD = 1e8;
-      for (let i = 0; i < total; i++) if (!_vis[i] && _dist[i] < bestD) { bestD = _dist[i]; u = i; }
-      if (u === -1 || u === gc.idx) break;
-      _vis[u] = 1;
-      const ux = u % N, uy = (u - ux) / N;
-      for (let d = 0; d < 8; d++) {
-        const vx = ux + dirs[d][0], vy = uy + dirs[d][1];
-        if (vx < 0 || vx >= N || vy < 0 || vy >= N) continue;
-        const v = vy * N + vx; if (_vis[v]) continue;
-        const nd = bestD + dirs[d][2] * (1.0 + _infCost[v]);
-        if (nd < _dist[v]) { _dist[v] = nd; _prev[v] = u; }
-      }
-    }
-
-    const rev = [];
-    let cur = gc.idx, guard = 0;
-    while (cur !== -1 && cur !== sc.idx && guard++ < 80) {
-      const cx = cur % N, cy = (cur - cx) / N;
-      const loc = cellToLoc(cx, cy);
-      rev.push([loc.lx, loc.ly]);
-      cur = _prev[cur];
-    }
-    rev.reverse();
-    if (rev.length > 0) rev[rev.length - 1] = [goalLx, goalLy];
-    else rev.push([goalLx, goalLy]);
-    return rev;
-  }
-
-  // ==================== RLS Dynamics Helpers ====================
-  function rlsUpdate2(w, P, x0, x1, y, lambda, huberDelta, lrScale) {
-    const rawErr = y - (w[0] * x0 + w[1] * x1);
-    const effErr = Math.abs(rawErr) > huberDelta ? (rawErr > 0 ? huberDelta : -huberDelta) : rawErr;
-    const Px0 = P[0] * x0 + P[1] * x1, Px1 = P[2] * x0 + P[3] * x1;
-    const denom = lambda + x0 * Px0 + x1 * Px1;
-    const k0 = Px0 / denom, k1 = Px1 / denom;
-    w[0] += lrScale * k0 * effErr; w[1] += lrScale * k1 * effErr;
-    const invL = 1.0 / (1.0 - lrScale * (1.0 - lambda));
-    P[0] = clamp((P[0] - lrScale * k0 * Px0) * invL, 1e-4, 25.0);
-    P[1] = clamp((P[1] - lrScale * k0 * Px1) * invL, -15.0, 15.0);
-    P[2] = clamp((P[2] - lrScale * k1 * Px0) * invL, -15.0, 15.0);
-    P[3] = clamp((P[3] - lrScale * k1 * Px1) * invL, 1e-4, 25.0);
-    return rawErr;
-  }
-
-  function rlsUpdate3(w, P, x0, x1, x2, y, lambda, huberDelta, lrScale) {
-    const rawErr = y - (w[0] * x0 + w[1] * x1 + w[2] * x2);
-    const effErr = Math.abs(rawErr) > huberDelta ? (rawErr > 0 ? huberDelta : -huberDelta) : rawErr;
-    const Px0 = P[0] * x0 + P[1] * x1 + P[2] * x2;
-    const Px1 = P[3] * x0 + P[4] * x1 + P[5] * x2;
-    const Px2 = P[6] * x0 + P[7] * x1 + P[8] * x2;
-    const denom = lambda + x0 * Px0 + x1 * Px1 + x2 * Px2;
-    const k0 = Px0 / denom, k1 = Px1 / denom, k2 = Px2 / denom;
-    w[0] += lrScale * k0 * effErr; w[1] += lrScale * k1 * effErr; w[2] += lrScale * k2 * effErr;
-    const invL = 1.0 / (1.0 - lrScale * (1.0 - lambda));
-    P[0] = clamp((P[0] - lrScale * k0 * Px0) * invL, 1e-4, 40.0);
-    P[1] = clamp((P[1] - lrScale * k0 * Px1) * invL, -20.0, 20.0);
-    P[2] = clamp((P[2] - lrScale * k0 * Px2) * invL, -20.0, 20.0);
-    P[3] = clamp((P[3] - lrScale * k1 * Px0) * invL, -20.0, 20.0);
-    P[4] = clamp((P[4] - lrScale * k1 * Px1) * invL, 1e-4, 40.0);
-    P[5] = clamp((P[5] - lrScale * k1 * Px2) * invL, -20.0, 20.0);
-    P[6] = clamp((P[6] - lrScale * k2 * Px0) * invL, -20.0, 20.0);
-    P[7] = clamp((P[7] - lrScale * k2 * Px1) * invL, -20.0, 20.0);
-    P[8] = clamp((P[8] - lrScale * k2 * Px2) * invL, 1e-4, 40.0);
-    return rawErr;
-  }
-
-  function quadForm3(P, x0, x1, x2) {
-    return Math.max(0, x0 * (P[0]*x0+P[1]*x1+P[2]*x2) + x1 * (P[3]*x0+P[4]*x1+P[5]*x2) + x2 * (P[6]*x0+P[7]*x1+P[8]*x2));
-  }
-
-  // ==================== Partner-as-World-Dynamics Online RLS Model ====================
-  // Learns the other agent's behavior purely from its externally observed kinematics & residual
-  // object motion — zero telepathy!
-  function createPartnerModel() {
-    return {
-      // 3-feature RLS predicting partner's T-local velocity components:
-      // phi = [inwardRadialToT, goalDirLocal, selfVelLocal] -> learns [pinchTendency, carryTendency, persistence]
-      wVel: [0.25, 0.25, 0.72],
-      PVel: [2.0, 0, 0, 0, 2.0, 0, 0, 0, 1.5],
-      // Inferred partner contact force on the T-block (T-local)
-      estFx: 0, estFy: 0, estTau0: 0, estFMag: 0,
-      estPartnerTouching: false,
-      estPinchScore: 0, // Agent's own kinematic inference of whether we are currently pinching!
-      // Learned cooperative mobility gain when pinching (discovered purely from object acceleration!)
-      pinchLiftEst: 1.0,
-      soloMobEst: 1.0,
-      // Online partner surprise & prediction error (spikes if partner is sabotaged / changes strategy!)
-      predErrSmooth: 0.25,
-      partnerSurprise: 0.0,
-      coopScore: 0.5,
-      obsCount: 0,
-      partnerBumpsSeen: 0,
-      roleText: 'Observing partner...',
-    };
-  }
-
-  function updatePartnerModel(agent, view, obs, kin, estTarget) {
-    const pm = agent.partnerModel;
-    if (!agent.enablePartnerDynamics) {
-      pm.estFx = 0; pm.estFy = 0; pm.estTau0 = 0; pm.estFMag = 0;
-      pm.estPartnerTouching = false;
-      pm.estPinchScore = 0;
-      pm.partnerSurprise = 0;
-      pm.roleText = 'Blind to partner (Naive)';
-      return;
-    }
-
-    const ct = Math.cos(obs.prevTheta), st = Math.sin(obs.prevTheta);
-    const olx = obs.olx, oly = obs.oly;
-    const oDist = Math.hypot(olx, oly);
-    const inX = oDist > 1e-4 ? -olx / oDist : 0;
-    const inY = oDist > 1e-4 ? -oly / oDist : 0;
-
-    // Observed partner velocity in T-local frame (previous & current)
-    const prevOvLx = ct * obs.prevOvx + st * obs.prevOvy;
-    const prevOvLy = -st * obs.prevOvx + ct * obs.prevOvy;
-    const ct2 = Math.cos(view.theta), st2 = Math.sin(view.theta);
-    const curOvLx = ct2 * view.ovx + st2 * view.ovy;
-    const curOvLy = -st2 * view.ovx + ct2 * view.ovy;
-
-    // Goal direction in T-local frame
-    let gLx = 0, gLy = 0;
-    if (estTarget) {
-      const gxW = estTarget.x - view.tx, gyW = estTarget.y - view.ty;
-      const gD = Math.hypot(gxW, gyW);
-      if (gD > 0.03) {
-        gLx = (ct * gxW + st * gyW) / gD;
-        gLy = (-st * gxW + ct * gyW) / gD;
-      }
-    }
-
-    // 1. Predict partner's next T-local velocity via learned RLS behavior weights & measure surprise!
-    const predVx = pm.wVel[0] * inX + pm.wVel[1] * gLx + pm.wVel[2] * prevOvLx;
-    const predVy = pm.wVel[0] * inY + pm.wVel[1] * gLy + pm.wVel[2] * prevOvLy;
-    const errVx = curOvLx - predVx;
-    const errVy = curOvLy - predVy;
-    const vErr = Math.hypot(errVx, errVy);
-
-    pm.predErrSmooth = 0.90 * pm.predErrSmooth + 0.10 * Math.min(2.5, vErr);
-    pm.partnerSurprise = clamp((pm.predErrSmooth - 0.18) / 0.85, 0, 1);
-
-    // Update scalar-coupled RLS weights (shared isotropic behavioral response in x & y)
-    const Pcopy = pm.PVel.slice();
-    rlsUpdate3(pm.wVel, pm.PVel, inX, gLx, prevOvLx, curOvLx, 0.985, 1.5, 0.35);
-    rlsUpdate3(pm.wVel, Pcopy,   inY, gLy, prevOvLy, curOvLy, 0.985, 1.5, 0.35);
-    pm.wVel[0] = clamp(pm.wVel[0], -0.6, 1.2);  // Inward pinch/approach gain
-    pm.wVel[1] = clamp(pm.wVel[1], -0.8, 1.2);  // Goal-carry alignment gain
-    pm.wVel[2] = clamp(pm.wVel[2],  0.1, 0.98); // Velocity persistence
-    pm.obsCount++;
-
-    if (kin.partnerBump) pm.partnerBumpsSeen++;
-
-    // 2. Infer partner's contact wrench on the T-block from RESIDUAL object acceleration + partner proximity!
-    const m = agent.blendedModel;
-    const freeAx = -m.muX * obs.prevTvLocX + m.dXw * obs.prevOmega;
-    const freeAy = -m.muY * obs.prevTvLocY + m.dYw * obs.prevOmega;
-    const myAx = kin.active ? (m.Gx[0] * kin.fx + m.Gx[1] * kin.fy + m.Gx[2] * kin.tau0) : 0;
-    const myAy = kin.active ? (m.Gy[0] * kin.fx + m.Gy[1] * kin.fy + m.Gy[2] * kin.tau0) : 0;
-    const resAx = obs.obsTaLocX - (freeAx + myAx);
-    const resAy = obs.obsTaLocY - (freeAy + myAy);
-
-    // Also check if partner is near our touch-mapped surface (or close to T center)
-    const surfSample = sampleBumpGridBilinear(agent.bumpGrid, olx + inX * R_PUSH, oly + inY * R_PUSH);
-    const partnerCloseToSurf = oDist < 0.44 || (oDist < 0.56 && surfSample > 0.22);
-    const partnerSpd = Math.hypot(curOvLx, curOvLy);
-    const partnerDecelInward = -(ct * obs.obsOax + st * obs.obsOay) * inX - (-st * obs.obsOax + ct * obs.obsOay) * inY;
-
-    const pTouching = partnerCloseToSurf && (
-      Math.hypot(resAx, resAy) > 0.22 ||
-      partnerDecelInward > 0.35 ||
-      (oDist < 0.38 && partnerSpd < 0.8)
-    );
-    pm.estPartnerTouching = pTouching;
-
-    if (pTouching && !obs.hitWall) {
-      // Estimate partner force combining residual acceleration & partner's learned inward+carry drive
-      const gScale = Math.max(0.45, Math.hypot(m.Gx[0], m.Gy[0]));
-      const rawFx = clamp(resAx / gScale, -12, 12);
-      const rawFy = clamp(resAy / gScale, -12, 12);
-      // Blend with predicted kinematic intent so steady opposing squeeze (where net acc ~ 0!) is STILL perceived!
-      const squeezeEst = clamp(1.2 + Math.max(0, pm.wVel[0]) * 3.8 + Math.max(0, partnerDecelInward) * 0.4, 0.8, 5.0);
-      const blendFx = 0.55 * rawFx + 0.45 * (inX * squeezeEst + gLx * Math.max(0, pm.wVel[1]) * 3.0);
-      const blendFy = 0.55 * rawFy + 0.45 * (inY * squeezeEst + gLy * Math.max(0, pm.wVel[1]) * 3.0);
-      pm.estFx = 0.70 * pm.estFx + 0.30 * blendFx;
-      pm.estFy = 0.70 * pm.estFy + 0.30 * blendFy;
-      const prx = olx + inX * R_PUSH, pry = oly + inY * R_PUSH;
-      pm.estTau0 = prx * pm.estFy - pry * pm.estFx;
-      pm.estFMag = Math.hypot(pm.estFx, pm.estFy);
-    } else {
-      pm.estFx *= 0.65; pm.estFy *= 0.65; pm.estTau0 *= 0.65; pm.estFMag *= 0.65;
-    }
-
-    // 3. Zero-oracle Pinch Inference: Am I touching AND partner touching from the opposing side?
-    if (kin.active && pTouching && kin.opposingSide) {
-      pm.estPinchScore = clamp(pm.estPinchScore + DT * 3.5, 0, 1);
-    } else if (kin.active && partnerCloseToSurf && kin.opposingSide) {
-      pm.estPinchScore = clamp(pm.estPinchScore + DT * 1.4, 0, 0.85);
-    } else {
-      pm.estPinchScore = Math.max(0, pm.estPinchScore - DT * 2.8);
-    }
-
-    // 4. Online Discovery of Cooperative Mobility Gain (Pinch Lift!)
-    if (!obs.hitWall && kin.active && kin.fMag > 0.7) {
-      const obsAccMag = Math.hypot(obs.obsTaLocX - freeAx, obs.obsTaLocY - freeAy);
-      const ratio = clamp(obsAccMag / Math.max(0.5, kin.fMag), 0.25, 2.2);
-      if (pm.estPinchScore > 0.45) {
-        pm.pinchLiftEst = 0.96 * pm.pinchLiftEst + 0.04 * Math.max(0.85, ratio / Math.max(0.35, pm.soloMobEst));
-      } else if (!pTouching) {
-        pm.soloMobEst = 0.97 * pm.soloMobEst + 0.03 * ratio;
-      }
-      pm.pinchLiftEst = clamp(pm.pinchLiftEst, 0.85, 2.4);
-    }
-
-    // 5. Partner Cooperativeness & Human-Readable Role Diagnosis
-    const carryAlign = (gLx !== 0 || gLy !== 0) ? (curOvLx * gLx + curOvLy * gLy) : 0;
-    const coopInst = clamp(0.45 + 0.35 * pm.wVel[0] + 0.40 * pm.wVel[1] + (kin.opposingSide && pTouching ? 0.25 : 0) - 0.35 * pm.partnerSurprise, 0, 1);
-    pm.coopScore = 0.94 * pm.coopScore + 0.06 * coopInst;
-
-    if (pm.partnerSurprise > 0.45) {
-      pm.roleText = 'Partner erratic/shifted! Re-learning...';
-    } else if (partnerSpd < 0.04 && !pTouching && oDist > 0.45) {
-      pm.roleText = 'Partner stalled / idle';
-    } else if (pm.estPinchScore > 0.45 && carryAlign > 0.06) {
-      pm.roleText = 'Pinch-carrying together!';
-    } else if (pm.estPinchScore > 0.45) {
-      pm.roleText = 'Opposing pinch locked';
-    } else if (pTouching && !kin.opposingSide) {
-      pm.roleText = 'Partner on same side — flanking opposite';
-    } else if (pTouching) {
-      pm.roleText = 'Partner gripping far side';
-    } else {
-      pm.roleText = 'Partner approaching (pinch=' + pm.wVel[0].toFixed(2) + ', carry=' + pm.wVel[1].toFixed(2) + ')';
-    }
-  }
-
-  // Predict partner's likely contact wrench during a candidate mental rollout!
-  function predictPartnerWrenchForRollout(agent, view, estTarget) {
-    const pm = agent.partnerModel;
-    if (!agent.enablePartnerDynamics || !estTarget) return null;
-    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
-    const olx = ct * (view.ox - view.tx) + st * (view.oy - view.ty);
-    const oly = -st * (view.ox - view.tx) + ct * (view.oy - view.ty);
-    const oDist = Math.hypot(olx, oly);
-    if (oDist > 0.62) return null;
-
-    const inX = oDist > 1e-4 ? -olx / oDist : 0;
-    const inY = oDist > 1e-4 ? -oly / oDist : 0;
-    const gxW = estTarget.x - view.tx, gyW = estTarget.y - view.ty;
-    const gD = Math.hypot(gxW, gyW);
-    const gLx = gD > 0.02 ? (ct * gxW + st * gyW) / gD : 0;
-    const gLy = gD > 0.02 ? (-st * gxW + ct * gyW) / gD : 0;
-
-    // Combine currently inferred partner force with learned behavioral dynamics model
-    const pinchDrive = clamp(pm.wVel[0], 0, 1.0) * 2.6;
-    const carryDrive = clamp(pm.wVel[1], -0.4, 1.0) * Math.min(2.8, gD * 4.5);
-    const pFx = pm.estPartnerTouching ? (0.5 * pm.estFx + 0.5 * (inX * pinchDrive + gLx * carryDrive))
-                                      : (inX * pinchDrive * 0.55 + gLx * carryDrive * 0.45);
-    const pFy = pm.estPartnerTouching ? (0.5 * pm.estFy + 0.5 * (inY * pinchDrive + gLy * carryDrive))
-                                      : (inY * pinchDrive * 0.55 + gLy * carryDrive * 0.45);
-    const prx = olx + inX * R_PUSH, pry = oly + inY * R_PUSH;
-    return {
-      olx, oly, inX, inY,
-      fx: pFx, fy: pFy, tau0: prx * pFy - pry * pFx,
-      touching: pm.estPartnerTouching || oDist < 0.44,
-    };
-  }
-
-  // ==================== Dynamics Memory Slots (Soft-MOSAIC) ====================
-  function createSlot(id, createdAt) {
-    return {
-      id, createdAt: createdAt || 0,
-      Bx: [1,0], By: [0,1], PB: [1.5,0,0,1.5],
-      muX: 4.8, muY: 4.8, muW: 4.8, dXw: 0, dYw: 0,
-      Gx: [1,0,0], Gy: [0,1,0], Gw: [0,0,18], PG: [2.5,0,0,0,2.5,0,0,0,18],
-      effObs: 0, contactObs: 0, freeObs: 0, maturity: 0, resp: 1.0,
-      errSmooth: 0.3, effErrSmooth: 0.2, contactErrSmooth: 0.3, reconsolidationCount: 0,
-      precisionBias: 0.0,
-    };
-  }
-
-  function describeModel(m) {
-    const mw = Math.max(2.0, m.Gw[2]);
-    const cyHat = clamp(m.Gw[0] / mw, -0.35, 0.35);
-    const cxHat = clamp(-m.Gw[1] / mw, -0.35, 0.35);
-    const mLin = Math.hypot(m.Gx[0], m.Gy[0]);
-    const skewDeg = Math.round((Math.atan2(m.Gy[0], m.Gx[0]) * 180) / Math.PI);
-    const bTrace = m.Bx[0] + m.By[1];
-    const tags = [];
-    if (bTrace < -0.4) tags.push('Rev B');
-    else if (Math.abs(m.Bx[1]) > 0.35 || Math.abs(m.By[0]) > 0.35) tags.push('Rot B');
-    if (cyHat > 0.08) tags.push('Bar +' + Math.round(cyHat * 100) + 'cm');
-    else if (cyHat < -0.10) tags.push('Stem ' + Math.round(cyHat * 100) + 'cm');
-    else if (Math.abs(cxHat) > 0.07) tags.push('Side ' + (cxHat > 0 ? '+' : '') + Math.round(cxHat * 100) + 'cm');
-    else tags.push('Center');
-    if (Math.abs(skewDeg) > 18 && mLin > 0.25) tags.push('Skew ' + skewDeg + '°');
-    if (m.muX < 3.3) tags.push('Ice');
-    else if (m.muX > 6.8) tags.push('HeavyMat');
-    return { cxHat, cyHat, skewDeg, mw, summary: tags.join(' · ') };
-  }
-
-  function slotModelDistance(a, b) {
-    return Math.hypot(a.Bx[0]-b.Bx[0], a.Bx[1]-b.Bx[1], a.By[0]-b.By[0], a.By[1]-b.By[1]) * 1.4
-      + Math.hypot(a.Gx[0]-b.Gx[0], a.Gx[1]-b.Gx[1], a.Gy[0]-b.Gy[0], a.Gy[1]-b.Gy[1]) * 1.2
-      + Math.hypot(a.Gw[0]-b.Gw[0], a.Gw[1]-b.Gw[1]) * 0.22
-      + Math.abs(a.Gw[2]-b.Gw[2]) * 0.06 + Math.abs(a.muX-b.muX) * 0.15;
-  }
-
-  function predictSlotErrors(slot, obs, kin, partnerModel) {
-    let errEff = null;
-    if (!kin.active && !kin.partnerBump && !obs.pusherWall) {
-      errEff = Math.hypot(
-        obs.obsPax - (slot.Bx[0]*obs.ux + slot.Bx[1]*obs.uy - MU_PUSH*obs.prevPvx),
-        obs.obsPay - (slot.By[0]*obs.ux + slot.By[1]*obs.uy - MU_PUSH*obs.prevPvy)
-      );
-    }
-    let errFree = null, errContact = null;
-    if (!obs.hitWall) {
-      const freeAx = -slot.muX*obs.prevTvLocX + slot.dXw*obs.prevOmega;
-      const freeAy = -slot.muY*obs.prevTvLocY + slot.dYw*obs.prevOmega;
-      const freeAl = -slot.muW*obs.prevOmega;
-      // When partner model is active and partner is also touching, include partner's inferred wrench
-      // so the object physics model isn't falsely surprised by partner pushes!
-      const pFx = (partnerModel && partnerModel.estPartnerTouching) ? partnerModel.estFx * 0.75 : 0;
-      const pFy = (partnerModel && partnerModel.estPartnerTouching) ? partnerModel.estFy * 0.75 : 0;
-      const pT0 = (partnerModel && partnerModel.estPartnerTouching) ? partnerModel.estTau0 * 0.75 : 0;
-
-      if (kin.active && kin.fMag > 0.35) {
-        const fx = kin.fx + pFx, fy = kin.fy + pFy, t0 = kin.tau0 + pT0;
-        const ex = obs.obsTaLocX - (freeAx + slot.Gx[0]*fx + slot.Gx[1]*fy + slot.Gx[2]*t0);
-        const ey = obs.obsTaLocY - (freeAy + slot.Gy[0]*fx + slot.Gy[1]*fy + slot.Gy[2]*t0);
-        const ew = (obs.obsAlpha - (freeAl + slot.Gw[0]*fx + slot.Gw[1]*fy + slot.Gw[2]*t0)) * 0.26;
-        errContact = Math.sqrt(ex*ex + ey*ey + ew*ew);
-      } else if (!kin.active && (!partnerModel || !partnerModel.estPartnerTouching)) {
-        if (Math.hypot(obs.prevTvLocX, obs.prevTvLocY) + 0.25*Math.abs(obs.prevOmega) > 0.08) {
-          const ex = obs.obsTaLocX - freeAx, ey = obs.obsTaLocY - freeAy, ew = (obs.obsAlpha - freeAl) * 0.26;
-          errFree = Math.sqrt(ex*ex + ey*ey + ew*ew);
-        }
-      }
-    }
-    return { errEff, errFree, errContact };
-  }
-
-  function updateSlot(slot, obs, kin, weight, reconsolidating, fastSingleSlot, partnerModel) {
-    if (weight < 0.02) return;
-    const plasticity = fastSingleSlot
-      ? 0.55
-      : (reconsolidating ? Math.max(0.68, 1.0 - 0.30*slot.maturity) : Math.max(0.015, 1.0 - 0.985*slot.maturity));
-    const lr = weight * plasticity;
-    const lambdaEff = fastSingleSlot ? 0.965 : (0.955 + 0.043 * slot.maturity);
-    const lambdaCon = fastSingleSlot ? 0.960 : (0.945 + 0.053 * slot.maturity);
-
-    if (!kin.active && !kin.partnerBump && !obs.pusherWall && Math.hypot(obs.ux, obs.uy) > 0.6) {
-      const PBcopy = slot.PB.slice();
-      rlsUpdate2(slot.Bx, slot.PB, obs.ux, obs.uy, obs.obsPax + MU_PUSH*obs.prevPvx, lambdaEff, 4.5, lr);
-      rlsUpdate2(slot.By, PBcopy, obs.ux, obs.uy, obs.obsPay + MU_PUSH*obs.prevPvy, lambdaEff, 4.5, lr);
-      slot.Bx[0] = clamp(slot.Bx[0], -2.2, 2.2); slot.Bx[1] = clamp(slot.Bx[1], -2.2, 2.2);
-      slot.By[0] = clamp(slot.By[0], -2.2, 2.2); slot.By[1] = clamp(slot.By[1], -2.2, 2.2);
-      slot.effObs += weight;
-    }
-    if (obs.hitWall) return;
-    if (!kin.active) {
-      if (partnerModel && partnerModel.estPartnerTouching) return; // Don't corrupt free damping while partner pushes!
-      const vx = obs.prevTvLocX, vy = obs.prevTvLocY, om = obs.prevOmega;
-      if (Math.hypot(vx, vy) + 0.25*Math.abs(om) > 0.10) {
-        const freeLr = 0.08 * lr;
-        if (Math.abs(vx) > 0.08) {
-          const err = clamp(obs.obsTaLocX - (-slot.muX*vx + slot.dXw*om), -4, 4);
-          slot.muX = clamp(slot.muX - freeLr*err*vx/(vx*vx+0.15), 1.4, 10.5);
-          slot.dXw = clamp(slot.dXw + 0.35*freeLr*err*om/(om*om+0.5) - 0.005*slot.dXw, -1.5, 1.5);
-        }
-        if (Math.abs(vy) > 0.08) {
-          const err = clamp(obs.obsTaLocY - (-slot.muY*vy + slot.dYw*om), -4, 4);
-          slot.muY = clamp(slot.muY - freeLr*err*vy/(vy*vy+0.15), 1.4, 10.5);
-          slot.dYw = clamp(slot.dYw + 0.35*freeLr*err*om/(om*om+0.5) - 0.005*slot.dYw, -1.5, 1.5);
-        }
-        if (Math.abs(om) > 0.12) {
-          const err = clamp(obs.obsAlpha - (-slot.muW*om), -8, 8);
-          slot.muW = clamp(slot.muW - freeLr*err*om/(om*om+0.25), 1.6, 10.5);
-        }
-        slot.freeObs += weight;
-      }
-      return;
-    }
-    // Down-weight raw single-body G updates when partner is heavily pushing simultaneously unless clean solo
-    const partnerCoupleScale = (partnerModel && partnerModel.estPartnerTouching) ? 0.32 : 1.0;
-    const fx = kin.fx, fy = kin.fy, t0 = kin.tau0;
-    if (kin.fMag > 0.45) {
-      const freeAx = -slot.muX*obs.prevTvLocX + slot.dXw*obs.prevOmega;
-      const freeAy = -slot.muY*obs.prevTvLocY + slot.dYw*obs.prevOmega;
-      const freeAl = -slot.muW*obs.prevOmega;
-      const PGx = slot.PG, PGy = slot.PG.slice(), PGw = slot.PG.slice();
-      const lrC = lr * partnerCoupleScale;
-      rlsUpdate3(slot.Gx, PGx, fx, fy, t0, obs.obsTaLocX - freeAx, lambdaCon, 6.0, lrC);
-      rlsUpdate3(slot.Gy, PGy, fx, fy, t0, obs.obsTaLocY - freeAy, lambdaCon, 6.0, lrC);
-      rlsUpdate3(slot.Gw, PGw, fx, fy, t0, obs.obsAlpha - freeAl, lambdaCon, 18.0, lrC);
-      for (let i = 0; i < 2; i++) {
-        slot.Gx[i] = clamp(slot.Gx[i], -2.8, 2.8); slot.Gy[i] = clamp(slot.Gy[i], -2.8, 2.8); slot.Gw[i] = clamp(slot.Gw[i], -12, 12);
-      }
-      slot.Gx[2] = clamp(slot.Gx[2], -12, 12); slot.Gy[2] = clamp(slot.Gy[2], -12, 12); slot.Gw[2] = clamp(slot.Gw[2], 3.5, 42);
-      slot.contactObs += weight;
-    }
-  }
-
-  // ==================== Contrastive Sparse-Reward Goal Hypothesis Learner ====================
-  const GOAL_CHANNELS = [
-    { key: 'tGreenPos',    label: 'T ↔ Green Pos',  scale: 0.24, bgInit: 0.85 },
-    { key: 'tGreenAng',    label: 'T ↔ Green Ang',  scale: 0.78, bgInit: 1.65 },
-    { key: 'tBluePos',     label: 'T ↔ Blue Pos',   scale: 0.24, bgInit: 0.90 },
-    { key: 'tBlueAng',     label: 'T ↔ Blue Ang',   scale: 0.78, bgInit: 1.65 },
-    { key: 'pinchDeficit', label: 'Pinch Grip',     scale: 0.35, bgInit: 0.92 },
-    { key: 'otherGreen',   label: 'Partner ↔ Grn',  scale: 0.22, bgInit: 0.90 },
-  ];
-
-  function createGoalModel(oracleGoal) {
-    const channels = {};
-    for (let i = 0; i < GOAL_CHANNELS.length; i++) {
-      const c = GOAL_CHANNELS[i];
-      channels[c.key] = {
-        bgMean: c.bgInit, rewMean: c.bgInit, rewVar: 0.5,
-        weight: 0.0, negEvidence: 0.0, angNeedBoost: 0.0,
-      };
-    }
-    return {
-      oracleGoal: !!oracleGoal,
-      channels,
-      rewardCount: 0,
-      confidence: oracleGoal ? 1.0 : 0.0,
-      inferredLandmark: oracleGoal ? 'oracle' : 'unknown',
-      learnedPosW: oracleGoal ? 1.0 : 0.0,
-      learnedAngW: oracleGoal ? 1.0 : 0.0,
-      learnedPinchW: oracleGoal ? 0.65 : 0.0,
-      holdNoRewardTimer: 0,
-      rewardSurprises: 0,
-    };
-  }
-
-  function extractSensoryFeatures(tx, ty, th, ox, oy, greenPad, bluePad, estPinchScore) {
-    return {
-      tGreenPos:    Math.hypot(tx - greenPad.x, ty - greenPad.y),
-      tGreenAng:    Math.abs(wrapAngle(th - greenPad.th)),
-      tBluePos:     Math.hypot(tx - bluePad.x, ty - bluePad.y),
-      tBlueAng:     Math.abs(wrapAngle(th - bluePad.th)),
-      pinchDeficit: 1.0 - clamp(estPinchScore || 0, 0, 1),
-      otherGreen:   Math.hypot(ox - greenPad.x, oy - greenPad.y),
-    };
-  }
-
-  function recomputeGoalWeights(gm) {
-    const sampleRamp = clamp(gm.rewardCount / 2.2, 0, 1);
-    for (let i = 0; i < GOAL_CHANNELS.length; i++) {
-      const def = GOAL_CHANNELS[i];
-      const ch = gm.channels[def.key];
-      const bg = Math.max(def.scale * 1.4, ch.bgMean);
-      const closeness = Math.exp(-(ch.rewMean * ch.rewMean) / (2 * def.scale * def.scale * 1.65));
-      const contrast = clamp((bg - ch.rewMean) / Math.max(0.20, bg), 0, 1);
-      const tightness = 1.0 / (1.0 + ch.rewVar / (def.scale * def.scale * 1.4));
-      const negFactor = 1.0 - 0.85 * ch.negEvidence;
-      ch.weight = clamp((closeness * (0.38 + 0.62 * contrast) * tightness * sampleRamp + (ch.angNeedBoost || 0)) * negFactor, 0, 1);
-    }
-
-    const wG = gm.channels.tGreenPos.weight;
-    const wB = gm.channels.tBluePos.weight;
-    gm.learnedPinchW = gm.channels.pinchDeficit.weight;
-
-    if (wG >= wB && wG >= 0.22) {
-      gm.inferredLandmark = 'green';
-      gm.learnedPosW = wG;
-      gm.learnedAngW = gm.channels.tGreenAng.weight;
-      gm.confidence = clamp(0.68 * wG + 0.32 * gm.channels.tGreenAng.weight, 0, 1);
-    } else if (wB > wG && wB >= 0.22) {
-      gm.inferredLandmark = 'blue';
-      gm.learnedPosW = wB;
-      gm.learnedAngW = gm.channels.tBlueAng.weight;
-      gm.confidence = clamp(0.68 * wB + 0.32 * gm.channels.tBlueAng.weight, 0, 1);
-    } else {
-      gm.inferredLandmark = 'unknown';
-      gm.learnedPosW = Math.max(wG, wB);
-      gm.learnedAngW = 0;
-      gm.confidence = gm.learnedPosW * 0.5;
-    }
-  }
-
-  function updateGoalModel(agent, view, obs) {
-    const gm = agent.goalModel;
-    if (gm.oracleGoal) {
-      gm.confidence = 1.0;
-      gm.inferredLandmark = view.oracleGoalPose ? view.oracleGoalPose.pad : 'green';
-      gm.learnedPosW = 1.0;
-      gm.learnedAngW = 1.0;
-      gm.learnedPinchW = agent.enablePartnerDynamics ? 0.72 : 0.0;
-      return;
-    }
-
-    const pinchEst = agent.partnerModel.estPinchScore;
-    if (obs.reward > 0) {
-      const feat = extractSensoryFeatures(
-        obs.rewardSnapTx, obs.rewardSnapTy, obs.rewardSnapTh,
-        obs.rewardSnapOx, obs.rewardSnapOy,
-        obs.prevGreen, obs.prevBlue,
-        Math.max(pinchEst, agent.recentPinchPeak)
-      );
-      gm.rewardCount++;
-      gm.holdNoRewardTimer = 0;
-
-      const alpha = gm.rewardCount === 1 ? 1.0 : Math.max(0.28, 1.0 / gm.rewardCount);
-      for (let i = 0; i < GOAL_CHANNELS.length; i++) {
-        const def = GOAL_CHANNELS[i];
-        const ch = gm.channels[def.key];
-        const v = feat[def.key];
-        if (gm.rewardCount === 1) {
-          ch.rewMean = v;
-          ch.rewVar = (def.scale * 0.55) * (def.scale * 0.55);
-        } else {
-          const diff = v - ch.rewMean;
-          ch.rewMean = (1 - alpha) * ch.rewMean + alpha * v;
-          ch.rewVar = (1 - alpha) * ch.rewVar + alpha * diff * diff;
-        }
-        if (v < def.scale * 1.15) ch.negEvidence = Math.max(0, ch.negEvidence - 0.45);
-      }
-      recomputeGoalWeights(gm);
-    } else {
-      const feat = extractSensoryFeatures(view.tx, view.ty, view.theta, view.ox, view.oy, view.greenPad, view.bluePad, pinchEst);
-      for (let i = 0; i < GOAL_CHANNELS.length; i++) {
-        const def = GOAL_CHANNELS[i];
-        const ch = gm.channels[def.key];
-        ch.bgMean = 0.996 * ch.bgMean + 0.004 * feat[def.key];
-      }
-      if (feat.otherGreen < 0.16 && feat.tGreenPos > 0.25) {
-        gm.channels.otherGreen.negEvidence = Math.min(1.0, gm.channels.otherGreen.negEvidence + DT * 0.5);
-      }
-      if (gm.inferredLandmark === 'green' && feat.tGreenPos < 0.12 && feat.tGreenAng > 0.24) {
-        gm.channels.tGreenAng.angNeedBoost = Math.min(0.45, gm.channels.tGreenAng.angNeedBoost + DT * 0.18);
-        recomputeGoalWeights(gm);
-      } else if (gm.inferredLandmark === 'blue' && feat.tBluePos < 0.12 && feat.tBlueAng > 0.24) {
-        gm.channels.tBlueAng.angNeedBoost = Math.min(0.45, gm.channels.tBlueAng.angNeedBoost + DT * 0.18);
-        recomputeGoalWeights(gm);
-      }
-
-      const est = getEstimatedTargetPose(agent, view);
-      if (est && gm.confidence > 0.45) {
-        const dEst = Math.hypot(view.tx - est.x, view.ty - est.y);
-        const aEst = Math.abs(wrapAngle(view.theta - est.th));
-        if (dEst < 0.075 && aEst < 0.20) {
-          gm.holdNoRewardTimer += DT;
-          if (gm.holdNoRewardTimer > 3.0) {
-            gm.rewardSurprises++;
-            gm.holdNoRewardTimer = 0;
-            if (gm.inferredLandmark === 'green') {
-              gm.channels.tGreenPos.negEvidence = Math.min(1.0, gm.channels.tGreenPos.negEvidence + 0.72);
-              gm.channels.tGreenAng.negEvidence = Math.min(1.0, gm.channels.tGreenAng.negEvidence + 0.72);
-            } else if (gm.inferredLandmark === 'blue') {
-              gm.channels.tBluePos.negEvidence = Math.min(1.0, gm.channels.tBluePos.negEvidence + 0.72);
-              gm.channels.tBlueAng.negEvidence = Math.min(1.0, gm.channels.tBlueAng.negEvidence + 0.72);
-            }
-            recomputeGoalWeights(gm);
-            agent.boredom = clamp(agent.boredom + 0.50, 0, 1);
-          }
-        } else {
-          gm.holdNoRewardTimer = Math.max(0, gm.holdNoRewardTimer - DT * 0.5);
-        }
-      }
-    }
-  }
-
-  function getEstimatedTargetPose(agent, view) {
-    const gm = agent.goalModel;
-    if (gm.oracleGoal && view.oracleGoalPose) {
-      return { x: view.oracleGoalPose.x, y: view.oracleGoalPose.y, th: view.oracleGoalPose.th, posW: 1.0, angW: 1.0 };
-    }
-    if (gm.inferredLandmark === 'green' && gm.learnedPosW >= 0.22) {
-      return { x: view.greenPad.x, y: view.greenPad.y, th: view.greenPad.th, posW: gm.learnedPosW, angW: gm.learnedAngW };
-    }
-    if (gm.inferredLandmark === 'blue' && gm.learnedPosW >= 0.22) {
-      return { x: view.bluePad.x, y: view.bluePad.y, th: view.bluePad.th, posW: gm.learnedPosW, angW: gm.learnedAngW };
-    }
-    return null;
-  }
-
-  function computeAgentInternalCost(agent, view, tx, ty, th) {
-    const gm = agent.goalModel;
-    if (gm.oracleGoal && view.oracleGoalPose) {
-      const dx = tx - view.oracleGoalPose.x, dy = ty - view.oracleGoalPose.y;
-      const dth = wrapAngle(th - view.oracleGoalPose.th);
-      return dx * dx + dy * dy + 0.18 * dth * dth;
-    }
-    const wGp = gm.channels.tGreenPos.weight, wGa = gm.channels.tGreenAng.weight;
-    const wBp = gm.channels.tBluePos.weight,  wBa = gm.channels.tBlueAng.weight;
-    const wSum = wGp + wBp;
-    if (wSum < 0.18) return 1.0;
-
-    let cost = 0;
-    if (wGp > 0.08) {
-      const dx = tx - view.greenPad.x, dy = ty - view.greenPad.y;
-      const dth = wrapAngle(th - view.greenPad.th);
-      cost += wGp * (dx * dx + dy * dy + (0.04 + 0.14 * wGa) * dth * dth);
-    }
-    if (wBp > 0.08) {
-      const dx = tx - view.bluePad.x, dy = ty - view.bluePad.y;
-      const dth = wrapAngle(th - view.bluePad.th);
-      cost += wBp * (dx * dx + dy * dy + (0.04 + 0.14 * wBa) * dth * dth);
-    }
-    return cost / wSum;
-  }
-
-  // ==================== Agent Creation ====================
-  function createAgent(opts) {
+  // ==================== World Creation & Physics Step ====================
+  function createWorld(seed, opts) {
     opts = opts || {};
-    const id = opts.id || 0;
-    const rng = mulberry32(opts.seed || (id === 0 ? 777 : 1337));
-    const enableMultiSlot = opts.enableMultiSlot !== false;
-    const enablePartnerDynamics = opts.enablePartnerDynamics !== false;
-    const enablePartnerAvoidance = opts.enablePartnerAvoidance !== false && enablePartnerDynamics;
-    const enableCoupling = !!opts.enableCoupling && enablePartnerDynamics;
-
-    const agent = {
-      id,
-      name: id === 0 ? 'Agent A' : 'Agent B',
-      color: id === 0 ? '#06b6d4' : '#f43f5e',
+    const rng = mulberry32(seed || 101);
+    const startStage = clamp(opts.startStage || 1, 1, STAGES.length);
+    const world = {
+      seed: seed || 101,
       rng,
-      enableFocus: opts.enableFocus !== false,
-      enableBoredom: opts.enableBoredom !== false,
-      enableFrustration: opts.enableFrustration !== false,
-      enableReconsolidation: opts.enableReconsolidation !== false,
-      enableMultiSlot,
-      fastSingleSlot: !enableMultiSlot,
-      enablePartnerDynamics,
-      enablePartnerAvoidance,
-      enableCoupling,
-      couplingTrust: enableCoupling ? 1.0 : 0.0,
-      couplingRole: enableCoupling ? 'seeking' : 'none',
-      waitTimer: 0,
-      regripTimer: 0,
-      partnerStallTimer: 0,
-      handSignal: createHandSignal(),
-      goalModel: createGoalModel(!!opts.oracleGoal),
-      partnerModel: createPartnerModel(),
-
-      maxSlots: enableMultiSlot ? (opts.maxSlots || 6) : 1,
-      slots: [createSlot(1, 0)],
-      nextSlotId: 2,
-      activeSlotIdx: 0,
-      lastSettledSlotId: 1,
-
-      estInContact: false,
-      estFx: 0, estFy: 0, estFMag: 0,
-      recentPinchPeak: 0,
-
-      bumpGrid: new Float32Array(GRID_N * GRID_N),
-      mappedSolidCells: 0,
+      time: 0,
+      curriculumEnabled: opts.curriculumEnabled !== false,
+      stage: startStage,
+      stageSolves: 0,
+      trialVariant: 0,
+      trialTime: 0,
+      trialTimeout: opts.trialTimeout || 48.0,
+      walls: [],
+      cx: 4.0, cy: 2.25,
+      isWallTrap: false,
+      scentGrid: null,
+      scentBlocked: null,
+      bfsDistGrid: null,
+      trialStartGeodesic: 0,
+      trialStartEuclid: 0,
+      trialStartScent: 0,
+      trialMinScentSeen: 1,
+      mouse: {
+        x: 2.0, y: 2.25, theta: 0,
+        vx: 0, vy: 0, omega: 0,
+        gaze: 0, gazeVel: 0,
+        uL: 0, uR: 0, uEye: 0,
+        bumpMag: 0, bumpFront: 0, bumpLeft: 0, bumpRight: 0, bumpRear: 0,
+        prevScent: 0, curScent: 0, dScent: 0,
+        trail: [],
+      },
+      lastVis: null,
+      cheeseFlash: 0,
+      cheeseCount: 0,
+      wallTrapSolves: 0,
+      wallTrapAttempts: 0,
+      delayedDetourSolves: 0,
       totalBumps: 0,
-      affordances: [],
-      nextAffId: 1,
-      maxAffordances: 14,
-      ltmCount: 0,
-
-      // Modulator Quartet
-      surprise: 0, effSurprise: 0, contactSurprise: 0,
-      boredom: 0, focus: 0, frustration: 0, frustTimer: 0,
-      episodeBestCost: Infinity, episodeBestIoU: 0,
-      joltEscape: null, joltEscapes: 0, frustRecons: 0,
-
-      prevAngErr: 0, prevPosErrX: 0, prevPosErrY: 0,
-      minGoalCostSeen: Infinity, overshootCooldown: 0, overshootCount: 0,
-      nearGoalContacts: 0, wasInContact: false,
-      boredomInhibitingFocus: false, motorGainScale: 1.0,
-
-      reconsolidating: false, reconsolidations: 0, spawns: 0, recalls: 0,
-      bestPoseCostWindow: Infinity, prevPoseCost: Infinity, progressTimer: 0,
-      lastTtx: 0, lastTty: 0, lastTth: 0, lastGoalKey: '',
-
-      behaviorMode: 'poke',
-      pokeAngle: rng() * Math.PI * 2,
-      pokePhase: 'outer',
-      pokeTimer: 0,
-      pokeOffset: 0,
-      pokeHistory: [],
-
-      chosenAffIdx: -1,
-      chosenAngle: 0,
-      chosenStrength: 0,
-      chosenTangCarry: 0, // Tangential carry velocity/force during bimanual pinch!
-      pinchPlanActive: false,
-      plannedPath: [],
-      planCounter: id * 2, // Natural slight phase stagger so both don't replan on identical tick
-      probePhase: id * 1.7,
-
-      modeText: 'Exploring workspace & partner...',
-      predictedEndPose: null,
-      blendedModel: null,
+      bumpTime: 0,
+      stageHistory: [],
+      events: [],
     };
-    agent.blendedModel = blendModel(agent);
-    return agent;
+    spawnTrial(world, false);
+    return world;
   }
 
-  function blendModel(agent) {
-    if (agent.slots.length === 1) {
-      const s = agent.slots[0];
-      return {
-        Bx: s.Bx.slice(), By: s.By.slice(), muX: s.muX, muY: s.muY, muW: s.muW, dXw: s.dXw, dYw: s.dYw,
-        Gx: s.Gx.slice(), Gy: s.Gy.slice(), Gw: s.Gw.slice(), PG: s.PG.slice(),
-        precisionBias: s.precisionBias,
-      };
-    }
-    const out = { Bx:[0,0], By:[0,0], muX:0, muY:0, muW:0, dXw:0, dYw:0, Gx:[0,0,0], Gy:[0,0,0], Gw:[0,0,0], PG:[0,0,0,0,0,0,0,0,0], precisionBias:0 };
-    let wSum = 0;
-    for (let i = 0; i < agent.slots.length; i++) {
-      const s = agent.slots[i], w = s.resp; wSum += w;
-      out.Bx[0]+=w*s.Bx[0]; out.Bx[1]+=w*s.Bx[1]; out.By[0]+=w*s.By[0]; out.By[1]+=w*s.By[1];
-      out.muX+=w*s.muX; out.muY+=w*s.muY; out.muW+=w*s.muW; out.dXw+=w*s.dXw; out.dYw+=w*s.dYw;
-      out.precisionBias += w * s.precisionBias;
-      for (let k=0;k<3;k++){ out.Gx[k]+=w*s.Gx[k]; out.Gy[k]+=w*s.Gy[k]; out.Gw[k]+=w*s.Gw[k]; }
-      for (let k=0;k<9;k++) out.PG[k]+=w*s.PG[k];
-    }
-    if (wSum > 1e-6) {
-      const inv = 1/wSum;
-      out.Bx[0]*=inv; out.Bx[1]*=inv; out.By[0]*=inv; out.By[1]*=inv;
-      out.muX*=inv; out.muY*=inv; out.muW*=inv; out.dXw*=inv; out.dYw*=inv;
-      out.precisionBias *= inv;
-      for (let k=0;k<3;k++){ out.Gx[k]*=inv; out.Gy[k]*=inv; out.Gw[k]*=inv; }
-      for (let k=0;k<9;k++) out.PG[k]*=inv;
-    }
-    return out;
+  function pushEvent(world, kind, text) {
+    world.events.push({ t: world.time, kind, text });
+    if (world.events.length > 48) world.events.shift();
   }
 
-  // ==================== Affordance Discovery (STM -> LTM) ====================
-  function updateAffordances(agent, view, obs, kin, prevCost, curCost) {
-    const affs = agent.affordances;
-    if (kin.active && !obs.hitWall) {
-      const fMag = kin.fMag;
-      const tAccel = Math.hypot(obs.obsTaLocX, obs.obsTaLocY) + 0.25 * Math.abs(obs.obsAlpha);
-      // Accept contact spots when T accelerates, when cleanly opposing partner in a pinch, or when partner holds block steady!
-      const partnerHolding = !!(agent.enableCoupling && view.partnerSignal && view.partnerSignal.inContact);
-      if (fMag > 0.55 && (tAccel > 0.25 || agent.partnerModel.estPinchScore > 0.30 || partnerHolding || obs.coachedStep)) {
-        const nx = -kin.fx / fMag, ny = -kin.fy / fMag;
-        const rx = clamp(obs.plx - nx * (R_PUSH + 0.004), -0.48, 0.48);
-        const ry = clamp(obs.ply - ny * (R_PUSH + 0.004), -0.48, 0.48);
+  function spawnTrial(world, countAttempt) {
+    if (countAttempt && world.isWallTrap) world.wallTrapAttempts++;
+    const layout = buildStageLayout(world.stage, world.trialVariant++, world.rng);
+    world.walls = layout.walls;
+    world.cx = layout.cx;
+    world.cy = layout.cy;
+    world.isWallTrap = layout.isWallTrap;
+    world.trialTime = 0;
 
-        let matchIdx = -1, bestMatchDist = 1e9;
-        for (let i = 0; i < affs.length; i++) {
-          const a = affs[i];
-          const d = Math.hypot(a.rx - rx, a.ry - ry);
-          if (d < 0.145 && (a.nx * nx + a.ny * ny) > 0.70 && d < bestMatchDist) {
-            bestMatchDist = d; matchIdx = i;
-          }
-        }
-        const helpedGoal = (agent.goalModel.confidence >= 0.25) && (curCost < prevCost - 0.0005);
-        const pinchedHere = agent.partnerModel.estPinchScore > 0.35;
-        if (matchIdx >= 0) {
-          const a = affs[matchIdx];
-          const alpha = a.strength >= 0.65 ? 0.015 : 0.08;
-          a.rx = (1 - alpha) * a.rx + alpha * rx; a.ry = (1 - alpha) * a.ry + alpha * ry;
-          const nnx = (1 - alpha) * a.nx + alpha * nx, nny = (1 - alpha) * a.ny + alpha * ny;
-          const nl = Math.hypot(nnx, nny) || 1;
-          a.nx = nnx / nl; a.ny = nny / nl;
-          a.sx = a.rx + a.nx * (R_PUSH + 0.085); a.sy = a.ry + a.ny * (R_PUSH + 0.085);
-          a.lastUsedAt = view.time; a.uses++;
-          if (helpedGoal || obs.reward > 0 || pinchedHere) {
-            a.helpfulUses++;
-            a.strength = Math.min(1.0, a.strength + (pinchedHere ? 0.030 : 0.024));
-            if (pinchedHere) a.pinchUses = (a.pinchUses || 0) + 1;
-          } else if (a.strength < 0.60) {
-            a.strength = Math.min(0.60, a.strength + 0.004);
-          }
-        } else if (affs.length < agent.maxAffordances) {
-          affs.push({
-            id: agent.nextAffId++, rx, ry, nx, ny,
-            sx: rx + nx * (R_PUSH + 0.085), sy: ry + ny * (R_PUSH + 0.085),
-            strength: obs.coachedStep ? 0.52 : 0.34,
-            uses: 1, helpfulUses: helpedGoal ? 1 : 0, pinchUses: pinchedHere ? 1 : 0,
-            recentVisits: 0, createdAt: view.time, lastUsedAt: view.time,
-          });
-        }
-      }
-    }
-    let ltm = 0;
-    for (let i = affs.length - 1; i >= 0; i--) {
-      const a = affs[i];
-      a.recentVisits *= 0.992;
-      if (a.strength >= 0.65) ltm++;
-      else if (view.time - a.lastUsedAt > 14.0) {
-        a.strength -= DT * 0.010;
-        if (a.strength < 0.08 && affs.length > 3) {
-          affs.splice(i, 1);
-          if (agent.chosenAffIdx === i) agent.chosenAffIdx = -1;
-          else if (agent.chosenAffIdx > i) agent.chosenAffIdx--;
-        }
-      }
-    }
-    agent.ltmCount = ltm;
+    const m = world.mouse;
+    m.x = layout.mx; m.y = layout.my; m.theta = layout.mth;
+    m.vx = 0; m.vy = 0; m.omega = 0;
+    m.gaze = 0; m.gazeVel = 0;
+    m.uL = 0; m.uR = 0; m.uEye = 0;
+    m.bumpMag = 0; m.bumpFront = 0; m.bumpLeft = 0; m.bumpRight = 0; m.bumpRear = 0;
+    m.trail = [[m.x, m.y]];
+
+    buildScentGrid(world);
+    const s0 = sampleScent(world, m.x, m.y);
+    m.curScent = s0;
+    m.prevScent = s0;
+    m.dScent = 0;
+    castEyeRays(world);
   }
 
-  // ==================== Focus / Fine-Motor Homeostasis ====================
-  function updateFocusModulator(agent, view, obs, kin, curCost, tMove, estTarget) {
-    if (!estTarget || !agent.enableFocus) {
-      agent.focus = 0; agent.motorGainScale = 1.0; agent.boredomInhibitingFocus = false;
-      return;
-    }
-
-    const dist = Math.hypot(view.tx - estTarget.x, view.ty - estTarget.y);
-    const angErr = wrapAngle(view.theta - estTarget.th);
-    const posErrX = view.tx - estTarget.x, posErrY = view.ty - estTarget.y;
-    const estIoU = estimateLearnedGridOverlap(agent, view.tx, view.ty, view.theta, estTarget.x, estTarget.y, estTarget.th);
-    const inOvershootZone = (dist < 0.28 && Math.abs(angErr) < 0.72) || estIoU >= 0.36;
-    const stayFocusedZone = (dist < 0.34 && Math.abs(angErr) < 0.85) || estIoU >= 0.30;
-    const activeSlot = agent.slots[agent.activeSlotIdx];
-
-    if (agent.overshootCooldown > 0) agent.overshootCooldown = Math.max(0, agent.overshootCooldown - DT);
-    if (inOvershootZone && kin.active && !agent.wasInContact) agent.nearGoalContacts++;
-    agent.wasInContact = kin.active;
-
-    let overshotNow = false;
-    if (inOvershootZone && agent.overshootCooldown <= 0) {
-      const angFlipped = (agent.prevAngErr * angErr < 0) && Math.abs(agent.prevAngErr) > 0.035 && Math.abs(angErr) > 0.030;
-      const posDot = posErrX * agent.prevPosErrX + posErrY * agent.prevPosErrY;
-      const posFlipped = posDot < -0.0005 && Math.hypot(agent.prevPosErrX, agent.prevPosErrY) > 0.025;
-      const closeBounce = estIoU >= 0.42 && agent.minGoalCostSeen < 0.025 && (curCost > agent.minGoalCostSeen + 0.006);
-      if (angFlipped || posFlipped || closeBounce) {
-        overshotNow = true; agent.overshootCount++; agent.overshootCooldown = 0.45;
-        if (closeBounce) agent.minGoalCostSeen = curCost;
-      }
-    }
-
-    if (curCost < agent.minGoalCostSeen) agent.minGoalCostSeen = curCost;
-    agent.prevAngErr = angErr; agent.prevPosErrX = posErrX; agent.prevPosErrY = posErrY;
-    agent.boredomInhibitingFocus = false;
-
-    if (obs.scored) {
-      if (activeSlot) activeSlot.precisionBias = clamp(0.75 * activeSlot.precisionBias + 0.25 * Math.min(0.50, agent.focus), 0, 0.50);
-      agent.focus = 0;
-    } else if (!stayFocusedZone) {
-      agent.focus = Math.max(0, agent.focus - DT * 1.6);
-    } else {
-      const inCloseZone = (dist < 0.18 && Math.abs(angErr) < 0.48) || estIoU >= 0.42;
-      const learnedFloor = (inCloseZone && activeSlot) ? activeSlot.precisionBias : 0;
-      if (agent.focus < learnedFloor && agent.boredom < 0.28) agent.focus = Math.min(learnedFloor, agent.focus + DT * 0.65);
-      if (overshotNow) {
-        agent.focus = clamp(agent.focus + 0.34, 0, 1);
-        if (activeSlot) activeSlot.precisionBias = clamp(activeSlot.precisionBias + 0.03, 0, 0.50);
-      }
-      if (estIoU >= 0.48 && (agent.nearGoalContacts >= 2 || agent.partnerModel.estPinchScore > 0.40) && agent.boredom < 0.28) {
-        agent.focus = clamp(agent.focus + DT * 0.22, 0, 0.85);
-      }
-      if (agent.enableBoredom && agent.boredom > 0.22 && agent.focus > 0.05) {
-        agent.boredomInhibitingFocus = true;
-        agent.focus = Math.max(0, agent.focus - DT * 1.25 * agent.boredom);
-      }
-    }
-    agent.motorGainScale = 1.0 / (1.0 + 1.5 * agent.focus);
+  function setStage(world, stageId) {
+    world.stage = clamp(stageId, 1, STAGES.length);
+    world.stageSolves = 0;
+    spawnTrial(world, false);
+    pushEvent(world, 'stage', 'Switched to ' + STAGES[world.stage - 1].name);
   }
 
-  // ==================== Agent Learning Step ====================
-  function learnAgent(agent, view, obs) {
-    const kin = estimateKinematicContact(agent, obs);
-    agent.estInContact = kin.active;
-    agent.estFx = kin.fx; agent.estFy = kin.fy; agent.estFMag = kin.fMag;
-
-    const estTargetPre = getEstimatedTargetPose(agent, view);
-    updatePartnerModel(agent, view, obs, kin, estTargetPre);
-    agent.recentPinchPeak = Math.max(agent.recentPinchPeak * 0.985, agent.partnerModel.estPinchScore);
-
-    updateGoalModel(agent, view, obs);
-    updateLearnedBumpGrid(agent, obs, kin);
-
-    const estTarget = getEstimatedTargetPose(agent, view);
-    const curCost = computeAgentInternalCost(agent, view, view.tx, view.ty, view.theta);
-    const prevCost = Number.isFinite(agent.prevPoseCost) ? agent.prevPoseCost : curCost;
-    updateAffordances(agent, view, obs, kin, prevCost, curCost);
-    agent.prevPoseCost = curCost;
-
-    // Soft-MOSAIC SE(2) Dynamics
-    const slots = agent.slots;
-    let minErr = Infinity;
-    const pmForSlots = agent.enablePartnerDynamics ? agent.partnerModel : null;
-    for (let i = 0; i < slots.length; i++) {
-      const s = slots[i], e = predictSlotErrors(s, obs, kin, pmForSlots);
-      let stepErr = null;
-      if (e.errEff != null) { const c = Math.min(e.errEff, 5); s.effErrSmooth = 0.86*s.effErrSmooth + 0.14*c; stepErr = c*0.45; }
-      if (e.errContact != null) { const c = Math.min(e.errContact, 6); s.contactErrSmooth = 0.85*s.contactErrSmooth + 0.15*c; stepErr = stepErr != null ? Math.max(stepErr, c) : c; }
-      else if (e.errFree != null) { const c = Math.min(e.errFree, 3.5); s.contactErrSmooth = 0.94*s.contactErrSmooth + 0.06*c; if (stepErr == null) stepErr = c*0.5; }
-      if (stepErr != null) s.errSmooth = 0.85*s.errSmooth + 0.15*stepErr;
-      const sc = 0.55*s.effErrSmooth + s.contactErrSmooth;
-      if (sc < minErr) minErr = sc;
-    }
-
-    if (slots.length === 1) { slots[0].resp = 1.0; agent.activeSlotIdx = 0; }
-    else {
-      let sumExp = 0; const exps = new Array(slots.length);
-      for (let i = 0; i < slots.length; i++) {
-        exps[i] = Math.exp(-(0.55*slots[i].effErrSmooth + slots[i].contactErrSmooth - minErr) / 0.36);
-        sumExp += exps[i];
-      }
-      let topIdx = 0, topResp = -1, rSum = 0;
-      for (let i = 0; i < slots.length; i++) {
-        slots[i].resp = 0.80*slots[i].resp + 0.20*(exps[i]/sumExp);
-        rSum += slots[i].resp;
-        if (slots[i].resp > topResp) { topResp = slots[i].resp; topIdx = i; }
-      }
-      for (let i = 0; i < slots.length; i++) slots[i].resp /= rSum;
-      agent.activeSlotIdx = topIdx;
-      const settled = slots[topIdx];
-      if (settled.resp > 0.65 && settled.id !== agent.lastSettledSlotId) {
-        if (settled.maturity > 0.55 && view.time - settled.createdAt > 4.0) agent.recalls++;
-        agent.lastSettledSlotId = settled.id;
-      }
-    }
-
-    const active = slots[agent.activeSlotIdx];
-    agent.effSurprise = 0.88*agent.effSurprise + 0.12*clamp((active.effErrSmooth - 0.35)/2.2, 0, 1);
-    agent.contactSurprise = 0.85*agent.contactSurprise + 0.15*clamp((active.contactErrSmooth - 0.45)/2.3, 0, 1);
-    agent.surprise = 0.88*agent.surprise + 0.12*Math.max(agent.effSurprise, agent.contactSurprise);
-
-    const tMove = Math.hypot(view.tx - agent.lastTtx, view.ty - agent.lastTty) + 0.25*Math.abs(wrapAngle(view.theta - agent.lastTth));
-    agent.lastTtx = view.tx; agent.lastTty = view.ty; agent.lastTth = view.theta;
-
-    if (!agent.enableBoredom) {
-      agent.boredom = 0; agent.progressTimer = 0;
-    } else {
-      if (curCost > agent.bestPoseCostWindow) agent.bestPoseCostWindow += (curCost - agent.bestPoseCostWindow) * DT * 0.22;
-      if (curCost < agent.bestPoseCostWindow - 0.008) {
-        agent.bestPoseCostWindow = curCost; agent.progressTimer = 0; agent.boredom = Math.max(0, agent.boredom - DT*0.75);
-      } else if (agent.behaviorMode === 'poke') { agent.progressTimer = 0; }
-      else {
-        agent.progressTimer += DT;
-        if (agent.progressTimer > 1.7) agent.boredom = clamp(agent.boredom + DT*(tMove < 0.0020 ? 0.42 : 0.22), 0, 1);
-        else agent.boredom = Math.max(0, agent.boredom - DT*0.08);
-      }
-    }
-
-    updateFocusModulator(agent, view, obs, kin, curCost, tMove, estTarget);
-
-    // Non-foolable Frustration (also breaks symmetric deadlocks with staggered threshold per agent!)
-    if (agent.enableFrustration) {
-      if (!estTarget || obs.scored) {
-        agent.frustration = 0; agent.frustTimer = 0; agent.joltEscape = null;
-      } else {
-        const estIoU = estimateLearnedGridOverlap(agent, view.tx, view.ty, view.theta, estTarget.x, estTarget.y, estTarget.th);
-        if (!Number.isFinite(agent.episodeBestCost)) {
-          agent.episodeBestCost = curCost; agent.episodeBestIoU = estIoU;
-        }
-        const trueBreakthrough = (curCost < agent.episodeBestCost - 0.015) || (estIoU > agent.episodeBestIoU + 0.065);
-        if (trueBreakthrough) {
-          agent.episodeBestCost = Math.min(agent.episodeBestCost, curCost);
-          agent.episodeBestIoU = Math.max(agent.episodeBestIoU, estIoU);
-          agent.frustTimer = 0;
-          agent.frustration = Math.max(0, agent.frustration - DT * 0.90);
-        } else if (agent.joltEscape) {
-          const je = agent.joltEscape;
-          je.timer -= DT;
-          if (kin.active && kin.fMag > 0.55) je.contactTime += DT;
-          if (je.contactTime >= je.joltDur || je.timer <= 0 || estIoU >= 0.78) {
-            agent.joltEscape = null;
-            agent.frustration = 0.12; agent.frustTimer = 0;
-            agent.episodeBestCost = curCost; agent.episodeBestIoU = estIoU;
-            agent.bestPoseCostWindow = curCost; agent.progressTimer = 0;
-            agent.boredom = Math.max(0, agent.boredom - 0.30);
-          }
-        } else if (agent.behaviorMode !== 'poke') {
-          // Slight natural individuality in deadlock patience so agents break ties cleanly!
-          const deadlockBoost = (kin.active && tMove < 0.0012) ? 1.55 : 1.0;
-          agent.frustTimer += DT * deadlockBoost;
-          const waitLim = agent.id === 0 ? 11.5 : 14.5;
-          if (agent.frustTimer > waitLim) {
-            agent.frustration = clamp(agent.frustration + DT * 0.18, 0, 1);
-          } else {
-            agent.frustration = Math.max(0, agent.frustration - DT * 0.04);
-          }
-        }
-      }
-    }
-
-    // Reconsolidation & Slot Spawning
-    const wasRecon = agent.reconsolidating;
-    agent.reconsolidating = false;
-    if (agent.enableReconsolidation && !agent.fastSingleSlot) {
-      if ((active.maturity > 0.35 && agent.boredom > 0.42 && agent.surprise > 0.28) ||
-          (active.maturity > 0.55 && agent.frustration > 0.55 && agent.surprise > 0.36)) {
-        agent.reconsolidating = true;
-        if (!wasRecon && active.maturity > 0.55) { active.reconsolidationCount++; agent.reconsolidations++; }
-        active.maturity = Math.max(0.22, active.maturity - DT*0.9);
-        active.PG[0] = Math.max(active.PG[0], 2.2); active.PG[4] = Math.max(active.PG[4], 2.2); active.PG[8] = Math.max(active.PG[8], 14.0);
-      }
-    }
-
-    if (agent.enableMultiSlot && slots.length < agent.maxSlots) {
-      let allConfusedAndMature = true, anyImmature = false;
-      for (let i = 0; i < slots.length; i++) {
-        if (slots[i].maturity < 0.62 || slots[i].contactObs < 45) anyImmature = true;
-        if (Math.max(slots[i].effErrSmooth*0.85, slots[i].contactErrSmooth) < 1.15) allConfusedAndMature = false;
-      }
-      if (!anyImmature && allConfusedAndMature && agent.surprise > 0.48) {
-        const fresh = createSlot(agent.nextSlotId++, view.time);
-        fresh.resp = 0.85; fresh.errSmooth = 0.35; fresh.effErrSmooth = 0.30; fresh.contactErrSmooth = 0.35;
-        for (let i = 0; i < slots.length; i++) slots[i].resp *= 0.15;
-        slots.push(fresh); agent.activeSlotIdx = slots.length - 1; agent.lastSettledSlotId = fresh.id; agent.spawns++;
-      }
-    }
-
-    for (let i = 0; i < slots.length; i++) {
-      const s = slots[i], isRec = agent.reconsolidating && i === agent.activeSlotIdx;
-      updateSlot(s, obs, kin, s.resp, isRec, agent.fastSingleSlot, pmForSlots);
-      if (!agent.fastSingleSlot && !isRec && s.resp > 0.55 && s.effErrSmooth < 0.88 && s.contactErrSmooth < 1.05 && s.effObs > 24 && s.contactObs > 28) {
-        s.maturity = Math.min(1.0, s.maturity + DT*0.24);
-      }
-    }
-    if (slots.length > 2) {
-      for (let i = 0; i < slots.length; i++) {
-        if (slots[i].maturity < 0.7) continue;
-        for (let j = i + 1; j < slots.length; j++) {
-          if (slots[j].maturity < 0.7) continue;
-          if (slotModelDistance(slots[i], slots[j]) < 0.42) {
-            slots[i].resp = Math.min(1, slots[i].resp + slots[j].resp);
-            slots.splice(j, 1);
-            if (agent.activeSlotIdx >= slots.length) agent.activeSlotIdx = i;
-            break;
-          }
-        }
-      }
-    }
-    agent.blendedModel = blendModel(agent);
-
-    // Online Coupling Trust Gate: verify partner's physical behavior matches its broadcast intent!
-    if (agent.enableCoupling) {
-      const pSig = view.partnerSignal;
-      const pm = agent.partnerModel;
-      const pSpd = Math.hypot(view.ovx, view.ovy);
-      const pDistT = Math.hypot(obs.olx, obs.oly);
-      let pMismatch = pm.partnerSurprise > 0.44;
-      if (pSig && pSig.hasSpot) {
-        const dClaim = Math.hypot(obs.olx - pSig.rx, obs.oly - pSig.ry);
-        if (dClaim > 0.34 && pSpd < 0.045) agent.partnerStallTimer += DT;
-        else agent.partnerStallTimer = Math.max(0, agent.partnerStallTimer - DT * 2.0);
-        if (agent.partnerStallTimer > 2.4) pMismatch = true;
-      } else if (pSpd < 0.03 && pDistT > 0.56) {
-        agent.partnerStallTimer += DT;
-        if (agent.partnerStallTimer > 2.8) pMismatch = true;
-      } else {
-        agent.partnerStallTimer = Math.max(0, agent.partnerStallTimer - DT * 2.0);
-      }
-
-      if (pMismatch) {
-        agent.couplingTrust = Math.max(0.0, agent.couplingTrust - DT * 0.55);
-      } else {
-        agent.couplingTrust = Math.min(1.0, agent.couplingTrust + DT * 0.28);
-      }
-      if (agent.regripTimer > 0) agent.regripTimer = Math.max(0, agent.regripTimer - DT);
-    }
-
-    // Detect new trial / pad move
-    const goalKey = view.greenPad.x.toFixed(2) + ',' + view.greenPad.y.toFixed(2) + ',' + view.bluePad.x.toFixed(2);
-    if (obs.scored || goalKey !== agent.lastGoalKey) {
-      resetAgentForNewTrial(agent, view);
-    }
-  }
-
-  function resetAgentForNewTrial(agent, view) {
-    const curCost = computeAgentInternalCost(agent, view, view.tx, view.ty, view.theta);
-    agent.lastGoalKey = view.greenPad.x.toFixed(2) + ',' + view.greenPad.y.toFixed(2) + ',' + view.bluePad.x.toFixed(2);
-    agent.bestPoseCostWindow = curCost;
-    agent.minGoalCostSeen = curCost;
-    agent.episodeBestCost = curCost;
-    agent.episodeBestIoU = 0;
-    agent.nearGoalContacts = 0;
-    agent.progressTimer = 0;
-    agent.recentPinchPeak = 0;
-    agent.boredom = Math.max(0, agent.boredom - 0.5);
-    agent.focus = Math.max(0, agent.focus * 0.25);
-    agent.frustration = 0;
-    agent.frustTimer = 0;
-    agent.joltEscape = null;
-    agent.waitTimer = 0;
-    agent.regripTimer = 0;
-    for (let i = 0; i < agent.affordances.length; i++) agent.affordances[i].recentVisits = 0;
-    agent.prevPoseCost = curCost;
-  }
-
-  // ==================== Coupled Bimanual Forward Rollout & Planner ====================
-  function simulateBimanualPush(view, model, aff, angOff, fMag, partnerPred, pinchLiftEst, horizonSteps) {
-    const pushAng = Math.atan2(-aff.ny, -aff.nx) + angOff;
-    const myFx = Math.cos(pushAng) * fMag, myFy = Math.sin(pushAng) * fMag;
-    const myTau0 = aff.rx * myFy - aff.ry * myFx;
-
-    let fx = myFx, fy = myFy, tau0 = myTau0;
-    let isPinchSim = false;
-    let mobBoost = 1.0;
-
-    if (partnerPred) {
-      // Check if our chosen affordance opposes the partner's side -> force-closure pinch!
-      const pNormalDot = aff.nx * (-partnerPred.inX) + aff.ny * (-partnerPred.inY);
-      if (pNormalDot < -0.30) {
-        isPinchSim = true;
-        // Include partner's predicted wrench + learned pinch mobility gain!
-        fx += partnerPred.fx * 0.85;
-        fy += partnerPred.fy * 0.85;
-        tau0 += partnerPred.tau0 * 0.85;
-        mobBoost = clamp(pinchLiftEst, 1.0, 2.0);
-      } else if (partnerPred.touching) {
-        fx += partnerPred.fx * 0.55;
-        fy += partnerPred.fy * 0.55;
-        tau0 += partnerPred.tau0 * 0.55;
-      }
-    }
-
-    let tx = view.tx, ty = view.ty, th = view.theta;
-    let vxL = Math.cos(th) * view.tvx + Math.sin(th) * view.tvy;
-    let vyL = -Math.sin(th) * view.tvx + Math.cos(th) * view.tvy;
-    let om = view.omega;
-    const subDt = 0.065, Gx = model.Gx, Gy = model.Gy, Gw = model.Gw;
-    const cAx = (Gx[0]*fx + Gx[1]*fy + Gx[2]*tau0) * mobBoost;
-    const cAy = (Gy[0]*fx + Gy[1]*fy + Gy[2]*tau0) * mobBoost;
-    const cAl = (Gw[0]*fx + Gw[1]*fy + Gw[2]*tau0) * mobBoost;
-    const activeSteps = Math.ceil(horizonSteps * 0.75);
-    const dragScale = isPinchSim ? 0.85 : 1.0;
-
-    for (let s = 0; s < horizonSteps; s++) {
-      const ap = s < activeSteps ? 1 : 0;
-      vxL += (ap*cAx - model.muX*dragScale*vxL + model.dXw*om)*subDt;
-      vyL += (ap*cAy - model.muY*dragScale*vyL + model.dYw*om)*subDt;
-      om = clamp(om + (ap*cAl - model.muW*dragScale*om)*subDt, -7, 7);
-      const ct = Math.cos(th), st = Math.sin(th);
-      tx += (ct*vxL - st*vyL)*subDt;
-      ty += (st*vxL + ct*vyL)*subDt;
-      th = wrapAngle(th + om*subDt);
-    }
-    const ctF = Math.cos(th), stF = Math.sin(th);
-    return { tx, ty, th, tvx: ctF*vxL - stF*vyL, tvy: stF*vxL + ctF*vyL, omega: om, fx: myFx, fy: myFy, tau0: myTau0, isPinchSim };
-  }
-
-  function startCuriousPoke(agent, view, towardNearSide) {
-    agent.behaviorMode = 'poke'; agent.pokePhase = 'outer'; agent.pokeTimer = 2.0;
-    agent.boredom = Math.max(0.15, agent.boredom * 0.35);
-    const affs = agent.affordances;
-    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
-    const olx = ct * (view.ox - view.tx) + st * (view.oy - view.ty);
-    const oly = -st * (view.ox - view.tx) + ct * (view.oy - view.ty);
-    const partnerAng = Math.atan2(oly, olx);
-
-    if (towardNearSide) {
-      const plx = ct * (view.px - view.tx) + st * (view.py - view.ty);
-      const ply = -st * (view.px - view.tx) + ct * (view.py - view.ty);
-      let curSideAng = Math.atan2(ply, plx);
-      // If partner-aware and too close to partner's side, prefer opposite side for pinch discovery!
-      if (agent.enablePartnerDynamics && Math.abs(wrapAngle(curSideAng - partnerAng)) < 0.75) {
-        curSideAng = wrapAngle(partnerAng + Math.PI + (agent.rng() - 0.5) * 0.5);
-      }
-      agent.pokeAngle = wrapAngle(curSideAng + (agent.rng() - 0.5) * 0.45);
-      agent.pokeOffset = (agent.rng() * 2 - 1) * 0.14;
-      agent.pokePhase = Math.hypot(plx, ply) < 0.62 ? 'inward' : 'outer';
-      return;
-    }
-
-    let bestAng = agent.rng()*Math.PI*2, bestOff = (agent.rng()*2-1)*0.16, bestNov = -Infinity;
-    for (let k = 0; k < 16; k++) {
-      const ang = (k/16)*Math.PI*2 + (agent.rng()-0.5)*0.25, off = (agent.rng()*2-1)*0.18;
-      let minD = Math.PI;
-      for (let i = 0; i < affs.length; i++) { const d = Math.abs(wrapAngle(ang - Math.atan2(affs[i].sy, affs[i].sx))); if (d < minD) minD = d; }
-      let recentPen = 0;
-      for (let i = 0; i < agent.pokeHistory.length; i++) { const d = Math.abs(wrapAngle(ang - agent.pokeHistory[i])); if (d < 0.55) recentPen += (0.55 - d); }
-      const ox = Math.cos(ang)*0.52, oy = Math.sin(ang)*0.52;
-      const wx = view.tx + ct*ox - st*oy, wy = view.ty + st*ox + ct*oy;
-      const wallPen = (Math.abs(wx) > ARENA_X-R_PUSH-0.04 || Math.abs(wy) > ARENA_Y-R_PUSH-0.04) ? -3 : 0;
-      const partnerBonus = agent.enablePartnerDynamics ? (Math.abs(wrapAngle(ang - partnerAng)) * 0.35) : 0;
-      const nov = minD - 0.7*recentPen + wallPen + partnerBonus + agent.rng()*0.15;
-      if (nov > bestNov) { bestNov = nov; bestAng = ang; bestOff = off; }
-    }
-    agent.pokeAngle = bestAng; agent.pokeOffset = bestOff;
-    agent.pokeHistory.push(bestAng); if (agent.pokeHistory.length > 8) agent.pokeHistory.shift();
-  }
-
-  function startTargetedAntipodalPoke(agent, view, targetNx, targetNy, anchorRx, anchorRy) {
-    agent.behaviorMode = 'poke';
-    agent.pokePhase = 'outer';
-    agent.pokeTimer = 2.0;
-    agent.boredom = Math.max(0.15, agent.boredom * 0.35);
-    const ang = Math.atan2(targetNy, targetNx);
-    const tangX = -targetNy, tangY = targetNx;
-    const off = clamp(anchorRx * tangX + anchorRy * tangY, -0.18, 0.18);
-    agent.pokeAngle = ang;
-    agent.pokeOffset = off;
-    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
-    const plx = ct * (view.px - view.tx) + st * (view.py - view.ty);
-    const ply = -st * (view.px - view.tx) + ct * (view.py - view.ty);
-    const curAng = Math.atan2(ply, plx);
-    if (Math.abs(wrapAngle(curAng - ang)) < 0.45 && Math.hypot(plx, ply) < 0.65) {
-      agent.pokePhase = 'inward';
-    }
-  }
-
-  function updateHandSignal(agent, view, phase, isAnchor, commitScore, aff, ready, twist, estIoU) {
-    const hs = agent.handSignal;
-    hs.active = agent.enableCoupling && agent.couplingTrust > 0.35;
-    hs.phase = phase;
-    hs.isAnchor = !!isAnchor;
-    hs.commitScore = commitScore || 0;
-    hs.hasSpot = !!aff;
-    if (aff) {
-      hs.rx = aff.rx; hs.ry = aff.ry; hs.nx = aff.nx; hs.ny = aff.ny;
-    }
-    hs.ready = !!ready;
-    hs.inContact = !!agent.estInContact;
-    hs.twistLx = twist ? twist.vx : 0;
-    hs.twistLy = twist ? twist.vy : 0;
-    hs.twistW  = twist ? twist.w  : 0;
-    hs.goalConf = agent.goalModel.confidence;
-    hs.estIoU = estIoU || 0;
-    hs.stalled = agent.regripTimer > 0 || agent.boredom > 0.72 || agent.frustration > 0.75;
-  }
-
-  function computeDesiredTwistLocal(agent, view, estTarget) {
-    if (!estTarget) return { vx: 0, vy: 0, w: 0 };
-    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
-    const gxL = ct * (estTarget.x - view.tx) + st * (estTarget.y - view.ty);
-    const gyL = -st * (estTarget.x - view.tx) + ct * (estTarget.y - view.ty);
-    const dTh = wrapAngle(estTarget.th - view.theta);
-    const tvLx = ct * view.tvx + st * view.tvy;
-    const tvLy = -st * view.tvx + ct * view.tvy;
-    const dist = Math.hypot(gxL, gyL);
-    const fFocus = agent.enableFocus ? agent.focus : 0;
-    const inLanding = dist < 0.16 && Math.abs(dTh) < 0.36;
-    const fineDamp = dist < 0.22 ? clamp(0.95 - 0.32 * fFocus, 0.50, 0.95) : 1.0;
-    const kp = inLanding ? 2.65 * fineDamp : 3.15 * fineDamp;
-    const kd = inLanding ? 0.58 : 0.26;
-    const kw = inLanding ? 3.50 * fineDamp : 4.20 * fineDamp;
-    const kdw = inLanding ? 0.54 : 0.28;
-    const maxV = inLanding ? 0.48 : 0.88;
-    const maxW = inLanding ? 1.55 : 2.50;
-    const vx = clamp(gxL * kp - tvLx * kd, -maxV, maxV);
-    const vy = clamp(gyL * kp - tvLy * kd, -maxV, maxV);
-    const w  = clamp(dTh * kw - view.omega * kdw, -maxW, maxW);
-    return { vx, vy, w };
-  }
-
-  // Minimal Shared-Bus Collaborative Antipodal Grasp Planner (0 shape/contact/pinch oracles!)
-  function planCoupledGrasp(agent, view, estTarget, estIoU) {
-    const affs = agent.affordances;
-    const pSig = view.partnerSignal;
-    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
-    const plx = ct * (view.px - view.tx) + st * (view.py - view.ty);
-    const ply = -st * (view.px - view.tx) + ct * (view.py - view.ty);
-    const olx = ct * (view.ox - view.tx) + st * (view.oy - view.ty);
-    const oly = -st * (view.ox - view.tx) + ct * (view.oy - view.ty);
-    const pAng = Math.atan2(ply, plx);
-    const dMeT = Math.hypot(plx, ply);
-    const twist = computeDesiredTwistLocal(agent, view, estTarget);
-
-    // Goal direction in T-local frame (used to pick grasp axes that carry cleanly!)
-    const gxL = ct * (estTarget.x - view.tx) + st * (estTarget.y - view.ty);
-    const gyL = -st * (estTarget.x - view.tx) + ct * (estTarget.y - view.ty);
-    const gD = Math.hypot(gxL, gyL);
-    const gHatX = gD > 0.04 ? gxL / gD : 0;
-    const gHatY = gD > 0.04 ? gyL / gD : 0;
-
-    // Coordinated Re-Grip if stalled in a bad grasp (never fire adversarial solo jolt!)
-    if (agent.regripTimer > 0) {
-      agent.behaviorMode = 'regrip';
-      agent.couplingRole = 'regrip';
-      agent.chosenStrength = 0;
-      updateHandSignal(agent, view, 'regrip', false, 0, null, false, { vx: 0, vy: 0, w: 0 }, estIoU);
-      agent.modeText = 'COUPLED RE-GRIP: rotating to fresh antipodal pinch';
-      return true;
-    }
-    const partnerNeedsRegrip = !!(pSig && (pSig.phase === 'regrip' || pSig.stalled));
-    // Count how good our best discovered antipodal pair is (shape-agnostic!)
-    let maxPairQual = 0;
-    for (let i = 0; i < affs.length; i++) {
-      const a = affs[i];
-      for (let j = i + 1; j < affs.length; j++) {
-        const b = affs[j];
-        const opp = -(a.nx * b.nx + a.ny * b.ny);
-        const sep = Math.hypot(b.rx - a.rx, b.ry - a.ry);
-        const sh = Math.abs((b.rx - a.rx) * (-a.ny) + (b.ry - a.ry) * a.nx);
-        if (opp > 0.55 && sep >= 0.08 && sep <= 0.36 && sh < 0.14) {
-          const narrow = clamp(1.0 - Math.abs(sep - 0.17) / 0.22, 0.2, 1.0);
-          const q = opp * narrow * clamp(1.0 - sh / 0.14, 0.2, 1.0);
-          if (q > maxPairQual) maxPairQual = q;
-        }
-      }
-    }
-
-    if ((agent.boredom > 0.58 || agent.frustration > 0.64) && (affs.length < 7 || (maxPairQual < 0.55 && affs.length < 11)) && estIoU < 0.45) {
-      startCuriousPoke(agent, view, false);
-      updateHandSignal(agent, view, 'explore', false, 0.15, null, false, twist, estIoU);
-      agent.modeText = 'COUPLED EXPLORE: mapping cleaner antipodal faces';
-      return true;
-    }
-
-    if ((agent.boredom > 0.66 || agent.frustration > 0.68) && affs.length >= 3) {
-      if (agent.chosenAffIdx >= 0 && agent.chosenAffIdx < affs.length) {
-        affs[agent.chosenAffIdx].recentVisits += 2.6;
-      }
-      agent.regripTimer = 0.55;
-      agent.boredom = 0.18;
-      agent.frustration = 0.12;
-      agent.frustTimer = 0;
-      agent.waitTimer = 0;
-      agent.behaviorMode = 'regrip';
-      agent.couplingRole = 'regrip';
-      agent.chosenStrength = 0;
-      updateHandSignal(agent, view, 'regrip', false, 0, null, false, { vx: 0, vy: 0, w: 0 }, estIoU);
-      agent.modeText = 'COUPLED RE-GRIP: easing off to rotate grip';
-      return true;
-    }
-    // If partner is regripping/stalled while we were Anchor on a non-working spot, mark our spot stale too!
-    if (partnerNeedsRegrip && agent.couplingRole === 'anchor' && agent.chosenAffIdx >= 0 && agent.chosenAffIdx < affs.length) {
-      affs[agent.chosenAffIdx].recentVisits += 0.35;
-    }
-
-    // 1. Role Negotiation (Anchor vs Antipodal Complement)
-    const myCommitScore = (1.0 - clamp(dMeT / 0.9, 0, 1))
-      + (agent.estInContact ? 0.50 : 0)
-      + (agent.couplingRole === 'anchor' && agent.estInContact ? 0.24 : 0)
-      + (affs.length >= 4 ? 0.25 : 0)
-      + (agent.id === 0 ? 0.08 : 0);
-
-    const partnerAnchored = !!(pSig && pSig.active && pSig.isAnchor && pSig.hasSpot && !pSig.stalled && pSig.phase !== 'regrip');
-    const yieldToPartner = partnerAnchored && (pSig.commitScore >= myCommitScore - 0.12 || (agent.couplingRole === 'complement' && pSig.inContact));
-    const isAnchor = !yieldToPartner;
-    agent.couplingRole = isAnchor ? 'anchor' : 'complement';
-
-    let chosenIdx = -1;
-    if (isAnchor) {
-      // Anchor picks a wall-clear, core-centered, goal-aligned face that ALSO supports a clean antipodal partner!
-      let bestSc = Infinity;
-      for (let i = 0; i < affs.length; i++) {
-        const a = affs[i];
-        const swx = view.tx + ct * a.sx - st * a.sy, swy = view.ty + st * a.sx + ct * a.sy;
-        if (Math.abs(swx) > ARENA_X - R_PUSH - 0.03 || Math.abs(swy) > ARENA_Y - R_PUSH - 0.03) continue;
-        // Check that antipodal side around the object is also clear of arena walls
-        const oppLx = a.rx - a.nx * 0.28, oppLy = a.ry - a.ny * 0.28;
-        const owx = view.tx + ct * oppLx - st * oppLy, owy = view.ty + st * oppLx + ct * oppLy;
-        const oppWallPen = (Math.abs(owx) > ARENA_X - R_PUSH - 0.02 || Math.abs(owy) > ARENA_Y - R_PUSH - 0.02) ? 1.4 : 0;
-
-        // Core distance: low lever arm = stable pinch with minimal parasitic torque!
-        const coreDist = Math.hypot(a.rx, a.ry);
-        // Goal drive alignment: reward faces pushing into the goal OR perpendicular stem-carry faces!
-        const pushIntoGoal = -(a.nx * gHatX + a.ny * gHatY); // +1 = face directly behind T pushing toward goal!
-        const goalBonus = gD > 0.08 ? (-0.28 * Math.max(0, pushIntoGoal) - 0.12 * (1.0 - Math.abs(pushIntoGoal))) : 0;
-
-        // Score the best collinear, narrow antipodal pair in our own touch map (naturally discovers clean stem/neck pinches on ANY shape!)
-        let pairBonus = 0;
-        for (let j = 0; j < affs.length; j++) {
-          if (j === i) continue;
-          const b = affs[j];
-          const opp = -(a.nx * b.nx + a.ny * b.ny);
-          const sep = Math.hypot(b.rx - a.rx, b.ry - a.ry);
-          const sh = Math.abs((b.rx - a.rx) * (-a.ny) + (b.ry - a.ry) * a.nx);
-          if (opp > 0.55 && sep >= 0.08 && sep <= 0.42 && sh < 0.14) {
-            const narrowScore = clamp(1.0 - Math.abs(sep - 0.17) / 0.25, 0.2, 1.0);
-            const qual = opp * narrowScore * clamp(1.0 - sh / 0.14, 0.2, 1.0);
-            const cand = -0.35 * qual;
-            if (cand < pairBonus) pairBonus = cand;
-          }
-        }
-
-        const arcDist = Math.abs(wrapAngle(Math.atan2(a.sy, a.sx) - pAng));
-        const pOutDot = (a.nx * olx + a.ny * oly) / Math.max(0.05, Math.hypot(olx, oly));
-        const partnerSideCost = pOutDot > 0.30 ? 0.38 * pOutDot : -0.14 * (-pOutDot);
-        // Only hold strong hysteresis when actually in contact and not stalled!
-        const hyst = (i === agent.chosenAffIdx && !partnerNeedsRegrip) ? (agent.estInContact ? -0.24 : -0.09) : 0;
-        const ltmBonus = a.strength >= 0.65 ? -0.10 : 0;
-        const sc = coreDist * 0.90 + arcDist * 0.14 + partnerSideCost + oppWallPen + goalBonus + pairBonus + hyst + ltmBonus + a.recentVisits * 0.22;
-        if (sc < bestSc) { bestSc = sc; chosenIdx = i; }
-      }
-      if (chosenIdx < 0) return false;
-    } else {
-      // Complement selects the best COLLINEAR ANTIPODAL affordance directly opposing Anchor's committed spot!
-      const arx = pSig.rx, ary = pSig.ry, anx = pSig.nx, any = pSig.ny;
-      let bestSc = Infinity;
-      for (let i = 0; i < affs.length; i++) {
-        const a = affs[i];
-        const swx = view.tx + ct * a.sx - st * a.sy, swy = view.ty + st * a.sx + ct * a.sy;
-        if (Math.abs(swx) > ARENA_X - R_PUSH - 0.03 || Math.abs(swy) > ARENA_Y - R_PUSH - 0.03) continue;
-        const opp = -(a.nx * anx + a.ny * any); // +1 = exact 180-deg antipodal normal!
-        const dx = a.rx - arx, dy = a.ry - ary;
-        const sep = Math.hypot(dx, dy);
-        if (opp < 0.35 || sep < 0.08 || sep > 0.52) continue;
-        // Perpendicular offset (shear moment arm between the two squeeze lines -> 0 = zero torque fight!)
-        const shear = Math.abs(dx * (-any) + dy * anx);
-        const dPartner = Math.hypot(a.sx - olx, a.sy - oly);
-        const crowdPen = dPartner < 2.2 * R_PUSH ? 1.2 : 0;
-        const hyst = (i === agent.chosenAffIdx) ? (agent.estInContact ? -0.20 : -0.08) : 0;
-        const ltmBonus = a.strength >= 0.65 ? -0.08 : 0;
-        const sc = (1.0 - opp) * 2.2 + shear * 2.4 + Math.abs(sep - 0.20) * 0.45 + crowdPen + hyst + ltmBonus + a.recentVisits * 0.14;
-        if (sc < bestSc) { bestSc = sc; chosenIdx = i; }
-      }
-      if (chosenIdx < 0) {
-        // Complement hasn't discovered an opposing handle yet -> targeted antipodal poke right across from Anchor!
-        startTargetedAntipodalPoke(agent, view, -anx, -any, arx, ary);
-        updateHandSignal(agent, view, 'explore', false, myCommitScore, null, false, twist, estIoU);
-        agent.modeText = 'COMPLEMENT: probing antipodal face opposite Anchor';
-        return true;
-      }
-    }
-
-    const aff = affs[chosenIdx];
-    const tangX = -aff.ny, tangY = aff.nx;
-    const dNorm = (plx - aff.rx) * aff.nx + (ply - aff.ry) * aff.ny;
-    const dTang = Math.abs((plx - aff.rx) * tangX + (ply - aff.ry) * tangY);
-    // Strict tangential window (0.14m) so a finger off a corner never claims "ready"!
-    const readyNow = dNorm > R_PUSH - 0.075 && dNorm < R_PUSH + 0.16 && dTang < 0.14;
-    const partnerReady = !!(pSig && (pSig.ready || pSig.inContact || pSig.phase === 'pinch'));
-
-    agent.behaviorMode = 'pinch';
-    agent.pinchPlanActive = true;
-    agent.chosenAffIdx = chosenIdx;
-    agent.chosenAngle = 0;
-    agent.chosenStrength = 3.0;
-    agent.predictedEndPose = { tx: view.tx + ct * twist.vx * 0.25 - st * twist.vy * 0.25, ty: view.ty + st * twist.vx * 0.25 + ct * twist.vy * 0.25, th: wrapAngle(view.theta + twist.w * 0.25) };
-
-    const phase = (readyNow && partnerReady) ? 'pinch' : readyNow ? 'wait' : 'approach';
-    updateHandSignal(agent, view, phase, isAnchor, myCommitScore, aff, readyNow, twist, estIoU);
-
-    const roleTag = isAnchor ? 'ANCHOR' : 'COMP';
-    if (phase === 'pinch') {
-      agent.modeText = roleTag + ' SYNC-PINCH #' + aff.id + ' (trust ' + Math.round(agent.couplingTrust * 100) + '%)';
-    } else if (phase === 'wait') {
-      agent.modeText = roleTag + ' WAITING softly on #' + aff.id + ' for partner...';
-    } else {
-      agent.modeText = roleTag + ' approaching antipodal #' + aff.id;
-    }
+  function dropCheeseAt(world, x, y) {
+    const nx = clamp(x, WALL_T + R_CHEESE + 0.05, WORLD_W - WALL_T - R_CHEESE - 0.05);
+    const ny = clamp(y, WALL_T + R_CHEESE + 0.05, WORLD_H - WALL_T - R_CHEESE - 0.05);
+    if (pointInWall(world.walls, nx, ny, R_CHEESE * 0.7)) return false;
+    world.cx = nx; world.cy = ny;
+    buildScentGrid(world);
+    const s0 = sampleScent(world, world.mouse.x, world.mouse.y);
+    world.mouse.curScent = s0; world.mouse.prevScent = s0; world.mouse.dScent = 0;
+    castEyeRays(world);
+    pushEvent(world, 'cheese', 'Cheese moved manually to (' + nx.toFixed(1) + ', ' + ny.toFixed(1) + ')');
     return true;
   }
 
-  function planBehavior(agent, view) {
-    const affs = agent.affordances, model = agent.blendedModel, pm = agent.partnerModel;
-    const estTarget = getEstimatedTargetPose(agent, view);
-    const curCost = computeAgentInternalCost(agent, view, view.tx, view.ty, view.theta);
-    const effectiveCoupling = agent.enableCoupling && agent.couplingTrust > 0.35;
-    agent.pinchPlanActive = false;
-    agent.chosenTangCarry = 0;
+  function stepWorld(world, cmd, dt) {
+    dt = dt || DT;
+    world.time += dt;
+    world.trialTime += dt;
+    if (world.cheeseFlash > 0) world.cheeseFlash = Math.max(0, world.cheeseFlash - dt * 1.8);
 
-    if (!estTarget) {
-      if (agent.behaviorMode === 'poke' && agent.pokeTimer > 0) return;
-      const pSig = view.partnerSignal;
-      if (effectiveCoupling && pSig && pSig.hasSpot && pSig.isAnchor) {
-        startTargetedAntipodalPoke(agent, view, -pSig.nx, -pSig.ny, pSig.rx, pSig.ry);
-        updateHandSignal(agent, view, 'explore', false, 0.2, null, false, null, 0);
-        agent.modeText = 'Phase 0 (Coupled): poking opposite partner to discover pinch!';
-        return;
-      }
-      startCuriousPoke(agent, view, true);
-      const ca = Math.cos(agent.pokeAngle), sa = Math.sin(agent.pokeAngle);
-      updateHandSignal(agent, view, 'explore', agent.id === 0, 0.5, { rx: ca * 0.12, ry: sa * 0.12, nx: ca, ny: sa }, false, null, 0);
-      agent.modeText = 'Phase 0: Discovering goal & pinch spots (' + agent.goalModel.rewardCount + ' rew)';
-      return;
-    }
+    const m = world.mouse;
+    m.uL = clamp(cmd.uL || 0, -1, 1);
+    m.uR = clamp(cmd.uR || 0, -1, 1);
+    m.uEye = clamp(cmd.uEye || 0, -1, 1);
 
-    const estIoU = estimateLearnedGridOverlap(agent, view.tx, view.ty, view.theta, estTarget.x, estTarget.y, estTarget.th);
-    const holdThresh = 0.88;
-    const dHold = Math.hypot(view.tx - estTarget.x, view.ty - estTarget.y);
-    const aHold = Math.abs(wrapAngle(view.theta - estTarget.th));
-    if (estIoU >= holdThresh && dHold < 0.038 && aHold < 0.12 && agent.goalModel.holdNoRewardTimer < 1.8) {
-      agent.behaviorMode = 'hold';
-      agent.chosenStrength = 0;
-      agent.chosenTangCarry = 0;
-      agent.predictedEndPose = { tx: view.tx, ty: view.ty, th: view.theta };
-      const curAff = (agent.chosenAffIdx >= 0 && agent.chosenAffIdx < affs.length) ? affs[agent.chosenAffIdx] : null;
-      updateHandSignal(agent, view, 'hold', agent.couplingRole === 'anchor', 1.2, curAff, true, { vx: 0, vy: 0, w: 0 }, estIoU);
-      agent.modeText = 'Holding steady on target (' + Math.round(estIoU * 100) + '%)';
-      return;
-    }
+    // 1. Co-attached rigid-body differential-drive chassis physics (simulator-only!)
+    const ct = Math.cos(m.theta), st = Math.sin(m.theta);
+    let vFwd = m.vx * ct + m.vy * st;
+    let vLat = -m.vx * st + m.vy * ct;
 
-    if (agent.behaviorMode === 'poke' && agent.pokeTimer > 0) return;
-    if (affs.length === 0) {
-      const pSig = view.partnerSignal;
-      if (effectiveCoupling && pSig && pSig.hasSpot && pSig.isAnchor) {
-        startTargetedAntipodalPoke(agent, view, -pSig.nx, -pSig.ny, pSig.rx, pSig.ry);
-        updateHandSignal(agent, view, 'explore', false, 0.2, null, false, null, estIoU);
-      } else {
-        startCuriousPoke(agent, view, true);
-        const ca = Math.cos(agent.pokeAngle), sa = Math.sin(agent.pokeAngle);
-        updateHandSignal(agent, view, 'explore', agent.id === 0, 0.5, { rx: ca * 0.12, ry: sa * 0.12, nx: ca, ny: sa }, false, null, estIoU);
-      }
-      agent.modeText = 'Poking object to map touch spots...';
-      return;
-    }
+    const fwdAccel = 3.45 * (m.uL + m.uR);
+    const yawAccel = 10.5 * (m.uR - m.uL);
+    vFwd = (vFwd + fwdAccel * dt) * Math.exp(-4.6 * dt);
+    vLat = vLat * Math.exp(-14.0 * dt); // Non-holonomic tire grip
+    m.omega = clamp((m.omega + yawAccel * dt) * Math.exp(-5.0 * dt), -4.5, 4.5);
 
-    // Use Coupled Antipodal Grasp Planner when minimal hand coupling is enabled & trusted!
-    if (effectiveCoupling && planCoupledGrasp(agent, view, estTarget, estIoU)) {
-      return;
-    }
-    agent.couplingRole = agent.enableCoupling ? 'decoupled' : 'none';
-    updateHandSignal(agent, view, 'solo', false, 0, null, false, null, estIoU);
+    m.theta = wrapAngle(m.theta + m.omega * dt);
+    const ct2 = Math.cos(m.theta), st2 = Math.sin(m.theta);
+    m.vx = vFwd * ct2 - vLat * st2;
+    m.vy = vFwd * st2 + vLat * ct2;
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
 
-    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
-    const plx = ct*(view.px - view.tx) + st*(view.py - view.ty);
-    const ply = -st*(view.px - view.tx) + ct*(view.py - view.ty);
-    const olx = ct*(view.ox - view.tx) + st*(view.oy - view.ty);
-    const oly = -st*(view.ox - view.tx) + ct*(view.oy - view.ty);
-    const pAng = Math.atan2(ply, plx);
-    const oAng = Math.atan2(oly, olx);
-    const distToGoal = Math.hypot(view.tx - estTarget.x, view.ty - estTarget.y);
-    const angToGoal = Math.abs(wrapAngle(view.theta - estTarget.th));
-    const veryClose = distToGoal < 0.14 && angToGoal < 0.34;
-    const closeFine = distToGoal < 0.32 && angToGoal < 0.65;
+    // 2. Independent Eye Turret physics (fast, bump-free narrow-FOV scanning)
+    const prevGaze = m.gaze;
+    m.gaze = clamp(m.gaze + m.uEye * 3.1 * dt, -MAX_GAZE, MAX_GAZE);
+    m.gazeVel = (m.gaze - prevGaze) / dt;
 
-    // Frustration / Deadlock Cycle Breaker
-    if (agent.enableFrustration) {
-      if (!agent.joltEscape && agent.frustration >= 0.78 && affs.length >= 3) {
-        let bestAlt = -1, bestAng = 0, bestAltScore = -Infinity;
-        for (let i = 0; i < affs.length; i++) {
-          if (i === agent.chosenAffIdx) continue;
-          const a = affs[i];
-          const swx = view.tx + ct * a.sx - st * a.sy, swy = view.ty + st * a.sx + ct * a.sy;
-          if (Math.abs(swx) > ARENA_X - R_PUSH - 0.03 || Math.abs(swy) > ARENA_Y - R_PUSH - 0.03) continue;
-          const dPartner = Math.hypot(a.sx - olx, a.sy - oly);
-          if (agent.enablePartnerAvoidance && dPartner < 2.1 * R_PUSH) continue;
-          const oppBonus = agent.enablePartnerDynamics ? (Math.abs(wrapAngle(Math.atan2(a.sy, a.sx) - oAng)) * 0.45) : 0;
-          const sc = oppBonus - a.recentVisits * 0.8 + a.strength * 0.3 + agent.rng() * 0.35;
-          if (sc > bestAltScore) { bestAltScore = sc; bestAlt = i; bestAng = (agent.rng() < 0.5 ? -0.35 : 0.35); }
-        }
-        if (bestAlt >= 0) {
-          agent.joltEscape = {
-            affIdx: bestAlt, timer: 2.3, contactTime: 0, joltDur: closeFine ? 0.28 : 0.40,
-            strength: closeFine ? 2.4 : 4.0, angle: bestAng,
-          };
-          agent.focus = 0;
-          agent.joltEscapes++;
-          for (let k = 0; k < affs.length; k++) affs[k].recentVisits *= 0.35;
-          affs[bestAlt].recentVisits += 0.6;
-        }
-      }
-      if (agent.joltEscape) {
-        const je = agent.joltEscape;
-        if (je.affIdx < 0 || je.affIdx >= affs.length) {
-          agent.joltEscape = null;
-        } else {
-          const aff = affs[je.affIdx];
-          agent.behaviorMode = 'jolt';
-          agent.chosenAffIdx = je.affIdx;
-          agent.chosenAngle = je.angle;
-          agent.chosenStrength = je.strength;
-          agent.predictedEndPose = simulateBimanualPush(view, model, aff, je.angle, je.strength, null, 1.0, 5);
-          agent.modeText = 'FRUSTRATED (' + Math.round(agent.frustration * 100) + '%): breaking deadlock on #' + aff.id;
-          return;
-        }
-      }
-    }
-
-    const gScale = agent.enableFocus ? (1.0 / (1.0 + 1.3 * agent.focus)) : 1.0;
-    const inFineRange = veryClose || estIoU >= 0.42 || (closeFine && agent.focus > 0.25);
-
-    let strengths;
-    if (agent.enableFocus && agent.focus > 0.15 && inFineRange) {
-      strengths = [0.35 * gScale, 0.85 * gScale, 1.8 * gScale, 3.0 * gScale];
-    } else {
-      strengths = veryClose ? [0.6, 1.4, 2.6] : closeFine ? [1.4, 2.8, 4.4] : [2.8, 5.2];
-    }
-
-    // Crucial bimanual pinch capability: wider tangential carry angles when partner can oppose!
-    const partnerPred = predictPartnerWrenchForRollout(agent, view, estTarget);
-    const angles = agent.enablePartnerDynamics
-      ? [-0.78, -0.38, 0.0, 0.38, 0.78]
-      : [-0.26, 0.0, 0.26];
-    const horizonSteps = veryClose ? 4 : closeFine ? 5 : 7;
-
-    const infoWeight = 0.006 * agent.contactSurprise + 0.008 * agent.boredom;
-    const curAngErr = wrapAngle(view.theta - estTarget.th);
-    const curPosErrX = view.tx - estTarget.x, curPosErrY = view.ty - estTarget.y;
-    const pinchPref = agent.enablePartnerDynamics
-      ? clamp(0.018 + 0.045 * Math.max(agent.goalModel.learnedPinchW, pm.pinchLiftEst - 1.0), 0.015, 0.085)
-      : 0.0;
-    const partnerFrozen = pm.partnerSurprise < 0.35 && Math.hypot(view.ovx, view.ovy) < 0.03 && Math.hypot(olx, oly) > 0.56;
-
-    let bestScore = Infinity, bestPredCost = Infinity, bestIdx = -1, bestAngle = 0, bestStrength = strengths[0], bestSim = null;
-    let bestIsPinch = false;
-
-    for (let i = 0; i < affs.length; i++) {
-      const a = affs[i];
-      const swx = view.tx + ct*a.sx - st*a.sy, swy = view.ty + st*a.sx + ct*a.sy;
-      if (Math.abs(swx) > ARENA_X-R_PUSH-0.02 || Math.abs(swy) > ARENA_Y-R_PUSH-0.02) continue;
-
-      const arcDist = Math.abs(wrapAngle(Math.atan2(a.sy, a.sx) - pAng));
-      const ltmBonus = a.strength >= 0.65 ? -0.006 : 0;
-
-      // Partner spatial crowding & opposing-pinch geometry (purely from observable partner position!)
-      let crowdingPen = 0, pinchGeomBonus = 0, isOpposingSpot = false;
-      if (agent.enablePartnerDynamics) {
-        const dPartnerStandoff = Math.hypot(a.sx - olx, a.sy - oly);
-        const dPartnerContact = Math.hypot(a.rx - olx, a.ry - oly);
-        const minDP = Math.min(dPartnerStandoff, dPartnerContact);
-        if (minDP < 2.6 * R_PUSH) {
-          crowdingPen = 0.28 * (1.0 - minDP / (2.6 * R_PUSH));
-        }
-        const oppDot = a.nx * (- (olx / Math.max(0.05, Math.hypot(olx, oly))))
-                     + a.ny * (- (oly / Math.max(0.05, Math.hypot(olx, oly))));
-        // Note: a.n points OUTWARD from T, and (olx, oly) points OUTWARD toward partner.
-        // So opposing sides have a.n · (ol/|ol|) < -0.35!
-        const outDot = (a.nx * olx + a.ny * oly) / Math.max(0.05, Math.hypot(olx, oly));
-        if (outDot < -0.35 && !partnerFrozen) {
-          isOpposingSpot = true;
-          const oppStrength = clamp((-outDot - 0.35) / 0.65, 0, 1);
-          const partnerCloseFactor = clamp(1.15 - Math.hypot(olx, oly) / 0.85, 0.25, 1.0);
-          pinchGeomBonus = -pinchPref * oppStrength * partnerCloseFactor;
-        }
-      }
-
-      for (let ai = 0; ai < angles.length; ai++) {
-        // Large tangential angles only valid when pinching / opposing partner!
-        if (Math.abs(angles[ai]) > 0.45 && !isOpposingSpot) continue;
-        for (let si = 0; si < strengths.length; si++) {
-          const sim = simulateBimanualPush(view, model, a, angles[ai], strengths[si], partnerPred, pm.pinchLiftEst, horizonSteps);
-          const predCost = computeAgentInternalCost(agent, view, sim.tx, sim.ty, sim.th);
-          let wallCost = 0;
-          const ox = Math.abs(sim.tx)-(OBJ_LIM_X-0.06), oy = Math.abs(sim.ty)-(OBJ_LIM_Y-0.06);
-          if (ox > 0) wallCost += 1.6*ox*ox + 0.25*ox;
-          if (oy > 0) wallCost += 1.6*oy*oy + 0.25*oy;
-
-          let overPen = 0;
-          if (agent.enableFocus && agent.focus > 0.15 && inFineRange) {
-            const pAngErr = wrapAngle(sim.th - estTarget.th);
-            if (curAngErr * pAngErr < 0 && Math.abs(pAngErr) > 0.025) overPen += 0.020 * agent.focus * Math.abs(pAngErr);
-            const pDot = (sim.tx - estTarget.x) * curPosErrX + (sim.ty - estTarget.y) * curPosErrY;
-            if (pDot < -0.0004) overPen += 0.012 * agent.focus;
+    // 3. Circle-vs-AABB Wall Collision + Directional Bump Sensor
+    let bMag = 0, bFront = 0, bLeft = 0, bRight = 0, bRear = 0;
+    for (let iter = 0; iter < 2; iter++) {
+      for (let i = 0; i < world.walls.length; i++) {
+        const w = world.walls[i];
+        const qx = clamp(m.x, w.x0, w.x1);
+        const qy = clamp(m.y, w.y0, w.y1);
+        let dx = m.x - qx, dy = m.y - qy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < R_MOUSE * R_MOUSE) {
+          let d = Math.sqrt(d2);
+          let nx, ny;
+          if (d > 1e-6) {
+            nx = dx / d; ny = dy / d;
+          } else {
+            // Inside box fallback: push out nearest edge
+            const dl = Math.abs(m.x - w.x0), dr = Math.abs(w.x1 - m.x);
+            const db = Math.abs(m.y - w.y0), dtE = Math.abs(w.y1 - m.y);
+            const mn = Math.min(dl, dr, db, dtE);
+            if (mn === dl) { nx = -1; ny = 0; }
+            else if (mn === dr) { nx = 1; ny = 0; }
+            else if (mn === db) { nx = 0; ny = -1; }
+            else { nx = 0; ny = 1; }
+            d = 0;
           }
-
-          const infoBonus = infoWeight > 1e-4 ? -infoWeight*Math.min(2.5, Math.sqrt(quadForm3(model.PG, sim.fx*0.2, sim.fy*0.2, sim.tau0*0.5))) : 0;
-          const holdBonus = (i === agent.chosenAffIdx) ? ((pm.estPinchScore > 0.25 && isOpposingSpot) ? -0.028 : -0.008) : 0;
-          const sc = predCost + wallCost + overPen + crowdingPen + pinchGeomBonus
-            + 0.009 * arcDist + holdBonus
-            + ltmBonus + infoBonus + (agent.boredom > 0.22 ? 0.030 * agent.boredom * a.recentVisits : 0);
-
-          if (sc < bestScore) {
-            bestScore = sc; bestPredCost = predCost; bestIdx = i;
-            bestAngle = angles[ai]; bestStrength = strengths[si];
-            bestSim = sim; bestIsPinch = isOpposingSpot;
+          const pen = R_MOUSE - d;
+          m.x += nx * pen;
+          m.y += ny * pen;
+          const vn = m.vx * nx + m.vy * ny;
+          if (vn < 0) {
+            m.vx -= nx * vn * 1.12;
+            m.vy -= ny * vn * 1.12;
           }
+          // Contact direction FROM mouse TO wall = (-nx, -ny), transformed into mouse body frame!
+          const wDirX = -nx, wDirY = -ny;
+          const locFwd = wDirX * ct2 + wDirY * st2;
+          const locLeft = -wDirX * st2 + wDirY * ct2;
+          const impact = clamp(pen * 18.0 + Math.max(0, -vn) * 0.85, 0.25, 1.0);
+          if (impact > bMag) bMag = impact;
+          if (locFwd > 0.35) bFront = Math.max(bFront, impact * locFwd);
+          if (locFwd < -0.35) bRear = Math.max(bRear, impact * (-locFwd));
+          if (locLeft > 0.30) bLeft = Math.max(bLeft, impact * locLeft);
+          if (locLeft < -0.30) bRight = Math.max(bRight, impact * (-locLeft));
         }
       }
     }
-
-    const cantImprove = bestIdx === -1 || (estIoU < 0.35 && bestPredCost > curCost * 0.994 && affs.length < 10);
-    const boredForNewSpot = agent.boredom > 0.70 && affs.length < 10 && estIoU < 0.35;
-    if (cantImprove || boredForNewSpot) {
-      startCuriousPoke(agent, view, false);
-      agent.bestPoseCostWindow = curCost; agent.progressTimer = 0;
-      agent.modeText = cantImprove ? 'Exploring new side of object...' : 'Boredom! Mapping fresh pinch spots';
-      return;
+    const wasBumping = m.bumpMag > 0.22;
+    m.bumpMag = bMag;
+    m.bumpFront = bFront;
+    m.bumpLeft = bLeft;
+    m.bumpRight = bRight;
+    m.bumpRear = bRear;
+    if (bMag > 0.22) {
+      world.bumpTime += dt;
+      if (!wasBumping) world.totalBumps++;
     }
 
-    if (agent.boredom > 0.74 && affs.length >= 6) {
-      let bestAlt = bestIdx, bestAltScore = -Infinity;
-      for (let i = 0; i < affs.length; i++) {
-        const a = affs[i], swx = view.tx+ct*a.sx-st*a.sy, swy = view.ty+st*a.sx+ct*a.sy;
-        if (Math.abs(swx) > ARENA_X-R_PUSH-0.02 || Math.abs(swy) > ARENA_Y-R_PUSH-0.02) continue;
-        const dP = Math.hypot(a.sx - olx, a.sy - oly);
-        if (agent.enablePartnerAvoidance && dP < 2.1 * R_PUSH) continue;
-        const sc = -a.recentVisits*1.5 + (i===agent.chosenAffIdx?-2:0) + a.strength*0.5;
-        if (sc > bestAltScore) { bestAltScore = sc; bestAlt = i; }
+    // 4. Olfactory Sampling & Narrow-FOV Vision
+    m.prevScent = m.curScent;
+    const rawScent = sampleScent(world, m.x, m.y);
+    const noise = (world.rng() - 0.5) * 0.008;
+    m.curScent = clamp(rawScent + noise, 0, 1);
+    m.dScent = m.curScent - m.prevScent;
+    if (rawScent < world.trialMinScentSeen) world.trialMinScentSeen = rawScent;
+
+    const vis = castEyeRays(world);
+
+    if (Math.floor(world.time * 12) !== Math.floor((world.time - dt) * 12)) {
+      m.trail.push([m.x, m.y]);
+      if (m.trail.length > 90) m.trail.shift();
+    }
+
+    // 5. Cheese Reward & Practice Stage Progression
+    const dCheese = Math.hypot(m.x - world.cx, m.y - world.cy);
+    let ateCheese = false, timedOut = false, newTrial = false;
+    if (dCheese < R_MOUSE + R_CHEESE + 0.03) {
+      ateCheese = true;
+      world.cheeseCount++;
+      world.stageSolves++;
+      world.cheeseFlash = 1.0;
+
+      const detourDrop = world.trialStartScent - world.trialMinScentSeen;
+      const wasDetour = world.isWallTrap && detourDrop > 0.14;
+      if (world.isWallTrap) {
+        world.wallTrapSolves++;
+        world.wallTrapAttempts++;
+        if (wasDetour) world.delayedDetourSolves++;
       }
-      bestIdx = bestAlt; bestStrength = closeFine ? 1.8 : 3.6;
-      agent.boredom = 0.22; agent.bestPoseCostWindow = curCost; agent.progressTimer = 0;
-      affs[bestIdx].recentVisits += 1.2;
+
+      world.stageHistory.push({
+        t: world.time, stage: world.stage, dur: world.trialTime,
+        detour: wasDetour, scentDrop: detourDrop,
+      });
+      pushEvent(
+        world, 'cheese',
+        (wasDetour ? 'DELAYED GRATIFICATION! ' : 'Ate cheese! ') +
+        'St.' + world.stage + ' in ' + world.trialTime.toFixed(1) + 's' +
+        (wasDetour ? ' (scent dipped -' + Math.round(detourDrop * 100) + '%)' : '')
+      );
+
+      const stDef = STAGES[world.stage - 1];
+      if (world.curriculumEnabled && world.stage < STAGES.length && world.stageSolves >= stDef.solvesToGrad) {
+        world.stage++;
+        world.stageSolves = 0;
+        pushEvent(world, 'stage', 'Graduated → ' + STAGES[world.stage - 1].name + '!');
+      }
+      spawnTrial(world, false);
+      newTrial = true;
+    } else if (world.trialTime >= world.trialTimeout) {
+      timedOut = true;
+      pushEvent(world, 'timeout', 'Trial timeout on St.' + world.stage + ' (' + world.trialTimeout.toFixed(0) + 's) — respawning');
+      spawnTrial(world, true);
+      newTrial = true;
     }
 
-    agent.behaviorMode = bestIsPinch ? 'pinch' : 'skill';
-    agent.pinchPlanActive = bestIsPinch;
-    agent.chosenAffIdx = bestIdx;
-    agent.chosenAngle = bestAngle;
-    agent.chosenStrength = bestStrength;
-    agent.predictedEndPose = bestSim;
-
-    // Compute bilateral pinch-carry velocity (normal + tangential + torque-couple rotation) in T-local frame!
-    const chosen = affs[bestIdx];
-    if (bestIsPinch && agent.enablePartnerDynamics && !partnerFrozen) {
-      const tangX = -chosen.ny, tangY = chosen.nx;
-      const gxL = ct * (estTarget.x - view.tx) + st * (estTarget.y - view.ty);
-      const gyL = -st * (estTarget.x - view.tx) + ct * (estTarget.y - view.ty);
-      const dTh = wrapAngle(estTarget.th - view.theta);
-      const fineDamp = (agent.enableFocus && inFineRange) ? clamp(0.95 - 0.45 * agent.focus, 0.35, 0.95) : 1.0;
-      const vTransLx = clamp(gxL * 2.2 * fineDamp, -0.68, 0.68);
-      const vTransLy = clamp(gyL * 2.2 * fineDamp, -0.68, 0.68);
-      const wDes = clamp(dTh * 2.3 * fineDamp, -1.85, 1.85);
-      const vCarryLx = vTransLx - wDes * chosen.ry;
-      const vCarryLy = vTransLy + wDes * chosen.rx;
-      agent.chosenNormCarry = -(vCarryLx * chosen.nx + vCarryLy * chosen.ny);
-      agent.chosenTangCarry = clamp(vCarryLx * tangX + vCarryLy * tangY, -0.72, 0.72);
-      agent.chosenCarryLx = vCarryLx;
-      agent.chosenCarryLy = vCarryLy;
-    } else {
-      agent.chosenNormCarry = 0;
-      agent.chosenTangCarry = 0;
-      agent.chosenCarryLx = 0;
-      agent.chosenCarryLy = 0;
-    }
-
-    if (agent.estInContact) chosen.recentVisits += 0.08;
-    const tier = chosen.strength >= 0.65 ? 'LTM' : 'STM';
-    if (agent.effSurprise > 0.38) agent.modeText = 'Motor surprise! Probing effectors';
-    else if (pm.partnerSurprise > 0.45 && agent.enablePartnerDynamics) agent.modeText = 'Partner shifted! Adapting grip on #' + chosen.id;
-    else if (bestIsPinch && pm.estPinchScore > 0.35) agent.modeText = 'PINCH-CARRY on ' + tier + ' #' + chosen.id + ' (lift ' + pm.pinchLiftEst.toFixed(2) + 'x)';
-    else if (bestIsPinch) agent.modeText = 'Closing opposite pinch on ' + tier + ' #' + chosen.id;
-    else if (agent.enableFocus && agent.focus > 0.22 && inFineRange) agent.modeText = 'FOCUSED (' + Math.round(agent.focus*100) + '%): soft-touch #' + chosen.id;
-    else agent.modeText = 'Pushing ' + tier + ' #' + chosen.id + ' (' + describeModel(model).summary + ')';
+    return { ateCheese, timedOut, newTrial, vis };
   }
 
-  // ==================== Motor Execution ====================
-  function computeAction(agent, view) {
-    agent.planCounter++;
-    if (agent.pokeTimer > 0) agent.pokeTimer = Math.max(0, agent.pokeTimer - DT);
+  // Build strict zero-oracle egocentric sensory view for the Mouse Brain
+  function makeSensoryView(world, stepRes) {
+    const m = world.mouse;
+    const vis = world.lastVis || castEyeRays(world);
+    const ct = Math.cos(m.theta), st = Math.sin(m.theta);
+    const bodyFwd = m.vx * ct + m.vy * st;
+    return {
+      time: world.time,
+      scent: m.curScent,
+      dScent: m.dScent,
+      bumpMag: m.bumpMag,
+      bumpFront: m.bumpFront,
+      bumpLeft: m.bumpLeft,
+      bumpRight: m.bumpRight,
+      bumpRear: m.bumpRear,
+      visOpen: vis.visOpen,
+      visOpenL: vis.visOpenL,
+      visOpenR: vis.visOpenR,
+      visMin: vis.visMin,
+      visCheese: vis.visCheese,
+      visCheeseOff: vis.visCheeseOff,
+      gaze: m.gaze,
+      gazeVel: m.gazeVel,
+      bodyFwd,
+      bodyYaw: m.omega,
+      ateCheese: stepRes ? stepRes.ateCheese : false,
+      timedOut: stepRes ? stepRes.timedOut : false,
+      newTrial: stepRes ? stepRes.newTrial : false,
+    };
+  }
 
-    if (agent.planCounter % 5 === 1 || agent.predictedEndPose == null) {
-      planBehavior(agent, view);
+  // === AGENT CODE START (audited by Zero-Oracle Static Leak Guard) ===
+
+  // ==================== Nonlinear Emotion Curves (S, Inv-U, U, W) ====================
+  function createDefaultCurves() {
+    return {
+      // S-curve (Sigmoid): Motor urgency & persistence vs Hunger
+      urgencyS: { x0: 0.46, k: 6.8, floor: 0.34 },
+      // Inverted-U (Yerkes-Dodson): Fine tracking / precision vs Arousal
+      focusInvU: { mu: 0.46, sigma: 0.24, floor: 0.16 },
+      // U-curve: Wide eye scan & exploration at BOTH extremes (lost low signal OR trapped high stress)
+      scanU: { mu: 0.44, sigma: 0.24, base: 0.16 },
+      // W-curve: Non-monotonic scent-approach valence (explore -> trail follow -> TRAP DIP -> visual terminal lock!)
+      // Both Plastic A and Fixed B start with this exact same gentle innate dip:
+      // enough to hesitate and attempt brief detours, while Plastic A slowly deepens it through Wall-Trap experience!
+      approachW: {
+        leftH: 0.34,
+        midPeakX: 0.38, midPeakH: 0.86, midPeakW: 0.14,
+        dipX: 0.78, dipDepth: 0.22, dipW: 0.12,
+        rightX: 0.96, rightH: 1.05, rightW: 0.10,
+      },
+    };
+  }
+
+  function cloneCurves(c) {
+    return {
+      urgencyS: Object.assign({}, c.urgencyS),
+      focusInvU: Object.assign({}, c.focusInvU),
+      scanU: Object.assign({}, c.scanU),
+      approachW: Object.assign({}, c.approachW),
+    };
+  }
+
+  function evalUrgencyS(p, x) {
+    return clamp(p.floor + (1 - p.floor) / (1 + Math.exp(-p.k * (x - p.x0))), 0, 1);
+  }
+
+  function evalFocusInvU(p, x) {
+    const z = (x - p.mu) / Math.max(0.06, p.sigma);
+    return clamp(p.floor + (1 - p.floor) * Math.exp(-0.5 * z * z), 0, 1);
+  }
+
+  function evalScanU(p, x) {
+    const z = (x - p.mu) / Math.max(0.06, p.sigma);
+    return clamp(1.0 - (1.0 - p.base) * Math.exp(-0.5 * z * z), 0, 1);
+  }
+
+  function evalApproachW(p, x) {
+    const zL = (x - 0.0) / 0.13;
+    const zM = (x - p.midPeakX) / Math.max(0.06, p.midPeakW);
+    const zD = (x - p.dipX) / Math.max(0.06, p.dipW);
+    const zR = (x - p.rightX) / Math.max(0.05, p.rightW);
+    const y = 0.05
+      + p.leftH * Math.exp(-0.5 * zL * zL)
+      + p.midPeakH * Math.exp(-0.5 * zM * zM)
+      - p.dipDepth * Math.exp(-0.5 * zD * zD)
+      + p.rightH * Math.exp(-0.5 * zR * zR);
+    return clamp(y, -0.95, 1.0);
+  }
+
+  // ==================== Independent Co-Attached Mini-Learners (Left Wheel, Right Wheel, Eye Gaze) ====================
+  const ACTIONS = [-1.0, -0.45, 0.0, 0.45, 1.0];
+  const N_ACT = ACTIONS.length;
+  const N_FEAT = 18;
+
+  function createMiniLearner(name, kind, rng) {
+    const W = [];
+    for (let a = 0; a < N_ACT; a++) {
+      const row = new Float32Array(N_FEAT);
+      for (let f = 0; f < N_FEAT; f++) row[f] = (rng() - 0.5) * 0.02;
+      W.push(row);
     }
+    return {
+      name,
+      kind, // 'wheel' | 'eye' — purely distinguishes own local sensorimotor channel, ZERO pre-wired signs!
+      W,
+      // Online learned local actuator -> shared-chassis kinematics (starts at 0.0: zero pre-wired differential drive!)
+      gFwd: 0.0,
+      gYaw: 0.0,
+      gGaze: 0.0,
+      bodyConf: 0.0, // Slowly rises 0 -> 1 as this subsystem learns how its motor moves the shared chassis!
+      lastActIdx: 2,
+      lastVal: 0,
+      lastProbs: [0.2, 0.2, 0.2, 0.2, 0.2],
+      qSpread: 0,
+      updates: 0,
+    };
+  }
 
-    const ct = Math.cos(view.theta), st = Math.sin(view.theta);
-    const plx = ct*(view.px - view.tx) + st*(view.py - view.ty);
-    const ply = -st*(view.px - view.tx) + ct*(view.py - view.ty);
-    const model = agent.blendedModel;
-    let goalLocX = plx, goalLocY = ply, maxSpd = 1.4, pushingNow = false;
-    let carryWx = 0, carryWy = 0;
+  function extractContextFeatures(brain, view) {
+    const f = new Float32Array(N_FEAT);
+    const det = brain.detourActive ? 1.0 : 0.0;
+    const visClear = clamp((view.visOpen - 0.20) / 0.52, 0, 1);
+    const wallClose = clamp((0.34 - view.visMin) / 0.28, 0, 1);
+    const gazePos = clamp(view.gaze / MAX_GAZE, 0, 1);
+    const gazeNeg = clamp(-view.gaze / MAX_GAZE, 0, 1);
+    const dS = clamp((brain.dScentSmooth || view.dScent) * 140.0, -1, 1);
+    const chVis = clamp(view.visCheese * 1.45, 0, 1);
+    const novSign = clamp((brain.visNoveltyAhead - brain.localNovelty) * 1.8, -1, 1);
 
-    const effectiveCoupling = agent.enableCoupling && agent.couplingTrust > 0.35 && !!view.partnerSignal;
-    const pSig = effectiveCoupling ? view.partnerSignal : null;
+    f[0] = 0.55;
+    f[1] = view.bumpFront;
+    f[2] = view.bumpLeft;
+    f[3] = view.bumpRight;
+    f[4] = wallClose * (0.25 + 0.75 * brain.wWallBump);
+    f[5] = visClear * (1.0 - wallClose);
+    f[6] = clamp((view.visOpenR - view.visOpenL) * 2.4, -1, 1);
+    f[7] = gazePos * (0.4 + 0.8 * visClear + 1.2 * chVis);
+    f[8] = gazeNeg * (0.4 + 0.8 * visClear + 1.2 * chVis);
+    f[9] = chVis * (1.0 - Math.abs(view.visCheeseOff));
+    f[10] = chVis * clamp(view.visCheeseOff * 1.4, -1, 1);
+    f[11] = dS * (det ? -0.75 : 1.0);
+    f[12] = det;
+    f[13] = clamp(brain.visNoveltyAhead, 0, 1) * visClear * (0.35 + 0.85 * det);
+    f[14] = clamp(novSign, 0, 1);
+    f[15] = clamp(brain.gazeOpenBias, -1, 1);
+    f[16] = clamp(view.bodyYaw / 2.2, -1, 1);
+    f[17] = clamp(view.scent, 0, 1);
+    return f;
+  }
 
-    if (agent.behaviorMode === 'regrip') {
-      // Smoothly pull back 10 cm radially away from the block so both fingers re-index cleanly!
-      const rD = Math.hypot(plx, ply) || 1;
-      goalLocX = (plx / rD) * Math.max(0.50, rD + 0.08);
-      goalLocY = (ply / rD) * Math.max(0.50, rD + 0.08);
-      maxSpd = 1.35;
-      agent.plannedPath = [[goalLocX, goalLocY]];
-    } else if (agent.behaviorMode === 'poke') {
-      const ca = Math.cos(agent.pokeAngle), sa = Math.sin(agent.pokeAngle), tx = -sa, ty = ca;
-      const outerX = ca*0.54 + tx*agent.pokeOffset, outerY = sa*0.54 + ty*agent.pokeOffset;
-      const innerX = tx*agent.pokeOffset, innerY = ty*agent.pokeOffset;
-      if (agent.pokePhase === 'outer') {
-        if (agent.planCounter % 5 === 1 || agent.plannedPath.length === 0) {
-          agent.plannedPath = planPathOnLearnedGrid(agent, view, plx, ply, outerX, outerY);
-        }
-        const wp = agent.plannedPath[Math.min(1, agent.plannedPath.length - 1)] || [outerX, outerY];
-        goalLocX = wp[0]; goalLocY = wp[1]; maxSpd = 1.50;
-        if (Math.hypot(plx - outerX, ply - outerY) < 0.13) agent.pokePhase = 'inward';
-      } else {
-        goalLocX = innerX; goalLocY = innerY; maxSpd = 0.95; pushingNow = true; agent.plannedPath = [[innerX, innerY]];
-        if (agent.estInContact && agent.estFMag > 0.8) agent.pokeTimer = Math.min(agent.pokeTimer, 0.25);
-        if (!agent.estInContact && Math.hypot(plx - innerX, ply - innerY) < 0.10) agent.pokeTimer = 0;
+  function dotFeat(w, f) {
+    let s = 0;
+    for (let i = 0; i < N_FEAT; i++) s += w[i] * f[i];
+    return s;
+  }
+
+  // Each independent mini-learner learns ONLY its own actuator's effect on shared body proprioception!
+  // Zero hardcoded signs: Left Wheel discovers (gFwd > 0, gYaw < 0), Right Wheel discovers (gFwd > 0, gYaw > 0),
+  // Eye Gaze discovers (gGaze > 0) purely by moving and feeling shared chassis kinematics!
+  function updateLocalBodyModel(learner, uApplied, obsFwd, obsYaw, obsGazeVel, bumpMag, lr) {
+    if (Math.abs(uApplied) < 0.15) return;
+    if (learner.kind === 'wheel' && bumpMag < 0.15) {
+      // Orthogonal local vestibular gating:
+      // Otolith updates gFwd during translational motion; semicircular canal updates gYaw during rotational motion.
+      // Zero partner-wheel knowledge — prevents turning-in-place from erasing gFwd and straight-driving from erasing gYaw!
+      if (Math.abs(obsFwd) > 0.18 && Math.abs(obsYaw) < 0.75) {
+        const errFwd = clamp(obsFwd - learner.gFwd * uApplied, -1.5, 1.5);
+        learner.gFwd = clamp(learner.gFwd + lr * 0.65 * errFwd * uApplied, -1.6, 1.6);
       }
-    } else if (agent.chosenAffIdx >= 0 && agent.chosenAffIdx < agent.affordances.length && agent.chosenStrength > 0.01) {
-      const aff = agent.affordances[agent.chosenAffIdx], tangX = -aff.ny, tangY = aff.nx;
-      const dNorm = (plx - aff.rx)*aff.nx + (ply - aff.ry)*aff.ny;
-      const dTang = Math.abs((plx - aff.rx)*tangX + (ply - aff.ry)*tangY);
-      const readyWin = agent.pinchPlanActive ? (effectiveCoupling ? 0.17 : 0.20) : 0.15;
-      const readyTang = agent.pinchPlanActive ? (effectiveCoupling ? 0.15 : 0.22) : 0.16;
-      const readyToPush = dNorm > R_PUSH - 0.08 && dNorm < R_PUSH + readyWin && dTang < readyTang;
-      let usingHybridPinch = false;
-      let hybridVDesWx = 0, hybridVDesWy = 0;
-
-      // Update 60 Hz readiness on handSignal for crisp handshake!
-      if (agent.enableCoupling) {
-        agent.handSignal.ready = readyToPush;
-        agent.handSignal.inContact = agent.estInContact;
+      if (Math.abs(obsYaw) > 0.45 && Math.abs(obsFwd) < 0.55) {
+        const errYaw = clamp(obsYaw - learner.gYaw * uApplied, -3.5, 3.5);
+        learner.gYaw = clamp(learner.gYaw + lr * 0.75 * errYaw * uApplied, -3.5, 3.5);
       }
+      const mag = Math.hypot(learner.gFwd, learner.gYaw * 0.45);
+      learner.bodyConf = clamp(learner.bodyConf + lr * 0.11 * clamp(mag, 0, 1), 0, 1);
+    } else if (learner.kind === 'eye') {
+      const errG = clamp(obsGazeVel - learner.gGaze * uApplied, -3.5, 3.5);
+      learner.gGaze = clamp(learner.gGaze + lr * 0.65 * errG * uApplied, -4.0, 4.0);
+      learner.bodyConf = clamp(learner.bodyConf + lr * 0.14 * clamp(Math.abs(learner.gGaze) * 0.4, 0, 1), 0, 1);
+    }
+  }
 
-      if (readyToPush) {
-        const pushAng = Math.atan2(-aff.ny, -aff.nx) + agent.chosenAngle;
-        const tangComp = Math.cos(pushAng)*tangX + Math.sin(pushAng)*tangY;
-        const fFocus = agent.enableFocus ? agent.focus : 0;
-        const isFineTouch = agent.enableFocus && fFocus > 0.12 && agent.chosenStrength < 1.55;
-        const pm = agent.partnerModel;
+  // Independent egocentric action scoring for each co-attached subsystem using its OWN learned body model + local Q-values!
+  function selectMiniAction(learner, brain, view, feat, desFwd, desYaw, desGazeVel, temp, rng) {
+    const qs = new Float32Array(N_ACT);
+    let maxQ = -1e9, minQ = 1e9;
+    const conf = learner.bodyConf;
 
-        // Synchronized Coupled Bimanual Handshake & Shared Consensus Twist!
-        const coupledPartnerReady = !!(pSig && (pSig.ready || pSig.inContact || pSig.phase === 'pinch' || pSig.phase === 'hold'));
-        const maxWait = (pSig && pSig.phase === 'approach') ? 1.5 : 0.75;
-        const coupledWaitForPartner = !!(effectiveCoupling && agent.pinchPlanActive && !coupledPartnerReady && pSig && pSig.phase !== 'regrip' && agent.waitTimer < maxWait);
-        const activeCoupledPinch = !!(effectiveCoupling && agent.pinchPlanActive && (coupledPartnerReady || pm.estPinchScore > 0.18 || agent.waitTimer >= maxWait));
-        const activeVisualPinch = !effectiveCoupling && agent.pinchPlanActive && agent.enablePartnerDynamics && pm.estPinchScore > 0.18 && pm.partnerSurprise < 0.55;
-
-        if (coupledWaitForPartner) {
-          // Soft light-touch wait right at the surface so we NEVER kick the T away before partner closes!
-          agent.waitTimer += DT;
-          goalLocX = aff.rx + aff.nx * (R_PUSH + 0.010);
-          goalLocY = aff.ry + aff.ny * (R_PUSH + 0.010);
-          maxSpd = 1.25;
-        } else if (activeCoupledPinch) {
-          if (coupledPartnerReady) agent.waitTimer = 0;
-          usingHybridPinch = true;
-          const estT = getEstimatedTargetPose(agent, view);
-          const myTw = computeDesiredTwistLocal(agent, view, estT);
-          // Publish our fresh 60 Hz twist proposal to the hand bus
-          agent.handSignal.twistLx = myTw.vx;
-          agent.handSignal.twistLy = myTw.vy;
-          agent.handSignal.twistW  = myTw.w;
-
-          // Shared Consensus Twist: both fingers agree on the exact same (vx, vy, w) -> ZERO adversarial tug-of-war!
-          let coopVx = myTw.vx, coopVy = myTw.vy, coopW = myTw.w;
-          if (pSig && pSig.goalConf > 0.25 && (pSig.phase === 'pinch' || pSig.phase === 'wait' || pSig.ready)) {
-            const wP = clamp(pSig.goalConf / Math.max(0.25, pSig.goalConf + agent.goalModel.confidence), 0.25, 0.50);
-            coopVx = (1 - wP) * myTw.vx + wP * pSig.twistLx;
-            coopVy = (1 - wP) * myTw.vy + wP * pSig.twistLy;
-            coopW  = (1 - wP) * myTw.w  + wP * pSig.twistW;
-          }
-
-          const cLx = coopVx - coopW * aff.ry;
-          const cLy = coopVy + coopW * aff.rx;
-          const vNormDes = cLx * aff.nx + cLy * aff.ny;
-          const vTangDes = cLx * tangX + cLy * tangY;
-
-          // Compliant Bilateral Squeeze:
-          // - Trailing finger (vNormDes < 0): firmer drive into the block (up to 4.2cm)
-          // - Leading finger (vNormDes > 0): compliant light guide (down to 1.0cm) so it stays in touch without fighting!
-          // - Lateral carry (|vNormDes| small): balanced firm pinch (~2.5cm) for strong tangential friction!
-          const soloDrive = !coupledPartnerReady && pm.estPinchScore <= 0.18;
-          const inSurfBand = agent.estInContact || dNorm <= R_PUSH + 0.014;
-          const inLandNow = estT && Math.hypot(estT.x - view.tx, estT.y - view.ty) < 0.15 && Math.abs(wrapAngle(estT.th - view.theta)) < 0.34;
-          let basePen;
-          if (soloDrive) {
-            basePen = vNormDes < -0.05 ? clamp(0.024 - vNormDes * 0.022, 0.018, 0.042) : 0.009;
-          } else if (vNormDes > 0.04) {
-            basePen = clamp(0.020 * (1 - 0.18 * fFocus) - vNormDes * 0.028, 0.007, 0.022);
-          } else {
-            basePen = clamp(0.025 * (1 - 0.18 * fFocus) - vNormDes * 0.024, 0.015, 0.040);
-          }
-
-          // Anti-torque-fight compliance: if pure inward squeeze on this spot opposes desired coopW, ease squeeze slightly!
-          const squeezeTau = aff.rx * (-aff.ny) - aff.ry * (-aff.nx);
-          if (!soloDrive && Math.abs(coopW) > 0.35 && squeezeTau * coopW < -0.025) {
-            basePen = Math.max(0.008, basePen * 0.60);
-          }
-
-          const eNorm = (R_PUSH - basePen) - dNorm;
-          const dTangSigned = (plx - aff.rx) * tangX + (ply - aff.ry) * tangY;
-          // Crisp normal tracking on indentation-corrected surface + upper proprioceptive force-relief valve (zero crushing deadlocks!)
-          const fNormSensed = agent.estInContact ? Math.max(0, -(agent.estFx * aff.nx + agent.estFy * aff.ny)) : 0;
-          const fNormCap = vNormDes > 0.04 ? 2.4 : 5.4;
-          const forceRelief = fNormSensed > fNormCap ? clamp((fNormSensed - fNormCap) * 0.20, 0, 0.75) : 0;
-          const ffNorm = vNormDes > 0 ? (inSurfBand ? vNormDes : 0) : vNormDes;
-          const vN = clamp(eNorm * 13.5, -1.25, 1.25) + ffNorm + forceRelief;
-
-          // Anti-edge-slip gating: never drive tangentially off a corner when off-center or not yet touching!
-          const gripGate = agent.estInContact ? 1.0 : clamp(1.0 - Math.max(0, dNorm - R_PUSH) / 0.045, 0.18, 1.0);
-          const tangTrack = clamp(1.0 - Math.abs(dTangSigned) / 0.11, 0.0, 1.0);
-          const recGain = Math.abs(dTangSigned) > 0.060 ? 6.5 : 1.6;
-          const tMult = inLandNow ? 1.45 : 2.10;
-          const tangDrive = soloDrive ? (vTangDes * 0.65) : (vTangDes * tMult * gripGate * tangTrack);
-          const vT = clamp(tangDrive - dTangSigned * recGain, -1.35, 1.35);
-
-          const vDesLx = aff.nx * vN + tangX * vT;
-          const vDesLy = aff.ny * vN + tangY * vT;
-          hybridVDesWx = ct * vDesLx - st * vDesLy;
-          hybridVDesWy = st * vDesLx + ct * vDesLy;
-          goalLocX = aff.rx + aff.nx * (R_PUSH - basePen);
-          goalLocY = aff.ry + aff.ny * (R_PUSH - basePen);
-        } else if (activeVisualPinch) {
-          usingHybridPinch = true;
-          const estT = getEstimatedTargetPose(agent, view);
-          let cLx = agent.chosenCarryLx || 0, cLy = agent.chosenCarryLy || 0;
-          if (estT) {
-            const gxL = ct * (estT.x - view.tx) + st * (estT.y - view.ty);
-            const gyL = -st * (estT.x - view.tx) + ct * (estT.y - view.ty);
-            const dTh = wrapAngle(estT.th - view.theta);
-            const distNow = Math.hypot(gxL, gyL);
-            const fineDamp = (agent.enableFocus && distNow < 0.20) ? clamp(0.95 - 0.25 * fFocus, 0.58, 0.95) : 1.0;
-            const vTx = clamp(gxL * 2.8 * fineDamp, -0.82, 0.82);
-            const vTy = clamp(gyL * 2.8 * fineDamp, -0.82, 0.82);
-            const wD  = clamp(dTh * 4.0 * fineDamp, -2.4, 2.4);
-            cLx = vTx - wD * aff.ry;
-            cLy = vTy + wD * aff.rx;
-          }
-          const coopGain = clamp(0.75 + 0.25 * pm.coopScore, 0.65, 1.0);
-          cLx *= coopGain; cLy *= coopGain;
-
-          const vNormDes = cLx * aff.nx + cLy * aff.ny;
-          const vTangDes = cLx * tangX + cLy * tangY;
-          const basePen = clamp(0.025 * (1 - 0.15 * fFocus) - vNormDes * 0.032, 0.014, 0.044);
-          const eNorm = (R_PUSH - basePen) - dNorm;
-          const dTangSigned = (plx - aff.rx) * tangX + (ply - aff.ry) * tangY;
-          const vN = clamp(eNorm * 12.0, -1.1, 1.1) + vNormDes;
-          const recGain = Math.abs(dTangSigned) > 0.08 ? 6.0 : 1.4;
-          const vT = clamp(vTangDes * 2.0 - dTangSigned * recGain, -1.35, 1.35);
-          const vDesLx = aff.nx * vN + tangX * vT;
-          const vDesLy = aff.ny * vN + tangY * vT;
-          hybridVDesWx = ct * vDesLx - st * vDesLy;
-          hybridVDesWy = st * vDesLx + ct * vDesLy;
-          goalLocX = aff.rx + aff.nx * (R_PUSH - basePen);
-          goalLocY = aff.ry + aff.ny * (R_PUSH - basePen);
-        } else if (agent.pinchPlanActive && agent.enablePartnerDynamics) {
-          const closePen = clamp(0.022 + (agent.chosenNormCarry || 0) * 0.018, 0.014, 0.036);
-          goalLocX = aff.rx + aff.nx * (R_PUSH - closePen);
-          goalLocY = aff.ry + aff.ny * (R_PUSH - closePen);
-          maxSpd = agent.estInContact ? 0.70 : 1.15;
+    for (let a = 0; a < N_ACT; a++) {
+      const u = ACTIONS[a];
+      const qHabit = dotFeat(learner.W[a], feat);
+      let qModel = 0;
+      if (conf > 0.08) {
+        if (learner.kind === 'wheel') {
+          // Score how well THIS wheel's own learned (gFwd, gYaw) advances the current neuromodulated body drive!
+          // Dimensionally normalized by own learned gain magnitude so crisp yaw learning never stalls forward arcs.
+          const nFwd = (learner.gFwd / Math.max(0.45, Math.abs(learner.gFwd))) * u;
+          const nYaw = (learner.gYaw / Math.max(0.85, Math.abs(learner.gYaw))) * u;
+          qModel = 1.20 * nFwd * desFwd + 0.72 * nYaw * (desYaw * 0.52) - 0.12 * u * u;
         } else {
-          const minPen = isFineTouch ? clamp(0.008 - 0.004 * fFocus, 0.003, 0.008) : 0.008;
-          const basePen = clamp(agent.chosenStrength / K_CONTACT, minPen, 0.048);
-          const extraReach = isFineTouch ? (0.010 - 0.005 * fFocus) : 0.012;
-          const penTarget = agent.estInContact ? basePen : clamp(basePen + extraReach, minPen + 0.004, 0.048);
+          // Score how well Eye Gaze's own learned gGaze moves toward the desired perceptual scan/fixation velocity!
+          const predG = learner.gGaze * u;
+          const gErr = predG - desGazeVel;
+          qModel = -0.35 * gErr * gErr + 0.25 * predG * desGazeVel;
+        }
+      }
+      const q = (1.0 - 0.72 * conf) * qHabit + (0.72 * conf) * qModel + 0.35 * qHabit;
+      qs[a] = q;
+      if (q > maxQ) maxQ = q;
+      if (q < minQ) minQ = q;
+    }
+    learner.qSpread = 0.92 * learner.qSpread + 0.08 * (maxQ - minQ);
 
-          goalLocX = aff.rx + aff.nx*(R_PUSH - penTarget) + tangX * tangComp * 0.035;
-          goalLocY = aff.ry + aff.ny*(R_PUSH - penTarget) + tangY * tangComp * 0.035;
+    const invT = 1.0 / Math.max(0.05, temp);
+    let sumE = 0;
+    const exps = new Float32Array(N_ACT);
+    for (let a = 0; a < N_ACT; a++) {
+      const e = Math.exp(clamp((qs[a] - maxQ) * invT, -12, 0));
+      exps[a] = e;
+      sumE += e;
+    }
+    for (let a = 0; a < N_ACT; a++) learner.lastProbs[a] = exps[a] / sumE;
 
-          if (isFineTouch && agent.estInContact) {
-            const fExcess = agent.estFMag - agent.chosenStrength;
-            if (fExcess > 0.15) {
-              const yieldDist = clamp(fExcess / K_CONTACT, 0, 0.022);
-              goalLocX = plx + aff.nx * yieldDist + tangX * tangComp * 0.015;
-              goalLocY = ply + aff.ny * yieldDist + tangY * tangComp * 0.015;
-            }
+    let r = rng() * sumE;
+    let chosen = N_ACT - 1;
+    for (let a = 0; a < N_ACT; a++) {
+      r -= exps[a];
+      if (r <= 0) { chosen = a; break; }
+    }
+    learner.lastActIdx = chosen;
+    learner.lastVal = qs[chosen];
+    return chosen;
+  }
+
+  function updateMiniLearner(learner, prevFeat, actIdx, target, lr) {
+    const w = learner.W[actIdx];
+    const pred = dotFeat(w, prevFeat);
+    const err = clamp(target - pred, -2.5, 2.5);
+    let norm2 = 0.8;
+    for (let i = 0; i < N_FEAT; i++) norm2 += prevFeat[i] * prevFeat[i];
+    const step = (lr * err) / norm2;
+    for (let i = 0; i < N_FEAT; i++) {
+      w[i] = clamp(w[i] * 0.9999 + step * prevFeat[i], -4.0, 4.0);
+    }
+    learner.updates++;
+  }
+
+  // ==================== Egocentric Path-Integrated Spatial Habituation ====================
+  function resetHabituation(brain) {
+    brain.habGrid.fill(0);
+    brain.egoX = HAB_SPAN_W * 0.5;
+    brain.egoY = HAB_SPAN_H * 0.5;
+    brain.egoTheta = 0;
+    brain.localNovelty = 1.0;
+    brain.visNoveltyAhead = 1.0;
+  }
+
+  function sampleHabGrid(grid, ex, ey) {
+    const gx = clamp(Math.floor(ex / HAB_CELL), 0, HAB_W - 1);
+    const gy = clamp(Math.floor(ey / HAB_CELL), 0, HAB_H - 1);
+    return grid[gy * HAB_W + gx];
+  }
+
+  function updatePathHabituation(brain, view, dt) {
+    // Pure vestibular path integration in 12m x 9m ego frame (zero GPS oracle, never clips!)
+    brain.egoTheta = wrapAngle(brain.egoTheta + view.bodyYaw * dt);
+    brain.egoX = clamp(brain.egoX + Math.cos(brain.egoTheta) * view.bodyFwd * dt, 0.2, HAB_SPAN_W - 0.2);
+    brain.egoY = clamp(brain.egoY + Math.sin(brain.egoTheta) * view.bodyFwd * dt, 0.2, HAB_SPAN_H - 0.2);
+
+    const decay = Math.exp(-dt / 42.0);
+    const g = brain.habGrid;
+    for (let i = 0; i < g.length; i++) g[i] *= decay;
+
+    const gx = clamp(Math.floor(brain.egoX / HAB_CELL), 0, HAB_W - 1);
+    const gy = clamp(Math.floor(brain.egoY / HAB_CELL), 0, HAB_H - 1);
+    const idxCur = gy * HAB_W + gx;
+    brain.localNovelty = 1.0 - g[idxCur];
+
+    // Stamp ONLY current cell so unvisited corridor ahead genuinely reads high novelty (~1.0)!
+    const stampRate = (0.38 + 0.80 * brain.frustration + 0.65 * view.bumpMag) * dt;
+    g[idxCur] = clamp(g[idxCur] + stampRate, 0, 1);
+
+    // Project novelty along narrow-FOV gaze ray (only as far as unobstructed wall!)
+    const lookDist = Math.min(1.20, view.visOpen * VIS_RANGE * 0.72);
+    const lookAng = brain.egoTheta + view.gaze;
+    const lx = clamp(brain.egoX + Math.cos(lookAng) * lookDist, 0.2, HAB_SPAN_W - 0.2);
+    const ly = clamp(brain.egoY + Math.sin(lookAng) * lookDist, 0.2, HAB_SPAN_H - 0.2);
+    const aheadFam = sampleHabGrid(g, lx, ly);
+    brain.visNoveltyAhead = (lookDist > 0.30) ? (1.0 - aheadFam) : 0.0;
+  }
+
+  // ==================== Organic Nameless Skill Bank (#01 .. #24) ====================
+  function featCosine(a, b) {
+    let dot = 0, na = 0, nb = 0;
+    for (let i = 1; i < N_FEAT; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+    return (na > 1e-5 && nb > 1e-5) ? dot / Math.sqrt(na * nb) : 0;
+  }
+
+  function consolidateSkillChunk(brain, chunk) {
+    const skills = brain.skills;
+
+    if (brain.activeSkillId != null) {
+      for (let i = 0; i < skills.length; i++) {
+        if (skills[i].id === brain.activeSkillId) {
+          const s = skills[i];
+          s.avgReward = 0.84 * s.avgReward + 0.16 * chunk.reward;
+          s.lastUsed = brain.age;
+          if (chunk.reward < -0.10) {
+            s.strength = Math.max(0.08, s.strength - 0.040);
+            if (s.strength < 0.45) s.ltm = false;
+          } else if (chunk.reward > 0.14 || chunk.ateCheese) {
+            const gain = chunk.ateCheese ? 0.065 : clamp(0.015 + chunk.reward * 0.020, 0.01, 0.038);
+            s.strength = clamp(s.strength + gain, 0, 1);
+            if (s.strength >= 0.62) s.ltm = true;
+            s.uses++;
           }
-
-          const rawPushSpd = clamp(0.22 + 0.16 * agent.chosenStrength, 0.22, 1.35);
-          if (isFineTouch) {
-            const gap = Math.max(0, dNorm - R_PUSH);
-            const touchSpd = 0.26 - 0.13 * fFocus;
-            maxSpd = !agent.estInContact ? Math.min(Math.max(rawPushSpd, 0.48), touchSpd + gap * 5.0) : Math.min(rawPushSpd, touchSpd * 1.55);
-          } else {
-            maxSpd = rawPushSpd;
-          }
-        }
-        pushingNow = true;
-        agent.plannedPath = [[goalLocX, goalLocY]];
-      } else {
-        agent.waitTimer = Math.max(0, agent.waitTimer - DT * 2.0);
-        if (agent.planCounter % 5 === 1 || agent.plannedPath.length === 0) {
-          agent.plannedPath = planPathOnLearnedGrid(agent, view, plx, ply, aff.sx, aff.sy);
-        }
-        const wp = agent.plannedPath[Math.min(1, agent.plannedPath.length - 1)] || [aff.sx, aff.sy];
-        goalLocX = wp[0]; goalLocY = wp[1]; maxSpd = 1.65;
-      }
-
-      let vDesX, vDesY;
-      if (usingHybridPinch) {
-        vDesX = hybridVDesWx;
-        vDesY = hybridVDesWy;
-      } else {
-        const gwx = view.tx + ct*goalLocX - st*goalLocY;
-        const gwy = view.ty + st*goalLocX + ct*goalLocY;
-        const surfVwx = view.tvx - view.omega*(st*goalLocX + ct*goalLocY);
-        const surfVwy = view.tvy + view.omega*(ct*goalLocX - st*goalLocY);
-        const ex = gwx - view.px, ey = gwy - view.py, ed = Math.hypot(ex, ey);
-        const desSpd = (!pushingNow && agent.plannedPath.length > 2) ? maxSpd : Math.min(maxSpd, ed*(pushingNow ? 11.5 : 8.5));
-        vDesX = (ed > 1e-4 ? (ex/ed)*desSpd : 0) + (pushingNow ? surfVwx * 0.90 : 0);
-        vDesY = (ed > 1e-4 ? (ey/ed)*desSpd : 0) + (pushingNow ? surfVwy * 0.90 : 0);
-      }
-
-      if (agent.enablePartnerAvoidance && !pushingNow) {
-        const pdx = view.px - view.ox, pdy = view.py - view.oy;
-        const pd = Math.hypot(pdx, pdy);
-        if (pd < 2.5 * R_PUSH && pd > 1e-4) {
-          const rep = (1.0 - pd / (2.5 * R_PUSH)) * 1.15;
-          vDesX += (pdx / pd) * rep;
-          vDesY += (pdy / pd) * rep;
+          break;
         }
       }
+    }
 
-      const axDes = (vDesX - view.pvx)*11.0 + MU_PUSH*view.pvx;
-      const ayDes = (vDesY - view.pvy)*11.0 + MU_PUSH*view.pvy;
+    if (chunk.reward < 0.14 && !chunk.ateCheese) {
+      let ltmCount = 0;
+      for (let i = 0; i < skills.length; i++) if (skills[i].ltm) ltmCount++;
+      brain.ltmCount = ltmCount;
+      return;
+    }
 
-      const b00 = model.Bx[0], b01 = model.Bx[1], b10 = model.By[0], b11 = model.By[1], reg = 0.08;
-      const h00 = b00*b00+b10*b10+reg, h01 = b00*b01+b10*b11, h11 = b01*b01+b11*b11+reg;
-      const det = h00*h11 - h01*h01;
-      let ux = (h11*(b00*axDes+b10*ayDes) - h01*(b01*axDes+b11*ayDes)) / det;
-      let uy = (-h01*(b00*axDes+b10*ayDes) + h00*(b01*axDes+b11*ayDes)) / det;
-
-      if (agent.effSurprise > 0.30 && !agent.estInContact) {
-        agent.probePhase += 0.45;
-        ux += Math.cos(agent.probePhase)*4.2*agent.effSurprise;
-        uy += Math.sin(agent.probePhase*1.47)*4.2*agent.effSurprise;
+    const uL = chunk.uL, uR = chunk.uR, uEye = chunk.uEye;
+    let bestIdx = -1, bestDist = 1e9;
+    for (let i = 0; i < skills.length; i++) {
+      const s = skills[i];
+      const uDist = Math.hypot(s.uL - uL, s.uR - uR, (s.uEye - uEye) * 0.85);
+      const cSim = featCosine(s.ctxProto, chunk.ctx);
+      if (Math.abs(s.ctxProto[12] - chunk.ctx[12]) > 0.45) continue;
+      if (uDist < 0.45 && cSim > 0.62 && uDist < bestDist) {
+        bestDist = uDist;
+        bestIdx = i;
       }
-      const uMag = Math.hypot(ux, uy);
-      if (uMag > U_MAX) { ux = (ux/uMag)*U_MAX; uy = (uy/uMag)*U_MAX; }
-      return { ux, uy };
+    }
+
+    if (bestIdx >= 0) {
+      const s = skills[bestIdx];
+      const lr = s.ltm ? 0.035 : 0.08;
+      s.uL = clamp((1 - lr) * s.uL + lr * uL, -1, 1);
+      s.uR = clamp((1 - lr) * s.uR + lr * uR, -1, 1);
+      s.uEye = clamp((1 - lr) * s.uEye + lr * uEye, -1, 1);
+      for (let i = 0; i < N_FEAT; i++) s.ctxProto[i] = (1 - lr) * s.ctxProto[i] + lr * chunk.ctx[i];
+      s.avgFwd = 0.88 * s.avgFwd + 0.12 * chunk.avgFwd;
+      s.avgYaw = 0.88 * s.avgYaw + 0.12 * chunk.avgYaw;
+      s.avgGaze = 0.88 * s.avgGaze + 0.12 * chunk.avgGaze;
+      s.avgReward = 0.85 * s.avgReward + 0.15 * chunk.reward;
+      s.uses++;
+      s.lastUsed = brain.age;
+      // Slow consolidation: takes ~18-25 clean repetitions across practice problems to cross LTM 0.62!
+      const gain = chunk.ateCheese ? 0.065 : clamp(0.015 + chunk.reward * 0.020, 0.01, 0.038);
+      s.strength = clamp(s.strength + gain, 0, 1);
+      if (s.strength >= 0.62) s.ltm = true;
+    } else if (skills.length < brain.maxSkills) {
+      skills.push({
+        id: brain.nextSkillId++, // IDs ONLY — zero hardcoded skill names!
+        uL, uR, uEye,
+        ctxProto: chunk.ctx.slice(),
+        avgFwd: chunk.avgFwd,
+        avgYaw: chunk.avgYaw,
+        avgGaze: chunk.avgGaze,
+        avgReward: chunk.reward,
+        strength: chunk.ateCheese ? 0.22 : 0.14,
+        uses: 1,
+        ltm: false,
+        createdAt: brain.age,
+        lastUsed: brain.age,
+      });
     } else {
-      agent.plannedPath = [];
-      return { ux: clamp(-view.pvx * 2.5, -U_MAX, U_MAX), uy: clamp(-view.pvy * 2.5, -U_MAX, U_MAX) };
-    }
-
-    const gwx = view.tx + ct*goalLocX - st*goalLocY;
-    const gwy = view.ty + st*goalLocX + ct*goalLocY;
-    const surfVwx = view.tvx - view.omega*(st*goalLocX + ct*goalLocY);
-    const surfVwy = view.tvy + view.omega*(ct*goalLocX - st*goalLocY);
-    const ex = gwx - view.px, ey = gwy - view.py, ed = Math.hypot(ex, ey);
-    const desSpd = (!pushingNow && agent.plannedPath.length > 2) ? maxSpd : Math.min(maxSpd, ed*(pushingNow ? 12 : 8.5));
-    let vDesX = (ed > 1e-4 ? (ex/ed)*desSpd : 0) + (pushingNow ? surfVwx*0.90 : 0);
-    let vDesY = (ed > 1e-4 ? (ey/ed)*desSpd : 0) + (pushingNow ? surfVwy*0.90 : 0);
-
-    if (agent.enablePartnerAvoidance && !pushingNow) {
-      const pdx = view.px - view.ox, pdy = view.py - view.oy;
-      const pd = Math.hypot(pdx, pdy);
-      if (pd < 2.5 * R_PUSH && pd > 1e-4) {
-        const rep = (1.0 - pd / (2.5 * R_PUSH)) * 1.15;
-        vDesX += (pdx / pd) * rep;
-        vDesY += (pdy / pd) * rep;
+      let weakIdx = -1, weakStr = 0.55;
+      for (let i = 0; i < skills.length; i++) {
+        if (!skills[i].ltm && skills[i].strength < weakStr) {
+          weakStr = skills[i].strength; weakIdx = i;
+        }
+      }
+      if (weakIdx >= 0) {
+        skills[weakIdx] = {
+          id: brain.nextSkillId++,
+          uL, uR, uEye,
+          ctxProto: chunk.ctx.slice(),
+          avgFwd: chunk.avgFwd,
+          avgYaw: chunk.avgYaw,
+          avgGaze: chunk.avgGaze,
+          avgReward: chunk.reward,
+          strength: 0.14,
+          uses: 1,
+          ltm: false,
+          createdAt: brain.age,
+          lastUsed: brain.age,
+        };
       }
     }
 
-    const axDes = (vDesX - view.pvx)*10.5 + MU_PUSH*view.pvx;
-    const ayDes = (vDesY - view.pvy)*10.5 + MU_PUSH*view.pvy;
-
-    const b00 = model.Bx[0], b01 = model.Bx[1], b10 = model.By[0], b11 = model.By[1], reg = 0.08;
-    const h00 = b00*b00+b10*b10+reg, h01 = b00*b01+b10*b11, h11 = b01*b01+b11*b11+reg;
-    const det = h00*h11 - h01*h01;
-    let ux = (h11*(b00*axDes+b10*ayDes) - h01*(b01*axDes+b11*ayDes)) / det;
-    let uy = (-h01*(b00*axDes+b10*ayDes) + h00*(b01*axDes+b11*ayDes)) / det;
-
-    if (agent.effSurprise > 0.30 && !agent.estInContact) {
-      agent.probePhase += 0.45;
-      ux += Math.cos(agent.probePhase)*4.2*agent.effSurprise;
-      uy += Math.sin(agent.probePhase*1.47)*4.2*agent.effSurprise;
+    let ltmCount = 0;
+    for (let i = skills.length - 1; i >= 0; i--) {
+      const s = skills[i];
+      if (!s.ltm && (brain.age - s.lastUsed > 28.0 || s.avgReward < -0.15)) {
+        s.strength -= 0.02;
+        if (s.strength < 0.06) { skills.splice(i, 1); continue; }
+      }
+      if (s.ltm) ltmCount++;
     }
-    const uMag = Math.hypot(ux, uy);
-    if (uMag > U_MAX) { ux = (ux/uMag)*U_MAX; uy = (uy/uMag)*U_MAX; }
-    return { ux, uy };
+    brain.ltmCount = ltmCount;
+  }
+
+  function matchSkillForRecall(brain, feat) {
+    let bestIdx = -1, bestScore = 0.18;
+    for (let i = 0; i < brain.skills.length; i++) {
+      const s = brain.skills[i];
+      if (s.strength < 0.45 || s.avgReward < 0.12) continue;
+      if (Math.abs(s.ctxProto[12] - feat[12]) > 0.45) continue;
+      const sim = featCosine(s.ctxProto, feat);
+      if (sim < 0.78) continue;
+      const sc = sim * (0.45 + 0.55 * s.strength) * clamp(s.avgReward, 0.12, 1.5);
+      if (sc > bestScore) { bestScore = sc; bestIdx = i; }
+    }
+    return bestIdx;
+  }
+
+  // ==================== Mouse Brain Creation ====================
+  function createMouseBrain(opts) {
+    opts = opts || {};
+    const rng = mulberry32(opts.seed || 777);
+    const baseCurves = createDefaultCurves();
+    return {
+      rng,
+      plasticCurves: opts.plasticCurves !== false,
+      linearDrive: !!opts.linearDrive,
+      enableHabituation: opts.enableHabituation !== false && !opts.linearDrive,
+      age: 0,
+
+      // 3 Independent Co-Attached Mini-Learners (blank-slate forward models + local Q-values!)
+      learners: [
+        createMiniLearner('Left Wheel', 'wheel', rng),
+        createMiniLearner('Right Wheel', 'wheel', rng),
+        createMiniLearner('Eye Gaze', 'eye', rng),
+      ],
+
+      // Slowly learned sensory associations (start near blank slate!)
+      wScentNear: 0.16,
+      wScentGrad: 0.04,
+      wWallBump: 0.06,
+
+      // Internal Emotional / Motivational Drives
+      hunger: 0.32,
+      frustration: 0.0,
+      novelty: 0.35,
+      arousal: 0.25,
+      detourActive: false,
+      detourTimer: 0,
+      trapExposureTimer: 0,
+      trapAdaptedThisTrial: false,
+
+      // Nonlinear S / Inv-U / U / W Emotion Curves (initial snapshot + live plastic curves)
+      initialCurves: cloneCurves(baseCurves),
+      curves: cloneCurves(baseCurves),
+      curveOps: {
+        sIn: 0.3, sOut: 0.5,
+        invUIn: 0.3, invUOut: 0.5,
+        uIn: 0.3, uOut: 0.5,
+        wIn: 0.3, wOut: 0.5,
+      },
+      curvePlasticitySteps: 0,
+      curveShiftMag: 0,
+
+      // Path-integrated spatial habituation memory (12m x 9m ego space)
+      habGrid: new Float32Array(HAB_W * HAB_H),
+      egoX: HAB_SPAN_W * 0.5,
+      egoY: HAB_SPAN_H * 0.5,
+      egoTheta: 0,
+      localNovelty: 1.0,
+      visNoveltyAhead: 1.0,
+      gazeOpenBias: 0,
+      eyeSweepDir: rng() < 0.5 ? 1 : -1,
+      searchTurnDir: rng() < 0.5 ? 1 : -1,
+      dScentSmooth: 0,
+      scentFallTimer: 0,
+      bumpEscapeTimer: 0,
+      bumpEscapeYaw: 0,
+
+      // Organic Nameless Skill Bank (#01 .. #24)
+      skills: [],
+      nextSkillId: 1,
+      maxSkills: 24,
+      ltmCount: 0,
+      activeSkillId: null,
+      skillRecalls: 0,
+      totalDecisions: 0,
+
+      // Multi-timescale execution state + 1-step eligibility trace
+      chunkStep: 0,
+      chunkLen: 6,
+      curCmd: { uL: 0, uR: 0, uEye: 0 },
+      curActs: [2, 2, 2],
+      prevFeat: null,
+      prevPrevFeat: null,
+      prevPrevActs: null,
+      chunkRewardSum: 0,
+      chunkEyeRewardSum: 0,
+      chunkFwdSum: 0,
+      chunkYawSum: 0,
+      chunkGazeSum: 0,
+      chunkCheese: false,
+      prevVisOpen: 0.5,
+      prevVisMin: 0.5,
+      prevVisCheese: 0,
+      prevCheeseCent: 0,
+      prevLocalNov: 1.0,
+      prevAbsGaze: 0,
+      collabScore: 0,
+      statusText: 'Exploring chassis & senses...',
+    };
+  }
+
+  // ==================== Slow Meta-Plasticity of S / Inv-U / U / W Emotion Curves ====================
+  function adaptEmotionCurves(brain, eventType, magnitude) {
+    if (!brain.plasticCurves || brain.linearDrive) return;
+    const c = brain.curves;
+    const lr = 0.025 * (magnitude || 1.0);
+
+    if (eventType === 'trap_frust') {
+      // Struggling in a deceptive wall-trap -> deepen W-valley & bring dip smoothly into [0.66, 0.78], widen U escape scan!
+      c.approachW.dipDepth = clamp(c.approachW.dipDepth + lr * 1.45, 0.25, 1.20);
+      c.approachW.dipX = clamp(c.approachW.dipX - lr * 0.16, 0.66, 0.80);
+      c.approachW.dipW = clamp(c.approachW.dipW + lr * 0.08, 0.11, 0.17);
+      c.scanU.base = clamp(c.scanU.base + lr * 0.08, 0.12, 0.34);
+      c.urgencyS.x0 = clamp(c.urgencyS.x0 - lr * 0.08, 0.24, 0.56);
+    } else if (eventType === 'detour_success') {
+      // Succeeded via delayed-gratification detour -> consolidate productive W-valley & Inv-U focus!
+      c.approachW.dipDepth = clamp(c.approachW.dipDepth + lr * 1.40, 0.25, 1.20);
+      c.approachW.dipX = clamp(c.approachW.dipX - lr * 0.08, 0.66, 0.80);
+      c.focusInvU.sigma = clamp(c.focusInvU.sigma + lr * 0.06, 0.18, 0.32);
+    } else if (eventType === 'clean_solve') {
+      c.focusInvU.mu = clamp(c.focusInvU.mu + lr * 0.14 * (brain.arousal - c.focusInvU.mu), 0.30, 0.66);
+      c.approachW.midPeakH = clamp(c.approachW.midPeakH + lr * 0.14, 0.65, 1.05);
+      c.approachW.dipX = clamp(c.approachW.dipX + lr * 0.02 * (0.70 - c.approachW.dipX), 0.66, 0.80);
+      c.scanU.base = clamp(c.scanU.base - lr * 0.03, 0.12, 0.34);
+    } else if (eventType === 'bump_heavy') {
+      c.scanU.base = clamp(c.scanU.base + lr * 0.04, 0.12, 0.34);
+      c.focusInvU.floor = clamp(c.focusInvU.floor + lr * 0.03, 0.10, 0.32);
+    }
+
+    brain.curvePlasticitySteps++;
+    const ic = brain.initialCurves;
+    brain.curveShiftMag =
+      Math.abs(c.approachW.dipDepth - ic.approachW.dipDepth) +
+      Math.abs(c.approachW.dipX - ic.approachW.dipX) * 2.5 +
+      Math.abs(c.scanU.base - ic.scanU.base) * 2.0 +
+      Math.abs(c.urgencyS.x0 - ic.urgencyS.x0) * 1.5 +
+      Math.abs(c.focusInvU.mu - ic.focusInvU.mu) * 1.5;
+  }
+
+  // ==================== Egocentric Neuromodulated Body/Gaze Drives (Purely Local Senses + Curves!) ====================
+  function computeNeuromodulatedDrives(brain, view, sOut, invUOut, uOut, wOut) {
+    // 1. Eye Gaze target velocity:
+    //    - If cheese is in the narrow cone -> fine-track & center it (`visCheeseOff` > 0 means CCW/+gaze)
+    //    - Otherwise sweep left/right with speed & amplitude sculpted by U-curve (wide when lost OR trapped, steady center when cruising!)
+    let desGazeVel = 0;
+    if (view.visCheese > 0.15) {
+      desGazeVel = clamp(view.visCheeseOff * 2.4 * (0.65 + 0.55 * invUOut), -2.5, 2.5);
+    } else {
+      const scanAmp = MAX_GAZE * clamp(0.28 + 0.70 * uOut + (brain.detourActive ? 0.25 : 0), 0.25, 0.96);
+      if (view.gaze >= scanAmp) brain.eyeSweepDir = -1;
+      else if (view.gaze <= -scanAmp) brain.eyeSweepDir = 1;
+      const sweepSpd = 0.85 + 2.15 * uOut + (view.visMin < 0.28 ? 0.8 : 0);
+      desGazeVel = brain.eyeSweepDir * sweepSpd;
+    }
+
+    // 2. Shared Body-Level Motivational Drive (desFwd, desYaw) — ZERO wheel commands!
+    //    Left Wheel and Right Wheel must EACH independently figure out how to produce (desFwd, desYaw)
+    //    using their own separately learned (gFwd, gYaw) forward models!
+    let desFwd = 0.85 * sOut;
+    let desYaw = 0;
+
+    if (brain.bumpEscapeTimer > 0) {
+      // Just bumped a wall -> back off briefly and turn away from the bumped side!
+      desFwd = -0.55;
+      desYaw = brain.bumpEscapeYaw * 1.8;
+    } else if (view.visCheese > 0.18 && brain.wScentNear > 0.30) {
+      // Right arm of W-curve: cheese spotted unobstructed in narrow eye cone (after learning cheese = food!)
+      const targetAng = view.gaze + view.visCheeseOff * FOV_HALF;
+      desYaw = clamp(targetAng * 2.4, -2.2, 2.2);
+      desFwd = clamp(1.15 - Math.abs(targetAng) * 0.55, 0.35, 1.15) * (0.72 + 0.28 * sOut);
+    } else if (view.visMin < 0.26 && brain.wWallBump > 0.22) {
+      // Learned visual wall danger ahead -> slow down & turn toward whichever side the narrow-FOV eyes saw more open/novel!
+      const openDir = (Math.abs(brain.gazeOpenBias) > 0.12)
+        ? (brain.gazeOpenBias > 0 ? 1 : -1)
+        : (view.visOpenR > view.visOpenL ? 1 : -1);
+      desFwd = view.visMin < 0.15 ? -0.35 : 0.20;
+      desYaw = openDir * 2.0 * (0.55 + 0.45 * brain.wWallBump);
+    } else if (brain.detourActive) {
+      // W-CURVE DETOUR (Delayed Gratification!):
+      // Walk AWAY from familiar wall-trap & deceptive scent peak into unvisited open corridors!
+      const dipPower = clamp(brain.curves.approachW.dipDepth / 0.78, 0.50, 1.50);
+      const gazeNovPull = (Math.abs(view.gaze) > 0.15 && view.visOpen > 0.34 && brain.visNoveltyAhead > 0.50)
+        ? Math.sign(view.gaze) * (0.70 + 0.85 * brain.visNoveltyAhead) : 0;
+      const memPull = clamp(brain.gazeOpenBias * 1.75, -1.4, 1.4);
+      // If heading back UP the deceptive scent gradient into familiar territory, swing decisively away!
+      const antiScentTurn = (brain.dScentSmooth > 0.00035 && brain.localNovelty < 0.75)
+        ? brain.searchTurnDir * 1.55 * dipPower : 0;
+      desYaw = clamp(gazeNovPull + memPull + antiScentTurn, -2.1, 2.1);
+      desFwd = clamp(1.02 * sOut * (0.58 + 0.42 * view.visOpen), 0.42, 1.15);
+    } else {
+      // Normal scent-gradient surfing + eyes-lead-wheels exploration!
+      const distGate = view.scent > 0.36 ? brain.wScentNear : (0.20 * brain.wScentNear + 0.80 * brain.wScentGrad);
+      const scentRising = brain.dScentSmooth > 0.00045;
+      const scentFalling = brain.dScentSmooth < -0.00038;
+      if (scentRising && distGate > 0.18) {
+        // Climbing the scent trail smoothly!
+        desFwd = (0.85 + 0.35 * wOut) * sOut;
+        desYaw = clamp(brain.gazeOpenBias * 0.35, -0.5, 0.5);
+        brain.scentFallTimer = Math.max(0, brain.scentFallTimer - 0.1);
+      } else if (scentFalling && distGate > 0.22) {
+        // Scent is dropping -> pull back toward stronger scent (makes Stage 5 a genuine trap without W-detour!)
+        brain.scentFallTimer += 0.12;
+        if (brain.scentFallTimer > 1.8) {
+          brain.searchTurnDir *= -1;
+          brain.scentFallTimer = 0;
+        }
+        const turnDir = Math.abs(brain.gazeOpenBias) > 0.25 ? Math.sign(brain.gazeOpenBias) : brain.searchTurnDir;
+        desFwd = 0.18;
+        desYaw = turnDir * 2.05 * clamp(distGate + 0.35, 0.4, 1.2);
+      } else {
+        // Weak/flat scent -> follow open/novel passages spotted by narrow-FOV eyes!
+        const gazePull = (view.visOpen > 0.40 && brain.visNoveltyAhead > 0.55)
+          ? clamp(view.gaze * 1.1, -1.2, 1.2) : 0;
+        desFwd = (0.78 + 0.25 * uOut) * sOut;
+        desYaw = clamp(gazePull + brain.gazeOpenBias * 1.1, -1.6, 1.6);
+      }
+    }
+
+    return { desFwd, desYaw, desGazeVel };
+  }
+
+  // ==================== Mouse Brain Step (Sense -> Curves -> 3 Mini-Learners -> Learn) ====================
+  function stepMouseBrain(brain, view, dt) {
+    dt = dt || DT;
+    brain.age += dt;
+
+    if (view.newTrial) {
+      if (view.timedOut && brain.trapExposureTimer > 3.5) {
+        adaptEmotionCurves(brain, 'trap_frust', 2.4);
+      }
+      resetHabituation(brain);
+      brain.frustration *= 0.20;
+      brain.detourActive = false;
+      brain.detourTimer = 0;
+      brain.trapExposureTimer = 0;
+      brain.trapAdaptedThisTrial = false;
+      brain.gazeOpenBias = 0;
+      brain.dScentSmooth = 0;
+      brain.scentFallTimer = 0;
+      brain.bumpEscapeTimer = 0;
+      brain.prevFeat = null;
+      brain.prevPrevFeat = null;
+      brain.prevPrevActs = null;
+      brain.chunkStep = 0;
+      if (view.ateCheese) {
+        brain.hunger = Math.max(0.12, brain.hunger - 0.52);
+      }
+    }
+
+    // 1. Update Path-Integrated Spatial Habituation
+    if (brain.enableHabituation) {
+      updatePathHabituation(brain, view, dt);
+    } else {
+      brain.localNovelty = 0.5;
+      brain.visNoveltyAhead = 0.5;
+    }
+
+    // Track directional bump escape reflex timer (purely egocentric directional bump!)
+    if (view.bumpMag > 0.24) {
+      brain.bumpEscapeTimer = 0.32;
+      if (view.bumpLeft > view.bumpRight + 0.08) brain.bumpEscapeYaw = -1;      // Hit left -> turn CW (-yaw)
+      else if (view.bumpRight > view.bumpLeft + 0.08) brain.bumpEscapeYaw = 1; // Hit right -> turn CCW (+yaw)
+      else brain.bumpEscapeYaw = Math.abs(brain.gazeOpenBias) > 0.15 ? Math.sign(brain.gazeOpenBias) : brain.searchTurnDir;
+    } else if (brain.bumpEscapeTimer > 0) {
+      brain.bumpEscapeTimer = Math.max(0, brain.bumpEscapeTimer - dt);
+    }
+
+    // Visual working memory of whether CCW (+gaze) or CW (-gaze) side looked more open + novel during recent eye sweeps!
+    const gazeSign = view.gaze > 0.14 ? 1 : view.gaze < -0.14 ? -1 : 0;
+    const novW = brain.detourActive ? 0.85 : 0.65;
+    const lookVal = view.visOpen * ((1.0 - novW) + novW * brain.visNoveltyAhead) + view.visCheese * 2.0;
+    if (gazeSign !== 0) {
+      brain.gazeOpenBias = clamp(brain.gazeOpenBias * (1 - dt * 1.2) + gazeSign * lookVal * dt * 3.4, -1, 1);
+    } else {
+      brain.gazeOpenBias *= Math.exp(-dt * 0.65);
+    }
+
+    // 2. Slowly Learned Sensory Associations (Scent Near -> Scent Grad; Wall-Bump)
+    if (view.ateCheese) {
+      brain.wScentNear = clamp(brain.wScentNear + 0.26 * (1.0 - brain.wScentNear), 0, 1);
+      brain.wScentGrad = clamp(brain.wScentGrad + 0.13 * (1.0 - brain.wScentGrad), 0, 1);
+      if (brain.detourActive || brain.trapExposureTimer > 2.0) {
+        adaptEmotionCurves(brain, 'detour_success', 1.8);
+      } else {
+        adaptEmotionCurves(brain, 'clean_solve', 1.0);
+      }
+    } else if (view.dScent > 0.0012 && view.scent > 0.22 && view.bumpMag < 0.15) {
+      brain.wScentGrad = clamp(brain.wScentGrad + dt * 0.042 * brain.wScentNear * view.scent, 0, 1);
+    }
+    if (view.bumpMag > 0.22 && view.visMin < 0.34) {
+      brain.wWallBump = clamp(brain.wWallBump + dt * 0.32 * (1.0 - brain.wWallBump), 0, 1);
+    }
+
+    // 3. Internal Emotional Drives (Hunger, Frustration with Hysteresis, Novelty)
+    brain.hunger = clamp(brain.hunger + dt * 0.025, 0.08, 1.0);
+    const lowSpeed = Math.abs(view.bodyFwd) < 0.24;
+    const familiarLoop = brain.enableHabituation && brain.localNovelty < 0.52 && view.scent > 0.26 && view.visCheese < 0.15;
+    const trapSignal = (view.scent > 0.38 && view.visCheese < 0.18 && (view.bumpMag > 0.14 || view.visMin < 0.30 || lowSpeed)) || familiarLoop;
+    if (trapSignal) {
+      brain.trapExposureTimer += dt;
+      const famBoost = familiarLoop ? 0.36 * (1.0 - brain.localNovelty) : 0;
+      brain.frustration = clamp(brain.frustration + dt * (0.30 + 0.55 * view.bumpMag + 0.36 * view.scent + famBoost), 0, 1);
+      if (brain.trapExposureTimer > 3.5 && !brain.trapAdaptedThisTrial) {
+        brain.trapAdaptedThisTrial = true;
+        adaptEmotionCurves(brain, 'trap_frust', 2.0);
+      }
+    } else if (view.bumpMag > 0.20) {
+      brain.frustration = clamp(brain.frustration + dt * 0.28, 0, 1);
+      if (Math.floor(brain.age) !== Math.floor(brain.age - dt)) {
+        adaptEmotionCurves(brain, 'bump_heavy', 0.35);
+      }
+    } else {
+      // Decay frustration only when making progress into fresh unvisited space or seeing cheese!
+      const exploringFresh = (brain.localNovelty > 0.65 || view.visCheese > 0.18);
+      const decayRate = brain.detourActive ? (exploringFresh ? 0.06 : 0.02) : (exploringFresh ? 0.14 : 0.04);
+      brain.frustration = Math.max(0, brain.frustration - dt * decayRate);
+    }
+
+    brain.novelty = clamp(0.25 + 0.55 * (1.0 - brain.localNovelty) + 0.45 * brain.frustration, 0, 1);
+    brain.arousal = clamp(0.42 * view.scent + 0.38 * brain.hunger + 0.35 * view.visCheese + 0.20 * brain.frustration, 0, 1);
+
+    // 4. Evaluate Nonlinear S / Inv-U / U / W Emotion Curves
+    const sIn = brain.hunger;
+    const invUIn = clamp(0.55 * view.scent + 0.45 * brain.frustration, 0, 1);
+    const uIn = clamp(0.50 * (1.0 - view.scent) + 0.55 * brain.frustration - 0.35 * view.visCheese, 0, 1);
+    let wIn;
+    if (view.visCheese > 0.18) {
+      wIn = clamp(0.90 + 0.10 * view.visCheese, 0.90, 1.0);
+    } else {
+      wIn = clamp(0.36 * view.scent + 0.62 * brain.frustration, 0.0, 0.85);
+    }
+
+    let sOut, invUOut, uOut, wOut;
+    if (brain.linearDrive) {
+      sOut = clamp(0.35 + 0.65 * sIn, 0, 1);
+      invUOut = 0.5;
+      uOut = 0.25;
+      wOut = clamp(0.15 + 0.85 * Math.max(view.scent, view.visCheese), 0, 1);
+    } else {
+      sOut = evalUrgencyS(brain.curves.urgencyS, sIn);
+      invUOut = evalFocusInvU(brain.curves.focusInvU, invUIn);
+      uOut = evalScanU(brain.curves.scanU, uIn);
+      wOut = evalApproachW(brain.curves.approachW, wIn);
+    }
+    brain.curveOps = { sIn, sOut, invUIn, invUOut, uIn, uOut, wIn, wOut };
+
+    // Hysteretic Detour Switch driven directly by W-curve dipping negative!
+    // Commitment horizon grows directly with W-valley depth (shallow innate dip -> brief hesitation;
+    // experience-deepened plastic valley -> sustained delayed gratification all the way down the corridor!).
+    if (!brain.linearDrive) {
+      const valleyDepth = Math.max(0, brain.curves.approachW.dipDepth);
+      if (view.visCheese > 0.20) {
+        brain.detourActive = false;
+        brain.detourTimer = 0;
+      } else if (wOut < -0.045 && !brain.detourActive) {
+        brain.detourActive = true;
+        brain.detourTimer = clamp(3.0 + 13.5 * clamp(valleyDepth - 0.15, 0, 1.0), 3.6, 17.0);
+        brain.detourElapsed = 0;
+        brain.searchTurnDir = Math.abs(brain.gazeOpenBias) > 0.10 ? Math.sign(brain.gazeOpenBias) : (brain.rng() < 0.5 ? 1 : -1);
+      } else if (brain.detourActive) {
+        brain.detourTimer -= dt;
+        brain.detourElapsed = (brain.detourElapsed || 0) + dt;
+        const holdFloor = clamp(1.2 + 5.0 * clamp(valleyDepth - 0.15, 0, 1.0), 1.2, 6.5);
+        if (brain.frustration > 0.48 && brain.detourTimer < holdFloor) brain.detourTimer = holdFloor;
+        // Zero-oracle corridor-round release: if we are now in FRESH unvisited territory AND scent is rising
+        // again with open space ahead, we have rounded the wall -> resume normal scent tracking to the cheese!
+        const roundedIntoFresh = (brain.detourElapsed > 2.8 && brain.localNovelty > 0.72 && brain.dScentSmooth > 0.0005 && view.visMin > 0.30);
+        if (roundedIntoFresh || (brain.detourTimer <= 0 && wOut > 0.15)) {
+          brain.detourActive = false;
+          brain.detourTimer = 0;
+        }
+      }
+    } else {
+      brain.detourActive = false;
+    }
+
+    // 5. Strictly Potential-Based Rewards + Online Forward Body-Kinematics Learning for All 3 Mini-Learners!
+    brain.dScentSmooth = 0.82 * (brain.dScentSmooth || 0) + 0.18 * view.dScent;
+    const distGate = view.scent > 0.36 ? brain.wScentNear : (0.25 * brain.wScentNear + 0.75 * brain.wScentGrad);
+    const dipPower = clamp(brain.curves.approachW.dipDepth / 0.85, 0.45, 1.45);
+    const scentValence = brain.detourActive ? Math.min(-0.30 * dipPower, wOut * 0.70) : Math.max(0.22, wOut);
+
+    const rScent = view.dScent * 95.0 * distGate * scentValence;
+    const rCheese = view.ateCheese ? 6.0 : 0;
+    const cheeseCentNow = view.visCheese * (1.0 - 0.65 * Math.abs(view.visCheeseOff));
+    const rVisCheese = (cheeseCentNow - (brain.prevCheeseCent || 0)) * 4.2;
+    const rBump = -view.bumpMag * 1.35;
+    const rWallWarn = (view.visMin < 0.22 && view.bodyFwd > 0.20)
+      ? (-0.32 * brain.wWallBump * (0.22 - view.visMin) * 4.5) : 0;
+    const rWallRelief = (brain.prevVisMin < 0.28 && view.visMin > brain.prevVisMin)
+      ? ((view.visMin - brain.prevVisMin) * 2.2 * (0.30 + 0.70 * brain.wWallBump)) : 0;
+
+    const absGaze = Math.abs(view.gaze);
+    const freshCell = brain.localNovelty > 0.76 ? (brain.localNovelty - 0.76) * 4.2 : 0;
+    const novRise = Math.max(0, brain.localNovelty - brain.prevLocalNov) * 2.4;
+    const wantExplore = brain.detourActive ? (2.2 * dipPower * sOut) : (view.scent < 0.30 ? (0.45 + 0.65 * uOut) : 0.08 * uOut);
+    const rNovelty = brain.enableHabituation ? ((freshCell * Math.max(0, view.bodyFwd) * 0.55 + novRise) * wantExplore) : 0;
+    const rHungerCost = -0.020 * sOut;
+
+    const rEyeInfo = (view.visOpen - brain.prevVisOpen) * 0.90
+      + (cheeseCentNow - (brain.prevCheeseCent || 0)) * 3.8
+      + (brain.detourActive && brain.visNoveltyAhead > 0.70 && view.visOpen > 0.42 ? 0.10 : 0)
+      + (view.visOpen < 0.24 && Math.abs(view.gazeVel) > 0.45 ? 0.12 * uOut : 0)
+      - (absGaze > MAX_GAZE - 0.04 ? 0.10 : 0);
+
+    const stepRWheel = rCheese + rScent + rVisCheese + rBump + rWallWarn + rWallRelief + rNovelty + rHungerCost;
+    const stepREye = rCheese * 0.5 + rEyeInfo + rScent * 0.25 + rNovelty * 0.20 + rHungerCost * 0.5;
+
+    brain.chunkRewardSum += stepRWheel;
+    brain.chunkEyeRewardSum += stepREye;
+    brain.chunkFwdSum += view.bodyFwd;
+    brain.chunkYawSum += view.bodyYaw;
+    brain.chunkGazeSum += view.gazeVel;
+    if (view.ateCheese) brain.chunkCheese = true;
+
+    // Continuous slow cerebellar body-kinematics learning per subsystem (zero pre-wired differential drive!)
+    updateLocalBodyModel(brain.learners[0], brain.curCmd.uL, view.bodyFwd, view.bodyYaw, view.gazeVel, view.bumpMag, dt * 1.4);
+    updateLocalBodyModel(brain.learners[1], brain.curCmd.uR, view.bodyFwd, view.bodyYaw, view.gazeVel, view.bumpMag, dt * 1.4);
+    updateLocalBodyModel(brain.learners[2], brain.curCmd.uEye, view.bodyFwd, view.bodyYaw, view.gazeVel, view.bumpMag, dt * 1.6);
+
+    brain.prevVisOpen = view.visOpen;
+    brain.prevVisMin = view.visMin;
+    brain.prevVisCheese = view.visCheese;
+    brain.prevCheeseCent = cheeseCentNow;
+    brain.prevLocalNov = brain.localNovelty;
+    brain.prevAbsGaze = absGaze;
+
+    // 6. Multi-Timescale Decision & Learning Boundary (10 Hz Eyes, ~7.5 Hz Wheels!)
+    const sightJustChanged = (view.visCheese > 0.18 && brain.prevVisCheese <= 0.10);
+    const wheelBoutLen = (view.visCheese > 0.18 || view.visMin < 0.28 || brain.bumpEscapeTimer > 0) ? 5 : 8;
+    const urgentInterrupt = (view.bumpMag > 0.28 && brain.chunkStep >= 3) || sightJustChanged || view.ateCheese || view.newTrial;
+    brain.chunkStep++;
+
+    if (brain.chunkStep >= wheelBoutLen || urgentInterrupt || !brain.prevFeat) {
+      const feat = extractContextFeatures(brain, view);
+
+      if (brain.prevFeat && brain.chunkStep > 1) {
+        const invSteps = 1.0 / brain.chunkStep;
+        const wheelTarget = clamp(brain.chunkRewardSum * 1.4, -3.0, 5.5);
+        const eyeTarget = clamp(brain.chunkEyeRewardSum * 1.4, -2.5, 4.5);
+        const lrW = 0.08 * (0.75 + 0.50 * sOut);
+        const lrE = 0.085;
+
+        updateMiniLearner(brain.learners[0], brain.prevFeat, brain.curActs[0], wheelTarget, lrW);
+        updateMiniLearner(brain.learners[1], brain.prevFeat, brain.curActs[1], wheelTarget, lrW);
+        updateMiniLearner(brain.learners[2], brain.prevFeat, brain.curActs[2], eyeTarget, lrE);
+
+        if (brain.prevPrevFeat && brain.prevPrevActs && (Math.abs(wheelTarget) > 0.30 || brain.chunkCheese)) {
+          updateMiniLearner(brain.learners[0], brain.prevPrevFeat, brain.prevPrevActs[0], wheelTarget * 0.50, lrW * 0.65);
+          updateMiniLearner(brain.learners[1], brain.prevPrevFeat, brain.prevPrevActs[1], wheelTarget * 0.50, lrW * 0.65);
+          updateMiniLearner(brain.learners[2], brain.prevPrevFeat, brain.prevPrevActs[2], eyeTarget * 0.45, lrE * 0.65);
+        }
+
+        // Consolidate successful joint 3-subsystem chords slowly into the nameless Organic Skill Bank!
+        consolidateSkillChunk(brain, {
+          uL: brain.curCmd.uL,
+          uR: brain.curCmd.uR,
+          uEye: brain.curCmd.uEye,
+          ctx: brain.prevFeat,
+          avgFwd: brain.chunkFwdSum * invSteps,
+          avgYaw: brain.chunkYawSum * invSteps,
+          avgGaze: brain.chunkGazeSum * invSteps,
+          reward: wheelTarget * 0.72 + eyeTarget * 0.28,
+          ateCheese: brain.chunkCheese,
+        });
+
+        const syncHit = (wheelTarget > 0.12 && eyeTarget > 0.06) ? 1 : 0;
+        brain.collabScore = 0.96 * brain.collabScore + 0.04 * syncHit;
+
+        brain.prevPrevFeat = brain.prevFeat;
+        brain.prevPrevActs = brain.curActs.slice();
+      }
+
+      brain.chunkStep = 0;
+      brain.chunkRewardSum = 0;
+      brain.chunkEyeRewardSum = 0;
+      brain.chunkFwdSum = 0;
+      brain.chunkYawSum = 0;
+      brain.chunkGazeSum = 0;
+      brain.chunkCheese = false;
+      brain.prevFeat = feat;
+      brain.totalDecisions++;
+
+      const drives = computeNeuromodulatedDrives(brain, view, sOut, invUOut, uOut, wOut);
+      const sightCool = view.visCheese > 0.18 ? 0.45 : 1.0;
+      const bodyMature = 0.5 * (brain.learners[0].bodyConf + brain.learners[1].bodyConf);
+      const tempWheel = clamp((0.12 + 0.34 * uOut - 0.10 * invUOut + 0.30 * (1 - bodyMature)) * sightCool, 0.05, 0.65);
+      const tempEye = clamp((0.12 + 0.36 * uOut - 0.10 * invUOut + 0.25 * (1 - brain.learners[2].bodyConf)) * sightCool, 0.05, 0.65);
+
+      const matchedIdx = matchSkillForRecall(brain, feat);
+      const recallProb = matchedIdx >= 0
+        ? clamp(brain.skills[matchedIdx].strength * (0.38 + 0.38 * invUOut) * (1.0 - 0.35 * uOut) * (view.bumpMag > 0.2 ? 0.2 : 1.0), 0, 0.62)
+        : 0;
+
+      if (matchedIdx >= 0 && brain.rng() < recallProb) {
+        const sk = brain.skills[matchedIdx];
+        brain.activeSkillId = sk.id;
+        brain.skillRecalls++;
+        const jitter = 0.05 + 0.08 * uOut;
+        const speedScale = 0.78 + 0.22 * sOut;
+        brain.curCmd = {
+          uL: clamp((sk.uL + (brain.rng() - 0.5) * jitter) * speedScale, -1, 1),
+          uR: clamp((sk.uR + (brain.rng() - 0.5) * jitter) * speedScale, -1, 1),
+          uEye: clamp(sk.uEye + (brain.rng() - 0.5) * jitter, -1, 1),
+        };
+        brain.curActs = [
+          nearestActionIdx(brain.curCmd.uL),
+          nearestActionIdx(brain.curCmd.uR),
+          nearestActionIdx(brain.curCmd.uEye),
+        ];
+      } else {
+        brain.activeSkillId = null;
+        const aL = selectMiniAction(brain.learners[0], brain, view, feat, drives.desFwd, drives.desYaw, 0, tempWheel, brain.rng);
+        const aR = selectMiniAction(brain.learners[1], brain, view, feat, drives.desFwd, drives.desYaw, 0, tempWheel, brain.rng);
+        const aE = selectMiniAction(brain.learners[2], brain, view, feat, 0, 0, drives.desGazeVel, tempEye, brain.rng);
+        brain.curActs = [aL, aR, aE];
+        const speedScale = 0.80 + 0.20 * sOut;
+        brain.curCmd = {
+          uL: clamp(ACTIONS[aL] * speedScale, -1, 1),
+          uR: clamp(ACTIONS[aR] * speedScale, -1, 1),
+          uEye: clamp(ACTIONS[aE] * (0.75 + 0.25 * uOut), -1, 1),
+        };
+      }
+
+      if (brain.detourActive) {
+        brain.statusText = (brain.activeSkillId ? 'Skill #' + brain.activeSkillId + ' · ' : '') +
+          'W-DETOUR (Frust ' + Math.round(brain.frustration * 100) + '%, Nov ' + Math.round(brain.visNoveltyAhead * 100) + '%)';
+      } else if (view.visCheese > 0.20) {
+        brain.statusText = (brain.activeSkillId ? 'Skill #' + brain.activeSkillId + ' · ' : '') +
+          'Target in gaze cone (' + Math.round(view.visCheese * 100) + '%)';
+      } else if (brain.activeSkillId) {
+        brain.statusText = 'Recalling Skill #' + brain.activeSkillId + ' (LTM ' + brain.ltmCount + ')';
+      } else {
+        brain.statusText = '3 learners coordinating (Body ' + Math.round(bodyMature * 100) + '%, LTM ' + brain.ltmCount + ')';
+      }
+    }
+
+    return brain.curCmd;
+  }
+
+  function nearestActionIdx(u) {
+    let best = 2, bestD = 1e9;
+    for (let i = 0; i < N_ACT; i++) {
+      const d = Math.abs(ACTIONS[i] - u);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
   }
 
   // === AGENT CODE END ===
 
-  function syncHandBusFromAgents(world, agent0, agent1) {
-    const pair = [agent0, agent1];
-    for (let k = 0; k < 2; k++) {
-      const src = pair[k].handSignal, dst = world.handBus[k];
-      dst.active = src.active; dst.phase = src.phase; dst.isAnchor = src.isAnchor;
-      dst.commitScore = src.commitScore; dst.hasSpot = src.hasSpot;
-      dst.rx = src.rx; dst.ry = src.ry; dst.nx = src.nx; dst.ny = src.ny;
-      dst.ready = src.ready; dst.inContact = src.inContact;
-      dst.twistLx = src.twistLx; dst.twistLy = src.twistLy; dst.twistW = src.twistW;
-      dst.goalConf = src.goalConf; dst.estIoU = src.estIoU; dst.stalled = src.stalled;
+  function stepEpisode(world, brain, dt) {
+    dt = dt || DT;
+    const viewBefore = makeSensoryView(world, null);
+    const cmd = stepMouseBrain(brain, viewBefore, dt);
+    const res = stepWorld(world, cmd, dt);
+    if (res.ateCheese || res.timedOut) {
+      // Deliver terminal reward & trial reset immediately to the brain!
+      const viewAfter = makeSensoryView(world, res);
+      stepMouseBrain(brain, viewAfter, dt * 0.01);
     }
-  }
-
-  function fuseSharedTouchMaps(agent0, agent1) {
-    const g0 = agent0.bumpGrid, g1 = agent1.bumpGrid;
-    let c0 = 0, c1 = 0;
-    for (let i = 0; i < g0.length; i++) {
-      const m = g0[i] > g1[i] ? g0[i] : g1[i];
-      if (m > 0.01) {
-        g0[i] = 0.85 * g0[i] + 0.15 * m;
-        g1[i] = 0.85 * g1[i] + 0.15 * m;
-      }
-      if (g0[i] >= 0.25) c0++;
-      if (g1[i] >= 0.25) c1++;
-    }
-    agent0.mappedSolidCells = c0;
-    agent1.mappedSolidCells = c1;
-  }
-
-  // ==================== Coordinator Step (Strictly Zero-Oracle Invocation!) ====================
-  function stepEpisode(world, agent0, agent1, dt) {
-    const view0Before = makeAgentView(world, 0, agent0.goalModel.oracleGoal, agent0.enableCoupling);
-    const view1Before = makeAgentView(world, 1, agent1.goalModel.oracleGoal, agent1.enableCoupling);
-
-    let act0, act1;
-    if (world.coachTimer > 0) {
-      const coachActs = computeCoachActions(world);
-      act0 = coachActs[0];
-      act1 = coachActs[1];
-      agent0.modeText = 'COACHED: experiencing opposing pinch-carry (' + Math.ceil(world.coachTimer) + 's)';
-      agent1.modeText = 'COACHED: experiencing opposing pinch-carry (' + Math.ceil(world.coachTimer) + 's)';
-    } else {
-      act0 = computeAction(agent0, view0Before);
-      act1 = computeAction(agent1, view1Before);
-      syncHandBusFromAgents(world, agent0, agent1);
-    }
-
-    const res = stepWorld(world, act0, act1, dt || DT);
-
-    const view0After = makeAgentView(world, 0, agent0.goalModel.oracleGoal, agent0.enableCoupling);
-    const view1After = makeAgentView(world, 1, agent1.goalModel.oracleGoal, agent1.enableCoupling);
-    learnAgent(agent0, view0After, res.agentObs[0]);
-    learnAgent(agent1, view1After, res.agentObs[1]);
-
-    if (world.sharedTouchMap && agent0.enableCoupling && agent1.enableCoupling) {
-      fuseSharedTouchMaps(agent0, agent1);
-    }
-
-    // Advance curriculum / respawn next trial if scored or Ch.1 timeout
-    if (res.scored) {
-      if (world.curriculumEnabled && !world.examMode) {
-        const chDef = CHAPTERS[world.chapter - 1];
-        const minConf = Math.min(agent0.goalModel.confidence, agent1.goalModel.confidence);
-        const minLtm = Math.min(agent0.ltmCount, agent1.ltmCount);
-        const canGraduate =
-          (world.chapter === 1 && world.chapterSolves >= chDef.reqSolves && (minConf >= 0.58 || world.chapterSolves >= chDef.reqSolves + 3)) ||
-          (world.chapter === 2 && world.chapterSolves >= chDef.reqSolves && (minLtm >= 4 || world.chapterSolves >= chDef.reqSolves + 4)) ||
-          (world.chapter === 3 && world.chapterSolves >= chDef.reqSolves) ||
-          (world.chapter === 4 && world.chapterSolves >= chDef.reqSolves && !world.stayInCh4);
-        if (canGraduate && world.chapter < 5) {
-          world.chapter++;
-          world.chapterSolves = 0;
-          world.chapterStartTime = world.time;
-          pushWorldEvent(world, 'goal', 'Graduated → ' + CHAPTERS[world.chapter - 1].shortName);
-        }
-      }
-      spawnCurriculumTrial(world, false);
-      world.handBus[0] = createHandSignal();
-      world.handBus[1] = createHandSignal();
-      resetAgentForNewTrial(agent0, makeAgentView(world, 0, agent0.goalModel.oracleGoal, agent0.enableCoupling));
-      resetAgentForNewTrial(agent1, makeAgentView(world, 1, agent1.goalModel.oracleGoal, agent1.enableCoupling));
-    } else if (world.curriculumEnabled && !world.examMode && world.chapter === 1 &&
-               (world.time - world.goalSpawnTime > 12.0 || Math.hypot(world.tx - world.gx, world.ty - world.gy) > 0.62)) {
-      spawnCurriculumTrial(world, false);
-      world.handBus[0] = createHandSignal();
-      world.handBus[1] = createHandSignal();
-      resetAgentForNewTrial(agent0, makeAgentView(world, 0, agent0.goalModel.oracleGoal, agent0.enableCoupling));
-      resetAgentForNewTrial(agent1, makeAgentView(world, 1, agent1.goalModel.oracleGoal, agent1.enableCoupling));
-    }
-
     return res;
   }
 
   return {
-    DT, ARENA_X, ARENA_Y, OBJ_LIM_X, OBJ_LIM_Y, R_PUSH,
-    T_BOXES, T_KEYPOINTS, SHAPE_DEFS, SHAPE_IDS, GRID_N, GRID_HALF, GRID_CELL, GOAL_IOU_THRESH,
-    CHAPTERS, REGIMES, GOAL_CHANNELS,
-    clamp, wrapAngle, computeTIoU, computeShapeIoU, computeRelGoal,
-    estimatePoseAlignment, estimateLearnedGridOverlap,
-    describeModel, getEstimatedTargetPose, cellToLoc, locToCell,
-    createWorld, setShape, spawnCurriculumTrial, spawnFullRandomGoal,
-    setChapter, setRegime, setPartnerBSabotage, startCoaching, flipRewardPad, triggerGust,
-    stepWorld, makeAgentView, createAgent, computeAction, learnAgent, stepEpisode,
+    DT, WORLD_W, WORLD_H, WALL_T, R_MOUSE, R_CHEESE, FOV_HALF, MAX_GAZE, VIS_RANGE,
+    SG_W, SG_H, SG_CELL, HAB_W, HAB_H, HAB_CELL, STAGES, ACTIONS,
+    clamp, wrapAngle,
+    createWorld, spawnTrial, setStage, dropCheeseAt, stepWorld, makeSensoryView,
+    createMouseBrain, stepMouseBrain, stepEpisode,
+    evalUrgencyS, evalFocusInvU, evalScanU, evalApproachW,
   };
-});
+}));
