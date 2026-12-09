@@ -1,195 +1,196 @@
-# Beyond Frozen World Models: A Multi-Timescale Homeostatic Architecture for Continually Plastic Embodied Agency
+# Beyond Frozen World Models: Physical Substrates, Impedance-Bounded Memory, and Multi-Timescale Homeostatic Agency
 
-> **Position & Architecture Paper — Working Draft v1.0**  
-> **Keywords:** Embodied Agency, Continual Online Plasticity, Nested Homeostatic Control, Impedance-Bounded Memory, Phase Response Dynamics, Active Inference, Behavior-First Cognition, Beyond Frozen VLMs/VLAs/LBMs/JEPA
+> **Position & Architecture Paper — Working Draft v2.0**  
+> **Note on Epistemic Hygiene:** This draft explicitly separates **(i) established literature** (cited with verifiable venues/DOIs/arXiv IDs), **(ii) architectural proposals** (concrete design choices for the 4-timescale system graph), and **(iii) open physical hypotheses** (conjectures requiring direct empirical or hardware falsification).
 
 ---
 
 ## Abstract
 
-Contemporary embodied AI is dominated by massive foundation models trained offline and deployed with frozen parameters—spanning real-time Vision-Language Models (VLMs), Vision-Language-Action policies (VLAs), Large Behavior Models (LBMs), and latent world models (JEPA / PMAX). While these systems excel at semantic narration and interpolating static demonstration manifolds, they remain fundamentally distinct from biological organisms: they cannot adapt synaptically during interaction, cannot run continuous sub-10 ms closed-loop sensorimotor control, lack active causal grounding through efference copy, possess no intrinsic homeostatic stakes, and rely on global offline backpropagation rather than local low-power plasticity.
+Contemporary embodied AI is dominated by foundation models trained offline and deployed with frozen parameters—spanning live Vision-Language Models (VLMs), Vision-Language-Action policies (VLAs), Large Behavior Models (LBMs), and latent world models (JEPA / PMAX). While these systems excel at semantic narration and interpolating static demonstration manifolds, they remain structurally distinct from biological organisms along five axes: they lack continuous runtime plasticity, cannot execute nested sub-10 ms closed-loop physical control, rely on passive observation rather than active efference copy, possess no intrinsic homeostatic stakes, and depend on global offline backpropagation rather than local low-power learning.
 
-We argue that closing this gap does not require a larger passive world simulator, because real ecological niches are far too high-dimensional and chaotic to predict exhaustively. Instead, survival in uncertain environments is **behavior-first** and **viability-driven** rather than globally optimal: sensors act as ecological polarizers, behaviors emerge at the intersection of body and niche, and deliberation itself is best understood as covert, internalized action that top-down actuates sensory cortex. Central to this synthesis is a dynamical reinterpretation of memory: rather than discrete storage boxes (sensory, working, short-term, long-term), multi-timescale memory emerges from **flexible timescale allocation** across coupled dynamical substrates—analogous to dynamically spawned execution threads—whose effective capacity and persistence arise from **impedance mismatches** at the boundaries between interacting regions.
+We argue that bridging this divide does not require building an omniscient predictive world simulator, because real ecological niches are vastly higher-dimensional and more chaotic than any bounded agent can predict. Survival is instead **behavior-first** and **viability-driven** rather than globally optimal: sensors act as ecological polarizers, behaviors emerge at the intersection of body morphology and niche dynamics, and planning itself is best understood as a covert, internalized behavior that can top-down actuate sensory circuits without committing external motor torque.
 
-Building on these principles, we propose a **4-Timescale Nested Homeostatic Predictive Architecture** uniting: (0) 100–500 Hz co-attached peripheral predictive loops with local efference copy, (1) a continuous homeostatic neuromodulator core governed by slowly plastic nonlinear gain curves (S, Inverted-U, U, W), (2) a 5–15 Hz continual unlabeled skill memory driven by local three-factor eligibility traces and complementary consolidation, and (3) an optional, asynchronous 0.5–2 Hz frozen multimodal cortex for slow semantic biasing and offline consolidation. Finally, we situate this architecture against contemporary counter-mainstream programs (OaK, Monty, Active Inference, Affordance Competition, e-prop, LTCs), identify three genuinely unsolved stability bottlenecks, and specify a zero-wrapper, perturbation-focused falsification protocol.
+Drawing on **Physical Reservoir Computing (PRC)**, continuous-time neural dynamics (such as Liquid Time-Constant networks), and cybernetic homeostasis, we propose a physical reinterpretation of memory: rather than discrete storage vaults (sensory, working, short-term, long-term), multi-timescale memory emerges across a coupled physical substrate through **flexible timescale allocation**—transient dynamical modes recruited like dynamically spawned compute threads and released when no longer needed—whose effective retention and capacity are shaped by **impedance mismatches** at the boundaries bookending each dynamical region. We unify these ideas in a **4-Timescale Nested Homeostatic Predictive Architecture** that places co-attached PRC/continuous-time peripheral loops, slowly plastic nonlinear emotion curves (S, Inverted-U, U, W), and local three-factor unlabeled skill memory beneath an optional, asynchronous foundation cortex. Finally, we map the surrounding counter-mainstream literature, highlight three genuine unsolved bottlenecks, and define a strict zero-wrapper falsification protocol focused on perturbation survival rather than static optimality.
 
 ---
 
 ## 1. Introduction: The Frozen-Weight Mirage in Embodied AI
 
-Live multimodal models (such as Project Astra, Gemini Live, and GPT-4o Realtime) alongside robotic foundation policies—Vision-Language-Action models (RT-2, OpenVLA, $\pi_0$) and Large Behavior Models (LBMs) built on scaled Diffusion Policy—have created a compelling illusion of real-time embodied intelligence. A camera streams video; a model describes a cluttered desk, responds to verbal interruptions, or commands a humanoid torso through multi-step manipulation sequences.
+Live multimodal models (such as Project Astra, Gemini Live, and GPT-4o Realtime) alongside robotic foundation policies—Vision-Language-Action models (VLAs such as RT-2, OpenVLA, and $\pi_0$) and Large Behavior Models (LBMs, scaling Diffusion Policy to whole-body humanoid demonstrations)—have made real-time embodied intelligence appear imminent. Yet when these systems leave their offline training manifold, a stark gap separates them from even a mouse, a jumping spider, or a honeybee.
 
-Yet anyone who watches these systems leave their training manifold notices an unmistakable chasm separating them from even a mouse, a jumping spider (*Portia*), or a honeybee. When lighting shifts subtly, an actuator loses torque, an obstacle blocks a habitual path, or a tempting local cue leads into a deceptive dead end, biological organisms do not freeze or replay the nearest training demonstration. They hesitate, feel frustration, shift sensory bandwidth, abandon failing habits, recalibrate their own body dynamics online, and persist until viability is restored.
+When friction changes, an actuator degrades, an obstacle blocks a habitual route, or a strong local scent pulls toward an impassable wall, animals do not freeze or replay their nearest recorded demonstration. They hesitate, accumulate frustration, shift sensory attention, abandon failing habits, recalibrate their own body dynamics online, and persist until physiological viability is restored.
 
-We contend that the field's dominant scaling trajectory suffers from two compounding blind spots:
+Two assumptions in mainstream embodied AI drive this divergence:
 
-1. **The Static-Deployment Assumption:** Almost all frontier architectures draw a hard boundary between *design-time offline training* (billions of GPU-hours over static datasets) and *runtime inference* (completely frozen weights). Whatever adapts during interaction lives inside a fleeting attention window that evaporates rather than reshaping the substrate.
-2. **The Simulation / Optimization Illusion:** Both offline imitation policies (VLAs/LBMs) and world-model planners (JEPA/MPC) implicitly equate intelligence with *optimizing* trajectories inside an accurate global representation of the world. In laboratory benchmarks—and in toy simulations where engineers inadvertently smuggle human physics priors into behavioral wrapper code—optimization looks triumphant. In chaotic, unmodeled physical niches, sharp optima are notoriously brittle; biological intelligence is forged for **robustness (viability under uncertainty)**, not mathematical optimality.
+1. **The Static-Deployment Assumption:** Almost all frontier systems draw a hard boundary between *offline training* (massive datasets, global backpropagation) and *online deployment* (frozen weights). Whatever adapts during interaction resides in a transient context window rather than remodeling the underlying substrate.
+2. **The Optimization & Simulation Illusion:** Both imitation policies (VLAs/LBMs) and world-model planners (JEPA/MPC) equate competence with *optimizing* trajectories inside an accurate global model. In stationary benchmarks—and in simulations where engineers inadvertently smuggle human physics priors into control wrappers—optimization appears decisive. In chaotic physical worlds, sharp optima are brittle; biological intelligence is built for **robustness (viability under uncertainty)**, not mathematical optimality.
 
-### Contributions of This Paper
-1. **A Five-Gap Diagnosis (Section 2):** We formalize five structural mismatches between live multimodal/robotic foundation models (VLM, VLA, LBM, JEPA/PMAX) and biological sensorimotor agency.
-2. **Behavior-First Survival & Covert Action (Section 3):** We argue against omniscient predictive world models, recasting sensors as ecological polarizers, robustness over optimality, and planning as covert action that top-down actuates sensory cortex.
-3. **Impedance-Bounded Emergent Memory & Dynamic Timescale Threading (Section 4):** Drawing from Phase Response Curves (PRCs) and continuous-time physical substrates, we propose a dynamical account of memory capacity and multi-timescale retention governed by boundary impedance mismatches rather than static RAM-like modules.
-4. **The 4-Timescale Nested Homeostatic Predictive Architecture (Section 5):** We specify a concrete, falsifiable multi-rate system graph that integrates co-attached local learning, slowly plastic nonlinear emotion curves, unlabeled organic skills, and optional asynchronous foundation models.
-5. **Counter-Mainstream Synthesis & Anti-Cheat Falsification Protocol (Sections 6–7):** We map our framework onto active non-mainstream programs, confront three genuine open bottlenecks, and define strict zero-wrapper benchmarks centered on survival under perturbation.
+### Paper Contributions
+1. **Five Structural Gaps (Section 2):** A concrete breakdown of why live VLMs, VLAs, LBMs, and JEPA/PMAX still differ fundamentally from living agency.
+2. **Behavior-First Survival & Covert Action (Section 3):** Why sensors act as ecological polarizers, why robustness beats brittle optimization, and how planning can be framed as covert blind behavior actuating sensory representations.
+3. **PRC-Grounded Impedance-Bounded Memory (Section 4):** A physical-substrate hypothesis replacing discrete "memory boxes" with flexible timescale allocation and impedance-mismatch boundaries informed by Physical Reservoir Computing (PRC).
+4. **The 4-Timescale Nested Homeostatic Architecture (Section 5):** A concrete multi-rate system graph integrating co-attached local forward models, slowly plastic nonlinear homeostatic curves, local three-factor unlabeled skills, and an optional asynchronous foundation cortex.
+5. **Literature Map, Open Bottlenecks & Falsification Protocol (Sections 6–7):** Positioning against active non-mainstream programs, an honest accounting of three unsolved failure modes, and a zero-wrapper perturbation benchmark protocol.
 
 ---
 
 ## 2. Five Structural Gaps Between Live Foundation Models and Living Agency
 
-Even when wrapped in low-latency streaming pipelines or high-frequency diffusion action heads, contemporary foundation architectures diverge from living organisms along five structural axes:
+Even when paired with streaming video encoders or high-frequency action heads, contemporary foundation architectures diverge from living organisms across five structural dimensions:
 
-### Gap 1: Frozen Synapses vs. Continuous Runtime Plasticity
-During live interaction, a deployed VLM, VLA, or LBM changes **zero synaptic weights**. Apparent in-context adaptation resides solely inside transient activation buffers (KV-caches) with finite horizon and quadratic cost. Biological nervous systems have no separation between training and deployment: synaptic efficacy, intrinsic excitability, and circuit gain remodel continuously across nested timescales—from hundreds of milliseconds of short-term facilitation, through minutes of neuromodulator-gated reinforcement, to offline structural consolidation during sleep.
+1. **Frozen Synapses vs. Continuous Runtime Plasticity:**  
+   During live interaction, a deployed VLM, VLA, or LBM alters zero weights. In-context memory lives solely in ephemeral activation state (KV-caches) that degrades and vanishes. Living nervous systems have no separation between training and inference: plasticity operates continuously across timescales while acting.
+2. **1 Hz Discrete Tokens vs. 100–1000 Hz Nested Closed-Loop Control:**  
+   Live multimodal models operate at ~1–5 Hz with hundreds of milliseconds of latency, emitting discrete language or discretized action tokens. Biological bodies run nested continuous feedback loops spanning spinal contact reflexes (hundreds of Hz), vestibular/cerebellar stabilization (~50–100 Hz), rhythmic action selection (~5–15 Hz), and slower goal modulation. Driving physical dynamics through an autoregressive token stream is structurally akin to riding a bicycle by texting instructions to one's legs.
+3. **Passive Observation vs. Active Causal Grounding (*Efference Copy*):**  
+   Foundation VLMs and video models learn overwhelmingly from *passive* observation. They recognize semantic categories cleanly without learning how self-generated forces transform sensory streams. Classic sensorimotor experiments (Held & Hein, 1963; Bach-y-Rita, 1972) demonstrate that active motor-sensory coupling is essential for grounded perception: motor commands broadcast an *efference copy* predicting the resulting sensory shift, grounding objects in the physical consequences of interacting with them.
+4. **Reactive Prompting vs. Autopoietic Homeostasis:**  
+   Without an external prompt or task command, a foundation model sits inert. Animals are *homeostatic and self-actuating*: internal physiological variables drift continuously out of viable bounds, creating intrinsic drives (hunger, pain, boredom, frustration) that force exploration and persistence without external instruction.
+5. **Global Offline Backpropagation vs. Local Low-Power Learning:**  
+   Small mammals run vision, olfaction, active touch, navigation, and lifelong adaptation on sub-watt power budgets using local synaptic updates gated by low-dimensional broadcast neuromodulators, rather than global backpropagation over static cloud datasets.
 
-### Gap 2: 1 Hz Discrete Tokens vs. 100–1000 Hz Nested Closed-Loop Control
-Live multimodal models sample perceptual frames at 1–5 Hz with 200–500 ms round-trip latency and emit discrete language or discretized action tokens. Biological embodiment is a nested hierarchy of continuous-time feedback loops: spinal stretch and contact reflexes at **200–1000 Hz** (10–30 ms), vestibular-cerebellar balance and gaze stabilization at **50–100 Hz**, rhythmic cortical-striatal action selection at **5–15 Hz** (rodent theta / primate alpha), and deliberative goal modulation over seconds to hours. Attempting agile physical control through an autoregressive token stream is structurally akin to riding a bicycle by texting instructions to one's legs.
+### Positioning VLM, VLA, LBM, and JEPA / PMAX
 
-### Gap 3: Passive Observation vs. Active Causal Grounding (*Efference Copy*)
-Foundation VLMs and video world models are trained overwhelmingly on *passive* internet corpora—observing scenes without ever intervening in them. They excel at semantic classification ("a ceramic mug") yet lack intrinsic causal coupling between self-generated torque and sensory consequence. Biological perception is forged from birth by **active sensorimotor contingency** (Held & Hein, 1963; Bach-y-Rita, 1972): every motor discharge broadcasts an *efference copy* to sensory circuits to predict the self-caused sensory shift. A wall is not first a semantic category; it is the visual/tactile manifold that predicts an abrupt deceleration jolt if forward torque continues.
+Recent robotics work has expanded beyond VLMs to **VLAs** (RT-2, OpenVLA, $\pi_0$), **LBMs** (Large Behavior Models pioneered by Toyota Research Institute and Boston Dynamics via scaled Diffusion Policy; TRI LBM Team, 2025), and non-generative latent world models (**JEPA**, LeCun, 2022—whose core latent predictability principle traces back to Schmidhuber & Prelinger's 1992/1993 **Predictability Maximization, PMAX**). Table 1 maps what each solves and what remains missing:
 
-### Gap 4: Reactive Prompting vs. Autopoietic Homeostasis and Intrinsic Stakes
-Without an external prompt or task specification, a live multimodal model sits inert. It experiences no metabolic drift, no physical damage, no boredom, and no frustration. Living organisms are **autopoietic and homeostatic**: essential internal physiological variables drift continuously out of viable bounds, generating intrinsic motivational pressure that forces exploration, abandonment of dead ends, and self-preservation without external instruction.
-
-### Gap 5: Global Offline Backpropagation vs. Local Milliwatt Computation
-A mouse executes vision, olfaction, whisking, differential locomotion, spatial navigation, and lifelong continual learning on roughly **0.1 watts** (~70 million neurons) using strictly *local* synaptic plasticity rules gated by low-dimensional broadcast neuromodulators. Frontier models require orders of magnitude more power per inference step and rely on non-local backpropagation through time across static mini-batches.
-
-### Positioning Existing Paradigms: VLM, VLA, LBM, and JEPA / PMAX
-
-A common rebuttal is that robotics has already moved past pure VLMs toward **VLAs** ($\pi_0$, OpenVLA), **LBMs** (Boston Dynamics / Toyota Research Institute whole-body diffusion policies), and non-generative latent world models (**JEPA**, tracing directly to Jürgen Schmidhuber & Daniel Prelinger's 1992 **Predictability Maximization, PMAX**). Table 1 summarizes why each captures an important piece yet still leaves the core agency gap open:
-
-| Architectural Paradigm | Primary Mechanism | Runtime Synaptic Plasticity | Closed-Loop Rate | Active Causal Grounding | Intrinsic Homeostasis | Primary Failure Mode in Chaotic Niches |
+| Paradigm | Core Mechanism | Runtime Weight Plasticity | Control Cadence | Active Causal Grounding | Intrinsic Homeostasis | Key Limitation in Chaotic Worlds |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Live VLM** (e.g., Astra, Gemini Live) | Tokenized multimodal attention | None (KV-cache only) | ~1–5 Hz | Passive video/text | None (prompt-driven) | Latency collapse; ungrounded semantics; forgets on reset |
-| **VLA / LBM** (e.g., $\pi_0$, TRI Atlas LBM) | VLM + scaled Diffusion / Flow action chunks | Frozen at deployment | ~10–50 Hz | Offline teleop imitation | None (task-conditioned) | Off-manifold brittleness; replays nearest demo when trapped |
-| **JEPA / PMAX** (Schmidhuber '92; V-JEPA 2 / LeJEPA) | Latent-to-latent predictability maximization + MPC | Frozen encoder/predictor | Planning-limited | Mostly passive video | External cost function | Rollout error explosion in chaotic environments; observer-centric |
-| **Biological Organism** (e.g., Mouse, *Portia*) | Nested plastic sensorimotor loops + homeostasis | Continuous, multi-scale | 10–1000 Hz nested | Efference copy from birth | Autopoietic survival drives | Bounded rationality; no formal safety guarantees |
-| **Proposed 4-Layer Architecture** | Fast predictive loops + plastic S/U/W core + 3-factor skills + async cortex | Continuous online (Layers 0–2) | 100–500 Hz / 5–15 Hz / 0.5–2 Hz | Local efference copy per appendage | Homeostatic disequilibrium & curiosity | Open bottlenecks: 15 s+ credit horizon, coupled-loop stability, high-D online vision |
+| **Live VLM** (Astra, Gemini Live) | Autoregressive multimodal attention | None (KV-cache only) | ~1–5 Hz | Passive video/text | None (prompted) | High latency; ungrounded semantics; no lasting learning |
+| **VLA / LBM** ($\pi_0$, TRI LBM) | Pretrained vision/language + diffusion/flow action chunks | Frozen at deployment | ~10–50 Hz | Offline teleop demos | None (task prompt) | Brittle off-manifold; replays nearest training behavior when stuck |
+| **JEPA / PMAX** (Schmidhuber '92; LeCun '22) | Latent-to-latent predictability maximization + MPC | Frozen encoder/predictor | Planning-limited | Mostly passive video | External cost only | Long-horizon rollout error in chaotic environments |
+| **Biological Organism** | Nested plastic sensorimotor loops + homeostasis | Continuous, multi-scale | Nested 10–1000 Hz | Efference copy from birth | Autopoietic drives | Bounded rationality; no formal safety guarantees |
+| **Proposed 4-Layer Architecture** | Co-attached PRC/fast loops + plastic S/U/W core + 3-factor skills + async cortex | Online in Layers 0–2 | 100–500 Hz / 5–15 Hz / 0.5–2 Hz | Local efference copy per appendage | Homeostatic disequilibrium & curiosity | Open gaps: long credit horizon, coupled-loop stability, high-D online vision |
 
 > [!NOTE]
-> **Where VLAs, LBMs, and JEPA/PMAX *do* belong:** Rather than rejecting them outright, our framework repositions them cleanly. An LBM or diffusion policy can serve as a *pretrained motor prior* initializing Layer 2's unlabeled skill manifold (provided fast local plasticity remains unlocked underneath). Likewise, a JEPA/PMAX encoder can serve as a *compressed latent sensory front-end* that discards pixel noise—so long as it is stripped of the burden of omniscient long-horizon rollout planning.
+> **Repositioning rather than discarding foundation models:** In Section 5.4, we show how an LBM can act as an *initial motor prior* (if fast local plasticity remains active underneath) and how a JEPA/PMAX encoder can act as a *noise-filtering sensory front-end*—without asking either to serve as a real-time closed-loop controller or omniscient planner.
 
 ---
 
 ## 3. Behavior-First Survival in Chaotic Niches
 
-### 3.1 Against Omniscient World Models: The Chaos Horizon
-Advocates of world-model planning (including recent JEPA-based control proposals) envision an agent predicting future abstract states over long horizons and optimizing action sequences via Model Predictive Control (MPC). This runs squarely into what Richard Sutton terms the **Big World Hypothesis** (Javed & Sutton, 2024): any bounded agent inhabits a physical ecosystem whose true state dimensionality vastly exceeds the agent's representational capacity.
+### 3.1 Against Omniscient World Prediction
+World-model planning architectures assume an agent can roll out abstract future states accurately enough to optimize long-horizon action plans. In real ecosystems, this runs directly into what Sutton and Javed call the **Big World Hypothesis** (Javed & Sutton, 2024): any bounded agent inhabits a world vastly more complex and chaotic than its internal model can represent.
 
-In chaotic contact-rich environments—deformable terrain, turbulent odor plumes, unpredictable conspecifics, mechanical wear—forward rollout uncertainty compounds exponentially. A mouse navigating a cluttered barn does **not** predict the trajectory of every air eddy or maintain a metric 3D map locating hidden cheese. Rather, **its closed-loop behaviors lead it to the cheese**. Survival depends on possessing a compact repertoire of flexible, self-stabilizing behavioral dispositions whose feedback coupling with the environment reliably guides the organism into viable regions.
+Under contact uncertainty, turbulent odor plumes, mechanical wear, and non-stationary obstacles, forward prediction degrades rapidly. In our view, a mouse does not survive because it maintains a complete internal simulation locating hidden cheese; it survives because **its closed-loop behavioral repertoire reliably leads it to the cheese**. Intelligence resides in flexible, feedback-stabilized behaviors that exploit ongoing physical interaction rather than trying to forecast every trajectory in advance.
 
-### 3.2 Sensors as Ecological Polarizers and Behaviors as Part of the Niche
-Critics of local biological learning frequently point out that raw 4K RGB video overwhelms low-power online algorithms. That objection implicitly assumes an agent *ought* to ingest an unconstrained, task-neutral mirror of reality. Biological organisms do the opposite:
+### 3.2 Sensors as Ecological Polarizers and Niche-Carved Behaviors
+A frequent objection to low-power local learning is that raw high-dimensional vision (e.g., dense RGB video) overwhelms local plasticity rules. Yet animals are themselves severely sensor-limited relative to their ecosystems:
 
-- **Sensors act as physical polarizers:** Eyes with narrow foveae, directional whiskers, chemotactic antennae, and vestibular canals physically filter a high-dimensional ecosystem down to the exact equivalence classes of variation relevant to survival. Anything outside that ecological bandpass is *simply missed*—and missing irrelevant dimensions is a feature, not a bug.
-- **Behaviors are carved by the niche:** Echoing J.J. Gibson's *affordances* (1979), Varela et al.'s *structural coupling* (1991), and Paul Cisek's *Affordance Competition Hypothesis* (2007), behaviors are not isolated software routines executed *upon* a passive world; they exist strictly at the intersection of body morphology and ecological dynamics. Multiple sensorimotor affordances are prepared in parallel and compete continuously for execution, biased by internal homeostatic state.
+- **Sensors act as polarizers:** Biological sense organs—narrow visual fields, directional whiskers, chemical gradients, vestibular canals—physically project an overwhelmingly high-dimensional environment onto a narrow, task-relevant subspace. Everything outside that bandpass is simply missed, and missing irrelevant dimensions makes closed-loop survival tractable.
+- **Behaviors are part of the niche:** Following Gibson's *affordances* (1979), Brooks' subsumption critique (1991), Varela et al.'s *enactivism* (1991), and Cisek's *Affordance Competition Hypothesis* (2007), behaviors are not isolated software plans executed *on* an external world. They are carved at the intersection of body morphology and ecological dynamics: multiple candidate sensorimotor actions are excited in parallel by current sensory affordances and compete continuously under homeostatic bias.
 
 ### 3.3 Robustness (Viability) Over Brittle Optimality
-Mainstream ML benchmarks almost universally measure **optimality** on a fixed objective: lowest MSE, highest episode score, shortest path on a static suite. Yet optimization in high-dimensional parameter spaces systematically discovers razor-thin solutions that exploit stationary correlations and shatter under minor distribution shift.
+Mainstream AI benchmarks almost exclusively measure **optimality** on static objectives (lowest prediction error, shortest path, highest fixed-task score). Optimization over static datasets systematically discovers narrow, brittle solutions that collapse under unmodeled perturbation.
 
-Living systems optimize for **viability (robustness under uncertainty)**—keeping essential internal variables inside survivable bounds across unforeseen perturbations (Ashby, 1952; Varela et al., 1991). Two uncomfortable engineering corollaries follow directly:
-1. **Online continual learners often lose static Day-1 benchmarks** while winning Day-30 survival under unmodeled wear, polarity reversals, or deceptive traps. Evaluating them solely on stationary speed or sample efficiency misses their core evolutionary advantage.
-2. **Formal safety guarantees may be fundamentally incompatible with open-ended adaptive agency.** In biology, there is no mathematical proof that an animal will never make a fatal mistake; there are only nested homeostatic guardrails, pain reflexes, and rapid online recovery. Designing for graceful, self-correcting viability is more realistic than chasing provable optimality in chaotic worlds.
+Biological organisms prioritize **viability (robustness under uncertainty)**—keeping essential internal variables inside survivable bounds when the environment shifts unexpectedly (Ashby, 1952; Varela et al., 1991). Two practical consequences follow:
+1. **Static optimality benchmarks penalize continual online learners**, whose defining strength is not Day-1 efficiency on a fixed task, but Day-30 resilience when sensors drift, limbs weaken, or familiar cues turn deceptive.
+2. **Formal safety guarantees may not exist in genuinely adaptive agency.** Living organisms have no mathematical proof against fatal error; they rely instead on layered pain reflexes, homeostatic ceilings, and rapid online recovery.
 
-### 3.4 Planning as Covert Blind Behavior & Actuated Sensory Cortex
-If behavior-first closed loops handle immediate survival, where does **planning** come from? One tempting fallacy is to treat planning as a totally separate symbolic engine bolted atop reflexes.
+### 3.4 Planning as Covert Blind Behavior and Actuated Sensory Cortex
+If behavior-first closed loops handle immediate interaction, what is **planning**? Rather than introducing a separate symbolic theorem prover, we adopt the inside-out perspective developed in systems neuroscience (Buzsáki, 2019): planning is an **internalized ("covert") behavior**—the same sensorimotor and navigational sequence machinery running offline while overt external motor execution is gated off.
 
-Neuroscience points to a far more parsimonious answer. In György Buzsáki's *The Brain from Inside Out* (2019), cognition and planning are **internalized ("covert") action**: the exact same hippocampal-cortical sequence circuits evolved for physical navigation run offline while overt spinal motor output is inhibited. Planning is therefore still a *sophisticated blind behavior*—a trajectory through internal state space whose outputs are not external muscle torques.
-
-Crucially, this reframes the role of sensory cortex itself: **visual and sensory cortices can be top-down actuated.** In mammalian neocortex, top-down feedback projections descending from prefrontal, parietal, and premotor regions into primary and secondary visual cortex outnumber bottom-up retinal-thalamic projections, and even V1 contains Layer 5 motor-like output neurons. Mental imagery, visual attention, and covert detour simulation occur when higher action circuits *drive* sensory cortex like an internal actuator—injecting candidate covert actions to see what sensory-affordance resonances return before committing muscles to the world.
+In this framing, planning remains a sophisticated *blind behavior* whose outputs are internal state perturbations rather than muscle torques. This raises a compelling architectural principle: **sensory cortex itself can be actuated top-down.** Rather than treating perception as a strictly one-way feedforward encoder (pixels $\to$ latent), higher action circuits can inject covert motor commands back into sensory representations—using the sensory substrate as an internal testbed to probe candidate affordances before committing the physical body.
 
 ---
 
-## 4. Impedance-Bounded Emergent Memory & Dynamic Timescale Allocation
+## 4. PRC-Grounded Impedance-Bounded Memory & Dynamic Timescale Allocation
 
-Standard cognitive science and AI architectures routinely partition memory into four fixed engineering boxes: *sensory buffers*, *working memory* (KV-cache / RNN hidden state), *short-term episodic memory*, and *long-term weight memory*. We propose a fundamentally different physical hypothesis grounded in dynamical systems, Phase Response Curves (PRCs), and coupled oscillatory substrates:
+*(Status: **Working Physical Hypothesis** motivated by Physical Reservoir Computing, black-box system identification, and continuous-time substrates.)*
 
-> **Hypothesis (Emergent Timescale-Threaded Memory):** *The canonical "four memory systems" of human cognition—along with numerous unnamed intermediate memories spanning subcortical nuclei and peripheral loops—are not distinct architectural vaults. They are emergent dynamical regimes of a single multi-timescale physical substrate that dynamically allocates processing timescales like transient compute threads, and whose storage capacity and retention horizons are determined by **impedance mismatches** at the boundaries bookending each dynamical region.*
+Classical cognitive science and AI divide memory into four discrete engineering vaults: *sensory buffers*, *working memory*, *short-term episodic memory*, and *long-term memory*. We hypothesize instead that these four categories—along with numerous intermediate memories spanning subcortical nuclei and peripheral loops that standard behavioral tests rarely isolate—are **emergent regimes of a continuous multi-timescale physical substrate**.
 
-### 4.1 Flexible Timescale Allocation as Dynamically Spawned Threads
-In phase-coupled nonlinear oscillators and continuous-time neural substrates (such as Liquid Time-Constant networks and biological cortical assemblies), the effective relaxation time constant $\tau_i$ of a sub-population is not fixed—it is dynamically modulated by input drive, neuromodulatory gain, and phase-locking relationships characterized by the circuit's **Phase Response Curve (PRC)** $Z(\phi)$:
+### 4.1 Lessons from Physical Reservoir Computing (PRC)
+In **Physical Reservoir Computing (PRC)**, the intrinsic nonlinear dynamics of a physical body or material—a compliant silicone arm, a fluidic basin, a photonic delay loop, or an analog electronic network—act directly as a high-dimensional temporal computing medium without training internal recurrent weights (Nakajima et al., 2015; Tanaka et al., 2019).
 
-$$\dot{\phi}_i = \omega_i + \sum_{j} K_{ij}(m)\, Z_i(\phi_i)\, g(\phi_j - \phi_i), \qquad \tau_{\text{eff}, i}(t) = \frac{\tau_{0,i}}{1 + \tau_{0,i}\, \alpha_i(t)}$$
+Work on **black-box system identification of PRCs** highlights two foundational realities that directly motivate our architecture:
+1. **Rich Multi-Timescale Transients Come for Free—Up to a Limit:** Any spatially extended or heterogeneous physical substrate naturally possesses a spectrum of relaxation modes $\{\tau_1, \tau_2, \dots, \tau_M\}$ arising from local compliance, capacitance, thermal diffusion, or mechanical inertia. However, a passive, homogeneous PRC obeys the **fading memory property**: perturbations decay monotonically, leaving no persistent slow substrate on which to anchor long-horizon memory or autonomous regime switching.
+2. **Memory Requires a Very Slow-Moving Substrate Coupled to Fast Dynamics:** Building durable memory in physical media requires coupling fast sensorimotor PRCs to genuinely slow physical degrees of freedom (slow capacitive/ionic states, structural excitability, or slowly adapting readouts) rather than expecting a single fast fading-memory reservoir to hold state indefinitely.
 
-where $m(t)$ is the homeostatic neuromodulator vector and $\alpha_i(t)$ is the instantaneous input-dependent conductance/damping term.
+### 4.2 Dynamic Timescale Allocation as Spawned Compute Threads
+*(Architectural Conjecture)*  
+In continuous-time adaptive substrates—such as Liquid Time-Constant (LTC) networks (Hasani et al., 2021), where each unit's effective time constant $\tau_{\text{eff}}(t)$ varies dynamically with input drive:
 
-When an ecological interaction demands holding a transient context for 800 ms (tracking a disappearing target behind a baffle) or 15 s (sustaining a delayed-gratification detour), phase entrainment and conductance modulation temporarily carve out a coherent slow manifold across a subset of units—**spawning a dynamical "thread" matched precisely to the timescale required by the computation**. Once the homeostatic tension resolves, the coupling relaxes, the slow manifold dissolves, and those exact physical units immediately return to fast sensorimotor duty. Processing bandwidth is thus fluidly reallocated without pre-allocating static memory slots for every possible timescale.
+$$\dot{x}_i(t) = -\left[\frac{1}{\tau_{0,i}} + f_i\big(\mathbf{x}(t), \mathbf{u}(t), \mathbf{m}(t)\big)\right] x_i(t) + f_i\big(\mathbf{x}(t), \mathbf{u}(t), \mathbf{m}(t)\big)\, A_i$$
 
-### 4.2 Memory Capacity from Boundary Impedance Mismatches
-A purely open, homogeneous dynamical medium suffers from the classic *fading memory* / Echo State collapse: incoming perturbations wash straight through and dissipate. How does a continuous physical substrate trap and hold state without digital flip-flops?
+—timescale is no longer a hardcoded constant. Under neuromodulatory gain $\mathbf{m}(t)$ and input-driven coupling, a continuous physical substrate can **flexibly allocate timescales on demand**:
+- When an ecological event demands holding transient state (e.g., keeping a hidden passage active for 3 seconds or sustaining an exploratory detour for 15 seconds), local coupling recruits a subset of dynamical modes into a slower coherent trajectory—functioning like a **dynamically spawned execution thread in a CPU** sized specifically to the temporal needs of the computation.
+- Once the interaction resolves, those slow modes relax and **dissolve**, immediately freeing the physical substrate to reallocate its dynamical degrees of freedom to new fast sensorimotor demands.
 
-Borrowing directly from transmission-line physics and biophysical RC cell membranes, consider a local memory region $\mathcal{M}$ with intrinsic dynamical impedance $Z_{\mathcal{M}}$ (capturing its internal conductance, recurrent damping, and leakage rate) bookended by upstream and downstream boundary regions $\mathcal{R}_{\text{in}}, \mathcal{R}_{\text{out}}$ with interface impedances $Z_{\text{in}}, Z_{\text{out}}$:
+### 4.3 Memory Capacity from Physical Boundary Impedance Mismatch
+*(Architectural Conjecture)*  
+If a physical reservoir is embedded inside a larger embodied system, what prevents transient information from immediately leaking away into neighboring regions?
 
-$$\Gamma_{\text{in}} = \frac{Z_{\text{in}} - Z_{\mathcal{M}}}{Z_{\text{in}} + Z_{\mathcal{M}}}, \qquad \Gamma_{\text{out}} = \frac{Z_{\text{out}} - Z_{\mathcal{M}}}{Z_{\text{out}} + Z_{\mathcal{M}}}$$
+Consider a physical memory region $\mathcal{M}$ (electronic, mechanical, fluidic, or neural) with characteristic dynamical impedance $Z_{\mathcal{M}}$, bookended by upstream and downstream interface regions with impedances $Z_{\text{in}}$ and $Z_{\text{out}}$. From standard wave and transmission-line physics, the reflection amplitude at an interface between media of impedance $Z_0$ and $Z_L$ is governed by the mismatch:
 
-- **High-impedance walls with gated low-impedance I/O ports ($|\Gamma| \to 1$ when closed, $|\Gamma| \to 0$ when gated open):** When the bookending boundaries exhibit high impedance relative to $\mathcal{M}$, travelling dynamical waves reflect internally rather than leaking out—extending the effective retention time constant $\tau_{\text{mem}}$ well beyond the intrinsic decay time $\tau_0$ of any individual unit:
+$$\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0}$$
 
-$$\tau_{\text{mem}} \approx \frac{\tau_0}{1 - \rho_{\mathcal{M}}\,|\Gamma_{\text{in}}\Gamma_{\text{out}}|^{1/2}}$$
-
-- **Capacity as Spectral Standing Modes:** The usable memory capacity $C_{\mathcal{M}}$ of the region is bounded by the number of distinguishable, non-interfering standing dynamical modes supported between its impedance boundaries—determined by the *impedance contrast* $|\Gamma|$ and the substrate's effective bandwidth-delay product, rather than a literal count of addressable registers.
-- **Impedance Discontinuities Explain Apparent "Symbols":** Sharp impedance transitions steepen continuous rise times into near-step-function phase transitions. Viewed macroscopically from outside, continuous subsymbolic attractor switches bounded by high-impedance walls *appear* to be discrete symbols or memory items—even though the underlying physics remains wholly continuous.
-- **Inter-Nucleus Hidden Memories:** Because *any* pair of coupled brain regions (thalamus–cortex, striatum–pallidum, cerebellum–brainstem, spinal cord–limb mechanics) exhibits a distinct impedance mismatch at its anatomical interface, memory spontaneously arises *between* every coupled pair of nuclei, creating a continuum of overlapping retention horizons rather than four isolated boxes.
+We hypothesize that **boundary impedance mismatch is a primary physical determinant of emergent memory capacity** in coupled PRCs and biological nervous systems:
+1. **Trapping Energy & State Without Digital Flip-Flops:** When a region $\mathcal{M}$ is bookended by high-impedance boundaries ($|\Gamma| \to 1$) with neuromodulator-gated low-impedance I/O ports ($|\Gamma| \to 0$ when open)—analogous to a biophysical RC cell membrane—dynamical transients reflect and reverberate inside $\mathcal{M}$ rather than dissipating instantly into adjacent subsystems.
+2. **Capacity Shaped by the Bookending Regions:** The effective retention horizon and usable memory capacity of a subsystem are therefore **not purely internal properties** of $\mathcal{M}$ alone; they depend specifically on the impedance contrast between $\mathcal{M}$ and the regions that bookend it.
+3. **Hidden Inter-Region Memories:** Because *every* anatomical interface between distinct physical or neural substrates (e.g., limb mechanics $\leftrightarrow$ spinal cord, thalamus $\leftrightarrow$ cortex, striatum $\leftrightarrow$ pallidum) presents a different impedance mismatch, emergent memories arise continuously *between* coupled regions—not merely inside four named cognitive boxes.
+4. **Macroscopic Discreteness from Continuous Physics:** Sharp impedance discontinuities steepen continuous waveforms at boundaries, offering a physical hypothesis for why continuous subsymbolic reservoir states can appear externally as discrete "chunks," "skills," or "symbols."
 
 ```mermaid
 flowchart LR
-    subgraph RIN["Upstream Region (Z_in)"]
-        S["Fast Sensory / Peripheral Flow"]
+    subgraph RIN["Upstream Physical Region (Impedance Z_in)"]
+        S["Fast Polarized Sensory Stream"]
     end
 
-    subgraph GATE1["Gated I/O Port 1 (High-Z Wall / Low-Z Gate)"]
-        G1["Reflection Coeff Gamma_in"]
+    subgraph GATE1["Boundary 1 (High-Z Wall / Gated Low-Z Port)"]
+        G1["Impedance Mismatch Gamma_in"]
     end
 
-    subgraph MEM["Coupled Dynamical Substrate M (Z_M)"]
-        T1["Spawned Thread A (tau ~ 150ms, Sensory)"]
-        T2["Spawned Thread B (tau ~ 3s, Working)"]
-        T3["Spawned Thread C (tau ~ 30s, Detour Context)"]
-        T4["Slow Structural Substrate (tau >> min, Long-Term)"]
+    subgraph MEM["Physical Reservoir Substrate M (Impedance Z_M)"]
+        T1["Fast PRC Mode (tau ~ 50-200ms)"]
+        T2["Recruited Working Thread (tau ~ 1-5s)"]
+        T3["Sustained Detour Thread (tau ~ 10-30s)"]
+        T4["Very Slow Substrate (tau >> min, Long-Term)"]
         T1 <--> T2
         T2 <--> T3
         T3 <--> T4
     end
 
-    subgraph GATE2["Gated I/O Port 2 (High-Z Wall / Low-Z Gate)"]
-        G2["Reflection Coeff Gamma_out"]
+    subgraph GATE2["Boundary 2 (High-Z Wall / Gated Low-Z Port)"]
+        G2["Impedance Mismatch Gamma_out"]
     end
 
-    subgraph ROUT["Downstream Region (Z_out)"]
+    subgraph ROUT["Downstream Region (Impedance Z_out)"]
         M["Motor / Covert Action Output"]
     end
 
     S --> G1
     G1 --> T1
-    T1 -. "Internal Wave Reflection (|Gamma| -> 1)" .-> G1
+    T1 -. "Boundary Reflection (State Trapping)" .-> G1
     T3 --> G2
-    G2 -. "Impedance-Trapped Retention" .-> T3
+    G2 -. "Impedance-Bounded Retention" .-> T3
     G2 --> M
 ```
 
-*Figure 1: Impedance-bounded emergent memory. High-impedance boundaries with neuromodulator-gated low-impedance I/O ports trap dynamical activity inside a coupled substrate, allowing flexible PRC-modulated timescale threads to spawn, interact across timescales, and dissolve without fixed memory vaults.*
+*Figure 1: Conceptual diagram of PRC-grounded, impedance-bounded emergent memory. Physical impedance mismatches at bookending boundaries trap transient modes inside a coupled dynamical substrate, while input/neuromodulator-dependent time constants dynamically recruit and release computational timescales.*
 
 ---
 
 ## 5. Architecture: The 4-Timescale Nested Homeostatic Predictive Graph
 
-To translate these principles into an actionable engineering blueprint—one that resolves all five gaps of Section 2 while placing foundation models in their only physically coherent role—we propose a **4-Timescale Nested Homeostatic Predictive Architecture**.
+To assemble these principles into a concrete system graph—one that addresses all five gaps of Section 2 without smuggling behavioral `if/else` rules into a digital wrapper—we propose a **4-Timescale Nested Homeostatic Predictive Architecture**.
 
-Crucially, the lower three layers (**Layers 0, 1, and 2**) form a complete, self-actuating, continually plastic animal-like core. **Layer 3** (an optional frozen VLM/LBM/JEPA cortex) operates asynchronously on top: if Layer 3 lags by seconds or disconnects completely, the embodied system continues balancing, sensing, avoiding damage, and learning uninterrupted.
+Layers **0, 1, and 2** form a self-contained, continually plastic, self-actuating core capable of surviving and adapting completely offline. **Layer 3** (an optional frozen VLM, JEPA/PMAX encoder, or LBM prior) runs asynchronously above it: if Layer 3 lags by seconds or disconnects entirely, Layers 0–2 continue operating uninterrupted.
 
 ```mermaid
 flowchart TD
-    L3["Layer 3: Frozen VLM / Foundation Cortex (0.5-2 Hz, Async) — Semantic goals and offline sleep consolidation"]
+    L3["Layer 3: Frozen VLM Cortex (0.5-2 Hz, Async) — Semantic goals and offline sleep consolidation"]
     L1["Layer 1: Homeostatic Neuromodulator Core (Continuous) — Internal drives h(t) to Plastic S / Inv-U / U / W curves to DA, NE, ACh, 5-HT"]
     L2["Layer 2: Online Skill and Habit Memory (5-15 Hz) — 3-Factor Eligibility Traces + Unlabeled Hopfield/Prototype Skill Slots (#01..#N)"]
-    L0A["Layer 0a: Appendage 1 / Left Wheel (100+ Hz) — Local Efference-Copy Forward Model"]
-    L0B["Layer 0b: Appendage 2 / Right Wheel (100+ Hz) — Local Efference-Copy Forward Model"]
-    L0C["Layer 0c: Active Sensor / Eye Turret (100+ Hz) — Local Efference-Copy Forward Model"]
+    L0A["Layer 0a: Left Wheel / Appendage 1 (100+ Hz) — Local Efference-Copy Forward Model"]
+    L0B["Layer 0b: Right Wheel / Appendage 2 (100+ Hz) — Local Efference-Copy Forward Model"]
+    L0C["Layer 0c: Eye Turret / Active Sensor (100+ Hz) — Local Efference-Copy Forward Model"]
     BODY["Shared Embodied Chassis + Chaotic World Physics"]
 
     L3 -- "Slow top-down goal bias / wake-on-surprise" --> L2
     L3 -. "Offline replay / sleep priors" .-> L2
     L1 -- "Global neuromodulators (DA, NE, ACh, 5-HT)" --> L2
-    L1 -- "Gain / exploration / patience / impedance gating" --> L0A
+    L1 -- "Gain / exploration / patience" --> L0A
     L1 --> L0B
     L1 --> L0C
     L2 -- "Latent sensory setpoints g_i (not raw torques)" --> L0A
@@ -201,151 +202,144 @@ flowchart TD
     BODY -- "Prediction error / pain / hunger / novelty" --> L1
 ```
 
-*Figure 2: The 4-Timescale Nested Homeostatic Predictive System Graph. Co-attached peripheral subsystems (Layer 0) interact directly with physics via local efference-copy forward models; Layer 1 broadcasts nonlinear homeostatic neuromodulators; Layer 2 consolidates unlabeled sensorimotor skills online via three-factor local plasticity; and Layer 3 asynchronously supplies slow semantic biasing and sleep replay.*
+*Figure 2: The 4-Timescale Nested Homeostatic Predictive Architecture. Independent co-attached peripheral loops (Layer 0) learn local efference-copy dynamics at 100+ Hz; Layer 1 maps internal homeostatic drift through slowly plastic nonlinear curves into global neuromodulators; Layer 2 builds unlabeled sensorimotor skills online via three-factor local plasticity; and Layer 3 asynchronously supplies slow semantic biasing and offline consolidation.*
 
 ---
 
 ### 5.1 Layer 0 — Co-Attached Fast Peripheral Loops (100–500 Hz, Continuous)
 
-**The Starfish Principle (Physical Co-Attachment vs. Unconstrained Swarms):**  
-A multi-appendage organism is neither a centralized rigid planner nor an unconstrained swarm. Left leg, right leg, eye turret, or opposing fingers operate as semi-autonomous peripheral loops whose degrees of freedom are *physically coupled through a single shared chassis*. They can temporarily disagree, yet mechanical attachment forces their consequences onto one body—providing a free physical communication channel without heavy centralized serialization.
+**Physical Co-Attachment vs. Unconstrained Swarms (The Starfish Principle):**  
+An embodied agent with independent appendages (e.g., left wheel, right wheel, narrow-FOV eye turret; or multi-fingered grippers) is neither a centralized planner nor an unconstrained swarm. Each subsystem $i$ acts semi-autonomously, yet physical attachment to a shared chassis constrains their disagreement and forces their mechanical consequences onto one coupled body—turning the compliant chassis itself into a physical reservoir (Nakajima et al., 2015).
 
-**Self-Supervised Local Efference-Copy Forward Model:**  
-Each subsystem $i \in \{1, \dots, K\}$ maintains a compact, continuous-time predictive model (e.g., an LTC cell, small reservoir, or local basis network) predicting its *own* next local sensory/proprioceptive state $s_i$ given its own motor command $u_i$:
+**Local Efference-Copy Forward Model (Self-Supervised, Zero External Reward):**  
+Each appendage $i$ runs a compact continuous-time predictive loop (e.g., a small PRC readout, LTC cell, or local linear-nonlinear model) predicting its own next local sensory/proprioceptive state from its own motor command $u_i(t)$:
 
-$$\hat{s}_i(t + \Delta t) = f_{\theta_i}\!\big(s_i(t),\, u_i(t)\big), \qquad e_i(t) = s_i(t + \Delta t) - \hat{s}_i(t + \Delta t)$$
+$$\hat{s}_i(t+\Delta t) = f_{\theta_i}\!\big(s_i(t),\, u_i(t)\big), \qquad e_i(t) = s_i(t+\Delta t) - \hat{s}_i(t+\Delta t)$$
 
-Parameters $\theta_i$ update continuously online via strictly local prediction-error minimization (zero external reward, zero partner-command oracle):
-
-$$\dot{\theta}_i = \eta_0\, \nabla_{\theta_i} f_{\theta_i}^\top\, \Pi_i\, e_i(t)$$
-
-where $\Pi_i$ is a local precision gate (e.g., orthogonal vestibular gating separating translational from rotational observability). This yields two immediate emergent properties:
-1. **Zero-prior body calibration:** Starting from $\theta_i = 0$, each appendage discovers its own kinematic effect on the shared body purely by wiggling and observing proprioceptive shifts.
-2. **Instant physical surprise detection:** Unexpected contact, wall collision, mechanical wear, or adversarial conflict with a co-attached appendage immediately spikes $\|e_i(t)\|$, alerting Layer 1 without semantic object detection.
+Parameters $\theta_i$ adapt online from raw local prediction error $e_i$ alone—requiring neither external reward nor knowledge of partner appendages' commands. This yields two foundational capabilities:
+1. **Online body self-calibration:** Starting from blank-slate kinematics, each appendage discovers how its own actuation moves or rotates the shared chassis purely through active movement.
+2. **Real-time physical surprise:** Unmodeled contact, wall collision, actuator damage, or conflict with another appendage immediately spikes $\|e_i\|$, feeding directly into Layer 1.
 
 **Setpoint Equilibrium Control (Active Inference):**  
-Layer 2 never micromanages raw wheel currents or joint torques. Instead, it transmits a lower-frequency desired *sensory setpoint* $g_i$ across the Layer 2–Layer 0 impedance boundary, and Layer 0 continuously adjusts $u_i$ at 100–500 Hz to drive predicted sensation toward $g_i$:
-
-$$\tau_u \dot{u}_i = -\nabla_{u_i} \Big(\tfrac{1}{2}\,\|f_{\theta_i}(s_i, u_i) - g_i\|_{\Pi_i}^2 + \tfrac{\lambda_u}{2}\|u_i\|^2\Big)$$
-
-Physical compliance, reflexive yield on impact, and disturbance rejection emerge directly from continuous prediction-error equilibrium.
+Rather than dictating raw torques from above, Layer 2 transmits lower-frequency desired *sensory setpoints* $g_i$, and Layer 0 continuously adjusts $u_i$ at 100+ Hz to minimize predicted sensory error $\|f_{\theta_i}(s_i, u_i) - g_i\|^2$ (Friston, 2010). Compliance and reflexive yield emerge directly from closed-loop error minimization rather than scripted collision handlers.
 
 ---
 
 ### 5.2 Layer 1 — Homeostatic Neuromodulator Core (Continuous + Slow Meta-Plasticity)
 
-Layer 1 tracks a compact vector of essential physiological variables $h(t) \in [0, 1]^D$—such as metabolic deficit (hunger), structural integrity (bump/pain), local epistemic familiarity (boredom), and sustained Layer 0 prediction error (frustration)—evolving autonomously via intrinsic drift and environmental intake.
+Layer 1 maintains a low-dimensional vector of essential internal variables $h(t)$ (e.g., energy deficit/hunger, structural impact/pain, local epistemic boredom, sustained Layer 0 prediction error/frustration) that drift autonomously over time.
 
-**Homeostatic Drive-Reduction Reinforcement (Zero Hand-Engineered Shaping):**  
-Following Homeostatic Reinforcement Learning (Keramati & Gutkin, 2014), define the organism's instantaneous disequilibrium as a convex distance $D(h_t) = \|h_t - h^*\|_p$ from the viable homeostatic setpoint $h^*$. Intrinsic reward is literally the *reduction* in disequilibrium, $r_{\text{int}}(t) = D(h_t) - D(h_{t+1})$, driving a global broadcast temporal-difference neuromodulator (Dopamine):
+**Homeostatic Drive Reduction:**  
+Following Homeostatic Reinforcement Learning (Keramati & Gutkin, 2014), let $D(h_t)$ measure distance from physiological viability. Intrinsic reward is the reduction in homeostatic disequilibrium, driving a broadcast temporal-difference neuromodulator (DA):
 
-$$\delta_t = \big(D(h_t) - D(h_{t+1})\big) + \gamma(m_t)\, V(z_{t+1}) - V(z_t)$$
+$$\delta_t = \big(D(h_t) - D(h_{t+1})\big) + \gamma\, V(z_{t+1}) - V(z_t)$$
 
 **Nonlinear Emotion Curves as Low-Dimensional Gain Controllers:**  
-Biological motor and sensory activations rarely respond linearly to drive strength; empirical ethology reveals characteristic **S-shaped**, **Inverted-U**, **U-shaped**, and **W-shaped** non-monotonic response surfaces. Layer 1 maps internal states through low-dimensional parametric curves $\phi_\psi(h)$ into four broadcast neuromodulators:
+*(Architectural Proposal)*  
+Across animal behavior, motor and sensory activations rarely scale linearly with drive strength; they exhibit characteristic non-monotonic **S**, **Inverted-U**, **U**, and **W** response curves. Layer 1 passes internal states $h(t)$ through low-dimensional parametric curves $\phi_\psi(h)$ to broadcast four global neuromodulators:
 
-1. **S-Curve (Sigmoid) $\to$ Motor Urgency / Vigor:** Monotonically ramps kinetic persistence as metabolic hunger crosses a viable threshold.
-2. **Inverted-U (Yerkes–Dodson) $\to$ ACh (Sensory vs. Habit Precision):** Peaks tracking precision and clean skill recall at moderate arousal, relaxing rigid lock-in when bored or overwhelmed.
-3. **U-Curve $\to$ NE (Exploration Temperature & Active Sensor Sweep):** Spikes at *both* extremes—when sensory signal is absent (lost) *and* when frustration/prediction error saturates (trapped)—driving wide active-sensor scans and unlocking rigid behavioral basins.
-4. **W-Curve $\to$ 5-HT / Extrinsic-vs.-Epistemic Valence Shift:** Enables **delayed gratification without hardcoded detour rules**. At moderate rising cues, extrinsic approach dominates; when high cue intensity coincides with sustained frustration/habituation (a deceptive local maximum, such as intense food odor bleeding through an impassable wall), the W-curve dips negative—suppressing immediate extrinsic pull while amplifying epistemic curiosity (seeking high forward-model uncertainty in unvisited space) and gating open the Layer 2 impedance boundary to hold a longer-horizon exploration thread—before spiking positively again upon unobstructed terminal acquisition.
+- **S-Curve (Urgency):** Ramps motor persistence as metabolic deficit crosses a viable threshold.
+- **Inverted-U (Yerkes–Dodson Precision / ACh):** Peaks fine tracking and habit precision at moderate arousal, relaxing rigidity when under- or over-aroused (Yerkes & Dodson, 1908).
+- **U-Curve (Exploration & Active Scan / NE):** Elevates stochastic exploration and wide active-sensor sweeps at *both* extremes—when sensory cues vanish (lost) *and* when frustration saturates (trapped).
+- **W-Curve (Approach vs. Delayed-Gratification Shift / 5-HT & Epistemic Weight):** Modulates the balance between exploiting immediate extrinsic cues and seeking epistemic novelty (unvisited regions with high forward-model uncertainty). When strong proximal cues coincide with sustained frustration (e.g., food odor bleeding across an impassable wall), a negative dip in the W-curve suppresses immediate gradient-following and amplifies epistemic exploration—allowing delayed gratification to emerge *without* hardcoding a task-specific "detour state machine."
 
-**Slow Meta-Plasticity of $\psi$ (Plastic vs. Fixed Curves):**  
-Unlike fast Layer 0/2 weights, the curve shape parameters $\psi$ adapt on a **much slower timescale** ($\tau_\psi \gg \tau_{\text{skill}} \gg \tau_{\text{fast}}$) driven by episodic survival and sustained trap stress. Fixed innate curves encode evolutionary priors, but slow plasticity of $\psi$ allows an organism to calibrate *how deep* its W-valley or *how wide* its U-scan must be for the specific deceptive structure of its niche—preventing both premature abandonment (anxiety) and permanent fixation (learned helplessness).
+**Slow Meta-Plasticity of $\psi$:**  
+While Layers 0 and 2 adapt over seconds to minutes, the curve shape parameters $\psi$ adapt on a much slower episodic timescale ($\tau_\psi \gg \tau_{\text{skill}}$), allowing an organism to slowly tune its temperament (e.g., deepening its W-valley after repeated trap frustration) while preventing runaway instability. Whether plastic curves outperform fixed evolutionary curves is directly testable via controlled A/B ablations (Section 7.2).
 
 ---
 
 ### 5.3 Layer 2 — Online Continual Unlabeled Skill & Habit Memory (5–15 Hz)
 
-Layer 2 runs at rhythmic behavioral cadence (~5–15 Hz) over a compact **latent sensorimotor state** $z_t$ (constructed strictly from Layer 0 predictions, active sensor rays/polarizers, and proprioceptive history—never natural-language tokens).
+Layer 2 operates at behavioral rhythm (~5–15 Hz) over compact latent sensorimotor states $z_t$ (polarized sensory readings + Layer 0 predictions—never natural-language tokens).
 
 **Three-Factor Local Eligibility-Trace Plasticity:**  
-Every co-attached subsystem updates its policy and value parameters online at $O(1)$ compute per synapse with zero global backpropagation through time (Bellec et al., 2020; Maass, 2019):
+To enable continuous online weight adaptation without global backpropagation through time, each co-attached subsystem updates via local three-factor eligibility traces gated by the broadcast neuromodulator $\delta_t$ (Bellec et al., 2020):
 
-$$e_{jk}(t + \Delta t) = \gamma\lambda\, e_{jk}(t) + \text{pre}_j(t)\,\text{post}_k(t), \qquad \Delta W_{jk}(t) = \eta(\text{ACh}_t)\,\delta_t\, e_{jk}(t)$$
+$$e_{jk}(t+\Delta t) = \gamma\lambda\, e_{jk}(t) + \text{pre}_j(t)\,\text{post}_k(t), \qquad \Delta W_{jk}(t) = \eta\,\delta_t\, e_{jk}(t)$$
 
-Local synaptic eligibility traces $e_{jk}$ bridge multi-second temporal delays automatically at every connection until the broadcast neuromodulator $\delta_t$ arrives to confirm or suppress recent sensorimotor activity.
+Because every synapse tracks its own decaying eligibility $e_{jk}$, temporal credit assignment runs online in $O(1)$ compute per synapse.
 
 **Unlabeled Organic Skill Bank & Slow Consolidation:**  
-To overcome catastrophic forgetting without an offline replay cluster, Layer 2 implements a Complementary Learning System pairing fast associative plasticity with slow synaptic stiffening:
-- **Zero Semantic Names:** Skills are **unlabeled** sensorimotor prototypes indexed strictly by integer IDs (`#01, #02, ..., #N`) and keyed by latent sensory similarity $\cos(z_t, \hat{z}_k)$. Each slot stores a coordinated multi-appendage setpoint chord and its expected homeostatic utility.
-- **Non-0-Shot Consolidation:** A newly discovered behavioral chord enters Short-Term Memory with low synaptic stiffness and decays if unrewarded. Only across **repeated practice encounters** yielding consistent positive $\delta_t$ does its consolidation strength cross the Long-Term Memory threshold—progressively lowering its local learning rate (analogous to Benna–Fusi cascade synapses) while increasing the impedance barrier protecting it from fast interference.
+To mitigate catastrophic forgetting without offline batch retraining, Layer 2 pairs fast associative learning with slow consolidation on a slower substrate:
+- **IDs Only (No Linguistic Names):** Emergent multi-appendage behavioral chords are stored as unlabeled latent prototypes (`#01, #02, ..., #N`) recalled by sensorimotor similarity rather than English labels.
+- **Finite Learning Rate (Anti-0-Shot Consolidation):** New chords enter a fast, easily overwritten short-term regime and only stiffen into durable long-term memory after repeated successful use across practice problems (conceptually aligned with multi-timescale synaptic consolidation models such as Benna & Fusi, 2016, and the slow-substrate hypothesis of Section 4).
 
 ---
 
-### 5.4 Layer 3 — Asynchronous Frozen Foundation Cortex (0.5–2 Hz, Optional)
+### 5.4 Layer 3 — Asynchronous Frozen Multimodal Cortex (0.5–2 Hz, Optional)
 
-In this architecture, frontier foundation models (VLMs, pretrained JEPA/PMAX encoders, or LBM motor priors) are **demoted from real-time controller to asynchronous executive advisor**:
-- **Wake-on-Surprise Execution:** Layer 3 can remain dormant during routine navigation, waking at 0.5–2 Hz only when Layer 1 broadcasts a sustained Norepinephrine (NE) surprise spike indicating that habitual Layer 2 skills are failing.
-- **Top-Down Covert Biasing (Not Torque Control):** Layer 3 emits slow latent goal biases or shifts Layer 1's homeostatic weights (e.g., elevating epistemic curiosity toward doorway-like visual affordances) and can top-down actuate Layer 2's sensory representation to test covert action plans offline.
-- **Offline "Sleep" Consolidation:** During idle/recharge intervals, Layer 3 can replay salient high-surprise episodes harvested from Layer 2's fast buffer to compress recurring sensorimotor manifolds into cleaner latent features—mirroring hippocampal-neocortical sharp-wave ripple consolidation (Buzsáki, 2019).
+In this stack, frontier foundation models are placed in the only slot compatible with their latency and frozen weights:
+- **Wake-on-Surprise Advisory Loop:** Layer 3 stays dormant during routine control, waking asynchronously (~0.5–2 Hz) when Layer 1 broadcasts sustained NE surprise.
+- **Top-Down Goal Biasing & Covert Probing:** Layer 3 never outputs raw motor commands. It supplies slow latent goal biases, nudges Layer 1's homeostatic setpoints, or top-down actuates Layer 2's sensory latent space for covert planning.
+- **Offline Sleep Consolidation:** During recharge/idle intervals, Layer 3 can compress salient episodic trajectories from Layer 2 into cleaner latent priors, while optional pretrained **JEPA/PMAX** encoders or **LBM** priors can bootstrap initial sensory/motor manifolds without freezing the plastic layers beneath them.
 
 ---
 
 ## 6. Positioning Within the Counter-Mainstream Research Landscape
 
-The thesis that frozen offline scaling is insufficient for embodied agency is shared by a growing coalition of neuroscientists, cyberneticists, and reinforcement-learning pioneers. Table 2 maps how our 4-layer impedance-bounded framework builds on—and distinguishes itself from—eight key programs:
+Our critique of frozen scaled models aligns with a small but rigorous body of contemporary research across continual RL, computational neuroscience, cybernetics, and physical computing. Table 2 maps these overlaps and distinctions:
 
-| Research Program / Thinkers | Core Contribution | Primary Overlap With Our Architecture | Distinct Gap Addressed Here |
+| Program / Researchers | Core Contribution | Shared Principle | Distinct Focus of Our Architecture |
 | :--- | :--- | :--- | :--- |
-| **Richard Sutton & Khurram Javed** (*The Alberta Plan* / OaK Lab, 2022–2026) | Continual runtime learning in a "Big World"; unnamed *Options* + General Value Functions (GVFs) | Rejects frozen models; emphasizes unnamed skills & lifelong online learning | Adds physical co-attachment (Layer 0), impedance-bounded continuous-time memory, and nonlinear homeostatic S/U/W gain control |
-| **Jeff Hawkins & Thousand Brains Project** (*Monty*, 2025–2026) | Modular sensorimotor learning units moving narrow sensors over 3D reference frames; local Hebbian binding & voting | Independent co-attached sensorimotor learners; active sensing; continual local updates | Extends beyond object/pose inference into metabolic homeostasis, delayed-gratification regime switching, and dynamic timescale threading |
-| **Paul Cisek** (*Affordance Competition*, 2007) & **György Buzsáki** (*Brain from Inside Out*, 2019) | Parallel competing sensorimotor affordances; cognition/planning as covert internalized action | Provides the biological backbone for behavior-first survival and actuated sensory cortex | Translates neurophysiological principles into an explicit 4-timescale engineering system graph |
-| **Karl Friston / VERSES** (*Active Inference*) | Unifies perception, action, and curiosity via variational free-energy minimization | Layer 0 setpoint equilibrium control & epistemic curiosity under uncertainty | Replaces heavy generative-model inference with lightweight local efference copy + explicit plastic nonlinear S/U/W curves |
-| **Wolfgang Maass** (*e-prop*, 2020) & Neuromorphic Hardware | Local three-factor eligibility-trace learning without global BPTT | Direct mathematical engine for Layer 2 online continual plasticity | Embeds three-factor learning inside a multi-timescale homeostatic and impedance-bounded loop |
-| **Ramin Hasani & Daniela Rus** (*LTCs / Liquid AI*) & **Reservoir Computing** (Jaeger, Nakajima) | Continuous-time adaptive time constants ($\tau(x)$) & physical dynamical substrates | Grounds dynamic timescale threading and physical substrate computation | Couples adaptive-$\tau$ loops with boundary impedance memory theory and homeostatic meta-plasticity |
-| **Michael Levin** (*Multiscale Competency*) | Co-attached semi-autonomous cellular/anatomical agents bound into shared homeostatic goals | Directly informs the starfish principle of physically constrained multi-subsystem control | Instantiates multiscale competency in concrete sensorimotor robotics & continual skill consolidation |
-| **Yann LeCun** (*JEPA*) & **Jürgen Schmidhuber** (*PMAX* 1992 / Artificial Curiosity) | Non-generative latent predictability maximization; compression-progress curiosity | Useful as a noise-discarding sensory encoder (Layer 3/front-end) and curiosity signal | Rejects passive world-model MPC as primary control in favor of behavior-first homeostatic loops |
+| **Richard Sutton & Khurram Javed** (*Alberta Plan / OaK*, 2022–2024) | Continual runtime learning under the *Big World Hypothesis*; unnamed *Options* + General Value Functions | Rejects frozen deployment; emphasizes lifelong online skill discovery | Adds co-attached physical appendages (Layer 0), PRC impedance-bounded memory, and nonlinear S/U/W homeostatic gain curves |
+| **Jeff Hawkins & Thousand Brains Project** (*Monty*, 2025/2026) | Modular sensorimotor learning units moving narrow sensors over reference frames; local Hebbian binding & voting | Independent co-attached sensorimotor learners; active sensing; local continual updates | Extends from 3D object/pose inference into metabolic homeostasis, delayed-gratification regime shifts, and dynamic timescale threading |
+| **Paul Cisek** (2007) & **György Buzsáki** (2019) | *Affordance Competition Hypothesis*; *The Brain from Inside Out* (cognition/planning as internalized action) | Behavior-first survival; covert-action planning & top-down sensory actuation | Translates neurobiological framing into an explicit 4-timescale control & plasticity graph |
+| **Karl Friston** (*Active Inference*, 2010) | Unified variational free-energy minimization for perception, control, and epistemic curiosity | Setpoint equilibrium control & epistemic exploration under uncertainty | Replaces heavy generative-model inference with local efference copy + low-dim plastic S/U/W gain curves |
+| **Wolfgang Maass** (*e-prop*, 2020) | Biologically plausible three-factor eligibility-trace learning without global BPTT | Local $O(1)$ online synaptic credit assignment (Layer 2) | Embeds three-factor plasticity inside a multi-timescale homeostatic and impedance-bounded physical loop |
+| **Kohei Nakajima, Rolf Pfeifer & Gouhei Tanaka** (*PRC*, 2015, 2019) & **Ramin Hasani / Daniela Rus** (*LTCs*, 2021) | Physical bodies/materials as reservoirs; input-dependent adaptive time constants | Physical substrate computation, dynamic timescale allocation, analog realizability | Proposes boundary impedance mismatch as the capacity mechanism + homeostatic meta-plasticity for autonomous agency |
+| **Michael Levin** (2022) | Multiscale competency of co-attached semi-autonomous biological subsystems | Physically bound decentralized control (starfish principle) | Operationalizes co-attached competency in sensorimotor learning & robotic perturbation tests |
+| **Jürgen Schmidhuber** (*PMAX* 1992/93; World Models 1990) & **Yann LeCun** (*JEPA*, 2022) | Non-generative latent predictability maximization; curiosity via learning progress | Noise-discarding latent representations & intrinsic curiosity signals | Rejects passive world-model MPC as primary control in favor of behavior-first closed-loop viability |
 
 ---
 
-## 7. Open Engineering Bottlenecks & Falsifiable Evaluation Protocol
+## 7. Open Bottlenecks & Falsifiable Evaluation Protocol
 
-Intellectual honesty requires stating clearly where this architecture remains **unsolved**—even after assembling every component above without behavioral `if/else` cheats:
+Even when every component of Section 5 is assembled cleanly with zero behavioral `if/else` shortcuts, **three genuinely unsolved engineering bottlenecks** remain:
 
-### 7.1 Three Genuine Open Bottlenecks
-1. **The Multi-Timescale Credit Horizon & the "Noisy-TV" Curiosity Trap:**  
-   Local eligibility traces ($\gamma\lambda$) bridge 2–5 seconds reliably. Escaping a 15–20 second deceptive trap (such as walking far away from intense scent across an impassable divider wall) demands that epistemic curiosity carry the organism through the negative-reward valley. Yet raw forward-model prediction error is vulnerable to the classic *noisy-TV problem*: getting addicted to irreducibly stochastic stimuli rather than learnable structure. Combining Schmidhuber's *learning progress* (rate of error *reduction*) with spatial/state habituation and W-curve gating is a promising route, but tuning it without fragile hyperparameters remains open.
+### 7.1 Three Honest Unsolved Bottlenecks
+1. **Multi-Timescale Credit Horizon & the Noisy-TV Trap:**  
+   Local three-factor eligibility traces bridge ~2–5 seconds reliably. Sustaining a 15–20 second delayed-gratification detour relies on epistemic curiosity carrying the agent across a negative-reward valley—yet raw prediction-error curiosity easily gets trapped by irreducibly stochastic stimuli ("noisy TVs"). Combining learning progress (Schmidhuber, 1991) with spatial habituation and W-curve gating is promising, but remains fragile without hand-tuning.
 2. **Stability Theory for Coupled Continually Plastic Loops:**  
-   Individual reservoirs, LTCs, and e-prop modules are well understood in isolation. When Layers 0, 1, and 2 adapt *simultaneously* in closed loop with physics, loop gains can drift across bifurcations into limit cycles ("donut spinning"), dead fixed points, or runaway curve drift ("learned helplessness"). Developing Lyapunov-like viability bounds and homeostatic synaptic scaling laws for *coupled plastic graphs*—essentially control theory for learning dynamical systems—is the central mathematical frontier.
-3. **Continual Online High-Dimensional Vision Without Collapse:**  
-   Layers 0–2 operate cleanly on polarized, low-to-medium-dimensional sensor streams (rays, tactile arrays, whiskers, olfactory gradients, proprioception, or frozen pretrained visual encoders). Learning deep pixel-to-latent representations *purely online* from a single correlated sensory stream without representational drift remains an open challenge, strongly motivating our hybrid Layer 3 design in the near term.
+   PRCs, LTCs, and e-prop modules are well characterized individually. Wiring Layers 0, 1, and 2 to adapt *simultaneously* in closed loop with physics introduces severe non-stationarity: loop gains drift across bifurcations into degenerate limit cycles (e.g., endless spinning), collapse, or runaway emotional drift. A practical control theory for *coupled plastic dynamical graphs*—analogous to biological homeostatic synaptic scaling (Turrigiano, 2008)—remains largely missing.
+3. **High-Dimensional Online Visual Learning Without Drift:**  
+   Layers 0–2 work cleanly on polarized, low-to-medium-dimensional sensor streams. Learning deep visual features *strictly online* from a single correlated video stream without catastrophic representational drift remains open, justifying hybrid pretrained sensory front-ends (Layer 3) as a pragmatic bridge while keeping sensorimotor control plastic.
 
-### 7.2 Falsifiable Benchmarks & Anti-Cheat Guardrails
-To prevent the "Clever Hans" simulation trap—where clever wrapper code masks an unintelligent substrate—any empirical test of this architecture must obey **four strict guardrails** and prioritize **perturbation viability** over static optimality:
+### 7.2 Anti-Cheat Guardrails & Perturbation-Viability Benchmarks
+Because it is remarkably easy in simulation to mask an unintelligent substrate behind clever wrapper code, any empirical evaluation of this architecture must enforce four strict gates:
 
 ```mermaid
 flowchart LR
     A["Candidate System Graph (Layers 0-2)"] --> B["Gate 1: Static Zero-Oracle and Nameless-Skill Leak Guard"]
-    B --> C["Gate 2: Zero-Behavioral-Wrapper Audit (No hardcoded chemotaxis/detour rules)"]
+    B --> C["Gate 2: Zero-Behavioral-Wrapper Audit (No hardcoded chemotaxis or detour rules)"]
     C --> D["Gate 3: Perturbation-Viability Suite (Wall Trap, Polarity Flip, Sensor Dropout)"]
-    D --> E["Gate 4: Controlled A/B Ablations (Plastic vs Fixed Curves, Linear vs S/U/W, Textbook vs Unstructured)"]
-    E --> F["Publishable Result: Honest Survival Curves + Failure Mode Audit"]
+    D --> E["Gate 4: Controlled A/B Ablations (Plastic vs Fixed Curves, Linear vs S/U/W, Curriculum vs Unstructured)"]
+    E --> F["Publishable Result: Honest Survival Curves + Failure Audit"]
 ```
 
-*Figure 3: Anti-cheat falsification pipeline. Every candidate system graph must clear static oracle/wrapper audits before being evaluated on perturbation survival and controlled A/B ablations.*
+*Figure 3: Anti-cheat falsification pipeline. Candidate architectures must clear static oracle and wrapper audits before being evaluated on perturbation survival and controlled ablations.*
 
-1. **Gate 1 — Zero-Oracle & Nameless-Skill Static Guard:** Automated static analysis of all agent code verifying zero access to ground-truth target coordinates, wall geometry, stage metadata, pre-wired differential-drive signs, or hardcoded linguistic skill labels.
-2. **Gate 2 — Zero-Behavioral-Wrapper Audit:** Explicit separation between *homeostatic/architectural equations* (Layers 0–2) and *hand-coded behavioral policies* (e.g., scripted bump-back-off or detour state machines). Any residual innate reflex scaffold must be explicitly ablated down to 0% to measure what genuinely emerges from local plasticity alone.
-3. **Gate 3 — Perturbation-Viability Benchmarks (Robustness Over Optimality):**
-   - *Deceptive Local-Maximum Trap (Delayed Gratification):* Intense proximal cue bleeding across a thin physical barrier, requiring sustained motion *away* from the gradient to loop around.
-   - *Mid-Episode Actuator Polarity Reversal / Limb Damage:* Suddenly inverting or attenuating one appendage's motor gain mid-run to test whether Layer 0's local efference-copy model detects the surprise spike and recalibrates online without retraining offline.
-   - *Cyclic Resource Depletion:* Repeatedly exhausting and shifting energy sources to verify whether Layer 2 + impedance-bounded memory retains prior viable basins instead of overwriting them.
-4. **Gate 4 — Controlled Plasticity A/B Tests:** Comparing **Plastic vs. Frozen** nonlinear emotion curves initialized from identical baselines, **Nonlinear (S/Inv-U/U/W) vs. Linear** drives, and **Progressive Ecological Curricula vs. Unstructured Immersion** across multi-seed runs.
+1. **Gate 1 — Zero-Oracle & Nameless-Skill Static Guard:** Automated static checks confirming agent code has zero access to target coordinates, map geometry, pre-wired differential-drive signs, or hardcoded skill names.
+2. **Gate 2 — Zero-Behavioral-Wrapper Audit:** Strict separation between general learning/homeostatic dynamics and hand-coded behavioral heuristics (e.g., scripted bump-recoil or detour rules). Any innate reflex scaffold must be explicitly ablated down to 0% to measure genuine bottom-up emergence.
+3. **Gate 3 — Perturbation-Viability Suite (Robustness Over Optimality):**
+   - *Deceptive Local-Maximum Trap (Delayed Gratification):* Intense proximal cue bleeding across a thin physical barrier requiring sustained motion *away* from the gradient to loop around.
+   - *Mid-Episode Actuator Polarity Reversal / Gain Loss:* Inverting or attenuating one appendage mid-run to test whether Layer 0 detects the efference-copy surprise spike and recalibrates online.
+   - *Cyclic Resource Depletion & Sensor Dropout:* Shifting viability targets and blinding partial channels to test retention and recovery without offline retraining.
+4. **Gate 4 — Controlled Plasticity A/B Tests:** Multi-seed comparisons of **Plastic vs. Frozen** nonlinear emotion curves initialized identically, **Nonlinear (S/Inv-U/U/W) vs. Linear** drives, and **Progressive Ecological Curricula vs. Unstructured Immersion**.
 
-### 7.3 Physical Realization Path: Continuous-Time Analog & Neuromorphic Substrates
-A decisive practical advantage of eliminating global backpropagation and $O(N^2)$ offline weight updates is direct translatability to **physical analog and mixed-signal circuitry**. Layer 0's fast differential loops map naturally onto continuous-time subthreshold CMOS / op-amp integrator stages; Layer 1's scalar homeostatic curves map onto low-power nonlinear transconductance rails modulating global circuit bias currents; and Section 4's impedance-bounded memory hierarchy maps directly onto **high-impedance dielectric/RC boundaries with MOSFET-gated low-impedance I/O ports** and $O(N)$ slow capacitive or floating-gate bias integrators. Moving from digital ODE simulation to a physical benchtop analog construct provides the ultimate anti-cheat test: nature enforces real friction, thermal noise, component mismatch, and zero hidden digital wrappers.
+### 7.3 Physical Realization Path: Analog Circuitry as the Ultimate Anti-Cheat Test
+Eliminating global backpropagation and offline batch replay opens a direct bridge to **analog and mixed-signal hardware**. Layer 0's fast continuous loops map naturally onto subthreshold CMOS or op-amp integrators and physical soft-body PRCs; Layer 1's scalar homeostatic curves map onto nonlinear transconductance rails modulating global bias gains; and Section 4's impedance-bounded memory maps directly onto physical RC boundaries with transistor-gated low-impedance I/O ports and slow capacitive or memristive state elements. Implementing a minimal construct in real analog circuitry enforces real thermal noise, component mismatch, and mechanical friction—eliminating the simulation illusion once and for all.
 
 ---
 
 ## 8. Conclusion
 
-The remarkable fluency of live multimodal models and offline-trained robotic behavior models has obscured a deeper truth: **scaling frozen inference does not converge to living agency.** Animals survive in chaotic, unmodeled niches not because they simulate every pixel of reality, but because their physically co-attached subsystems learn their own bodies online through active efference copy, negotiate competing affordances through slowly plastic nonlinear homeostatic drives, and dynamically allocate multi-timescale memory across impedance-bounded dynamical substrates.
+The conversational fluency of live multimodal models and the demonstration polish of offline-trained robotic policies obscure a central scientific fact: **scaling frozen inference does not converge to living agency.** Animals survive chaotic, unmodeled niches because physically co-attached subsystems continuously calibrate themselves through active efference copy, negotiate competing affordances under slowly plastic nonlinear homeostatic drives, and recruit multi-timescale memory across impedance-bounded physical substrates.
 
-Most of the individual conceptual building blocks already exist across cybernetics, neuroscience, continual RL, and dynamical systems. What remains—and what defines the most urgent frontier in embodied AI—is assembling, stabilizing, and honestly falsifying the **coupled plastic system graph** that lets robustness emerge from physics rather than from hidden engineering wrappers.
+Most of the individual building blocks already exist across Physical Reservoir Computing, continual reinforcement learning, cybernetics, and neuroscience. The decisive challenge—and the path toward truly robust embodied machines—is assembling, stabilizing, and honestly falsifying the **coupled plastic system graph** without hiding intelligence inside a digital wrapper.
 
 ---
 
-## References
+## References *(Verifiable Primary Sources)*
 
 - Ashby, W. R. (1952). *Design for a Brain: The Origin of Adaptive Behaviour*. Chapman & Hall.
 - Bach-y-Rita, P. (1972). *Brain Mechanisms in Sensory Substitution*. Academic Press.
@@ -363,9 +357,12 @@ Most of the individual conceptual building blocks already exist across cyberneti
 - Keramati, M., & Gutkin, B. (2014). Homeostatic reinforcement learning for integrating reward collection and physiological stability. *eLife*, 3, e04811.
 - LeCun, Y. (2022). A Path Towards Autonomous Machine Intelligence. *OpenReview*.
 - Levin, M. (2022). Technological Approach to Mind Everywhere: An Experimentally-Grounded Framework for Understanding Diverse Bodies and Minds. *Frontiers in Systems Neuroscience*, 16, 768201.
-- Schmidhuber, J. (1990). An on-line algorithm for dynamic reinforcement learning and planning in reactive environments. *IJCNN*.
-- Schmidhuber, J., & Prelinger, D. (1993/1992). Discovering predictable classifications (*PMAX*). *Neural Computation*, 5(4), 625–635.
+- Nakajima, K., Hauser, H., Li, T., & Pfeifer, R. (2015). Information processing via physical soft body. *Scientific Reports*, 5, 10487.
+- Schmidhuber, J. (1990). An on-line algorithm for dynamic reinforcement learning and planning in reactive environments. *Proc. IJCNN*, Vol. 2, 253–258.
+- Schmidhuber, J. (1991). Curious model-building control systems. *Proc. IJCNN*, Vol. 2, 1458–1463.
+- Schmidhuber, J., & Prelinger, D. (1993). Discovering predictable classifications (*PMAX*). *Neural Computation*, 5(4), 625–635.
 - Sutton, R. S., Bowling, M., & Pilarski, P. M. (2022). The Alberta Plan for AI Research (*OaK*). *arXiv:2208.11173*.
+- Tanaka, G., Yamane, T., Héroux, J. B., Nakane, R., Kanazawa, N., Takeda, S., Numata, H., Nakano, D., & Hirose, A. (2019). Recent advances in physical reservoir computing: A review. *Neural Networks*, 115, 100–123 (`arXiv:1808.04962`).
 - Toyota Research Institute (TRI) LBM Team (2025). A Careful Examination of Large Behavior Models for Multitask Dexterous Manipulation. *arXiv:2507.05331*.
 - Turrigiano, G. G. (2008). The self-tuning neuron: synaptic scaling of excitatory synapses. *Cell*, 135(3), 422–435.
 - Varela, F. J., Thompson, E., & Rosch, E. (1991). *The Embodied Mind: Cognitive Science and Human Experience*. MIT Press.

@@ -2,7 +2,7 @@
 
 **Live Demo:** https://corellialab.github.io/dexterity/  
 **Archived 2-Finger Pinch-and-Carry Demo:** [`./pinch_tpush/`](./pinch_tpush/) (Live: https://corellialab.github.io/dexterity/pinch_tpush/)  
-**Position & Architecture Paper (Draft v1.0):** [`./paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md)
+**Position & Architecture Paper (Draft v2.0):** [`./paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md)
 
 ---
 
