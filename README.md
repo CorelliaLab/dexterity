@@ -2,7 +2,8 @@
 
 **Live Demo:** https://corellialab.github.io/dexterity/  
 **Archived 2-Finger Pinch-and-Carry Demo:** [`./pinch_tpush/`](./pinch_tpush/) (Live: https://corellialab.github.io/dexterity/pinch_tpush/)  
-**Position & Architecture Paper (Draft v2.0):** [`./paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md)
+**Position & Architecture Paper (Draft v2.0):** [`./paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md)  
+**Systems Biology & Active Learning Atlas:** [`./paper/Systems_Biology_Active_Learning_Atlas.md`](./paper/Systems_Biology_Active_Learning_Atlas.md)
 
 ---
 
@@ -55,3 +56,4 @@ node verify.js
 - [`verify.js`](./verify.js) — Zero-Oracle & Nameless-Skill Static Leak Guard + 6-seed 4-scenario A/B benchmark.
 - [`pinch_tpush/`](./pinch_tpush/) — Archived 2-agent pinch-and-carry T-push simulation (with Hand Bus, Trust Gate, and live fight telemetry).
 - [`paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md) — Position & Architecture Paper (*Beyond Frozen World Models: A Multi-Timescale Homeostatic Architecture for Continually Plastic Embodied Agency*).
+- [`paper/Systems_Biology_Active_Learning_Atlas.md`](./paper/Systems_Biology_Active_Learning_Atlas.md) — Companion Systems Biology & Active Learning Atlas (72-technique cross-disciplinary pool, 10-tier biological ladder from Virus to Mammal, and unified credit-assignment synthesis).
