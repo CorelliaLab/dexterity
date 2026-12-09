@@ -154,6 +154,29 @@ window.DexteritySite = (function () {
         { title: 'Part 6 — Architectural Audit Summary: What Works Natively vs. Open Design Choices', slug: 'part-6-architectural-audit-summary-what-works-natively-vs-open-design-choices' },
         { title: 'Primary References (Verifiable Sources)', slug: 'primary-references-verifiable-sources' }
       ]
+    },
+    {
+      num: '07',
+      slug: 'curiosity-planning-alife-vs-ai',
+      file: 'Curiosity_Clue_Scaffolding_Planning_ALife_vs_AI.md',
+      shortTitle: '07 · Curiosity, Planning & ALife vs. AI',
+      pillar: 'Dissipative Curiosity, Clue Scaffolding & Planning Audit',
+      title: 'Dissipative Curiosity, Clue Scaffolding, and Long-Horizon Planning: Auditing MVP-Full Across the Artificial Life vs. Artificial Intelligence Divide',
+      summary: 'Candid audit of MVP-Full across the jagged divide between Artificial Life (autopoietic self-sustaining organisms) and Artificial Intelligence (allopoietic task machines). Grounded in Prigogine dissipative structures, Expected Free Energy, and CorelliaLab/mapping_curiosity, it traces native exploration and B0A rationing while surfacing four concrete gaps: Learning Progress clue-vs-noise filtering, TEM-style relational cognitive maps, bidirectional Mattar–Daw replay, and Bischof-Köhler future-need decoupling.',
+      words: 7496,
+      readMin: 34,
+      tables: 5,
+      diagrams: 4,
+      highlights: ['ALife vs. AI Divide', 'Prigogine → EFE', 'mapping_curiosity', '4 Planning & Clue Gaps'],
+      sections: [
+        { title: 'Part 1 — The Jagged Divide: Artificial Life (Autopoietic Organisms) vs. Artificial Intelligence (Allopoietic Machines)', slug: 'part-1-the-jagged-divide-artificial-life-autopoietic-organisms-vs-artificial-intelligence-allopoietic-machines' },
+        { title: "Part 2 — Thermodynamics of Curiosity: From Prigogine's Dissipative Structures to Expected Free Energy", slug: 'part-2-thermodynamics-of-curiosity-from-prigogines-dissipative-structures-to-expected-free-energy' },
+        { title: 'Part 3 — The mapping_curiosity Benchmark: Isolating Clues from Noise and the gradient → map Chasm', slug: 'part-3-the-mappingcuriosity-benchmark-isolating-clues-from-noise-and-the-gradient-map-chasm' },
+        { title: 'Part 4 — Planning as Long-Horizon Energy Optimization: From Foraging to Rationing, Caching, and "Farming"', slug: 'part-4-planning-as-long-horizon-energy-optimization-from-foraging-to-rationing-caching-and-farming' },
+        { title: 'Part 5 — Cross-Field Comparison: MVP-Full vs. Frontier AI Labs, Active Inference, Developmental Robotics, and Neuroscience', slug: 'part-5-cross-field-comparison-mvp-full-vs-frontier-ai-labs-active-inference-developmental-robotics-and-neuroscience' },
+        { title: 'Part 6 — Architectural Audit Synthesis: Four Minimal Bridges (Non-Mutating Diagnosis)', slug: 'part-6-architectural-audit-synthesis-four-minimal-bridges-non-mutating-diagnosis' },
+        { title: 'Primary References (Verifiable Sources)', slug: 'primary-references-verifiable-sources' }
+      ]
     }
   ];
 
