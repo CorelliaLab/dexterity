@@ -1,7 +1,8 @@
 # Dexterity — Mouse in a Maze (Co-Attached Mini-Learners & Nonlinear Emotion Curves)
 
 **Live Demo:** https://corellialab.github.io/dexterity/  
-**Archived 2-Finger Pinch-and-Carry Demo:** [`./pinch_tpush/`](./pinch_tpush/) (Live: https://corellialab.github.io/dexterity/pinch_tpush/)
+**Archived 2-Finger Pinch-and-Carry Demo:** [`./pinch_tpush/`](./pinch_tpush/) (Live: https://corellialab.github.io/dexterity/pinch_tpush/)  
+**Position & Architecture Paper (Draft v1.0):** [`./paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md)
 
 ---
 
@@ -53,3 +54,4 @@ node verify.js
 - [`sim.js`](./sim.js) — Physics, raycasting, dual-component scent field, 5-stage curriculum, and zero-oracle 3-subsystem mouse brain.
 - [`verify.js`](./verify.js) — Zero-Oracle & Nameless-Skill Static Leak Guard + 6-seed 4-scenario A/B benchmark.
 - [`pinch_tpush/`](./pinch_tpush/) — Archived 2-agent pinch-and-carry T-push simulation (with Hand Bus, Trust Gate, and live fight telemetry).
+- [`paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md) — Position & Architecture Paper (*Beyond Frozen World Models: A Multi-Timescale Homeostatic Architecture for Continually Plastic Embodied Agency*).
