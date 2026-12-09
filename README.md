@@ -54,18 +54,20 @@ To prevent accidental oracle leaks in either direction—and allow independent b
 
 1. **Self-Contained Organism Core ([`organism/python/mvp_full.py`](./organism/python/mvp_full.py) + [`organism/js/mvp_full.js`](./organism/js/mvp_full.js)):** Canonical zero-dependency Python implementation of `MVP-Full` (`Blocks 0A–5 + THAL`) plus an exact 1-to-1 ES Module JS port for GitHub Pages. Supports arbitrary `(M actuators, K sensors, P proprioceptors)` with zero world semantics.
 2. **Black-Box World Interface ([`organism/INTERFACE.md`](./organism/INTERFACE.md) · [`interface_schema.json`](./organism/interface_schema.json)):** Worlds receive ONLY an opaque `BlackBoxAgent` proxy exposing `step(obs) -> { actuators }` (hiding `inspect()`). External visualizers may read vitals via a separate read-only `organism.inspect()` snapshot.
-3. **Blind Test-Bench World 01 — Olfactory + 2-Wheel ([Live Demo](https://corellialab.github.io/dexterity/demos/olfactory-2wheel/) · [`worlds/olfactory_2wheel/`](./worlds/olfactory_2wheel/)):** Enclosed survival arena with bilateral olfactory gradients, real edible cheese, metabolic burn, wall pain, and a diurnal light cycle.
+3. **Blind Test-Bench World 01 — Olfactory + 2-Wheel ([Live Demo](https://corellialab.github.io/dexterity/demos/olfactory-2wheel/) · [`worlds/olfactory_2wheel/`](./worlds/olfactory_2wheel/)):** Enclosed survival arena with bilateral olfactory gradients, real edible cheese, metabolic burn, wall pain, a diurnal light cycle, and a strictly world-side **Parental Logarithmic Curriculum** (10 non-uniformly spaced classes `C0..C9` from `30 → 430 px`, `70%` C-grade mastery promotion, small Gaussian variance, `15%` easy curveballs, and `7%` creative zingers—completely hidden from the organism).
 
 ### Automated Verification Suites
 ```bash
 python3 tests/verify_parity.py          # Python <-> JS numerical parity (< 1e-9 across 600 ticks + SWR)
 python3 tests/verify_blackbox_leak.py   # Static + runtime anti-cheat audit (0 organism/world leaks)
-python3 tests/bench_olfactory_2wheel.py # 6-seed 300s blind learning benchmark vs. unlearned control
+python3 tests/bench_olfactory_2wheel.py # 6-seed Parental Curriculum vs. Unstructured vs. Random A/B Exam
 ```
 
-- **Cross-Language Parity (`tests/verify_parity.py`):** Verified `max_abs_diff = 9.95e-13` over 600 closed-loop world ticks + awake reverse SWR burst.
+- **Cross-Language Parity (`tests/verify_parity.py`):** Verified `max_abs_diff = 4.83e-13` over 600 closed-loop world ticks + awake reverse SWR burst.
 - **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references in `worlds/`, arbitrary `(M, K, P)` verified.
-- **6-Seed Blind Learning Benchmark (`300 s`, seeds `101..606`):** `MVP-Full` achieves **`4.17`** mean captures (`early 1.83 → late 2.33`, **6.2×** unlearned Random control `0.67`), learns differential-drive `W_mot` from `[[0, 0], [0, 0]]` online, and triggers live `B0B` NREM/REM sleep renewal across every seed.
+- **6-Seed Blind A/B Benchmark (`300 s` training → `120 s` unseen Full-Arena Exam, seeds `101..606`):**
+  - **MVP-Full + Parental Logarithmic Curriculum:** **`6/6`** seeds climb to `C6–C8` (`62.8%` recent training path efficiency, up to `75.8%` on seed 505), scoring **`9.33`** mean Full-Arena Exam captures @ **`49.7%`** efficiency (**55×** unlearned Random control `0.17` @ `3.8%`). Extending to `600 s` climbs to `C8–C9 / GRADUATED` (`10.00` Exam captures @ `56.6%` eff, up to `68.8%`).
+  - **MVP-Full + Unstructured Blank-Slate:** `16.9%` recent training efficiency, `6.83` mean Exam captures @ `37.9%` efficiency (`1/6` seed fails to bootstrap at `0%`).
 
 ---
 
