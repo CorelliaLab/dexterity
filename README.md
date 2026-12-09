@@ -9,7 +9,8 @@
 **Systems Biology & Active Learning Atlas:** [`./paper/Systems_Biology_Active_Learning_Atlas.md`](./paper/Systems_Biology_Active_Learning_Atlas.md)  
 **Brain Nuclei System Architecture & MVP:** [`./paper/Brain_Nuclei_System_Architecture_MVP.md`](./paper/Brain_Nuclei_System_Architecture_MVP.md)  
 **Endocrine & Digestive System Architecture & MVP:** [`./paper/Endocrine_Digestive_System_Architecture_MVP.md`](./paper/Endocrine_Digestive_System_Architecture_MVP.md)  
-**Immune, Autonomic & Sleep Architecture & Full-Organism MVP:** [`./paper/Immune_Autonomic_Sleep_Architecture_MVP.md`](./paper/Immune_Autonomic_Sleep_Architecture_MVP.md)
+**Immune, Autonomic & Sleep Architecture & Full-Organism MVP:** [`./paper/Immune_Autonomic_Sleep_Architecture_MVP.md`](./paper/Immune_Autonomic_Sleep_Architecture_MVP.md)  
+**Architectural Interrogation (Credit, Composition, Workspace & Precedents):** [`./paper/Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md`](./paper/Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md)
 
 ---
 
@@ -60,7 +61,7 @@ node verify.js
 - [`index.html`](./index.html) — Live 60 FPS interactive Mouse-in-a-Maze 2×2 / A-vs-B sandbox, live S/Inv-U/U/W curve canvases, 3-learner kinematics inspector, and nameless motor-glyph skill bank.
 - [`sim.js`](./sim.js) — Physics, raycasting, dual-component scent field, 5-stage curriculum, and zero-oracle 3-subsystem mouse brain.
 - [`verify.js`](./verify.js) — Zero-Oracle & Nameless-Skill Static Leak Guard + 6-seed 4-scenario A/B benchmark.
-- [`research/`](./research/) — GitHub Pages Research Table of Contents (`research/index.html`) and interactive Markdown/KaTeX/Mermaid Monograph Reader (`research/reader.html`) indexing all 5 papers with deep section links.
+- [`research/`](./research/) — GitHub Pages Research Table of Contents (`research/index.html`) and interactive Markdown/KaTeX/Mermaid Monograph Reader (`research/reader.html`) indexing all 6 papers with deep section links.
 - [`architecture/`](./architecture/) — GitHub Pages interactive, color-coded **Full-Organism Continual Learning Architecture (General MVP-Full)** system diagram (`architecture/index.html`) plus the canonical, machine-parseable XML specification for AI agents ([`architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)).
 - [`pinch_tpush/`](./pinch_tpush/) — Archived 2-agent pinch-and-carry T-push simulation (with Hand Bus, Trust Gate, and live fight telemetry).
 - [`paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md) — Position & Architecture Paper (*Beyond Frozen World Models: A Multi-Timescale Homeostatic Architecture for Continually Plastic Embodied Agency*).
@@ -68,3 +69,4 @@ node verify.js
 - [`paper/Brain_Nuclei_System_Architecture_MVP.md`](./paper/Brain_Nuclei_System_Architecture_MVP.md) — Companion Neuroscience System Atlas (72 brain nuclei, macro & canonical loop maps, evolutionary/technique overlays, and the distilled 6-Block Irreducible Active-Learning MVP).
 - [`paper/Endocrine_Digestive_System_Architecture_MVP.md`](./paper/Endocrine_Digestive_System_Architecture_MVP.md) — Companion Endocrine, Digestive & Metabolic Architecture Monograph (54 organs/hormones across 9 orders of magnitude in time, gland-mass & rheostatic setpoint memory, and the unified Neuro-Endocrine-Metabolic MVP).
 - [`paper/Immune_Autonomic_Sleep_Architecture_MVP.md`](./paper/Immune_Autonomic_Sleep_Architecture_MVP.md) — Capstone Immune, Autonomic & Circadian–Sleep Architecture Monograph (42 immune, glial, cardiac-respiratory & sleep mechanisms, `SHY`/microglial pruning, and the complete 7+1 Block Full-Organism MVP & build roadmap).
+- [`paper/Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md`](./paper/Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md) — Architectural Interrogation & Audit of `MVP-Full` (4-tier credit assignment & event segmentation, behavioral accumulation/forgetting/vigor & resequencing vs. overlaying, emergent Global Workspaces & mid-sequence cancellation, 10 historical whole-system maps, and cross-disciplinary homologies).

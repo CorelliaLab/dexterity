@@ -581,5 +581,6 @@
     <paper order="3" slug="brain-nuclei-mvp" path="paper/Brain_Nuclei_System_Architecture_MVP.md" />
     <paper order="4" slug="endocrine-digestive-mvp" path="paper/Endocrine_Digestive_System_Architecture_MVP.md" />
     <paper order="5" slug="immune-autonomic-sleep-mvp" path="paper/Immune_Autonomic_Sleep_Architecture_MVP.md" />
+    <paper order="6" slug="architectural-interrogation" path="paper/Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md" />
   </paper_references>
 </system_architecture>

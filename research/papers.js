@@ -131,6 +131,29 @@ window.DexteritySite = (function () {
         { title: 'Part 5 — Where We Stand Now: The Complete 4-Paper Map & Implementation Roadmap', slug: 'part-5-where-we-stand-now-the-complete-4-paper-map-implementation-roadmap' },
         { title: 'Primary References (Verifiable Sources)', slug: 'primary-references-verifiable-sources' }
       ]
+    },
+    {
+      num: '06',
+      slug: 'architectural-interrogation',
+      file: 'Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md',
+      shortTitle: '06 · Architectural Audit & Precedents',
+      pillar: 'Credit Windows, Composition, Workspace & Precedents',
+      title: 'Interrogating the Full-Organism Architecture: Credit Assignment Windows, Behavioral Composition, Emergent Workspaces, Historical Precedents, and Cross-Disciplinary Homologies',
+      summary: 'Non-mutating architectural audit of MVP-Full answering five foundational questions: 4-tier credit assignment & event-boundary recording windows, behavioral chunking/vigor/forgetting & resequencing vs. overlaying, emergent Global Workspaces & mid-sequence action cancellation, 10 historical whole-system maps, and homologies across systems biology, Beer\'s VSM, control theory, and OS engineering.',
+      words: 7715,
+      readMin: 35,
+      tables: 6,
+      diagrams: 4,
+      highlights: ['Event Segmentation', 'Vigor & Superposition', 'Workspace & STN Cancel', '10 Historical Maps'],
+      sections: [
+        { title: 'Part 1 — Credit Assignment, Selective Memory, and Event Segmentation', slug: 'part-1-credit-assignment-selective-memory-and-event-segmentation' },
+        { title: 'Part 2 — Behavioral Accumulation, Forgetting Horizons, Vigor, and Compositionality', slug: 'part-2-behavioral-accumulation-forgetting-horizons-vigor-and-compositionality' },
+        { title: 'Part 3 — Could a Workspace Appear? Self-Monitoring and Mid-Sequence Cancellation', slug: 'part-3-could-a-workspace-appear-self-monitoring-and-mid-sequence-cancellation' },
+        { title: 'Part 4 — Has Anyone Produced a System Map Like This Before?', slug: 'part-4-has-anyone-produced-a-system-map-like-this-before' },
+        { title: 'Part 5 — Deep Homologies in Systems Biology and Other Disciplines', slug: 'part-5-deep-homologies-in-systems-biology-and-other-disciplines' },
+        { title: 'Part 6 — Architectural Audit Summary: What Works Natively vs. Open Design Choices', slug: 'part-6-architectural-audit-summary-what-works-natively-vs-open-design-choices' },
+        { title: 'Primary References (Verifiable Sources)', slug: 'primary-references-verifiable-sources' }
+      ]
     }
   ];
 
