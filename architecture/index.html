@@ -354,6 +354,140 @@
       color: var(--text);
       margin-bottom: 5px;
     }
+
+    /* Self-Contained Architectural Design Note */
+    .arch-essay {
+      margin-top: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 28px 30px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .arch-essay-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .arch-essay-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .arch-essay h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.18rem, 2vw, 1.42rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .arch-essay-lead {
+      margin: 0 0 12px;
+      max-width: 82ch;
+      font-size: 0.93rem;
+      line-height: 1.68;
+      color: var(--text-secondary);
+    }
+
+    .arch-essay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    @media (max-width: 860px) {
+      .arch-essay { padding: 20px 18px; }
+      .arch-essay-grid { grid-template-columns: 1fr; }
+    }
+
+    .arch-essay-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+    }
+
+    .arch-essay-card h3 {
+      margin: 0 0 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arch-essay-card .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .arch-essay-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.86rem;
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+
+    .arch-essay-list strong {
+      color: var(--text);
+    }
+
+    .arch-essay-list code {
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .arch-essay-footer {
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.87rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .arch-essay-footer p {
+      margin: 0;
+      max-width: 72ch;
+    }
+
+    .arch-essay-footer strong {
+      color: var(--text);
+    }
+
+    .arch-essay-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -433,7 +567,7 @@
           Complete Living Active-Learning Architecture (7 Core Blocks + Optional Cortex)
         </h2>
         <p id="insp-desc" class="insp-desc"></p>
-        <a id="insp-paper" class="insp-paper-link" href="../research/">Explore all 5 research monographs in the Table of Contents &rarr;</a>
+        <a id="insp-paper" class="insp-paper-link" href="../research/">Explore all 7 research monographs in the Table of Contents &rarr;</a>
       </div>
 
       <div class="insp-cols">
@@ -451,6 +585,68 @@
         </div>
       </div>
     </section>
+
+    <!-- Self-Contained Design Note: Operational Autopoiesis & Self-Growth -->
+    <article class="arch-essay" aria-labelledby="autopoiesis-heading">
+      <div class="arch-essay-inner">
+        <div class="arch-essay-kicker">Design Note · Artificial Life vs. Artificial Intelligence</div>
+        <h2 id="autopoiesis-heading">Toward Operational Autopoiesis: A Self-Sustaining Chassis That Learns and Grows</h2>
+        <p class="arch-essay-lead">
+          Most frontier AI and robotics stacks—from factory arms to autonomous vehicles and frozen foundation-model policies—are <em>allopoietic</em> machines: engineered processes whose purpose, power, repair, and reward functions live outside the system. Biological animals sit on the opposite side of that divide. They are <em>autopoietic</em> systems (Maturana &amp; Varela, 1980)—self-sustaining organizations whose primary mandate is maintaining their own viability far from equilibrium, with intelligence emerging in service of staying alive.
+        </p>
+        <p class="arch-essay-lead">
+          Building toward that gap in machines does not require wet chemistry or biological self-replication—even in biology, a sterile worker bee or non-reproducing adult animal is still fully autopoietic. What it requires is <strong>operational autonomy</strong> (Di Paolo, 2005; Froese &amp; Ziemke, 2009): an embodied system whose control, energy, repair, and learning form a closed loop that defines its own stakes and expands its own capabilities without a human handler resetting tasks or assigning external rewards.
+        </p>
+
+        <div class="arch-essay-grid">
+          <section class="arch-essay-card" aria-labelledby="essay-achieved">
+            <h3 id="essay-achieved">
+              <span class="pill-dot" style="background:#10b981"></span>
+              What MVP-Full Already Achieves (The Survival Chassis)
+            </h3>
+            <ol class="arch-essay-list">
+              <li>
+                <strong>Endogenous Normativity (<code>B0A</code> + <code>B2</code>):</strong> Value is not hand-labeled by an operator. "Good" and "bad" arise directly from keeping internal viability variables (fast fuel <code>E_f</code>, slow reserves <code>E_s</code>, pain, and physical integrity) inside survival bounds.
+              </li>
+              <li>
+                <strong>Active Self-Calibration &amp; Self-Defense (<code>B1</code> + <code>B0B_IMM</code>):</strong> When the body wears down, shifts load, or takes damage, <code>B1</code> recalibrates motor-to-sensory kinematics online without an oracle while <code>B0B_IMM</code> enforces protective safe-mode before hardware fails catastrophically.
+              </li>
+              <li>
+                <strong>Cognitive Self-Maintenance (<code>B0B_SLEEP</code>):</strong> Standard neural networks saturate or freeze under continuous updates (Loss of Plasticity). By tracking synaptic update debt (<code>Process S</code>), sleeping, renormalizing weights (<code>SHY</code>), and recycling unused slots (<code>C1q/C3</code>), the system actively repairs and regenerates its own plastic learning substrate.
+              </li>
+            </ol>
+          </section>
+
+          <section class="arch-essay-card" aria-labelledby="essay-ceilings">
+            <h3 id="essay-ceilings">
+              <span class="pill-dot" style="background:#f59e0b"></span>
+              Three Ceilings Between Surviving and Growing
+            </h3>
+            <ol class="arch-essay-list">
+              <li>
+                <strong>The Comfortable Equilibrium Trap:</strong> Surviving indefinitely is not yet growing. Once a purely homeostatic organism discovers a trivial, reliable energy loop, drive drops to zero and learning stalls. Breaking out requires pairing homeostasis with an explicit <strong>Learning Progress</strong> drive so boredom pushes the agent toward novel, learnable structure once safe—while filtering out irreducible white noise.
+              </li>
+              <li>
+                <strong>Horizontal Churn vs. Vertical Scaffolding:</strong> Bounded <code>B4</code> slot recycling prevents saturation, allowing old habits to be replaced indefinitely—but replacing skills is churn, not cumulative growth. Compounding capability over months or years requires turning mastered skills into reusable hierarchical building blocks and binding clues onto a <strong>relational cognitive map</strong> (<code>B5</code>/<code>B6</code>).
+              </li>
+              <li>
+                <strong>Real vs. Simulated Stakes:</strong> In software it is easy to roleplay autopoiesis with an arbitrary reward variable named <code>energy</code>. On a real self-sustaining machine, <code>B0A</code> power/thermal budgets and <code>B0B_IMM</code> actuator strain must remain hard-coupled to actual physical vulnerability—where failing to maintain itself genuinely degrades or shuts down the body.
+              </li>
+            </ol>
+          </section>
+        </div>
+
+        <footer class="arch-essay-footer">
+          <p>
+            <strong>In short:</strong> <code>MVP-Full</code> is an early autopoietic <em>chassis</em>—covering survival, online body calibration, slow ecological memory, and sleep self-repair. Turning a self-sustaining survivor into a self-sustaining grower is what the open epistemic, relational, and planning bridges target next.
+          </p>
+          <div class="arch-essay-links">
+            <a href="../research/reader.html?paper=curiosity-planning-alife-vs-ai">Read Paper 07: Curiosity, Planning &amp; ALife vs. AI &rarr;</a>
+            <a href="../research/">All 7 Monographs &rarr;</a>
+          </div>
+        </footer>
+      </div>
+    </article>
   </main>
 
   <script src="../research/papers.js"></script>
@@ -1286,7 +1482,7 @@
         document.getElementById('insp-why').textContent = why;
         const link = document.getElementById('insp-paper');
         link.href = paperUrl || '../research/';
-        link.textContent = (paperLabel || 'Explore all 5 research monographs in the Table of Contents') + ' →';
+        link.textContent = (paperLabel || 'Explore all 7 research monographs in the Table of Contents') + ' →';
       }
 
       function updateInspectorDefault() {
@@ -1300,7 +1496,7 @@
           'Co-Attached Efference-Copy RLS, Sparse Disinhibitory 3-Factor RL, Anti-Drift Gating, Silent-Tag Awake Replay, Gland-Mass Compensation, SHY & Slot Pruning.',
           'Separates 4 interfering learning problems (physics, habits, one-shot episodes, slow ecological priors) while keeping Blocks 0–5 100% viable without Block 6.',
           '../research/',
-          'Open the 6-Paper Research Table of Contents'
+          'Open the 7-Paper Research Table of Contents'
         );
       }
 
