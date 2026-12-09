@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Full-Organism Continual Learning Architecture — Interactive Circuit Map | CorelliaLab Dexterity</title>
+  <meta name="description" content="Interactive color-coded system diagram of the general, embodiment-agnostic Full-Organism Continual Learning Architecture (MVP-Full) across 8 coupled circuits and 9 orders of magnitude in time." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../research/site.css" />
+  <style>
+    .arch-page {
+      max-width: 1660px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .arch-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .arch-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .arch-header h1 {
+      margin: 0;
+      font-size: clamp(1.22rem, 2.2vw, 1.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .arch-sub {
+      margin: 6px 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .arch-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+      font-size: 0.82rem;
+    }
+
+    .zoom-group button {
+      border: none;
+      background: transparent;
+      padding: 6px 10px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .zoom-group button:hover {
+      background: var(--surface-elev);
+    }
+
+    .zoom-val {
+      padding: 6px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .zoom-fit {
+      border-left: 1px solid var(--border) !important;
+    }
+
+    /* 8-Circuit Filter Bar */
+    .circuit-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+
+    .circuit-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 1120px) {
+      .circuit-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .circuit-bar { grid-template-columns: 1fr; }
+    }
+
+    .circuit-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .circuit-btn:hover {
+      background: var(--surface-elev);
+    }
+
+    .circuit-btn.selected {
+      background: var(--bg);
+      border-width: 2px;
+      padding: 7px 10px;
+    }
+
+    .circuit-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .circuit-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .circuit-name {
+      font-size: 0.81rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .circuit-scale {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 1320px) {
+      .circuit-scale { display: none; }
+    }
+
+    /* SVG Canvas Frame */
+    .canvas-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .canvas-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .canvas-banner {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .canvas-hint {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+
+    .diagram-scroll {
+      width: 100%;
+      overflow: auto;
+      padding: 12px;
+    }
+
+    #svg-stage {
+      margin: 0 auto;
+      width: 100%;
+      min-width: 980px;
+    }
+
+    /* SVG interactive classes */
+    .circuit-edge {
+      transition: opacity 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease;
+      cursor: pointer;
+    }
+    .circuit-label {
+      transition: opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .sys-node {
+      transition: opacity 0.2s ease, filter 0.2s ease;
+      cursor: pointer;
+    }
+    .sys-node:hover rect.node-box {
+      stroke-width: 2.5;
+    }
+    .dimmed {
+      opacity: 0.11 !important;
+    }
+    .dimmed-node {
+      opacity: 0.24 !important;
+    }
+    .highlighted-edge {
+      stroke-width: 3.4 !important;
+      filter: drop-shadow(0 0 4px currentColor);
+    }
+    .selected-node rect.node-box {
+      stroke-width: 3 !important;
+      filter: drop-shadow(0 0 8px currentColor);
+    }
+
+    @keyframes flowDash {
+      from { stroke-dashoffset: 36; }
+      to   { stroke-dashoffset: 0; }
+    }
+    .flow-anim {
+      stroke-dasharray: 8 10;
+      animation: flowDash 1.15s linear infinite;
+      pointer-events: none;
+    }
+    .flow-paused .flow-anim {
+      animation-play-state: paused;
+      opacity: 0 !important;
+    }
+
+    /* Live Inspector Panel */
+    .inspector-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .inspector-card { grid-template-columns: 1fr; }
+    }
+
+    .insp-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .insp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .insp-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .insp-timescale {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .insp-title {
+      margin: 0 0 8px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .insp-desc {
+      margin: 0 0 12px;
+      font-size: 0.87rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .insp-paper-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .insp-cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 700px) {
+      .insp-cols { grid-template-columns: 1fr; }
+    }
+
+    .insp-box {
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .insp-box-title {
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Shared Top Navigation -->
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../research/">
+        <span class="brand-mark">Dx</span>
+        <span>CorelliaLab · Dexterity</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">System Architecture</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../research/">Research TOC</a>
+        <a class="nav-link active" href="./">System Diagram</a>
+        <a class="nav-link" href="../">Mouse Sim</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="arch-page">
+    <!-- Diagram Header & Controls -->
+    <section class="arch-header">
+      <div>
+        <div class="arch-title-row">
+          <h1>Full-Organism Continual Learning Architecture (General MVP-Full)</h1>
+          <span class="meta-chip">8 Circuits · 7 Core Blocks + Optional Cortex · ms → Lifetime</span>
+        </div>
+        <p class="arch-sub">
+          Click any colored circuit pill or arrow to solo it (Shift+Click to overlay multiple circuits), or click any block to inspect its biological homologs, control rules, and deep-dive paper section.
+        </p>
+      </div>
+
+      <div class="arch-toolbar">
+        <button id="btn-all" class="nav-btn primary" type="button">Show All Circuits</button>
+        <button id="btn-flow" class="nav-btn" type="button">Flow Pulse: ON</button>
+        <div class="zoom-group" aria-label="Diagram zoom controls">
+          <button id="zoom-out" type="button" title="Zoom out">−</button>
+          <span id="zoom-val" class="zoom-val">100%</span>
+          <button id="zoom-in" type="button" title="Zoom in">+</button>
+          <button id="zoom-fit" class="zoom-fit" type="button" title="Fit width">Fit</button>
+        </div>
+        <button id="btn-export" class="nav-btn" type="button">Download SVG</button>
+      </div>
+    </section>
+
+    <!-- 8 Color-Coded Circuit Filter Pills -->
+    <section class="circuit-panel" aria-label="Filter architectural circuits">
+      <div id="circuit-bar" class="circuit-bar"></div>
+    </section>
+
+    <!-- Interactive SVG Canvas -->
+    <section class="canvas-card" aria-label="Full-organism circuit diagram">
+      <div class="canvas-bar">
+        <span id="active-banner" class="canvas-banner">Viewing all 8 coupled circuits across 9 orders of magnitude in time</span>
+        <span class="canvas-hint">Top = Slow / Async / Maintenance · Bottom = 100+ Hz Embodied Environment</span>
+      </div>
+      <div id="svg-wrapper" class="diagram-scroll">
+        <div id="svg-stage"></div>
+      </div>
+    </section>
+
+    <!-- Live Inspector Panel -->
+    <section id="inspector" class="inspector-card" aria-live="polite">
+      <div>
+        <div class="insp-meta">
+          <span class="insp-badge">
+            <span id="insp-dot" class="insp-dot" style="background:#06b6d4"></span>
+            <span id="insp-tag">Full-Organism Overview</span>
+          </span>
+          <span id="insp-timescale" class="insp-timescale">1 ms → Lifetime</span>
+        </div>
+        <h2 id="insp-title" class="insp-title">
+          Complete Living Active-Learning Architecture (7 Core Blocks + Optional Cortex)
+        </h2>
+        <p id="insp-desc" class="insp-desc"></p>
+        <a id="insp-paper" class="insp-paper-link" href="../research/">Explore all 5 research monographs in the Table of Contents &rarr;</a>
+      </div>
+
+      <div class="insp-cols">
+        <div class="insp-box">
+          <div class="insp-box-title">Biological Homologs</div>
+          <div id="insp-bio"></div>
+        </div>
+        <div class="insp-box">
+          <div class="insp-box-title">Engineering Techniques</div>
+          <div id="insp-tech"></div>
+        </div>
+        <div class="insp-box">
+          <div class="insp-box-title">Why It Is Necessary</div>
+          <div id="insp-why"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../research/papers.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      window.DexteritySite.initTheme();
+
+      // =========================================================================
+      // 1. CIRCUIT DEFINITIONS (8 Distinct High-Contrast Color-Coded Circuits)
+      // =========================================================================
+      const CIRCUITS = [
+        {
+          id: 'c1',
+          num: '1',
+          name: 'Fast Sensorimotor & Efference-Copy',
+          short: '1. Sensorimotor / Cerebellar',
+          color: '#06b6d4',
+          timescale: '100–500 Hz (ms)',
+          nodes: ['WORLD', 'B1_ACT', 'B1_SENS', 'B1_FRAME'],
+          paperUrl: '../research/reader.html?paper=systems-biology-atlas#part-3-systems-biology-platform-10-tiers-of-living-agency',
+          paperLabel: 'Read Systems Biology Atlas (Part 3: Embodied & Decentralized Loops)',
+          summary: 'Co-attached actuation and sensing loops run autonomous exploratory rhythms, calibrate local body dynamics online from raw motor-to-sensory prediction error (efference copy), subtract slow sensory baselines (CheR/CheB integral adaptation), and track latent sensory setpoints without centralized low-level commands.',
+          bio: 'Spinal CPGs, Cerebellum (Pontine → Granule → Purkinje → DCN + Inferior Olive error), Amoeba Ras/F-actin oscillator, Octopus distributed arm ganglia.',
+          tech: 'Morphological PRC, Endogenous CPGs, Integral Baseline Subtraction, Online RLS Efference-Copy Forward Models, Feldman λ-Equilibrium Setpoint Control.',
+          why: 'Generalizes across any physical embodiment without brittle pre-wired kinematics, survives mid-run actuator wear or polarity flips online, and feeds raw physical surprise directly upstream.'
+        },
+        {
+          id: 'c2',
+          num: '2',
+          name: 'Action Selection & 3-Factor Habit Loop',
+          short: '2. Basal Ganglia Selection',
+          color: '#22c55e',
+          timescale: '5–15 Hz (0.1–2 s)',
+          nodes: ['B1_ACT', 'B1_SENS', 'B1_FRAME', 'THAL', 'B4', 'B2'],
+          paperUrl: '../research/reader.html?paper=brain-nuclei-mvp#part-2-macro-scale-system-maps-of-the-brain-information-flow',
+          paperLabel: 'Read Brain Nuclei Atlas (Part 2: Basal Ganglia & Thalamic Circuits)',
+          summary: 'Differentiated sensory state z_t flows through first-order Thalamus and sparse high-dimensional expansion into competing unlabeled motor-chord slots (#01..#N). Winner-take-most disinhibition (D1 Go / D2 No-Go / STN Stop) outputs target sensory setpoints g_i to Block 1, while learned value expectations V(z_t) feed back to Block 2 (MBON→DAN bootstrapping).',
+          bio: 'Vertebrate Basal Ganglia (Striatum D1/D2, GPe, STN, GPi/SNr), Drosophila Mushroom Body (Kenyon Cells → MBONs + MBON→DAN feedback), Aplysia AC-AplA/AC-AplC anti-drift.',
+          tech: 'Affordance Competition, Sparse Random Expansion, 3-Factor e-prop Eligibility Traces, Dual-Channel Anti-Drift (AC5), Turrigiano Homeostatic Scaling, Options/Unlabeled Skills.',
+          why: 'Resolves competition across parallel affordances without rigid if/else priorities, builds durable habits online in O(1) compute, and prevents unrewarded weight drift.'
+        },
+        {
+          id: 'c3',
+          num: '3',
+          name: 'Homeostatic Drive, Pain & Anti-Reward',
+          short: '3. Homeostasis & Anti-Reward',
+          color: '#ef4444',
+          timescale: 'Continuous (s–min)',
+          nodes: ['WORLD', 'B1_ACT', 'B1_SENS', 'B1_FRAME', 'B2', 'B3'],
+          paperUrl: '../research/reader.html?paper=brain-nuclei-mvp#part-5-the-irreducible-active-learning-mvp-the-lamprey-hippocampal-lite-recipe',
+          paperLabel: 'Read Brain Nuclei Atlas (Part 5: Viability Core & Anti-Reward)',
+          summary: 'Tracks drifting viability variables h(t), physical surprise ||e_i||, and acute pain. Arbitrates competing survival needs (AgRP→PBN suppresses minor chronic pain when starving, while acute lethal pain overrides hunger), runs an instant CBF recoil reflex, and computes signed homeostatic TD error (VTA positive vs. LHb→RMTg negative disappointment).',
+          bio: 'NTS, Parabrachial (PBN), Hypothalamus (ARC AgRP/POMC, LH, PVN), PAG survival columns, Lateral Habenula (LHb) → RMTg GABA brake, C. elegans INS-1 valence flip.',
+          tech: 'Homeostatic RL (Keramati & Gutkin), Viability Theory, Control Barrier Functions (CBF), Dynamic Multi-Drive Arbitration, Signed TD Subtraction.',
+          why: 'Gives the organism endogenous survival stakes with zero external prompt, triggers instant self-preservation reflexes, and generates crisp disappointment signals to abandon failing habits.'
+        },
+        {
+          id: 'c4',
+          num: '4',
+          name: '4-Rail Neuromodulatory Bus (Emotion)',
+          short: '4. Neuromodulators / Emotion',
+          color: '#f59e0b',
+          timescale: 'Continuous + Slow Meta-Plasticity',
+          nodes: ['B3', 'B4', 'B5', 'THAL', 'B1_ACT', 'B1_SENS', 'B1_FRAME', 'B6'],
+          paperUrl: '../research/reader.html?paper=systems-biology-atlas#part-2-what-an-active-learner-must-have-primitives-vs-emergent-properties',
+          paperLabel: 'Read Systems Biology Atlas (Part 2: Emergent Emotions & Neuromodulation)',
+          summary: 'Maps homeostatic urgency, disappointment, and gland-mass gains through slowly plastic nonlinear S / Inverted-U / U / W curves into 4 global scalars: DA (signed credit δ), NE (U-curve exploration & STN interrupt), ACh (Inverted-U precision & encode/replay toggle), and 5-HT (W-curve patience & delayed-gratification detour weight).',
+          bio: 'VTA/SNc (DA), Locus Coeruleus (NE), Nucleus Basalis & Medial Septum (ACh), Dorsal/Median Raphe (5-HT), Interoceptive Allostasis (Barrett/Seth).',
+          tech: 'Doya Meta-RL Parameters (δ, β, α, γ), Plastic S / Inv-U / U / W Gain Curves, Precision Weighting, Ashby Ultrastability Regime Switching.',
+          why: 'Emotions emerge here as a 4-scalar broadcast protocol aligning independent co-attached subsystems around one unified whole-body strategy (e.g., abandoning a deceptive local gradient maximum to explore a detour).'
+        },
+        {
+          id: 'c5',
+          num: '5',
+          name: 'Long-Horizon Credit & Awake Burst Replay',
+          short: '5. Hippocampus & Replay Credit',
+          color: '#a855f7',
+          timescale: '1–5 Hz + Minutes Silent Tags + 50 ms Bursts',
+          nodes: ['B4', 'B5'],
+          paperUrl: '../research/reader.html?paper=systems-biology-atlas#part-4-cross-scale-trends-fundamental-invariants-how-plasticity-assigns-credit',
+          paperLabel: 'Read Systems Biology Atlas (Part 4: 4-Stage Credit Assignment)',
+          summary: 'Bridges multi-second to multi-minute delayed-gratification gaps! Cheaply stamps recent state-skill trajectories with silent minutes-long eligibility tags inside a compact Modern-Hopfield episodic buffer. When Block 2/3 emits a major viability breakthrough (DA spike), Block 5 fires a 50 ms awake reverse-burst replay converting only the winning tagged path into LTM.',
+          bio: 'Entorhinal Cortex → Dentate Gyrus (sparse) → CA3 (Hopfield attractor) → CA1 (BTSP dendritic plateaus & 10-min NMDA silent tags) + Awake Sharp-Wave Ripples (SWRs).',
+          tech: 'Modern Hopfield Networks, Behavioral Timescale Synaptic Plasticity (BTSP), Synaptic Tagging & Capture (STC), Awake Reverse-Burst Experience Replay.',
+          why: 'Decouples cheap local tagging from permanent weight writing—solving multi-step delayed credit assignment without global backpropagation through time.'
+        },
+        {
+          id: 'c6',
+          num: '6',
+          name: 'Endocrine–Digestive, Gland-Mass & Rheostasis',
+          short: '6. Endocrine & Metabolic Body',
+          color: '#ec4899',
+          timescale: 'ms (Neuropods) → Weeks (Gland Mass) → Lifetime',
+          nodes: ['WORLD', 'B0A', 'B2', 'B3', 'B4', 'B1_FRAME', 'B1_ACT'],
+          paperUrl: '../research/reader.html?paper=endocrine-digestive-mvp#part-5-upgrading-the-irreducible-active-learning-mvp-the-complete-neuro-endocrine-metabolic-architecture-mvp-e',
+          paperLabel: 'Read Endocrine & Digestive Monograph (Part 5: Block 0A & MVP-E)',
+          summary: 'Slow chemical computer spanning 9 orders of magnitude: a 2-tier energy vault (E_fast glucose + E_slow Leptin), millisecond Neuropod caloric ground-truth verification (anti-reward-hack!), virtual gland masses (M_stress, M_scarcity) storing multi-week niche memory via dynamical compensation, ultradian pulsatile waves, trained cephalic anticipation, and near-permanent rheostatic setpoints h*.',
+          bio: 'Gut Neuropods → Vagus → SNc (Bohórquez/de Araujo), Liver/Adipose Leptin, Stomach Ghrelin, Pituitary/Adrenal/β-cell Mass (Karin & Alon), Ultradian Cortisol (Lightman), Epigenetic GR (Meaney).',
+          tech: 'Multi-Capacitor Energy Buffer, Grounded Absorption Verification, Multiplicative Integral Feedback (Dynamical Compensation), Oscillatory Plasticity Carriers, Rheostatic Setpoint Priors.',
+          why: 'Prevents proxy reward-hacking, encodes durable zero-shot ecological priors in compact scalar setpoints/gland masses immune to synaptic forgetting, and grounds motivation in real energy budgets.'
+        },
+        {
+          id: 'c7',
+          num: '7',
+          name: 'Immune Faults, Cardiac Strain & Sleep Renewal',
+          short: '7. Immune, Autonomic & Sleep',
+          color: '#14b8a6',
+          timescale: 'Beat-to-Beat → Hours (NREM / REM Cycles)',
+          nodes: ['WORLD', 'B0B_IMM', 'B0B_SLEEP', 'B2', 'B4', 'B5'],
+          paperUrl: '../research/reader.html?paper=immune-autonomic-sleep-mvp#part-4-completing-the-full-organism-the-master-unified-architecture-mvp-full',
+          paperLabel: 'Read Immune, Autonomic & Sleep Monograph (Part 4: Block 0B & MVP-Full)',
+          summary: 'Keeps a continually plastic organism healthy forever: self-vs.-non-self fault sensing triggers sickness safe-mode; cardiac/actuator strain calibrates risk in dangerous contexts; cumulative plasticity burn (Process S Adenosine) trips a hysteretic flip-flop switch into NREM (SWR consolidation + SHY multiplicative downscaling + microglial weak-slot pruning + glymphatic reset) and zero-NE REM dream recombination.',
+          bio: 'Microglia C1q/C3 pruning (Stevens/Wang), Cytokine Sickness & Vagal Inflammatory Reflex (Dantzer/Tracey), Insular Immune Engrams (Rolls), Cardiogenic Insula (Deisseroth), preBötC→LC (Krasnow), VLPO Flip-Flop, SHY (Tononi), Glymphatic Flush (Nedergaard).',
+          tech: 'Continual Backprop / Utility Slot Recycling, Offline Weight Renormalization (SHY), Artificial Immune Anomaly Safe-Mode, Effort-Strain Telemetry, Hysteretic Online/Offline Maintenance Latch.',
+          why: 'Defeats Loss of Plasticity over lifelong runs, automatically protects a damaged body via safe-mode recalibration, and consolidates memory safely with effectors disconnected.'
+        },
+        {
+          id: 'c8',
+          num: '8',
+          name: 'Optional Async Cortex & Covert Simulation',
+          short: '8. Async Cortex & Thalamus (Opt.)',
+          color: '#3b82f6',
+          timescale: '0.2–2 Hz Async + Offline Sleep Priors',
+          nodes: ['B6', 'THAL', 'B4', 'B5'],
+          paperUrl: '../research/reader.html?paper=beyond-frozen-world-models#5-architecture-the-4-timescale-nested-homeostatic-predictive-graph',
+          paperLabel: 'Read Beyond Frozen World Models (Section 5: Nested Predictive Graph)',
+          summary: 'Optional slow semantic & generative layer (e.g., Neocortex or frozen VLM / JEPA / LBM prior). Stays dormant during routine control, wakes on high NE surprise, communicates through higher-order Thalamus + TRN precision gates, and runs motor-gated covert sensory probing + offline sleep compression. Blocks 0–5 survive 100% standalone if Block 6 is unplugged.',
+          bio: 'Prefrontal (dlPFC/OFC/ACC), Parietal, Anterior Insula, Higher-Order Thalamus (MD/Pulvinar/POm) + GABAergic TRN & Zona Incerta (Sherman & Guillery; Buzsáki inside-out covert action).',
+          tech: 'Predictive Coding, JEPA/PMAX Latent Front-Ends, Thousand Brains Reference Frames, Motor-Gated Covert MPC/Dreamer Rollouts, Async VLM/LBM Semantic Goal Biasing.',
+          why: 'Puts high-latency foundation models in the exact slot compatible with frozen weights—enhancing semantic planning without ever bottlenecking fast physical survival.'
+        }
+      ];
+
+      // =========================================================================
+      // 2. SYSTEM BLOCKS (Spacious Collision-Free 1680x1138 Grid)
+      // =========================================================================
+      const NODES = {
+        B0B_SLEEP: {
+          x: 44, y: 56, w: 400, h: 122,
+          accent: '#14b8a6', dashed: false,
+          tag: 'BLOCK 0B-2 · OFFLINE RENEWAL',
+          title: 'Sleep Flip-Flop, SHY & Microglial Pruning',
+          lines: [
+            'Adenosine Debt (Process S) × Circadian (Process C)',
+            'NREM: SWR Replay + SHY Downscaling + C1q Pruning',
+            'REM: High ACh, Zero NE/5-HT, Motor Atonia Dreams'
+          ],
+          timescale: 'Hours / 24h Cycle',
+          circuits: ['c7'],
+          paperUrl: '../research/reader.html?paper=immune-autonomic-sleep-mvp#part-2-macro-scale-system-maps-canonical-maintenance-loops',
+          paperLabel: 'Read Paper 05: Sleep Flip-Flop, SHY & Microglial Pruning',
+          bio: 'SCN, VLPO/MnPO ↔ Orexin/MA flip-flop, Astrocytes (Adenosine + AQP4 Glymphatics), Microglia (C1q/C3), Pontine REM generator.',
+          tech: 'Hysteretic Online/Offline Latch, Periodic Multiplicative Weight Renormalization (SHY), Continual-Backprop Utility Slot Recycling, Offline CLS Distillation.',
+          why: 'Solves lifelong Loss of Plasticity: flushes accumulated saturation debt, prunes dead skill slots, and compresses episodic buffers without blocking waking reflexes.'
+        },
+        B6: {
+          x: 544, y: 56, w: 548, h: 122,
+          accent: '#3b82f6', dashed: true,
+          tag: 'BLOCK 6 · OPTIONAL ASYNC CORTEX (0.2–2 Hz)',
+          title: 'Semantic Advisor & Covert Simulator (VLM / JEPA / LBM)',
+          lines: [
+            'Dormant in routine control · Wakes on sustained NE surprise',
+            'Top-down goal bias & motor-gated covert sensory rollouts',
+            'Offline sleep prior distillation · Removable (Blocks 0–5 standalone)'
+          ],
+          timescale: '0.2–2 Hz Async + Sleep',
+          circuits: ['c8', 'c4'],
+          paperUrl: '../research/reader.html?paper=beyond-frozen-world-models#5-architecture-the-4-timescale-nested-homeostatic-predictive-graph',
+          paperLabel: 'Read Paper 01: Placing Frozen Foundation Models in the Async Cortex Slot',
+          bio: 'Neocortex (dlPFC, OFC, ACC, PPC, Anterior Insula, V1/A1/S1) running slow statistical compression and inside-out covert action simulation.',
+          tech: 'Predictive Coding, JEPA/PMAX Noise-Filtering Latents, Thousand Brains Reference Frames, Frozen VLM/LBM Priors, Motor-Gated Covert MPC.',
+          why: 'Exploits web-scale semantics and covert lookahead without letting 1–5 Hz frozen-weight latency jeopardize sub-10 ms closed-loop physical survival.'
+        },
+        B5: {
+          x: 1214, y: 56, w: 400, h: 122,
+          accent: '#a855f7', dashed: false,
+          tag: 'BLOCK 5 · EPISODIC CREDIT BRIDGE (1–5 Hz)',
+          title: 'Silent-Tag Episodic Buffer & Awake Replay',
+          lines: [
+            'Compact Modern-Hopfield episodic trajectory index',
+            'Minutes-long silent tags (mark without writing)',
+            'DA breakthrough -> 50 ms reverse-burst replay to LTM'
+          ],
+          timescale: 'Seconds–Hours Tags · 50 ms SWR',
+          circuits: ['c5', 'c4', 'c7', 'c8'],
+          paperUrl: '../research/reader.html?paper=brain-nuclei-mvp#part-5-the-irreducible-active-learning-mvp-the-lamprey-hippocampal-lite-recipe',
+          paperLabel: 'Read Paper 03: Block 5 Episodic Buffer & Awake Reverse Replay',
+          bio: 'Entorhinal Cortex → Dentate Gyrus (sparse) → CA3 (auto-associative) → CA1 (BTSP & 10-min NMDA silent traces) → Subiculum / Papez Loop.',
+          tech: 'Modern Hopfield Attractor, Behavioral Timescale Synaptic Plasticity (BTSP), Synaptic Tagging & Capture (STC), Reverse-Order Burst Replay.',
+          why: 'Directly bridges multi-second to multi-minute delayed-gratification credit gaps (e.g., long non-myopic detours) using strictly local online tagging plus reward-triggered reactivation.'
+        },
+        B0B_IMM: {
+          x: 44, y: 296, w: 400, h: 136,
+          accent: '#14b8a6', dashed: false,
+          tag: 'BLOCK 0B-1 · INTEGRITY & AUTONOMIC RISK',
+          title: 'Immune Fault Monitor & Cardiac/Breath Risk',
+          lines: [
+            'Self vs. Non-Self body residual -> Sickness Safe-Mode',
+            'Actuator strain (Cardiac/Insula) -> Risk caution',
+            'Breathing/strain pacemaker (preBötC) -> LC NE arousal'
+          ],
+          timescale: 'Beat-to-Beat (200 ms) → Days',
+          circuits: ['c7'],
+          paperUrl: '../research/reader.html?paper=immune-autonomic-sleep-mvp#part-1-master-catalog-of-immune-autonomic-sleep-consolidation-components-42-core-structures-signals',
+          paperLabel: 'Read Paper 05: Immune Fault Detection & Autonomic Risk Sensing',
+          bio: 'TLRs/Macrophages (IL-1β/TNF-α sickness), Vagal Inflammatory Reflex (Tracey), Insular Immune Engrams (Rolls), Baroreceptors → Posterior Insula (Deisseroth), preBötC → LC (Krasnow).',
+          tech: 'Artificial Immune Anomaly Detection (Negative Selection), Fault Safe-Mode Regime Switch, Physical Strain/Effort Risk Interoception.',
+          why: 'Detects internal damage or sensor spoofing, forces protective low-risk recalibration when injured, and grounds risk aversion in real bodily strain.'
+        },
+        THAL: {
+          x: 544, y: 296, w: 320, h: 136,
+          accent: '#3b82f6', dashed: false,
+          tag: 'ROUTING & IMPEDANCE GATE',
+          title: 'Thalamus (FO/HO) & TRN / ZI',
+          lines: [
+            'First-order relay + Higher-order L5 routing',
+            'TRN & Zona Incerta gate channel impedance',
+            'Closes BG, Cerebellar & Cortical loops'
+          ],
+          timescale: '10–100 Hz Dynamic Gating',
+          circuits: ['c2', 'c4', 'c8'],
+          paperUrl: '../research/reader.html?paper=brain-nuclei-mvp#part-2-macro-scale-system-maps-of-the-brain-information-flow',
+          paperLabel: 'Read Paper 03: Thalamocortical Routing & TRN Impedance Gating',
+          bio: 'LGN/MGN/VPL, VA/VL, MD, Pulvinar, POm, CM-Pf, PVT, wrapped by the inhibitory Thalamic Reticular Nucleus (TRN) & Zona Incerta (Sherman & Guillery).',
+          tech: 'Impedance-Mismatch Boundary Gates, Dynamic Precision Routing, Selective State-Space Gating, Attentional Sensory Filtering.',
+          why: 'Prevents sensory/cognitive crosstalk by trapping active states inside impedance-bounded compartments and giving subcortical survival drives a master routing switch.'
+        },
+        B4: {
+          x: 984, y: 296, w: 630, h: 136,
+          accent: '#22c55e', dashed: false,
+          tag: 'BLOCK 4 · ACTION SELECTION & HABIT MEMORY (5–15 Hz)',
+          title: 'Sparse Expansion + Disinhibitory Skill Selector (D1/D2/STN/GPi)',
+          lines: [
+            'Sparse random expansion -> Unlabeled skill/chord slots (#01..#N)',
+            'Winner-take-most disinhibition (Go / No-Go / NE Hyperdirect Stop)',
+            'Anti-drift 3-factor eligibility (AC5) + Turrigiano scaling + V(z_t) feedback'
+          ],
+          timescale: '5–15 Hz (0.1–2 s)',
+          circuits: ['c2', 'c4', 'c5', 'c6', 'c7', 'c8'],
+          paperUrl: '../research/reader.html?paper=brain-nuclei-mvp#part-5-the-irreducible-active-learning-mvp-the-lamprey-hippocampal-lite-recipe',
+          paperLabel: 'Read Paper 03: Block 4 Sparse Disinhibitory Action Selection',
+          bio: 'Dorsal & Ventral Striatum (D1/D2 MSNs, AC5 anti-drift), GPe, STN, GPi/SNr, VP; convergent with Drosophila Mushroom Body (KCs→MBONs) & Octopus Vertical Lobe.',
+          tech: 'Affordance Competition, 3-Factor e-prop Eligibility Traces, Disinhibitory Selection Switch, Options/DMPs, Dual-Channel Anti-Drift, Homeostatic Synaptic Scaling.',
+          why: 'Learns and consolidates multi-effector coordination skills strictly from unlabeled IDs and local neuromodulated plasticity without ever writing raw actuator commands.'
+        },
+        B0A: {
+          x: 44, y: 552, w: 416, h: 154,
+          accent: '#ec4899', dashed: false,
+          tag: 'BLOCK 0A · ENDOCRINE & METABOLIC BODY',
+          title: 'Endocrine–Digestive, Gland Mass & Rheostasis',
+          lines: [
+            '2-Tier Energy Vault: Fast Glucose E_f + Slow Leptin E_s',
+            'Bimodal Neuropod Verifier (ms true calorie vs. proxy cue)',
+            'Gland Masses (M_stress, M_scarcity) + Ultradian Pulses',
+            'Rheostatic Setpoints h* (long-term priors) + Cephalic Wave'
+          ],
+          timescale: 'ms (Neuropods) → Weeks (Mass) → Lifetime',
+          circuits: ['c6'],
+          paperUrl: '../research/reader.html?paper=endocrine-digestive-mvp#part-3-testing-four-core-hypotheses-against-systems-endocrinology',
+          paperLabel: 'Read Paper 04: Gland-Mass Memory, Ultradian Pulses & Rheostasis',
+          bio: 'Gut Neuropods → Vagus → SNc, ENS Second Brain, Stomach Ghrelin, Pancreatic β-Cell Mass, Liver Glycogen/Ketones, Adipose Leptin, HPA/HPT Gland Biomass, Epigenetic GR.',
+          tech: 'Multi-Capacitor Energy Buffer, Anti-Reward-Hack Ground Verification, Alon Dynamical Compensation (Multiplicative Integral Feedback), Rheostatic Setpoint Memory.',
+          why: 'Stores multi-week ecological regimes and near-permanent temperaments in compact organ/setpoint parameters immune to synaptic catastrophic forgetting.'
+        },
+        B2: {
+          x: 572, y: 552, w: 448, h: 154,
+          accent: '#ef4444', dashed: false,
+          tag: 'BLOCK 2 · VIABILITY & ANTI-REWARD CORE',
+          title: 'Homeostasis, Drive Arbitration & Signed TD Error',
+          lines: [
+            'Drifting viability h(t) + AgRP->PBN hunger-vs.-pain arbitration',
+            'Hardwired acute-pain CBF survival shield (PAG recoil)',
+            'Signed TD Error: Actual Delta D(h) + gamma*V(z\') - V(z)',
+            'Splits VTA breakthroughs vs. LHb->RMTg disappointment brake'
+          ],
+          timescale: 'Continuous (ms–min)',
+          circuits: ['c3', 'c2', 'c6', 'c7'],
+          paperUrl: '../research/reader.html?paper=brain-nuclei-mvp#part-1-master-catalog-of-major-brain-nuclei-functional-hubs-72-structures',
+          paperLabel: 'Read Paper 03: Hypothalamus, PBN, PAG & Lateral Habenula',
+          bio: 'NTS, Area Postrema, Parabrachial (PBN), Hypothalamus (ARC AgRP/POMC, LH, VMH, PVN), PAG columns, Lateral Habenula (LHb) → RMTg GABA brake.',
+          tech: 'Homeostatic RL (Keramati & Gutkin), Control Barrier Functions (CBF), Dynamic Need Arbitration, Signed Prediction-Error Subtraction.',
+          why: 'Turns physical bodily deficits and surprise into intrinsic self-tuition signals, dynamically trading off caution against starvation risk.'
+        },
+        B3: {
+          x: 1140, y: 552, w: 474, h: 154,
+          accent: '#f59e0b', dashed: false,
+          tag: 'BLOCK 3 · EMERGENT AFFECT & META-CONTROL',
+          title: '4-Rail Neuromodulatory Broadcast (S / Inv-U / U / W)',
+          lines: [
+            'Plastic S-Curve (Urgency) · Inv-U (ACh Precision / Learning Rate)',
+            'U-Curve (NE Surprise / Exploration / STN Habit Interrupt)',
+            'W-Curve (5-HT Horizon / Delayed-Gratification Epistemic Detour)',
+            'DA (Signed RPE δ) · Modulated by Gland Masses & Ultradian Waves'
+          ],
+          timescale: 'Continuous + Slow Meta-Plasticity',
+          circuits: ['c4', 'c3', 'c6'],
+          paperUrl: '../research/reader.html?paper=systems-biology-atlas#part-2-what-an-active-learner-must-have-primitives-vs-emergent-properties',
+          paperLabel: 'Read Paper 02: How Multi-Timescale Interactions Generate Emotions',
+          bio: 'VTA/SNc (DA), Locus Coeruleus (NE), NBM & Medial Septum (ACh), Dorsal/Median Raphe (5-HT), Interoceptive Constructed Emotion (Barrett/Seth).',
+          tech: 'Doya Meta-RL (δ, β, α, γ), Slowly Plastic Nonlinear Gain Curves (S/Inv-U/U/W), Global Precision & Exploration Broadcast.',
+          why: 'Resolves multi-subsystem conflict with 4 low-bandwidth broadcast rails—generating adaptive frustration, focus, patience, and curiosity without central micromanagement.'
+        },
+        B1_ACT: {
+          x: 204, y: 864, w: 604, h: 118,
+          accent: '#06b6d4', dashed: false,
+          tag: 'BLOCK 1a · GENERAL ACTUATION (1..M EFFECTORS)',
+          title: 'Distributed Actuation & Motor Forward Calibration',
+          lines: [
+            'Endogenous CPG oscillators + morphology-coupled effector modules (1..M)',
+            'Local online efference-copy forward models (zero-oracle self-calibration)',
+            'Tracks latent sensory setpoints g_i · Emits motor prediction error e_m'
+          ],
+          timescale: '100–500 Hz (ms)',
+          circuits: ['c1', 'c2', 'c3', 'c4', 'c6'],
+          paperUrl: '../research/reader.html?paper=systems-biology-atlas#part-3-systems-biology-platform-10-tiers-of-living-agency',
+          paperLabel: 'Read Paper 02: Co-Attached Effectors & Cerebellar Calibration',
+          bio: 'Spinal CPGs, Cerebellar microzones (motor forward models), Octopus distributed brachial ganglia, Starfish radial co-attachment.',
+          tech: 'Decentralized Co-Attached Control, Online RLS Efference-Copy System ID, Feldman λ-Equilibrium Setpoint Tracking, Morphological Computation.',
+          why: 'Embodiment-agnostic motor layer: generalizes to any effector topology (limbs, manipulators, locomotion drives, soft actuators) and self-recalibrates online under wear, load shift, or damage.'
+        },
+        B1_SENS: {
+          x: 872, y: 864, w: 604, h: 118,
+          accent: '#06b6d4', dashed: false,
+          tag: 'BLOCK 1b · GENERAL SENSING (1..K MODALITIES)',
+          title: 'Active Sensing, Adaptation & Surprise Filtering',
+          lines: [
+            'Multi-modal polarized transduction + active environment probing (1..K)',
+            'Integral baseline subtraction (CheR/CheB sensory adaptation)',
+            'Outputs differentiated state z_t & sensory prediction error e_s'
+          ],
+          timescale: '100–500 Hz (ms)',
+          circuits: ['c1', 'c2', 'c3', 'c4'],
+          paperUrl: '../research/reader.html?paper=beyond-frozen-world-models#3-behavior-first-survival-in-chaotic-niches',
+          paperLabel: 'Read Paper 01: Ecological Sensing & Active Probing',
+          bio: 'Peripheral sensory arrays, Superior Colliculus / active orienting, CheR/CheB integral adaptation, Cerebellar sensory cancellation.',
+          tech: 'Active Sensing, Ecological Channel Polarization, Integral Baseline Subtraction, Differentiated Change/Surprise Encoding.',
+          why: 'Embodiment-agnostic perception front-end: generalizes across any sensor suite (proprioception, touch, vision, audio, chemical, telemetry) to project raw world flux into tractable change signals.'
+        },
+        WORLD: {
+          x: 180, y: 1054, w: 1320, h: 80,
+          accent: '#94a3b8', dashed: false,
+          tag: 'GROUND REALITY · ZERO ORACLE',
+          title: 'EMBODIED MORPHOLOGY + UNMODELED PHYSICAL ENVIRONMENT',
+          lines: [
+            'Contact forces, multi-modal environmental cues, real absorbed energy (vs. deceptive proxies), hardware/tissue damage, actuator strain & external cycles'
+          ],
+          timescale: 'Continuous Physics',
+          circuits: ['c1', 'c3', 'c6', 'c7'],
+          paperUrl: '../research/reader.html?paper=beyond-frozen-world-models#4-prc-grounded-impedance-bounded-memory-dynamic-timescale-allocation',
+          paperLabel: 'Read Paper 01: Physical Substrates & Morphological Computation',
+          bio: 'Physical body morphology (muscles, compliance, viscera) coupled directly into an unmodeled ecological niche.',
+          tech: 'Morphological Computation, Zero-Oracle Anti-Cheat Boundary, Real Perturbation Physics.',
+          why: 'Physical co-attachment binds independent actuation and sensing loops into one unified organism and enforces honest viability stakes.'
+        }
+      };
+
+      // =========================================================================
+      // 3. CLEAN COLLISION-FREE ROUTED EDGES (All Labels Inside Open Gutters)
+      // =========================================================================
+      const EDGES = [
+        // --- CIRCUIT 1: Fast Sensorimotor & Efference-Copy (#06b6d4) ---
+        { c: 'c1', d: 'M 506 982 L 506 1054', bidir: true, label: 'Actuation Forces & Proprioception', lx: 506, ly: 1020 },
+        { c: 'c1', d: 'M 1174 982 L 1174 1054', bidir: true, label: 'Active Sensing & Exteroception', lx: 1174, ly: 1020 },
+        { c: 'c1', d: 'M 808 923 L 872 923', bidir: true, dashed: true },
+
+        // --- CIRCUIT 2: Action Selection & 3-Factor Habit Loop (#22c55e) ---
+        { c: 'c2', d: 'M 1476 914 L 1638 914 L 1638 364 L 1614 364', label: 'State z_t', lx: 1588, ly: 760 },
+        { c: 'c2', d: 'M 560 864 L 560 432', label: 'FO Sensory Relay', lx: 642, ly: 454 },
+        { c: 'c2', d: 'M 910 864 L 910 746 L 560 746', noArrow: true },
+        { c: 'c2', d: 'M 864 364 L 984 364', bidir: true, label: 'Gated Relay', lx: 924, ly: 344 },
+        { c: 'c2', d: 'M 1080 432 L 1080 770 L 430 770 L 430 864', label: 'Latent Sensory Setpoints g_i (not raw commands)', lx: 868, ly: 768 },
+        { c: 'c2', d: 'M 1080 770 L 1174 770 L 1174 864' },
+        { c: 'c2', d: 'M 1018 432 L 1018 488 L 964 488 L 964 552', label: 'Value V(z_t) (MBON->DAN)', lx: 964, ly: 486 },
+
+        // --- CIRCUIT 3: Homeostatic Drive, Pain & Anti-Reward (#ef4444) ---
+        { c: 'c3', d: 'M 840 1054 L 840 706', label: 'Acute Pain / Drift', lx: 840, ly: 798 },
+        { c: 'c3', d: 'M 730 864 L 730 706', label: 'Motor Surprise e_m', lx: 676, ly: 798 },
+        { c: 'c3', d: 'M 980 864 L 980 706', label: 'Sensory Surprise e_s', lx: 1004, ly: 798 },
+        { c: 'c3', d: 'M 664 706 L 664 812 L 506 812 L 506 864', dashed: true, label: 'CBF Recoil', lx: 420, ly: 806 },
+        { c: 'c3', d: 'M 1020 628 L 1140 628', label: 'Signed RPE', lx: 1080, ly: 608 },
+
+        // --- CIRCUIT 4: 4-Rail Global Neuromodulatory Bus (#f59e0b) ---
+        { c: 'c4', d: 'M 1360 552 L 1360 432', label: 'DA / NE / ACh / 5-HT Gates', lx: 1360, ly: 492 },
+        { c: 'c4', d: 'M 1570 552 L 1570 492 L 1658 492 L 1658 118 L 1614 118', label: 'DA Burst / ACh', lx: 1600, ly: 214 },
+        { c: 'c4', d: 'M 1220 706 L 1220 798 L 340 798 L 340 864', label: 'NE Gain / Explore / Probe', lx: 1220, ly: 798 },
+        { c: 'c4', d: 'M 1220 798 L 1220 864' },
+        { c: 'c4', d: 'M 1196 552 L 1196 456 L 780 456 L 780 432', label: 'ACh / NE Precision Gate', lx: 1122, ly: 454 },
+        { c: 'c4', d: 'M 1160 552 L 1160 524 L 916 524 L 916 178', dashed: true, label: 'Wake-on-Surprise (NE)', lx: 916, ly: 204 },
+
+        // --- CIRCUIT 5: Long-Horizon Credit & Awake Burst Replay (#a855f7) ---
+        { c: 'c5', d: 'M 1290 296 L 1290 178', label: 'Trace -> Silent Tags', lx: 1290, ly: 230 },
+        { c: 'c5', d: 'M 1480 178 L 1480 296', label: 'Awake Reverse-Burst Replay', lx: 1474, ly: 266 },
+
+        // --- CIRCUIT 6: Endocrine, Digestive & Gland-Mass Memory (#ec4899) ---
+        { c: 'c6', d: 'M 250 1054 L 250 1018 L 106 1018 L 106 706', label: 'Energy & Burn', lx: 106, ly: 884 },
+        { c: 'c6', d: 'M 460 598 L 572 598', label: 'Fuel/Leptin', lx: 516, ly: 580 },
+        { c: 'c6', d: 'M 572 664 L 460 664', label: 'Stress Load', lx: 516, ly: 682 },
+        { c: 'c6', d: 'M 370 706 L 370 726 L 1172 726 L 1172 706', label: 'Gland-Mass Gains, Ultradian Pulses & Rheostatic Setpoints h*', lx: 840, ly: 726 },
+        { c: 'c6', d: 'M 252 706 L 252 864', label: 'Energy Budget', lx: 252, ly: 758 },
+        { c: 'c6', d: 'M 996 432 L 996 522 L 380 522 L 380 552', dashed: true, label: 'Cephalic Anticipation Wave', lx: 690, ly: 520 },
+
+        // --- CIRCUIT 7: Immune Faults, Cardiac Strain & Sleep Renewal (#14b8a6) ---
+        { c: 'c7', d: 'M 180 1094 L 18 1094 L 18 364 L 44 364', label: 'Damage & Strain', lx: 92, ly: 1048 },
+        { c: 'c7', d: 'M 444 390 L 496 390 L 496 566 L 572 566', label: 'Sickness & Cardiac Risk', lx: 496, ly: 486 },
+        { c: 'c7', d: 'M 140 296 L 140 178', label: 'Cytokine Fatigue', lx: 140, ly: 236 },
+        { c: 'c7', d: 'M 1054 296 L 1054 236 L 304 236 L 304 178', label: 'Plasticity Burn -> Adenosine (Process S)', lx: 500, ly: 234 },
+        { c: 'c7', d: 'M 380 178 L 380 268 L 1018 268 L 1018 296', label: 'NREM SHY Downscaling + Microglial Pruning', lx: 760, ly: 268 },
+        { c: 'c7', d: 'M 244 56 L 244 24 L 1414 24 L 1414 56', label: 'NREM SWR Consolidation & Zero-NE REM Dream Trigger', lx: 824, ly: 24 },
+
+        // --- CIRCUIT 8: Optional Async Cortex & Transthalamic Routing (#3b82f6) ---
+        { c: 'c8', d: 'M 684 178 L 684 296', bidir: true, dashed: true, label: 'Transthalamic L5/L6', lx: 684, ly: 204 },
+        { c: 'c8', d: 'M 1068 178 L 1068 200 L 1116 200 L 1116 296', dashed: true, label: 'Goal Bias / Covert', lx: 1116, ly: 200 },
+        { c: 'c8', d: 'M 1092 118 L 1214 118', bidir: true, dashed: true, label: 'Sleep Priors', lx: 1153, ly: 98 }
+      ];
+
+      // =========================================================================
+      // 4. STATE & INTERACTIVE RENDERING
+      // =========================================================================
+      let activeCircuits = new Set();
+      let selectedNodeId = null;
+      let flowOn = true;
+      let zoomPct = 100;
+
+      function buildCircuitBar() {
+        const bar = document.getElementById('circuit-bar');
+        bar.innerHTML = '';
+        CIRCUITS.forEach(c => {
+          const isSelected = activeCircuits.has(c.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'circuit-btn' + (isSelected ? ' selected' : '');
+          if (isSelected) btn.style.borderColor = c.color;
+          btn.innerHTML = `
+            <span class="circuit-btn-left">
+              <span class="circuit-dot" style="background:${c.color}"></span>
+              <span class="circuit-name">${c.short}</span>
+            </span>
+            <span class="circuit-scale">${c.timescale.split(' ')[0]}</span>
+          `;
+          btn.addEventListener('click', (e) => {
+            selectedNodeId = null;
+            if (e.shiftKey) {
+              if (activeCircuits.has(c.id)) activeCircuits.delete(c.id);
+              else activeCircuits.add(c.id);
+            } else {
+              if (activeCircuits.size === 1 && activeCircuits.has(c.id)) {
+                activeCircuits.clear();
+              } else {
+                activeCircuits = new Set([c.id]);
+              }
+            }
+            renderState();
+            if (activeCircuits.size === 1) {
+              updateInspectorCircuit(CIRCUITS.find(x => activeCircuits.has(x.id)));
+            } else if (activeCircuits.size === 0) {
+              updateInspectorDefault();
+            } else {
+              updateInspectorMulti();
+            }
+          });
+          bar.appendChild(btn);
+        });
+      }
+
+      function buildSVG() {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('id', 'organism-svg');
+        svg.setAttribute('viewBox', '0 0 1680 1152');
+        svg.style.width = '100%';
+        svg.style.height = 'auto';
+        svg.style.display = 'block';
+        svg.style.fontFamily = 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+
+        // Color-coded arrowheads
+        const defs = document.createElementNS(ns, 'defs');
+        CIRCUITS.forEach(c => {
+          ['end', 'start'].forEach(dir => {
+            const m = document.createElementNS(ns, 'marker');
+            m.setAttribute('id', `arrow-${c.id}-${dir}`);
+            m.setAttribute('viewBox', '0 0 10 10');
+            m.setAttribute('refX', dir === 'end' ? '8.5' : '1.5');
+            m.setAttribute('refY', '5');
+            m.setAttribute('markerWidth', '6.5');
+            m.setAttribute('markerHeight', '6.5');
+            m.setAttribute('orient', 'auto');
+            const p = document.createElementNS(ns, 'path');
+            p.setAttribute('d', dir === 'end' ? 'M 0 1.2 L 9 5 L 0 8.8 z' : 'M 10 1.2 L 1 5 L 10 8.8 z');
+            p.setAttribute('fill', c.color);
+            m.appendChild(p);
+            defs.appendChild(m);
+          });
+        });
+        svg.appendChild(defs);
+
+        // Background timescale swimlanes
+        const lanes = [
+          { y: 44,   h: 146 },
+          { y: 284,  h: 160 },
+          { y: 540,  h: 178 },
+          { y: 830,  h: 168 },
+          { y: 1046, h: 96 }
+        ];
+        lanes.forEach(l => {
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', '8');
+          rect.setAttribute('y', l.y);
+          rect.setAttribute('width', '1664');
+          rect.setAttribute('height', l.h);
+          rect.setAttribute('rx', '12');
+          rect.setAttribute('fill', 'var(--bg)');
+          rect.setAttribute('fill-opacity', '0.5');
+          rect.setAttribute('stroke', 'var(--border)');
+          rect.setAttribute('stroke-opacity', '0.5');
+          rect.setAttribute('stroke-width', '1');
+          svg.appendChild(rect);
+        });
+
+        // Block 1 outer grouping frame (drawn behind edges; its title badge sits in node-layer above edges)
+        const b1Frame = document.createElementNS(ns, 'g');
+        b1Frame.setAttribute('class', 'sys-node');
+        b1Frame.setAttribute('data-node', 'B1_FRAME');
+        const toggleC1 = () => {
+          selectedNodeId = null;
+          const c1 = CIRCUITS[0];
+          activeCircuits = (activeCircuits.size === 1 && activeCircuits.has('c1')) ? new Set() : new Set(['c1']);
+          renderState();
+          if (activeCircuits.size === 1) updateInspectorCircuit(c1);
+          else updateInspectorDefault();
+        };
+        b1Frame.addEventListener('click', toggleC1);
+        const fRect = document.createElementNS(ns, 'rect');
+        fRect.setAttribute('x', '180');
+        fRect.setAttribute('y', '838');
+        fRect.setAttribute('width', '1320');
+        fRect.setAttribute('height', '152');
+        fRect.setAttribute('rx', '12');
+        fRect.setAttribute('fill', '#06b6d4');
+        fRect.setAttribute('fill-opacity', '0.05');
+        fRect.setAttribute('stroke', '#06b6d4');
+        fRect.setAttribute('stroke-opacity', '0.45');
+        fRect.setAttribute('stroke-width', '1.4');
+        fRect.setAttribute('stroke-dasharray', '6 4');
+        b1Frame.appendChild(fRect);
+        svg.appendChild(b1Frame);
+
+        // Edges & Labels
+        const edgeGroup = document.createElementNS(ns, 'g');
+        edgeGroup.setAttribute('id', 'edge-layer');
+        const labelGroup = document.createElementNS(ns, 'g');
+        labelGroup.setAttribute('id', 'label-layer');
+        const pillRefs = [];
+
+        EDGES.forEach((e) => {
+          const circ = CIRCUITS.find(x => x.id === e.c);
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', e.d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', circ.color);
+          path.setAttribute('stroke-width', '2.2');
+          path.setAttribute('stroke-linejoin', 'round');
+          path.setAttribute('stroke-linecap', 'round');
+          if (e.dashed) path.setAttribute('stroke-dasharray', '6 4');
+          if (!e.noArrow) path.setAttribute('marker-end', `url(#arrow-${e.c}-end)`);
+          if (e.bidir) path.setAttribute('marker-start', `url(#arrow-${e.c}-start)`);
+          path.setAttribute('class', 'circuit-edge');
+          path.setAttribute('data-circuit', e.c);
+          path.style.color = circ.color;
+          path.addEventListener('click', () => {
+            selectedNodeId = null;
+            activeCircuits = (activeCircuits.size === 1 && activeCircuits.has(e.c)) ? new Set() : new Set([e.c]);
+            renderState();
+            if (activeCircuits.size === 1) updateInspectorCircuit(circ);
+            else updateInspectorDefault();
+          });
+          edgeGroup.appendChild(path);
+
+          const pulse = document.createElementNS(ns, 'path');
+          pulse.setAttribute('d', e.d);
+          pulse.setAttribute('fill', 'none');
+          pulse.setAttribute('stroke', circ.color);
+          pulse.setAttribute('stroke-width', '3.5');
+          pulse.setAttribute('stroke-opacity', '0.55');
+          pulse.setAttribute('stroke-linejoin', 'round');
+          pulse.setAttribute('class', 'flow-anim');
+          pulse.setAttribute('data-circuit-pulse', e.c);
+          edgeGroup.appendChild(pulse);
+
+          if (e.label) {
+            const g = document.createElementNS(ns, 'g');
+            g.setAttribute('class', 'circuit-label');
+            g.setAttribute('data-circuit', e.c);
+            g.addEventListener('click', () => {
+              selectedNodeId = null;
+              activeCircuits = (activeCircuits.size === 1 && activeCircuits.has(e.c)) ? new Set() : new Set([e.c]);
+              renderState();
+              if (activeCircuits.size === 1) updateInspectorCircuit(circ);
+              else updateInspectorDefault();
+            });
+
+            const padX = 8;
+            const approxW = Math.max(58, e.label.length * 6.9 + padX * 2);
+            const pillH = 22;
+            const rx = e.lx - approxW / 2;
+            const ry = e.ly - pillH / 2;
+
+            const bg = document.createElementNS(ns, 'rect');
+            bg.setAttribute('x', rx);
+            bg.setAttribute('y', ry);
+            bg.setAttribute('width', approxW);
+            bg.setAttribute('height', pillH);
+            bg.setAttribute('rx', '6');
+            bg.setAttribute('fill', 'var(--surface)');
+            bg.setAttribute('stroke', circ.color);
+            bg.setAttribute('stroke-width', '1.1');
+            bg.setAttribute('stroke-opacity', '0.85');
+            g.appendChild(bg);
+
+            const t = document.createElementNS(ns, 'text');
+            t.setAttribute('x', e.lx);
+            t.setAttribute('y', e.ly + 4);
+            t.setAttribute('text-anchor', 'middle');
+            t.setAttribute('fill', 'var(--text)');
+            t.setAttribute('font-size', '12');
+            t.setAttribute('font-weight', '600');
+            t.textContent = e.label;
+            g.appendChild(t);
+
+            labelGroup.appendChild(g);
+            pillRefs.push({ bg, t, lx: e.lx, padX });
+          }
+        });
+
+        svg.appendChild(edgeGroup);
+
+        // Nodes
+        const nodeGroup = document.createElementNS(ns, 'g');
+        nodeGroup.setAttribute('id', 'node-layer');
+
+        // Block 1 outer title badge (above edges so no vertical wire crosses text)
+        const b1Badge = document.createElementNS(ns, 'g');
+        b1Badge.setAttribute('class', 'sys-node');
+        b1Badge.setAttribute('data-node', 'B1_FRAME');
+        b1Badge.addEventListener('click', toggleC1);
+        const fBg = document.createElementNS(ns, 'rect');
+        fBg.setAttribute('x', '196');
+        fBg.setAttribute('y', '840');
+        fBg.setAttribute('width', '650');
+        fBg.setAttribute('height', '20');
+        fBg.setAttribute('rx', '5');
+        fBg.setAttribute('fill', 'var(--surface)');
+        fBg.setAttribute('stroke', '#06b6d4');
+        fBg.setAttribute('stroke-opacity', '0.4');
+        fBg.setAttribute('stroke-width', '1');
+        b1Badge.appendChild(fBg);
+        const fTxt = document.createElementNS(ns, 'text');
+        fTxt.setAttribute('x', '204');
+        fTxt.setAttribute('y', '854');
+        fTxt.setAttribute('fill', '#06b6d4');
+        fTxt.setAttribute('font-size', '12');
+        fTxt.setAttribute('font-weight', '700');
+        fTxt.textContent = 'BLOCK 1 · GENERAL CO-ATTACHED ACTUATION & SENSING LAYER (100–500 Hz · EMBODIMENT-AGNOSTIC)';
+        b1Badge.appendChild(fTxt);
+        nodeGroup.appendChild(b1Badge);
+
+        Object.entries(NODES).forEach(([id, n]) => {
+          const g = document.createElementNS(ns, 'g');
+          g.setAttribute('class', 'sys-node');
+          g.setAttribute('data-node', id);
+          g.style.color = n.accent;
+          g.addEventListener('click', () => {
+            selectedNodeId = (selectedNodeId === id) ? null : id;
+            renderState();
+            if (selectedNodeId) updateInspectorNode(id, n);
+            else if (activeCircuits.size === 1) updateInspectorCircuit(CIRCUITS.find(x => activeCircuits.has(x.id)));
+            else updateInspectorDefault();
+          });
+
+          const box = document.createElementNS(ns, 'rect');
+          box.setAttribute('class', 'node-box');
+          box.setAttribute('x', n.x);
+          box.setAttribute('y', n.y);
+          box.setAttribute('width', n.w);
+          box.setAttribute('height', n.h);
+          box.setAttribute('rx', '11');
+          box.setAttribute('fill', 'var(--surface)');
+          box.setAttribute('stroke', n.accent);
+          box.setAttribute('stroke-width', n.dashed ? '2' : '1.8');
+          if (n.dashed) box.setAttribute('stroke-dasharray', '7 4');
+          g.appendChild(box);
+
+          const bar = document.createElementNS(ns, 'rect');
+          bar.setAttribute('x', n.x + 1);
+          bar.setAttribute('y', n.y + 1);
+          bar.setAttribute('width', n.w - 2);
+          bar.setAttribute('height', '24');
+          bar.setAttribute('rx', '10');
+          bar.setAttribute('fill', n.accent);
+          bar.setAttribute('fill-opacity', '0.15');
+          g.appendChild(bar);
+
+          const tag = document.createElementNS(ns, 'text');
+          tag.setAttribute('x', n.x + 12);
+          tag.setAttribute('y', n.y + 17);
+          tag.setAttribute('fill', n.accent);
+          tag.setAttribute('font-size', '12');
+          tag.setAttribute('font-weight', '700');
+          tag.setAttribute('letter-spacing', '0.03em');
+          tag.textContent = n.tag;
+          g.appendChild(tag);
+
+          const title = document.createElementNS(ns, 'text');
+          title.setAttribute('x', n.x + 12);
+          title.setAttribute('y', n.y + 44);
+          title.setAttribute('fill', 'var(--text)');
+          title.setAttribute('font-size', '14');
+          title.setAttribute('font-weight', '700');
+          title.textContent = n.title;
+          g.appendChild(title);
+
+          n.lines.forEach((line, i) => {
+            const lt = document.createElementNS(ns, 'text');
+            lt.setAttribute('x', n.x + 12);
+            lt.setAttribute('y', n.y + 66 + i * 19);
+            lt.setAttribute('fill', 'var(--muted)');
+            lt.setAttribute('font-size', '12');
+            lt.textContent = (n.lines.length > 1 ? '• ' : '') + line;
+            g.appendChild(lt);
+          });
+
+          const uniqueCircs = [...new Set(n.circuits)];
+          uniqueCircs.forEach((cid, i) => {
+            const co = CIRCUITS.find(x => x.id === cid);
+            if (!co) return;
+            const dot = document.createElementNS(ns, 'circle');
+            dot.setAttribute('cx', n.x + n.w - 14 - i * 13);
+            dot.setAttribute('cy', n.y + 13);
+            dot.setAttribute('r', '4.2');
+            dot.setAttribute('fill', co.color);
+            g.appendChild(dot);
+          });
+
+          nodeGroup.appendChild(g);
+        });
+
+        svg.appendChild(nodeGroup);
+        svg.appendChild(labelGroup);
+
+        const stage = document.getElementById('svg-stage');
+        stage.innerHTML = '';
+        stage.appendChild(svg);
+
+        // Fit pill boxes cleanly to rendered text metrics
+        function fitPills() {
+          pillRefs.forEach(({ bg, t, lx, padX }) => {
+            try {
+              const bb = t.getBBox();
+              if (bb && bb.width > 0) {
+                const w = Math.ceil(bb.width + padX * 2);
+                bg.setAttribute('width', w);
+                bg.setAttribute('x', (lx - w / 2).toFixed(1));
+              }
+            } catch (_) {}
+          });
+          try {
+            const fbb = fTxt.getBBox();
+            if (fbb && fbb.width > 0) fBg.setAttribute('width', Math.ceil(fbb.width + 16));
+          } catch (_) {}
+        }
+        fitPills();
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(fitPills);
+        }
+      }
+
+      function renderState() {
+        buildCircuitBar();
+        const svg = document.getElementById('organism-svg');
+        if (!svg) return;
+
+        svg.classList.toggle('flow-paused', !flowOn);
+
+        const showAll = activeCircuits.size === 0;
+        const activeNodes = new Set();
+        if (!showAll) {
+          CIRCUITS.forEach(c => {
+            if (activeCircuits.has(c.id)) c.nodes.forEach(n => activeNodes.add(n));
+          });
+        }
+
+        svg.querySelectorAll('.circuit-edge').forEach(el => {
+          const cid = el.getAttribute('data-circuit');
+          const on = showAll || activeCircuits.has(cid);
+          el.classList.toggle('dimmed', !on);
+          el.classList.toggle('highlighted-edge', !showAll && on);
+        });
+        svg.querySelectorAll('.flow-anim').forEach(el => {
+          const cid = el.getAttribute('data-circuit-pulse');
+          const on = showAll || activeCircuits.has(cid);
+          el.style.display = on ? 'inline' : 'none';
+        });
+        svg.querySelectorAll('.circuit-label').forEach(el => {
+          const cid = el.getAttribute('data-circuit');
+          const on = showAll || activeCircuits.has(cid);
+          el.classList.toggle('dimmed', !on);
+        });
+        svg.querySelectorAll('.sys-node').forEach(el => {
+          const nid = el.getAttribute('data-node');
+          const on = showAll || activeNodes.has(nid);
+          el.classList.toggle('dimmed-node', !on);
+          el.classList.toggle('selected-node', selectedNodeId === nid);
+        });
+
+        const banner = document.getElementById('active-banner');
+        if (showAll) {
+          banner.textContent = 'Viewing all 8 coupled circuits across 9 orders of magnitude in time';
+        } else {
+          const names = CIRCUITS.filter(c => activeCircuits.has(c.id)).map(c => c.short).join(' + ');
+          banner.textContent = `Isolated Circuit${activeCircuits.size > 1 ? 's' : ''}: ${names}`;
+        }
+      }
+
+      function setInspector(dot, tag, timescale, title, desc, bio, tech, why, paperUrl, paperLabel) {
+        document.getElementById('insp-dot').style.background = dot;
+        document.getElementById('insp-tag').textContent = tag;
+        document.getElementById('insp-timescale').textContent = timescale;
+        document.getElementById('insp-title').textContent = title;
+        document.getElementById('insp-desc').textContent = desc;
+        document.getElementById('insp-bio').textContent = bio;
+        document.getElementById('insp-tech').textContent = tech;
+        document.getElementById('insp-why').textContent = why;
+        const link = document.getElementById('insp-paper');
+        link.href = paperUrl || '../research/';
+        link.textContent = (paperLabel || 'Explore all 5 research monographs in the Table of Contents') + ' →';
+      }
+
+      function updateInspectorDefault() {
+        setInspector(
+          '#06b6d4',
+          'Full-Organism Overview',
+          '1 ms → Lifetime',
+          'Complete Living Active-Learning Architecture (7 Core Blocks + Optional Cortex)',
+          'Every arrow color identifies one functional biological-control circuit. Select any circuit pill above to isolate its closed loop (Shift+Click to overlay multiple circuits), or click any block to inspect its anatomy, control rules, and corresponding monograph.',
+          'Spinal CPGs, Cerebellum, Basal Ganglia, Hypothalamus, Brainstem Amines, Hippocampus, Endocrine Axes, Gut Neuropods, Microglia & Sleep Switch.',
+          'Co-Attached Efference-Copy RLS, Sparse Disinhibitory 3-Factor RL, Anti-Drift Gating, Silent-Tag Awake Replay, Gland-Mass Compensation, SHY & Slot Pruning.',
+          'Separates 4 interfering learning problems (physics, habits, one-shot episodes, slow ecological priors) while keeping Blocks 0–5 100% viable without Block 6.',
+          '../research/',
+          'Open the 5-Paper Research Table of Contents'
+        );
+      }
+
+      function updateInspectorCircuit(c) {
+        setInspector(c.color, `Circuit ${c.num}`, c.timescale, c.name, c.summary, c.bio, c.tech, c.why, c.paperUrl, c.paperLabel);
+      }
+
+      function updateInspectorMulti() {
+        const sel = CIRCUITS.filter(c => activeCircuits.has(c.id));
+        setInspector(
+          sel[0].color,
+          `${sel.length} Circuits Overlaid`,
+          sel.map(x => x.timescale).join(' · '),
+          sel.map(x => x.short).join('  +  '),
+          'Comparing cross-circuit coupling across selected pathways. Click "Show All Circuits" to reset or click any individual block to inspect how it bridges these loops.',
+          sel.map(x => x.bio).join(' | '),
+          sel.map(x => x.tech).join(' | '),
+          sel.map(x => x.why).join(' | '),
+          '../research/',
+          'Browse All 5 Research Monographs'
+        );
+      }
+
+      function updateInspectorNode(id, n) {
+        setInspector(n.accent, n.tag, n.timescale, n.title, n.lines.join(' — '), n.bio, n.tech, n.why, n.paperUrl, n.paperLabel);
+      }
+
+      // Toolbar controls
+      document.getElementById('btn-all').addEventListener('click', () => {
+        activeCircuits.clear();
+        selectedNodeId = null;
+        renderState();
+        updateInspectorDefault();
+      });
+
+      document.getElementById('btn-flow').addEventListener('click', (e) => {
+        flowOn = !flowOn;
+        e.target.textContent = `Flow Pulse: ${flowOn ? 'ON' : 'OFF'}`;
+        renderState();
+      });
+
+      function applyZoom() {
+        const stage = document.getElementById('svg-stage');
+        document.getElementById('zoom-val').textContent = `${zoomPct}%`;
+        if (zoomPct === 100) {
+          stage.style.width = '100%';
+          stage.style.minWidth = '980px';
+        } else {
+          const px = Math.round(1680 * (zoomPct / 100));
+          stage.style.width = `${px}px`;
+          stage.style.minWidth = `${px}px`;
+        }
+      }
+      document.getElementById('zoom-in').addEventListener('click', () => { zoomPct = Math.min(180, zoomPct + 15); applyZoom(); });
+      document.getElementById('zoom-out').addEventListener('click', () => { zoomPct = Math.max(70, zoomPct - 15); applyZoom(); });
+      document.getElementById('zoom-fit').addEventListener('click', () => { zoomPct = 100; applyZoom(); });
+
+      // Standalone portable SVG download
+      document.getElementById('btn-export').addEventListener('click', () => {
+        const orig = document.getElementById('organism-svg');
+        const clone = orig.cloneNode(true);
+        clone.setAttribute('width', '1680');
+        clone.setAttribute('height', '1152');
+        clone.querySelectorAll('.flow-anim').forEach(el => el.remove());
+
+        const cs = getComputedStyle(document.documentElement);
+        const bg = cs.getPropertyValue('--bg').trim() || '#0b0f17';
+        const surface = cs.getPropertyValue('--surface').trim() || '#111726';
+        const border = cs.getPropertyValue('--border').trim() || '#243049';
+        const text = cs.getPropertyValue('--text').trim() || '#e7edf6';
+        const muted = cs.getPropertyValue('--muted').trim() || '#8b9bb5';
+
+        const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        bgRect.setAttribute('width', '1680');
+        bgRect.setAttribute('height', '1152');
+        bgRect.setAttribute('fill', bg);
+        clone.insertBefore(bgRect, clone.firstChild);
+
+        let xml = new XMLSerializer().serializeToString(clone);
+        xml = xml
+          .replaceAll('var(--bg)', bg)
+          .replaceAll('var(--surface)', surface)
+          .replaceAll('var(--border)', border)
+          .replaceAll('var(--text)', text)
+          .replaceAll('var(--muted)', muted);
+
+        const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'full_organism_system_diagram.svg';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      // Init
+      buildSVG();
+      renderState();
+      updateInspectorDefault();
+    })();
+  </script>
+</body>
+</html>

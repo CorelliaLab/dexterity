@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monograph Reader — CorelliaLab Dexterity Research</title>
+  <meta name="description" content="Interactive monograph reader with section navigation, LaTeX math, and Mermaid diagrams for the CorelliaLab Dexterity research corpus." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="./site.css" />
+</head>
+<body>
+  <div id="read-progress" class="read-progress" aria-hidden="true"></div>
+
+  <!-- Shared Top Navigation -->
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="./">
+        <span class="brand-mark">Dx</span>
+        <span>CorelliaLab · Dexterity</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">Reader</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link active" href="./">Research TOC</a>
+        <a class="nav-link" href="../architecture/">System Diagram</a>
+        <a class="nav-link" href="../">Mouse Sim</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Paper Switcher & Reading Controls -->
+  <div class="reader-subbar">
+    <div class="reader-subbar-inner">
+      <nav id="paper-tabs" class="paper-tabs" aria-label="Switch research monograph"></nav>
+      <div class="reader-controls">
+        <button id="btn-font" class="nav-btn" type="button" title="Toggle serif / sans-serif reading font">Serif</button>
+        <button id="btn-size-down" class="nav-btn" type="button" title="Decrease font size">A−</button>
+        <button id="btn-size-up" class="nav-btn" type="button" title="Increase font size">A+</button>
+        <a id="link-raw" class="nav-btn" href="#" target="_blank" rel="noopener">Raw .md</a>
+        <a id="link-gh" class="nav-btn" href="#" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Reader Workspace -->
+  <main class="reader-layout">
+    <aside class="reader-sidebar" aria-label="Document table of contents">
+      <div class="sidebar-heading">On This Page</div>
+      <ul id="sidebar-toc" class="sidebar-toc">
+        <li style="color:var(--muted);font-size:0.82rem;">Loading sections…</li>
+      </ul>
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+        <a class="btn" href="./" style="justify-content:center;font-size:0.8rem;">&larr; All Papers (TOC)</a>
+        <a class="btn" href="../architecture/" style="justify-content:center;font-size:0.8rem;">Interactive System Diagram &rarr;</a>
+      </div>
+    </aside>
+
+    <article class="article-wrap">
+      <div id="article-meta" class="article-meta-banner"></div>
+      <div id="article-body" class="prose">
+        <p style="color:var(--muted);">Loading monograph…</p>
+      </div>
+      <nav id="article-pager" class="article-pager" aria-label="Adjacent monographs"></nav>
+    </article>
+  </main>
+
+  <!-- Full-Screen Diagram Zoom Modal -->
+  <div id="diagram-modal" class="diagram-modal" role="dialog" aria-modal="true" aria-label="Expanded Mermaid diagram">
+    <div class="diagram-modal-bar">
+      <span>Expanded Diagram View · Scroll or pan to inspect · Press Esc to close</span>
+      <button id="diagram-modal-close" class="nav-btn" type="button">Close (Esc)</button>
+    </div>
+    <div id="diagram-modal-body" class="diagram-modal-body"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.6/marked.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js" crossorigin="anonymous"></script>
+  <script src="./papers.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const { PAPERS, REPO_BLOB_BASE, slugify, getPaperBySlug, getPaperByFile, initTheme } = window.DexteritySite;
+
+      const params = new URLSearchParams(window.location.search);
+      const paper = getPaperBySlug(params.get('paper'));
+      const paperIdx = PAPERS.findIndex(p => p.slug === paper.slug);
+
+      document.title = `${paper.title} — CorelliaLab Dexterity`;
+
+      // Reading typography state
+      let fontSize = 16;
+      let useSerif = false;
+      try {
+        const savedSize = parseInt(localStorage.getItem('dexterity-prose-size') || '16', 10);
+        if (savedSize >= 13 && savedSize <= 22) fontSize = savedSize;
+        useSerif = localStorage.getItem('dexterity-prose-serif') === '1';
+      } catch (_) {}
+
+      const bodyEl = document.getElementById('article-body');
+      const btnFont = document.getElementById('btn-font');
+
+      function applyTypography() {
+        bodyEl.style.setProperty('--prose-size', fontSize + 'px');
+        bodyEl.classList.toggle('serif', useSerif);
+        btnFont.textContent = useSerif ? 'Sans' : 'Serif';
+        try {
+          localStorage.setItem('dexterity-prose-size', String(fontSize));
+          localStorage.setItem('dexterity-prose-serif', useSerif ? '1' : '0');
+        } catch (_) {}
+      }
+      applyTypography();
+
+      btnFont.addEventListener('click', () => { useSerif = !useSerif; applyTypography(); });
+      document.getElementById('btn-size-down').addEventListener('click', () => {
+        fontSize = Math.max(13, fontSize - 1);
+        applyTypography();
+      });
+      document.getElementById('btn-size-up').addEventListener('click', () => {
+        fontSize = Math.min(22, fontSize + 1);
+        applyTypography();
+      });
+
+      // Top paper switcher tabs
+      const tabsEl = document.getElementById('paper-tabs');
+      tabsEl.innerHTML = PAPERS.map(p => `
+        <a class="paper-tab ${p.slug === paper.slug ? 'active' : ''}" href="./reader.html?paper=${encodeURIComponent(p.slug)}">
+          ${p.shortTitle}
+        </a>
+      `).join('');
+
+      document.getElementById('link-raw').href = `../paper/${paper.file}`;
+      document.getElementById('link-gh').href = `${REPO_BLOB_BASE}${paper.file}`;
+
+      // Metadata banner
+      document.getElementById('article-meta').innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <span class="paper-num">Paper ${paper.num} of ${PAPERS.length}</span>
+          <span class="paper-pillar">${paper.pillar}</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <span class="meta-chip">${paper.words.toLocaleString()} words · ~${paper.readMin}m read</span>
+          <span class="meta-chip">${paper.tables} tables · ${paper.diagrams} diagrams</span>
+        </div>
+      `;
+
+      // Prev / Next pager
+      const pagerEl = document.getElementById('article-pager');
+      const prevPaper = paperIdx > 0 ? PAPERS[paperIdx - 1] : null;
+      const nextPaper = paperIdx < PAPERS.length - 1 ? PAPERS[paperIdx + 1] : null;
+      pagerEl.innerHTML = `
+        ${prevPaper
+          ? `<a class="pager-card" href="./reader.html?paper=${encodeURIComponent(prevPaper.slug)}">
+               <div class="pager-dir">&larr; Previous Monograph</div>
+               <div class="pager-title">${prevPaper.shortTitle}: ${prevPaper.pillar}</div>
+             </a>`
+          : `<a class="pager-card" href="./">
+               <div class="pager-dir">&larr; Back to Index</div>
+               <div class="pager-title">Research Table of Contents</div>
+             </a>`}
+        ${nextPaper
+          ? `<a class="pager-card next" href="./reader.html?paper=${encodeURIComponent(nextPaper.slug)}">
+               <div class="pager-dir">Next Monograph &rarr;</div>
+               <div class="pager-title">${nextPaper.shortTitle}: ${nextPaper.pillar}</div>
+             </a>`
+          : `<a class="pager-card next" href="../architecture/">
+               <div class="pager-dir">Full-Organism Synthesis &rarr;</div>
+               <div class="pager-title">Open Interactive System Diagram</div>
+             </a>`}
+      `;
+
+      // Diagram modal controls
+      const modalEl = document.getElementById('diagram-modal');
+      const modalBody = document.getElementById('diagram-modal-body');
+      function closeModal() {
+        modalEl.classList.remove('open');
+        modalBody.innerHTML = '';
+      }
+      document.getElementById('diagram-modal-close').addEventListener('click', closeModal);
+      modalEl.addEventListener('click', (e) => {
+        if (e.target === modalEl) closeModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalEl.classList.contains('open')) closeModal();
+      });
+
+      // Render Mermaid diagrams in active theme
+      async function renderMermaids(theme) {
+        if (!window.mermaid) return;
+        const wraps = bodyEl.querySelectorAll('.mermaid-wrap');
+        if (!wraps.length) return;
+        window.mermaid.initialize({
+          startOnLoad: false,
+          theme: theme === 'light' ? 'default' : 'dark',
+          securityLevel: 'loose',
+          flowchart: { htmlLabels: true, curve: 'basis' }
+        });
+        let idx = 0;
+        for (const wrap of wraps) {
+          const src = wrap.getAttribute('data-mermaid-src');
+          if (!src) continue;
+          const id = `mmd-${paper.slug}-${Date.now()}-${idx++}`;
+          try {
+            const { svg } = await window.mermaid.render(id, src);
+            wrap.innerHTML = svg;
+            wrap.onclick = () => {
+              modalBody.innerHTML = wrap.innerHTML;
+              modalEl.classList.add('open');
+            };
+          } catch (err) {
+            wrap.innerHTML = `<pre style="text-align:left;margin:0;"><code>${src.replace(/</g, '&lt;')}</code></pre>`;
+          }
+        }
+      }
+
+      const initialTheme = initTheme((nextTheme) => {
+        renderMermaids(nextTheme);
+      });
+
+      // Protect code spans & math spans before Marked parses Markdown
+      function renderMarkdownWithMath(rawMd) {
+        const codeBlocks = [];
+        const inlineCodes = [];
+        const displayMaths = [];
+        const inlineMaths = [];
+
+        let txt = rawMd.replace(/\r\n/g, '\n');
+
+        // 1. Protect fenced code blocks
+        txt = txt.replace(/```[\s\S]*?```/g, (match) => {
+          const id = codeBlocks.push(match) - 1;
+          return `@@CODEBLOCK_${id}@@`;
+        });
+
+        // 2. Protect inline code spans
+        txt = txt.replace(/`[^`\n]+`/g, (match) => {
+          const id = inlineCodes.push(match) - 1;
+          return `@@INLINECODE_${id}@@`;
+        });
+
+        // 3. Protect display math $$...$$
+        txt = txt.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+          const id = displayMaths.push(tex.trim()) - 1;
+          return `\n\n@@MATHDISPLAY_${id}@@\n\n`;
+        });
+
+        // 4. Protect inline math $...$ (skipping escaped \$ and spaces adjacent to $)
+        txt = txt.replace(/(?<!\\)\$(?!\$|\s)([^$\n]+?)(?<!\s|\\)\$/g, (_, tex) => {
+          const id = inlineMaths.push(tex.trim()) - 1;
+          return `@@MATHINLINE_${id}@@`;
+        });
+
+        // 5. Restore code blocks & inline codes so Marked parses them natively
+        txt = txt.replace(/@@INLINECODE_(\d+)@@/g, (_, i) => inlineCodes[Number(i)]);
+        txt = txt.replace(/@@CODEBLOCK_(\d+)@@/g, (_, i) => codeBlocks[Number(i)]);
+
+        // 6. Parse GFM Markdown
+        let html = window.marked
+          ? window.marked.parse(txt, { gfm: true, breaks: false })
+          : `<pre>${txt.replace(/</g, '&lt;')}</pre>`;
+
+        // 7. Render math placeholders with KaTeX (graceful fallback if offline)
+        html = html.replace(/<p>\s*@@MATHDISPLAY_(\d+)@@\s*<\/p>|@@MATHDISPLAY_(\d+)@@/g, (_, i1, i2) => {
+          const tex = displayMaths[Number(i1 !== undefined ? i1 : i2)];
+          if (window.katex) {
+            try {
+              return `<div class="math-display">${window.katex.renderToString(tex, { displayMode: true, throwOnError: false })}</div>`;
+            } catch (_) {}
+          }
+          return `<div class="math-display"><code>${tex.replace(/</g, '&lt;')}</code></div>`;
+        });
+
+        html = html.replace(/@@MATHINLINE_(\d+)@@/g, (_, i) => {
+          const tex = inlineMaths[Number(i)];
+          if (window.katex) {
+            try {
+              return window.katex.renderToString(tex, { displayMode: false, throwOnError: false });
+            } catch (_) {}
+          }
+          return `<code>${tex.replace(/</g, '&lt;')}</code>`;
+        });
+
+        return html;
+      }
+
+      // Build sticky sidebar TOC & scroll-spy
+      function setupTOCAndLinks() {
+        // Wrap tables for clean horizontal scrolling
+        bodyEl.querySelectorAll('table').forEach(tbl => {
+          if (tbl.parentElement && tbl.parentElement.classList.contains('table-scroll')) return;
+          const wrap = document.createElement('div');
+          wrap.className = 'table-scroll';
+          tbl.parentNode.insertBefore(wrap, tbl);
+          wrap.appendChild(tbl);
+        });
+
+        // Convert mermaid code fences into re-renderable mermaid containers
+        bodyEl.querySelectorAll('pre > code.language-mermaid').forEach(code => {
+          const src = code.textContent || '';
+          const wrap = document.createElement('div');
+          wrap.className = 'mermaid-wrap';
+          wrap.setAttribute('data-mermaid-src', src);
+          wrap.textContent = 'Rendering diagram…';
+          const pre = code.parentElement;
+          pre.parentNode.replaceChild(wrap, pre);
+        });
+
+        // Rewrite relative .md links so cross-paper references stay inside the reader
+        bodyEl.querySelectorAll('a[href]').forEach(a => {
+          const href = a.getAttribute('href') || '';
+          if (href.includes('.md') && !href.startsWith('http')) {
+            const target = getPaperByFile(href);
+            if (target) {
+              const hash = href.includes('#') ? '#' + href.split('#')[1] : '';
+              a.setAttribute('href', `./reader.html?paper=${encodeURIComponent(target.slug)}${hash}`);
+            }
+          } else if (href.startsWith('http')) {
+            a.setAttribute('target', '_blank');
+            a.setAttribute('rel', 'noopener');
+          }
+        });
+
+        // Assign deterministic heading IDs and populate sidebar TOC
+        const usedIds = new Map();
+        const headings = Array.from(bodyEl.querySelectorAll('h2, h3'));
+        const tocEl = document.getElementById('sidebar-toc');
+        tocEl.innerHTML = '';
+
+        headings.forEach(h => {
+          const base = slugify(h.textContent);
+          const count = usedIds.get(base) || 0;
+          usedIds.set(base, count + 1);
+          const id = count === 0 ? base : `${base}-${count + 1}`;
+          h.id = id;
+
+          const li = document.createElement('li');
+          li.className = h.tagName === 'H3' ? 'toc-h3' : 'toc-h2';
+          const a = document.createElement('a');
+          a.href = `#${id}`;
+          a.textContent = h.textContent;
+          a.setAttribute('data-target', id);
+          li.appendChild(a);
+          tocEl.appendChild(li);
+        });
+
+        // Scroll-spy + reading progress bar
+        const tocLinks = Array.from(tocEl.querySelectorAll('a'));
+        const progressEl = document.getElementById('read-progress');
+
+        function onScroll() {
+          const docH = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+          progressEl.style.width = pct.toFixed(1) + '%';
+
+          let activeId = headings.length ? headings[0].id : null;
+          for (const h of headings) {
+            if (h.getBoundingClientRect().top <= 120) activeId = h.id;
+            else break;
+          }
+          tocLinks.forEach(link => {
+            link.classList.toggle('active', link.getAttribute('data-target') === activeId);
+          });
+        }
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      }
+
+      // Fetch and render paper markdown
+      fetch(`../paper/${paper.file}`)
+        .then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.text();
+        })
+        .then(async md => {
+          bodyEl.innerHTML = renderMarkdownWithMath(md);
+          setupTOCAndLinks();
+          await renderMermaids(initialTheme);
+
+          // Deep-link scroll after diagrams settle
+          if (window.location.hash) {
+            const targetId = decodeURIComponent(window.location.hash.slice(1));
+            const el = document.getElementById(targetId);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        })
+        .catch(err => {
+          bodyEl.innerHTML = `
+            <div style="padding:20px;border:1px solid var(--border);border-radius:10px;background:var(--surface);">
+              <h2 style="margin-top:0;">Unable to load monograph locally</h2>
+              <p>Error: <code>${String(err.message || err)}</code></p>
+              <p>You can still view the raw paper directly on <a href="${REPO_BLOB_BASE}${paper.file}" target="_blank" rel="noopener">GitHub</a> or <a href="../paper/${paper.file}">open the raw Markdown file</a>.</p>
+            </div>
+          `;
+        });
+    })();
+  </script>
+</body>
+</html>

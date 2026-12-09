@@ -1,0 +1,185 @@
+// ============================================================================
+// CorelliaLab / Dexterity — Shared Research Corpus Manifest & Site Utilities
+// ============================================================================
+window.DexteritySite = (function () {
+  'use strict';
+
+  const REPO_BLOB_BASE = 'https://github.com/CorelliaLab/dexterity/blob/main/paper/';
+
+  function slugify(text) {
+    return String(text || '')
+      .replace(/[*_`]/g, '')
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/[\s_-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  const PAPERS = [
+    {
+      num: '01',
+      slug: 'beyond-frozen-world-models',
+      file: 'Beyond_Frozen_World_Models.md',
+      shortTitle: '01 · Frozen World Models',
+      pillar: 'Foundational Position & 4-Timescale Graph',
+      title: 'Beyond Frozen World Models: Physical Substrates, Impedance-Bounded Memory, and Multi-Timescale Homeostatic Agency',
+      summary: 'Diagnoses five structural gaps separating frozen-weight foundation models from living embodied agency, and proposes a 4-timescale nested homeostatic predictive graph grounded in physical reservoir computing, impedance-bounded memory, and falsifiable evaluation.',
+      words: 5826,
+      readMin: 26,
+      tables: 2,
+      diagrams: 3,
+      highlights: ['5 Structural Gaps', 'Impedance-Bounded Memory', '4-Timescale Graph'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: '1. Introduction: The Frozen-Weight Mirage in Embodied AI', slug: '1-introduction-the-frozen-weight-mirage-in-embodied-ai' },
+        { title: '2. Five Structural Gaps Between Live Foundation Models and Living Agency', slug: '2-five-structural-gaps-between-live-foundation-models-and-living-agency' },
+        { title: '3. Behavior-First Survival in Chaotic Niches', slug: '3-behavior-first-survival-in-chaotic-niches' },
+        { title: '4. PRC-Grounded Impedance-Bounded Memory & Dynamic Timescale Allocation', slug: '4-prc-grounded-impedance-bounded-memory-dynamic-timescale-allocation' },
+        { title: '5. Architecture: The 4-Timescale Nested Homeostatic Predictive Graph', slug: '5-architecture-the-4-timescale-nested-homeostatic-predictive-graph' },
+        { title: '6. Positioning Within the Counter-Mainstream Research Landscape', slug: '6-positioning-within-the-counter-mainstream-research-landscape' },
+        { title: '7. Open Bottlenecks & Falsifiable Evaluation Protocol', slug: '7-open-bottlenecks-falsifiable-evaluation-protocol' },
+        { title: '8. Conclusion', slug: '8-conclusion' },
+        { title: 'References (Verifiable Primary Sources)', slug: 'references-verifiable-primary-sources' }
+      ]
+    },
+    {
+      num: '02',
+      slug: 'systems-biology-atlas',
+      file: 'Systems_Biology_Active_Learning_Atlas.md',
+      shortTitle: '02 · Systems Biology Atlas',
+      pillar: '72-Technique Pool & 10-Tier Living Ladder',
+      title: 'From Ingredients to Living Recipes: A Systems Biology Atlas of Active Learning, Plasticity, and Credit Assignment',
+      summary: 'Catalogs 72 techniques across cybernetics, enactivism, active inference, control theory, ML, modern AI, and robotics; distinguishes active-learner primitives from emergent emotions; maps a 10-tier biological ladder from Virus to Mammal; and synthesizes the 4-stage credit-assignment loop.',
+      words: 11212,
+      readMin: 51,
+      tables: 11,
+      diagrams: 5,
+      highlights: ['72 Techniques', '10 Biological Tiers', '4-Stage Credit Loop'],
+      sections: [
+        { title: 'Part 1 — The Ingredient Pool (72 Techniques Across 7 Domains)', slug: 'part-1-the-ingredient-pool-72-techniques-across-7-domains' },
+        { title: 'Part 2 — What an Active Learner Must Have (Primitives vs. Emergent Properties)', slug: 'part-2-what-an-active-learner-must-have-primitives-vs-emergent-properties' },
+        { title: 'Part 3 — Systems Biology Platform: 10 Tiers of Living Agency', slug: 'part-3-systems-biology-platform-10-tiers-of-living-agency' },
+        { title: 'Part 4 — Cross-Scale Trends, Fundamental Invariants & How Plasticity Assigns Credit', slug: 'part-4-cross-scale-trends-fundamental-invariants-how-plasticity-assigns-credit' },
+        { title: 'Primary References (Verifiable Sources)', slug: 'primary-references-verifiable-sources' }
+      ]
+    },
+    {
+      num: '03',
+      slug: 'brain-nuclei-mvp',
+      file: 'Brain_Nuclei_System_Architecture_MVP.md',
+      shortTitle: '03 · Brain Nuclei & Neural MVP',
+      pillar: '72 Mammalian Nuclei & 6-Block Neural MVP',
+      title: 'Brain Architecture as a Control & Learning System: Complete Nuclei Atlas, Macro Information-Flow Maps, Evolutionary Cross-Reference, and the Irreducible Active-Learning MVP',
+      summary: 'Maps 72 major mammalian brain nuclei into 5 canonical closed-loop circuits, cross-references neuroanatomy against evolutionary grand syntheses and the 72 engineering techniques, and distills the 6-block neural active-learning MVP ("Lamprey + Hippocampal-Lite").',
+      words: 9062,
+      readMin: 41,
+      tables: 13,
+      diagrams: 8,
+      highlights: ['72 Brain Nuclei', '5 Canonical Circuits', 'Blocks 1–6 Neural MVP'],
+      sections: [
+        { title: 'Why Neuroanatomy Feels Overwhelming—And the Key That Unlocks It', slug: 'why-neuroanatomy-feels-overwhelmingand-the-key-that-unlocks-it' },
+        { title: 'Part 1 — Master Catalog of Major Brain Nuclei & Functional Hubs (72 Structures)', slug: 'part-1-master-catalog-of-major-brain-nuclei-functional-hubs-72-structures' },
+        { title: 'Part 2 — Macro-Scale System Maps of the Brain (Information Flow)', slug: 'part-2-macro-scale-system-maps-of-the-brain-information-flow' },
+        { title: 'Part 3 — Cross-Referencing with Systems Biology & Existing Grand-Synthesis Research', slug: 'part-3-cross-referencing-with-systems-biology-existing-grand-synthesis-research' },
+        { title: 'Part 4 — Overlaying the 72 Engineering Techniques onto the Brain Graph', slug: 'part-4-overlaying-the-72-engineering-techniques-onto-the-brain-graph' },
+        { title: 'Part 5 — The Irreducible Active-Learning MVP (The "Lamprey + Hippocampal-Lite" Recipe)', slug: 'part-5-the-irreducible-active-learning-mvp-the-lamprey-hippocampal-lite-recipe' },
+        { title: 'Primary References (Verifiable Sources)', slug: 'primary-references-verifiable-sources' }
+      ]
+    },
+    {
+      num: '04',
+      slug: 'endocrine-digestive-mvp',
+      file: 'Endocrine_Digestive_System_Architecture_MVP.md',
+      shortTitle: '04 · Endocrine & Metabolic Body',
+      pillar: '54 Organs/Hormones & Block 0A Slow Memory',
+      title: 'The Slow-Timescale Body Computer: Endocrine, Digestive, and Metabolic Architecture, Hormonal Memory & Setpoint Dynamics, and the Unified Neuro-Endocrine-Metabolic MVP',
+      summary: 'Catalogs 54 endocrine, digestive, and metabolic structures spanning 9 orders of magnitude in time; tests four hypotheses on gland-mass memory, ultradian waves, starvation urgency, and rheostatic setpoint priors; and formalizes Block 0A.',
+      words: 6254,
+      readMin: 28,
+      tables: 9,
+      diagrams: 6,
+      highlights: ['54 Organs & Hormones', 'Gland-Mass Memory', 'Rheostatic Setpoints'],
+      sections: [
+        { title: 'Why a Brain Alone Is Incomplete: The Missing 6 Orders of Magnitude of Time', slug: 'why-a-brain-alone-is-incomplete-the-missing-6-orders-of-magnitude-of-time' },
+        { title: 'Part 1 — Master Catalog of Endocrine, Digestive & Metabolic Components (54 Core Structures & Signals)', slug: 'part-1-master-catalog-of-endocrine-digestive-metabolic-components-54-core-structures-signals' },
+        { title: 'Part 2 — Macro-Scale System Maps of the Endocrine–Digestive–Brain Architecture', slug: 'part-2-macro-scale-system-maps-of-the-endocrinedigestivebrain-architecture' },
+        { title: 'Part 3 — Testing Four Core Hypotheses Against Systems Endocrinology', slug: 'part-3-testing-four-core-hypotheses-against-systems-endocrinology' },
+        { title: 'Part 4 — Evolutionary Cross-Reference & Engineering Technique Overlay', slug: 'part-4-evolutionary-cross-reference-engineering-technique-overlay' },
+        { title: 'Part 5 — Upgrading the Irreducible Active-Learning MVP: The Complete Neuro-Endocrine-Metabolic Architecture (MVP-E)', slug: 'part-5-upgrading-the-irreducible-active-learning-mvp-the-complete-neuro-endocrine-metabolic-architecture-mvp-e' },
+        { title: 'Primary References (Verifiable Sources)', slug: 'primary-references-verifiable-sources' }
+      ]
+    },
+    {
+      num: '05',
+      slug: 'immune-autonomic-sleep-mvp',
+      file: 'Immune_Autonomic_Sleep_Architecture_MVP.md',
+      shortTitle: '05 · Immune, Autonomic & Sleep',
+      pillar: '42 Maintenance Mechanisms & Full-Organism MVP',
+      title: 'Self-Maintenance, Risk Sensing, and Offline Renewal: The Immune, Autonomic, and Circadian–Sleep Architecture — Completing the Full-Organism Active-Learning MVP',
+      summary: 'Maps 42 immune fault-detection, microglial C1q/C3 pruning, vagal cardiac-risk interoception, and NREM/REM sleep-consolidation mechanisms to defeat lifelong Loss of Plasticity and complete the unified 7+1 Block Full-Organism Architecture (MVP-Full).',
+      words: 5590,
+      readMin: 25,
+      tables: 7,
+      diagrams: 6,
+      highlights: ['42 Mechanisms', 'SHY & C1q Pruning', 'Complete MVP-Full'],
+      sections: [
+        { title: 'Why Plasticity Needs Garbage Collection, Integrity Defense, and Risk Telemetry', slug: 'why-plasticity-needs-garbage-collection-integrity-defense-and-risk-telemetry' },
+        { title: 'Part 1 — Master Catalog of Immune, Autonomic & Sleep-Consolidation Components (42 Core Structures & Signals)', slug: 'part-1-master-catalog-of-immune-autonomic-sleep-consolidation-components-42-core-structures-signals' },
+        { title: 'Part 2 — Macro-Scale System Maps & Canonical Maintenance Loops', slug: 'part-2-macro-scale-system-maps-canonical-maintenance-loops' },
+        { title: 'Part 3 — Evolutionary Cross-Reference & Engineering Technique Overlay', slug: 'part-3-evolutionary-cross-reference-engineering-technique-overlay' },
+        { title: 'Part 4 — Completing the Full Organism: The Master Unified Architecture (MVP-Full)', slug: 'part-4-completing-the-full-organism-the-master-unified-architecture-mvp-full' },
+        { title: 'Part 5 — Where We Stand Now: The Complete 4-Paper Map & Implementation Roadmap', slug: 'part-5-where-we-stand-now-the-complete-4-paper-map-implementation-roadmap' },
+        { title: 'Primary References (Verifiable Sources)', slug: 'primary-references-verifiable-sources' }
+      ]
+    }
+  ];
+
+  function getPaperBySlug(slug) {
+    return PAPERS.find(p => p.slug === slug) || PAPERS[0];
+  }
+
+  function getPaperByFile(filename) {
+    const clean = String(filename || '').split('/').pop().split('#')[0];
+    return PAPERS.find(p => p.file === clean) || null;
+  }
+
+  function getTheme() {
+    try {
+      const saved = localStorage.getItem('dexterity-theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch (_) {}
+    return 'dark';
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('dexterity-theme', theme); } catch (_) {}
+    const btn = document.getElementById('theme-toggle');
+    if (btn) btn.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+  }
+
+  function initTheme(onChange) {
+    const initial = getTheme();
+    applyTheme(initial);
+    const btn = document.getElementById('theme-toggle');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        if (typeof onChange === 'function') onChange(next);
+      });
+    }
+    return initial;
+  }
+
+  return {
+    REPO_BLOB_BASE,
+    PAPERS,
+    slugify,
+    getPaperBySlug,
+    getPaperByFile,
+    getTheme,
+    applyTheme,
+    initTheme
+  };
+})();

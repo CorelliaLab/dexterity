@@ -1,6 +1,8 @@
 # Dexterity — Mouse in a Maze (Co-Attached Mini-Learners & Nonlinear Emotion Curves)
 
 **Live Demo:** https://corellialab.github.io/dexterity/  
+**Research Table of Contents & Paper Reader:** https://corellialab.github.io/dexterity/research/  
+**Interactive Full-Organism System Diagram (General MVP-Full):** https://corellialab.github.io/dexterity/architecture/  
 **Archived 2-Finger Pinch-and-Carry Demo:** [`./pinch_tpush/`](./pinch_tpush/) (Live: https://corellialab.github.io/dexterity/pinch_tpush/)  
 **Position & Architecture Paper (Draft v2.0):** [`./paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md)  
 **Systems Biology & Active Learning Atlas:** [`./paper/Systems_Biology_Active_Learning_Atlas.md`](./paper/Systems_Biology_Active_Learning_Atlas.md)  
@@ -57,6 +59,8 @@ node verify.js
 - [`index.html`](./index.html) — Live 60 FPS interactive Mouse-in-a-Maze 2×2 / A-vs-B sandbox, live S/Inv-U/U/W curve canvases, 3-learner kinematics inspector, and nameless motor-glyph skill bank.
 - [`sim.js`](./sim.js) — Physics, raycasting, dual-component scent field, 5-stage curriculum, and zero-oracle 3-subsystem mouse brain.
 - [`verify.js`](./verify.js) — Zero-Oracle & Nameless-Skill Static Leak Guard + 6-seed 4-scenario A/B benchmark.
+- [`research/`](./research/) — GitHub Pages Research Table of Contents (`research/index.html`) and interactive Markdown/KaTeX/Mermaid Monograph Reader (`research/reader.html`) indexing all 5 papers with deep section links.
+- [`architecture/`](./architecture/) — GitHub Pages interactive, color-coded **Full-Organism Continual Learning Architecture (General MVP-Full)** system diagram (`architecture/index.html`) with 8 circuit filters, flow animation, zoom, SVG export, and paper deep-links.
 - [`pinch_tpush/`](./pinch_tpush/) — Archived 2-agent pinch-and-carry T-push simulation (with Hand Bus, Trust Gate, and live fight telemetry).
 - [`paper/Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md) — Position & Architecture Paper (*Beyond Frozen World Models: A Multi-Timescale Homeostatic Architecture for Continually Plastic Embodied Agency*).
 - [`paper/Systems_Biology_Active_Learning_Atlas.md`](./paper/Systems_Biology_Active_Learning_Atlas.md) — Companion Systems Biology & Active Learning Atlas (72-technique cross-disciplinary pool, 10-tier biological ladder from Virus to Mammal, and unified credit-assignment synthesis).

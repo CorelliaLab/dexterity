@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Table of Contents — Full-Organism Continual Learning Architecture | CorelliaLab Dexterity</title>
+  <meta name="description" content="Complete table of contents, section index, interactive reader, and color-coded full-organism system diagram for the CorelliaLab Dexterity continual learning research corpus." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./site.css" />
+</head>
+<body>
+  <!-- Shared Top Navigation -->
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="./">
+        <span class="brand-mark">Dx</span>
+        <span>CorelliaLab · Dexterity</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">Research Corpus</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link active" href="./">Research TOC</a>
+        <a class="nav-link" href="../architecture/">System Diagram</a>
+        <a class="nav-link" href="../">Mouse Sim</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="toc-container">
+    <!-- Hero Header -->
+    <section class="hero-header">
+      <div class="hero-kicker">CorelliaLab · Continual Embodied Agency Research Archive</div>
+      <h1 class="hero-title">Research Table of Contents</h1>
+      <p class="hero-lead">
+        A five-monograph synthesis tracing how living organisms update their own systems online across nine orders of magnitude in time—combining systems biology, mammalian brain nuclei, endocrine–digestive slow memory, and immune–autonomic–sleep renewal into one general, embodiment-agnostic active-learning architecture.
+      </p>
+      <div class="corpus-stats" id="corpus-stats"></div>
+    </section>
+
+    <!-- Featured Interactive Architecture Diagram -->
+    <section class="featured-diagram" aria-labelledby="featured-diagram-heading">
+      <div class="featured-top">
+        <div>
+          <div class="featured-label">Interactive Reference Map · 8 Color-Coded Circuits</div>
+          <h2 id="featured-diagram-heading">Full-Organism Continual Learning Architecture (General MVP-Full)</h2>
+          <p>
+            Explore all 7 core blocks plus the optional asynchronous cortex in one embodiment-agnostic interactive diagram. Solo or overlay individual circuits, inspect biological homologs and control rules, or export a standalone SVG.
+          </p>
+        </div>
+        <a class="btn btn-primary" href="../architecture/">Open Interactive Diagram &rarr;</a>
+      </div>
+      <div class="circuit-swatch-row" aria-label="Eight color-coded architectural circuits">
+        <div class="circuit-swatch"><span class="swatch-dot" style="background:#06b6d4"></span>1. Fast Actuation &amp; Sensing</div>
+        <div class="circuit-swatch"><span class="swatch-dot" style="background:#22c55e"></span>2. Basal Ganglia &amp; Thalamus</div>
+        <div class="circuit-swatch"><span class="swatch-dot" style="background:#ef4444"></span>3. Homeostasis &amp; Anti-Reward</div>
+        <div class="circuit-swatch"><span class="swatch-dot" style="background:#f59e0b"></span>4. 4-Rail Neuromodulators</div>
+        <div class="circuit-swatch"><span class="swatch-dot" style="background:#a855f7"></span>5. Hippocampus &amp; Replay</div>
+        <div class="circuit-swatch"><span class="swatch-dot" style="background:#ec4899"></span>6. Endocrine &amp; Metabolism</div>
+        <div class="circuit-swatch"><span class="swatch-dot" style="background:#14b8a6"></span>7. Immune, Autonomic &amp; Sleep</div>
+        <div class="circuit-swatch"><span class="swatch-dot" style="background:#3b82f6"></span>8. Optional Async Cortex</div>
+      </div>
+    </section>
+
+    <!-- Papers Table of Contents -->
+    <section aria-labelledby="papers-heading">
+      <div class="toc-toolbar">
+        <h2 class="section-heading" id="papers-heading">Monographs &amp; Section Index (Recommended Reading Order)</h2>
+        <input
+          id="toc-search"
+          class="search-input"
+          type="search"
+          placeholder="Filter papers or sections (e.g. sleep, nuclei, gland, credit)..."
+          aria-label="Filter papers or sections"
+        />
+      </div>
+
+      <div id="paper-list" class="paper-list"></div>
+    </section>
+
+    <!-- Related Interactive Prototypes -->
+    <section class="prototypes-section" aria-labelledby="prototypes-heading">
+      <h2 class="section-heading" id="prototypes-heading">Earlier Interactive Prototypes in This Repository</h2>
+      <div class="proto-grid">
+        <a class="proto-card" href="../">
+          <h3>Mouse-in-a-Maze Sandbox &rarr;</h3>
+          <p>60 FPS zero-oracle browser prototype demonstrating co-attached decentralized mini-learners, nameless organic skills, and plastic vs. fixed S/Inv-U/U/W emotion curves.</p>
+        </a>
+        <a class="proto-card" href="../pinch_tpush/">
+          <h3>2-Finger Pinch-and-Carry Demo (Archived) &rarr;</h3>
+          <p>Earlier 2-agent cooperative manipulation prototype featuring a shared Hand Bus, Trust Gate, and live conflict telemetry.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script src="./papers.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const { PAPERS, REPO_BLOB_BASE, initTheme } = window.DexteritySite;
+      initTheme();
+
+      // Aggregate corpus stats
+      const totalWords = PAPERS.reduce((s, p) => s + p.words, 0);
+      const totalRead = PAPERS.reduce((s, p) => s + p.readMin, 0);
+      const totalTables = PAPERS.reduce((s, p) => s + p.tables, 0);
+      const totalDiagrams = PAPERS.reduce((s, p) => s + p.diagrams, 0);
+      document.getElementById('corpus-stats').innerHTML = `
+        <span><strong>${PAPERS.length}</strong> Monographs</span>
+        <span><strong>${totalWords.toLocaleString()}</strong> Words (~${totalRead} min total)</span>
+        <span><strong>${totalTables}</strong> Reference Tables</span>
+        <span><strong>${totalDiagrams}</strong> Embedded Diagrams + 1 Master Interactive Map</span>
+      `;
+
+      const listEl = document.getElementById('paper-list');
+      const searchEl = document.getElementById('toc-search');
+
+      function renderList(query) {
+        const q = (query || '').trim().toLowerCase();
+        const filtered = PAPERS.filter(p => {
+          if (!q) return true;
+          const hay = [
+            p.title,
+            p.pillar,
+            p.summary,
+            ...p.highlights,
+            ...p.sections.map(s => s.title)
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="paper-entry" style="text-align:center;color:var(--muted);">
+              No papers or sections matched "<strong>${query.replace(/</g, '&lt;')}</strong>".
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(p => {
+          const readerUrl = `./reader.html?paper=${encodeURIComponent(p.slug)}`;
+          const rawUrl = `../paper/${p.file}`;
+          const ghUrl = `${REPO_BLOB_BASE}${p.file}`;
+
+          const secHtml = p.sections.map(sec => `
+            <li>
+              <a href="${readerUrl}#${sec.slug}">${sec.title}</a>
+            </li>
+          `).join('');
+
+          return `
+            <article class="paper-entry">
+              <div class="paper-head">
+                <div class="paper-index-row">
+                  <span class="paper-num">Paper ${p.num}</span>
+                  <span class="paper-pillar">${p.pillar}</span>
+                </div>
+                <div class="paper-metrics">
+                  <span class="meta-chip">${p.words.toLocaleString()} words · ~${p.readMin}m</span>
+                  <span class="meta-chip">${p.tables} tables · ${p.diagrams} diagrams</span>
+                </div>
+              </div>
+              <h3 class="paper-title"><a href="${readerUrl}">${p.title}</a></h3>
+              <p class="paper-summary">${p.summary}</p>
+              <div class="paper-sections-label">Sections (click to jump directly)</div>
+              <ul class="section-toc-grid">${secHtml}</ul>
+              <div class="paper-actions">
+                <a class="btn btn-primary" href="${readerUrl}">Read Monograph &rarr;</a>
+                <a class="btn" href="${rawUrl}" target="_blank" rel="noopener">Raw Markdown (.md)</a>
+                <a class="btn" href="${ghUrl}" target="_blank" rel="noopener">View on GitHub</a>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      renderList('');
+      searchEl.addEventListener('input', (e) => renderList(e.target.value));
+    })();
+  </script>
+</body>
+</html>
