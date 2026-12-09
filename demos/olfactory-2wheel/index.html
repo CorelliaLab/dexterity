@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 01: Olfactory + 2-Wheel (MVP-Full Architecture) | CorelliaLab Dexterity</title>
+  <meta name="description" content="Live 60 FPS zero-cheat black-box test bench running our canonical MVP-Full continual-learning organism in an olfactory 2-wheel survival arena." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../research/site.css" />
+  <style>
+    .sim-page {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sim-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .badge-mvp {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 42%, transparent);
+    }
+
+    .badge-contract {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+
+    .sim-header h1 {
+      margin: 0;
+      font-size: clamp(1.18rem, 2.1vw, 1.48rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sim-sub {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-select {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .speed-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .speed-group button {
+      border: none;
+      background: transparent;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .speed-group button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Main Workspace Grid */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.95fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sim-grid.blind-only {
+      grid-template-columns: 1fr;
+      max-width: 960px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1060px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.8rem;
+    }
+
+    .panel-bar-title {
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .panel-bar-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .arena-wrap {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #arena-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 600 / 420;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .io-box {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 680px) {
+      .io-box { grid-template-columns: 1fr; }
+    }
+
+    .io-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+    }
+
+    .io-card-title {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+    }
+
+    /* Read-Only Observer Column */
+    .observer-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .obs-section {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+
+    .obs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .obs-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .obs-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .meter-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .meter-row:last-child { margin-bottom: 0; }
+    .meter-lbl { color: var(--muted); }
+    .meter-num { text-align: right; color: var(--text); font-weight: 600; }
+
+    .meter-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .bi-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bi-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border-strong);
+    }
+
+    .bi-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+    }
+
+    .sleep-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .sleep-pill.nrem {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: #14b8a6;
+      color: #2dd4bf;
+    }
+
+    .sleep-pill.rem {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: #a855f7;
+      color: #c084fc;
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      margin-bottom: 8px;
+    }
+
+    .matrix-cell {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .slot-chip {
+      padding: 5px 4px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      text-align: center;
+      color: var(--muted);
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .slot-chip.active {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .slot-chip .slot-id {
+      display: block;
+      font-size: 0.72rem;
+    }
+
+    .mini-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .mini-stats strong { color: var(--text); }
+
+    .spec-footer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .spec-footer strong { color: var(--text); }
+    .spec-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../../research/">
+        <span class="brand-mark">Dx</span>
+        <span>CorelliaLab · Dexterity</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">Demo 01 · Olfactory + 2-Wheel</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../../research/">Research TOC</a>
+        <a class="nav-link" href="../../architecture/">System Diagram</a>
+        <a class="nav-link active" href="../">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="sim-page">
+    <section class="sim-header">
+      <div>
+        <div class="sim-badges">
+          <span class="badge-mvp">&#9679; Powered by MVP-Full Architecture (Blocks 0A–5 + THAL)</span>
+          <span class="badge-contract">Zero-Cheat BlackBoxAgent · Port(M=2, K=2, P=2)</span>
+        </div>
+        <h1>Demo 01 — Blind Olfactory + 2-Wheel Survival Test Bench</h1>
+        <p class="sim-sub">
+          World physics sends only anonymous sensor/proprio float arrays and receives only a 2-element locomotive vector. The organism starts completely blank (<code>W_mot = 0</code>, <code>W_D1 = 0</code>, <code>w_V = 0</code>).
+        </p>
+      </div>
+
+      <div class="sim-controls">
+        <button id="btn-play" class="nav-btn primary" type="button">Pause</button>
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button type="button" data-speed="1" class="active">1×</button>
+          <button type="button" data-speed="4">4×</button>
+          <button type="button" data-speed="10">10×</button>
+        </div>
+        <select id="seed-select" class="ctrl-select" aria-label="Seed">
+          <option value="505" selected>Seed 505</option>
+          <option value="303">Seed 303</option>
+          <option value="606">Seed 606</option>
+          <option value="404">Seed 404</option>
+          <option value="202">Seed 202</option>
+          <option value="101">Seed 101</option>
+        </select>
+        <button id="btn-reset" class="nav-btn" type="button">Reset Blank Slate</button>
+        <button id="btn-observer" class="nav-btn" type="button">Observer: ON</button>
+      </div>
+    </section>
+
+    <section id="sim-grid" class="sim-grid">
+      <!-- LEFT: Blind Test-Bench World -->
+      <div class="panel">
+        <div class="panel-bar">
+          <span class="panel-bar-title">Blind Test-Bench World (External Physics Only)</span>
+          <span id="world-clock" class="panel-bar-tag">t = 0.0s · Day (0.15)</span>
+        </div>
+
+        <div class="arena-wrap">
+          <canvas id="arena-canvas" width="600" height="420"></canvas>
+
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-label">Cheese Captures</div>
+              <div id="kpi-caps" class="kpi-val">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Path Efficiency</div>
+              <div id="kpi-eff" class="kpi-val">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Wall Bumps</div>
+              <div id="kpi-bumps" class="kpi-val">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Distance / Still</div>
+              <div id="kpi-dist" class="kpi-val">0 px</div>
+            </div>
+          </div>
+
+          <div class="io-box">
+            <div class="io-card">
+              <div class="io-card-title">World &larr; Organism: actuators[2]</div>
+              <div class="meter-row">
+                <span class="meter-lbl">act[0]</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u0" class="bi-fill" style="background:#06b6d4"></div></div>
+                <span id="val-u0" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">act[1]</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u1" class="bi-fill" style="background:#06b6d4"></div></div>
+                <span id="val-u1" class="meter-num">0.00</span>
+              </div>
+            </div>
+
+            <div class="io-card">
+              <div class="io-card-title">World &rarr; Organism: sensors[2]</div>
+              <div class="meter-row">
+                <span class="meter-lbl">sens[0]</span>
+                <div class="meter-track"><div id="bar-s0" class="meter-fill" style="width:0%;background:#f59e0b"></div></div>
+                <span id="val-s0" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">sens[1]</span>
+                <div class="meter-track"><div id="bar-s1" class="meter-fill" style="width:0%;background:#f59e0b"></div></div>
+                <span id="val-s1" class="meter-num">0.00</span>
+              </div>
+            </div>
+
+            <div class="io-card">
+              <div class="io-card-title">World &rarr; Organism: proprio[2]</div>
+              <div class="meter-row">
+                <span class="meter-lbl">prop[0]</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-p0" class="bi-fill" style="background:#22c55e"></div></div>
+                <span id="val-p0" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">prop[1]</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-p1" class="bi-fill" style="background:#22c55e"></div></div>
+                <span id="val-p1" class="meter-num">0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Strictly Separate Read-Only Organism Observer -->
+      <aside id="observer-panel" class="panel">
+        <div class="panel-bar">
+          <span class="panel-bar-title">Read-Only Organism Observer</span>
+          <span class="panel-bar-tag">organism.inspect() · Hidden from World</span>
+        </div>
+
+        <div class="observer-body">
+          <!-- Block 0A -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#ec4899"></span>Block 0A · Energy Vault &amp; Endocrine</span>
+              <span id="b0a-sub" class="obs-sub">h* = 0.78</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Fast E_f</span>
+              <div class="meter-track"><div id="bar-ef" class="meter-fill" style="width:72%;background:#ec4899"></div></div>
+              <span id="val-ef" class="meter-num">0.72</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Slow E_s</span>
+              <div class="meter-track"><div id="bar-es" class="meter-fill" style="width:78%;background:#f472b6"></div></div>
+              <span id="val-es" class="meter-num">0.78</span>
+            </div>
+            <div class="mini-stats">
+              <span>M_scarcity: <strong id="val-msc">1.00</strong></span>
+              <span>Power Cap: <strong id="val-pcap">1.00</strong></span>
+              <span>Neuropods: <strong id="val-neuro">0</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 0B -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#14b8a6"></span>Block 0B · Immune &amp; Sleep Renewal</span>
+              <span id="sleep-pill" class="sleep-pill">WAKE</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Process S</span>
+              <div class="meter-track"><div id="bar-ps" class="meter-fill" style="width:5%;background:#14b8a6"></div></div>
+              <span id="val-ps" class="meter-num">0.05</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Process C</span>
+              <div class="meter-track"><div id="bar-pc" class="meter-fill" style="width:0%;background:#38bdf8"></div></div>
+              <span id="val-pc" class="meter-num">0.00</span>
+            </div>
+            <div class="mini-stats">
+              <span>Sleep Cycles: <strong id="val-slp">0</strong></span>
+              <span>SHY: <strong id="val-shy">0</strong></span>
+              <span>Pruned Slots: <strong id="val-prn">0</strong></span>
+              <span>Sickness: <strong id="val-sick">0.00</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 1 -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#06b6d4"></span>Block 1 · Learned Body Model (W_mot from 0.0)</span>
+              <span id="b1-conf" class="obs-sub">conf 0%</span>
+            </div>
+            <div class="matrix-grid">
+              <div class="matrix-cell"><span>W[0→p0]</span><strong id="w00">+0.00</strong></div>
+              <div class="matrix-cell"><span>W[0→p1]</span><strong id="w01">+0.00</strong></div>
+              <div class="matrix-cell"><span>W[1→p0]</span><strong id="w10">+0.00</strong></div>
+              <div class="matrix-cell"><span>W[1→p1]</span><strong id="w11">+0.00</strong></div>
+            </div>
+            <div class="mini-stats">
+              <span>Motor Err e_m: <strong id="val-em">0.00</strong></span>
+              <span>Sens Err e_s: <strong id="val-eserr">0.00</strong></span>
+              <span>Value V(z): <strong id="val-vnow">0.00</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 3 -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#f59e0b"></span>Block 3 · 4-Rail Neuromodulatory Bus</span>
+              <span id="b3-recoil" class="obs-sub">Normal</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">DA (Credit)</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-da" class="bi-fill" style="background:#22c55e"></div></div>
+              <span id="val-da" class="meter-num">0.00</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">NE (U-Curve)</span>
+              <div class="meter-track"><div id="bar-ne" class="meter-fill" style="width:35%;background:#f59e0b"></div></div>
+              <span id="val-ne" class="meter-num">0.35</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">ACh (Inv-U)</span>
+              <div class="meter-track"><div id="bar-ach" class="meter-fill" style="width:55%;background:#38bdf8"></div></div>
+              <span id="val-ach" class="meter-num">0.55</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">5-HT (W-Cur)</span>
+              <div class="meter-track"><div id="bar-5ht" class="meter-fill" style="width:60%;background:#a855f7"></div></div>
+              <span id="val-5ht" class="meter-num">0.60</span>
+            </div>
+          </div>
+
+          <!-- Block 4 & 5 -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#a855f7"></span>Blocks 4 &amp; 5 · Unlabeled Skills &amp; SWR Replay</span>
+              <span id="b5-swr" class="obs-sub">SWR: 0 · Tags: 0</span>
+            </div>
+            <div id="slot-grid" class="slot-grid"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="spec-footer">
+      <div>
+        <strong>Zero-Cheat Boundary:</strong> <code>Olfactory2WheelWorld</code> receives only <code>BlackBoxAgent(organism)</code> (hiding <code>inspect()</code> via ES private fields). Verified bit-identical to the canonical Python implementation (<code>organism/python/mvp_full.py</code>) via <code>tests/verify_parity.py</code>.
+      </div>
+      <div class="spec-footer-links">
+        <a href="https://github.com/CorelliaLab/dexterity/blob/main/organism/INTERFACE.md" target="_blank" rel="noopener">Interface Spec</a>
+        <a href="../../architecture/">System Diagram</a>
+        <a href="../">All Demos</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../../research/papers.js"></script>
+  <script type="module">
+    import { createPortConfig, BlackBoxAgent } from '../../organism/js/interface.js';
+    import { MVPFullOrganism } from '../../organism/js/mvp_full.js';
+    import { Olfactory2WheelWorld, createWorldConfig } from '../../worlds/olfactory_2wheel/js/world.js';
+
+    window.DexteritySite.initTheme();
+
+    const canvas = document.getElementById('arena-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let running = true;
+    let speedMult = 1;
+    let observerVisible = true;
+    let currentSeed = 505;
+
+    let world = null;
+    let organism = null;
+    let blackbox = null;
+    let lastTel = null;
+
+    // Build 12 unlabeled skill slot chips once
+    const slotGrid = document.getElementById('slot-grid');
+    const slotEls = [];
+    for (let i = 0; i < 12; i++) {
+      const el = document.createElement('div');
+      el.className = 'slot-chip';
+      el.innerHTML = `<span class="slot-id">#${String(i).padStart(2, '0')}</span><span class="slot-u">0.15</span>`;
+      slotGrid.appendChild(el);
+      slotEls.push(el);
+    }
+
+    function initRun(seed) {
+      currentSeed = seed;
+      world = new Olfactory2WheelWorld(createWorldConfig({ seed }));
+      organism = new MVPFullOrganism(createPortConfig({
+        num_actuators: 2,
+        num_sensors: 2,
+        num_proprio: 2,
+        dt: 1.0 / 60.0,
+        seed,
+      }));
+      // World receives ONLY opaque BlackBoxAgent (cannot call inspect!)
+      blackbox = new BlackBoxAgent(organism);
+      lastTel = world.telemetry();
+      renderWorld();
+      renderReadouts();
+    }
+
+    function setBiBar(el, val, posColor, negColor) {
+      const clamped = Math.max(-1, Math.min(1, val));
+      const pct = Math.abs(clamped) * 50;
+      el.style.width = `${pct.toFixed(1)}%`;
+      el.style.left = clamped >= 0 ? '50%' : `${(50 - pct).toFixed(1)}%`;
+      el.style.background = clamped >= 0 ? posColor : negColor;
+    }
+
+    function fmtSigned(v) {
+      return `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+    }
+
+    function renderWorld() {
+      const w = world.config.width;
+      const h = world.config.height;
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+
+      // Subtle diurnal sky/ambient modulation
+      const phase = world.circadian_phase;
+      const nightFactor = 0.5 * (1 - Math.sin(2 * Math.PI * phase)); // 0 noon, 1 midnight
+
+      ctx.fillStyle = isLight ? '#f4f7fb' : '#0b111d';
+      ctx.fillRect(0, 0, w, h);
+
+      // Night veil
+      if (nightFactor > 0.15) {
+        ctx.fillStyle = isLight
+          ? `rgba(15, 23, 42, ${(nightFactor * 0.14).toFixed(3)})`
+          : `rgba(5, 10, 24, ${(nightFactor * 0.42).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Subtle arena grid
+      ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(148, 163, 184, 0.07)';
+      ctx.lineWidth = 1;
+      for (let gx = 60; gx < w; gx += 60) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 60; gy < h; gy += 60) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      // Radial olfactory scent plume around cheese
+      const cx = world.cheese_x;
+      const cy = world.cheese_y;
+      const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, 240);
+      grad.addColorStop(0.0, 'rgba(245, 158, 11, 0.34)');
+      grad.addColorStop(0.38, 'rgba(245, 158, 11, 0.13)');
+      grad.addColorStop(0.75, 'rgba(245, 158, 11, 0.04)');
+      grad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Iso-scent rings
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.16)';
+      ctx.setLineDash([4, 6]);
+      for (const rad of [75, 150, 225]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Trajectory trail
+      const trail = world.trail;
+      if (trail.length > 1) {
+        for (let i = 1; i < trail.length; i++) {
+          const alpha = (i / trail.length) * 0.65;
+          ctx.strokeStyle = isLight
+            ? `rgba(3, 105, 161, ${alpha.toFixed(3)})`
+            : `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(trail[i - 1][0], trail[i - 1][1]);
+          ctx.lineTo(trail[i][0], trail[i][1]);
+          ctx.stroke();
+        }
+      }
+
+      // Edible cheese
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, world.config.cheese_radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath(); ctx.arc(-3, -2, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(4, 2, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Embodied 2-wheel agent + bilateral olfactory nose tips
+      const ax = world.x;
+      const ay = world.y;
+      const th = world.theta;
+      const r = world.config.body_radius;
+
+      // Pain / absorption halos (world-observable events!)
+      if (world.last_pain > 0.05) {
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(ax, ay, r + 7, 0, Math.PI * 2); ctx.stroke();
+      } else if (world.last_absorbed > 0.0) {
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.9)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(ax, ay, r + 10, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(th);
+
+      // Two wheels (visualizing anonymous actuators[0], actuators[1])
+      ctx.fillStyle = isLight ? '#334155' : '#94a3b8';
+      ctx.fillRect(-7, -r - 3, 14, 4);
+      ctx.fillRect(-7, r - 1, 14, 4);
+
+      // Chassis
+      ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r + 2, r - 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Snout + two bilateral olfactory receptors (sensors[0], sensors[1])
+      const no = world.config.nose_offset;
+      const na = world.config.nose_angle;
+      const lx = Math.cos(-na) * no;
+      const ly = Math.sin(-na) * no;
+      const rx = Math.cos(na) * no;
+      const ry = Math.sin(na) * no;
+
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(r - 2, -4); ctx.lineTo(lx, ly); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r - 2, 4); ctx.lineTo(rx, ry); ctx.stroke();
+
+      const s0 = world.last_sensors[0];
+      const s1 = world.last_sensors[1];
+      ctx.fillStyle = `rgba(245, 158, 11, ${(0.35 + 0.65 * s0).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(lx, ly, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(245, 158, 11, ${(0.35 + 0.65 * s1).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(rx, ry, 3.6, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    function renderReadouts() {
+      const tel = lastTel;
+      const ph = tel.circadian_phase;
+      const dayLabel = ph < 0.5 ? 'Day' : 'Night';
+      document.getElementById('world-clock').textContent =
+        `t = ${tel.time.toFixed(1)}s · ${dayLabel} (${ph.toFixed(2)})`;
+
+      document.getElementById('kpi-caps').textContent = String(tel.captures);
+      document.getElementById('kpi-eff').textContent =
+        tel.mean_efficiency !== null ? `${Math.round(tel.mean_efficiency * 100)}%` : '—';
+      document.getElementById('kpi-bumps').textContent = String(tel.wall_bumps);
+      document.getElementById('kpi-dist').textContent =
+        `${Math.round(tel.total_distance)} px / ${tel.stationary_time.toFixed(0)}s`;
+
+      setBiBar(document.getElementById('bar-u0'), tel.actuators[0], '#06b6d4', '#38bdf8');
+      setBiBar(document.getElementById('bar-u1'), tel.actuators[1], '#06b6d4', '#38bdf8');
+      document.getElementById('val-u0').textContent = fmtSigned(tel.actuators[0]);
+      document.getElementById('val-u1').textContent = fmtSigned(tel.actuators[1]);
+
+      document.getElementById('bar-s0').style.width = `${(tel.sensors[0] * 100).toFixed(1)}%`;
+      document.getElementById('bar-s1').style.width = `${(tel.sensors[1] * 100).toFixed(1)}%`;
+      document.getElementById('val-s0').textContent = tel.sensors[0].toFixed(2);
+      document.getElementById('val-s1').textContent = tel.sensors[1].toFixed(2);
+
+      setBiBar(document.getElementById('bar-p0'), tel.proprio[0], '#22c55e', '#f43f5e');
+      setBiBar(document.getElementById('bar-p1'), tel.proprio[1], '#22c55e', '#a855f7');
+      document.getElementById('val-p0').textContent = fmtSigned(tel.proprio[0]);
+      document.getElementById('val-p1').textContent = fmtSigned(tel.proprio[1]);
+
+      if (!observerVisible) return;
+
+      // Read-only external observer snapshot (NEVER accessible to world physics)
+      const s = organism.inspect();
+
+      // B0A
+      document.getElementById('b0a-sub').textContent = `h* = ${s.b0a.h_star.toFixed(2)}`;
+      document.getElementById('bar-ef').style.width = `${(s.b0a.e_fast * 100).toFixed(1)}%`;
+      document.getElementById('val-ef').textContent = s.b0a.e_fast.toFixed(2);
+      document.getElementById('bar-es').style.width = `${(s.b0a.e_slow * 100).toFixed(1)}%`;
+      document.getElementById('val-es').textContent = s.b0a.e_slow.toFixed(2);
+      document.getElementById('val-msc').textContent = s.b0a.m_scarcity.toFixed(2);
+      document.getElementById('val-pcap').textContent = s.b0a.power_ceiling.toFixed(2);
+      document.getElementById('val-neuro').textContent = String(s.b0a.neuropod_events);
+
+      // B0B
+      const sp = document.getElementById('sleep-pill');
+      sp.textContent = s.b0b.sleep_state;
+      sp.className = 'sleep-pill' + (s.b0b.sleep_state === 'NREM' ? ' nrem' : (s.b0b.sleep_state === 'REM' ? ' rem' : ''));
+      document.getElementById('bar-ps').style.width = `${(s.b0b.process_s * 100).toFixed(1)}%`;
+      document.getElementById('val-ps').textContent = s.b0b.process_s.toFixed(2);
+      document.getElementById('bar-pc').style.width = `${(s.b0b.process_c * 100).toFixed(1)}%`;
+      document.getElementById('val-pc').textContent = s.b0b.process_c.toFixed(2);
+      document.getElementById('val-slp').textContent = String(s.b0b.sleep_cycles);
+      document.getElementById('val-shy').textContent = String(s.b0b.shy_events);
+      document.getElementById('val-prn').textContent = String(s.b0b.pruned_slots_total);
+      document.getElementById('val-sick').textContent = s.b0b.sickness.toFixed(2);
+
+      // B1
+      document.getElementById('b1-conf').textContent = `conf ${Math.round(s.b1.mot_conf * 100)}%`;
+      document.getElementById('w00').textContent = fmtSigned(s.b1.w_mot[0][0]);
+      document.getElementById('w01').textContent = fmtSigned(s.b1.w_mot[0][1]);
+      document.getElementById('w10').textContent = fmtSigned(s.b1.w_mot[1][0]);
+      document.getElementById('w11').textContent = fmtSigned(s.b1.w_mot[1][1]);
+      document.getElementById('val-em').textContent = s.b1.e_m.toFixed(2);
+      document.getElementById('val-eserr').textContent = s.b1.e_s.toFixed(2);
+      document.getElementById('val-vnow').textContent = fmtSigned(s.b2.v_now);
+
+      // B3
+      document.getElementById('b3-recoil').textContent = s.b2.recoil_active ? 'CBF RECOIL' : 'Active';
+      setBiBar(document.getElementById('bar-da'), s.b3.da / 1.5, '#22c55e', '#ef4444');
+      document.getElementById('val-da').textContent = fmtSigned(s.b3.da);
+      document.getElementById('bar-ne').style.width = `${(s.b3.ne * 100).toFixed(1)}%`;
+      document.getElementById('val-ne').textContent = s.b3.ne.toFixed(2);
+      document.getElementById('bar-ach').style.width = `${(s.b3.ach * 100).toFixed(1)}%`;
+      document.getElementById('val-ach').textContent = s.b3.ach.toFixed(2);
+      document.getElementById('bar-5ht').style.width = `${(s.b3.serotonin * 100).toFixed(1)}%`;
+      document.getElementById('val-5ht').textContent = s.b3.serotonin.toFixed(2);
+
+      // B4 & B5
+      document.getElementById('b5-swr').textContent = `SWR: ${s.b5.swr_bursts} · Tags: ${s.b5.buffer_len}`;
+      for (let i = 0; i < 12; i++) {
+        const el = slotEls[i];
+        el.classList.toggle('active', i === s.b4.active_slot);
+        el.querySelector('.slot-u').textContent = s.b4.slot_utility[i].toFixed(2);
+      }
+    }
+
+    // Wire UI controls
+    const btnPlay = document.getElementById('btn-play');
+    btnPlay.addEventListener('click', () => {
+      running = !running;
+      btnPlay.textContent = running ? 'Pause' : 'Play';
+    });
+
+    document.querySelectorAll('.speed-group button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speedMult = Number(btn.dataset.speed);
+        document.querySelectorAll('.speed-group button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    const seedSelect = document.getElementById('seed-select');
+    seedSelect.addEventListener('change', () => initRun(Number(seedSelect.value)));
+    document.getElementById('btn-reset').addEventListener('click', () => initRun(currentSeed));
+
+    const btnObs = document.getElementById('btn-observer');
+    const obsPanel = document.getElementById('observer-panel');
+    const simGrid = document.getElementById('sim-grid');
+    btnObs.addEventListener('click', () => {
+      observerVisible = !observerVisible;
+      obsPanel.style.display = observerVisible ? '' : 'none';
+      simGrid.classList.toggle('blind-only', !observerVisible);
+      btnObs.textContent = observerVisible ? 'Observer: ON' : 'Observer: OFF (Blind)';
+      renderReadouts();
+    });
+
+    // Main 60 FPS loop
+    function loop() {
+      if (running) {
+        for (let i = 0; i < speedMult; i++) {
+          lastTel = world.step(blackbox);
+        }
+        renderWorld();
+        renderReadouts();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    initRun(currentSeed);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

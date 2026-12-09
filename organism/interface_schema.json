@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corellialab.github.io/dexterity/organism/interface_schema.json",
+  "title": "MVP-Full Black-Box Organism-World Interface Contract v1.0",
+  "description": "Strict zero-cheat embodiment-agnostic contract between any blind test-bench world and a self-contained continual-learning organism.",
+  "$defs": {
+    "PortConfig": {
+      "type": "object",
+      "required": ["num_actuators", "num_sensors", "num_proprio"],
+      "additionalProperties": false,
+      "properties": {
+        "num_actuators": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Anonymous effector output vector dimensionality (M)."
+        },
+        "num_sensors": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Anonymous exteroceptive sensory input vector dimensionality (K)."
+        },
+        "num_proprio": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Anonymous body-frame proprioceptive feedback vector dimensionality (P)."
+        },
+        "dt": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.016666666666666666,
+          "description": "Nominal simulation step size in seconds."
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "default": 42,
+          "description": "32-bit unsigned PRNG seed for deterministic reproducibility across Python and JS."
+        }
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "required": ["dt", "sensors", "proprio"],
+      "additionalProperties": false,
+      "properties": {
+        "dt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sensors": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 1,
+          "description": "Anonymous exteroceptive raw readings (length K)."
+        },
+        "proprio": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 1,
+          "description": "Anonymous egocentric body-motion / joint feedback (length P). Never global coordinates."
+        },
+        "absorbed_energy": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Verified physically absorbed energy/calories this tick (0 on deceptive proxies)."
+        },
+        "pain": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Acute nociceptive impact shock scalar."
+        },
+        "damage": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Internal tissue/hardware fault residual."
+        },
+        "strain": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Beat-to-beat actuator / physiological effort strain."
+        },
+        "circadian_phase": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "exclusiveMaximum": 1,
+          "default": null,
+          "description": "Optional external day/night phase in [0, 1)."
+        }
+      }
+    },
+    "Action": {
+      "type": "object",
+      "required": ["actuators"],
+      "additionalProperties": false,
+      "properties": {
+        "actuators": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1.0,
+            "maximum": 1.0
+          },
+          "minItems": 1,
+          "description": "Anonymous effector drive vector (length M), clamped to [-1, 1]."
+        }
+      }
+    }
+  }
+}

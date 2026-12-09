@@ -3,11 +3,13 @@
 > **Project Scope:** Originally started as an embodied manipulation and maze-navigation sandbox (`dexterity`), this repository has evolved into an open research workspace investigating **operational autopoiesis and continually plastic embodied agency**—the gap between *allopoietic* AI task machines (factory automation, frozen policies) and *autopoietic*, self-sustaining organisms that calibrate, defend, learn, and grow online across nine orders of magnitude in time (`1 ms → lifetime`).
 
 ### Quick Links (Live on GitHub Pages)
+- **Interactive Demos (`MVP-Full` + Legacy):** https://corellialab.github.io/dexterity/demos/
+- **Demo 01 — Blind Olfactory + 2-Wheel (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/olfactory-2wheel/
 - **Interactive System Diagram (`MVP-Full`):** https://corellialab.github.io/dexterity/architecture/
 - **Research Table of Contents & Monograph Reader (7 Papers):** https://corellialab.github.io/dexterity/research/
-- **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml) (Live: https://corellialab.github.io/dexterity/architecture/full_organism_architecture.xml)
+- **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
+- **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)
 - **Architecture Design Note (Operational Autopoiesis):** [`./architecture/README.md`](./architecture/README.md)
-- **Earlier Mouse-in-a-Maze Browser Prototype:** https://corellialab.github.io/dexterity/
 
 ---
 
@@ -46,6 +48,27 @@ All monographs are readable in-browser with KaTeX math and interactive Mermaid d
 
 ---
 
+## Zero-Cheat Black-Box Simulation Stack (`MVP-Full` Demos)
+
+To prevent accidental oracle leaks in either direction—and allow independent blind agents to author new test-bench worlds purely from a specification—our simulation stack enforces a hard three-layer separation:
+
+1. **Self-Contained Organism Core ([`organism/python/mvp_full.py`](./organism/python/mvp_full.py) + [`organism/js/mvp_full.js`](./organism/js/mvp_full.js)):** Canonical zero-dependency Python implementation of `MVP-Full` (`Blocks 0A–5 + THAL`) plus an exact 1-to-1 ES Module JS port for GitHub Pages. Supports arbitrary `(M actuators, K sensors, P proprioceptors)` with zero world semantics.
+2. **Black-Box World Interface ([`organism/INTERFACE.md`](./organism/INTERFACE.md) · [`interface_schema.json`](./organism/interface_schema.json)):** Worlds receive ONLY an opaque `BlackBoxAgent` proxy exposing `step(obs) -> { actuators }` (hiding `inspect()`). External visualizers may read vitals via a separate read-only `organism.inspect()` snapshot.
+3. **Blind Test-Bench World 01 — Olfactory + 2-Wheel ([Live Demo](https://corellialab.github.io/dexterity/demos/olfactory-2wheel/) · [`worlds/olfactory_2wheel/`](./worlds/olfactory_2wheel/)):** Enclosed survival arena with bilateral olfactory gradients, real edible cheese, metabolic burn, wall pain, and a diurnal light cycle.
+
+### Automated Verification Suites
+```bash
+python3 tests/verify_parity.py          # Python <-> JS numerical parity (< 1e-9 across 600 ticks + SWR)
+python3 tests/verify_blackbox_leak.py   # Static + runtime anti-cheat audit (0 organism/world leaks)
+python3 tests/bench_olfactory_2wheel.py # 6-seed 300s blind learning benchmark vs. unlearned control
+```
+
+- **Cross-Language Parity (`tests/verify_parity.py`):** Verified `max_abs_diff = 9.95e-13` over 600 closed-loop world ticks + awake reverse SWR burst.
+- **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references in `worlds/`, arbitrary `(M, K, P)` verified.
+- **6-Seed Blind Learning Benchmark (`300 s`, seeds `101..606`):** `MVP-Full` achieves **`4.17`** mean captures (`early 1.83 → late 2.33`, **6.2×** unlearned Random control `0.67`), learns differential-drive `W_mot` from `[[0, 0], [0, 0]]` online, and triggers live `B0B` NREM/REM sleep renewal across every seed.
+
+---
+
 ## Earlier Interactive Prototypes
 
 Before expanding to the general embodiment-agnostic full-organism architecture, we built two concrete zero-oracle browser prototypes testing early principles (co-attached decentralized learning, nameless organic skill banks, and plastic nonlinear emotion curves):
@@ -70,16 +93,23 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 ## Repository Layout
 
 ```text
+├── organism/                             # Self-contained Black-Box MVP-Full Model (ZERO world code)
+│   ├── INTERFACE.md                      # Black-Box World <-> Organism Contract for blind agents
+│   ├── interface_schema.json             # Machine-readable JSON Schema (PortConfig, Observation, Action)
+│   ├── python/                           # Canonical Python core (mvp_full.py, interface.py, prng.py)
+│   └── js/                               # Exact 1-to-1 ES Module JS port (parity < 1e-9)
+├── worlds/
+│   └── olfactory_2wheel/                 # Blind Test-Bench World 01 (Python + JS mirror + README)
+├── demos/
+│   ├── index.html                        # Demos Hub tab (MVP-Full Architecture Demos + Legacy Prototypes)
+│   └── olfactory-2wheel/index.html       # Live 60 FPS Demo 01 UI + toggleable Read-Only Observer
+├── tests/                                # verify_parity.py, verify_blackbox_leak.py, bench_olfactory_2wheel.py
 ├── architecture/
 │   ├── index.html                        # Interactive 8-circuit MVP-Full diagram + design note
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note
-├── research/
-│   ├── index.html                        # GitHub Pages Research Table of Contents
-│   ├── reader.html                       # In-browser Markdown + KaTeX + Mermaid monograph reader
-│   ├── papers.js                         # 7-paper metadata & section-slug manifest
-│   └── site.css                          # Shared editorial dark/light theme stylesheet
+├── research/                             # GitHub Pages Research TOC & interactive 7-paper monograph reader
 ├── paper/                                # All 7 source Markdown monographs
-├── index.html, sim.js, verify.js         # Earlier Mouse-in-a-Maze zero-oracle prototype & benchmark
+├── index.html, sim.js, verify.js         # Legacy Mouse-in-a-Maze prototype & benchmark
 └── pinch_tpush/                          # Archived 2-finger pinch-and-carry prototype
 ```

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Demos — MVP-Full Architecture &amp; Earlier Prototypes | CorelliaLab Dexterity</title>
+  <meta name="description" content="Live interactive browser simulations powered by the general Full-Organism Continual Learning Architecture (MVP-Full), alongside earlier pre-architecture prototypes." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../research/site.css" />
+  <style>
+    .demos-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .demos-hero {
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .demos-hero h1 {
+      margin: 8px 0 12px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.9rem, 3.6vw, 2.55rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .demos-hero p {
+      margin: 0;
+      max-width: 72ch;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+      line-height: 1.65;
+    }
+
+    .demos-spec-bar {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .demo-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .demo-section-head h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .demo-section-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 780px) {
+      .demo-grid { grid-template-columns: 1fr; }
+    }
+
+    .demo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .demo-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .demo-card.featured-mvp {
+      border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+      background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 6%, var(--surface)) 0%, var(--surface) 60%);
+    }
+
+    .demo-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .badge-mvp {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 42%, transparent);
+    }
+
+    .badge-legacy {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .badge-port {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    .demo-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .demo-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+
+    .demo-meta {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .demo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../research/">
+        <span class="brand-mark">Dx</span>
+        <span>CorelliaLab · Dexterity</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">Interactive Demos</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../research/">Research TOC</a>
+        <a class="nav-link" href="../architecture/">System Diagram</a>
+        <a class="nav-link active" href="./">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="demos-container">
+    <section class="demos-hero">
+      <div class="hero-kicker">CorelliaLab · Live Test-Bench Worlds &amp; Historical Prototypes</div>
+      <h1>Interactive Demos</h1>
+      <p>
+        Every simulation marked <strong>MVP-Full Architecture</strong> runs our self-contained, embodiment-agnostic continual-learning organism strictly behind the zero-cheat <code>BlackBoxAgent</code> interface—worlds never see internal brain state, and the organism never sees world geometry, target locations, or appendage semantics.
+      </p>
+      <div class="demos-spec-bar">
+        <a class="btn" href="../architecture/">View MVP-Full System Diagram</a>
+        <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/organism/INTERFACE.md" target="_blank" rel="noopener">Black-Box World Interface Spec</a>
+        <a class="btn" href="../architecture/full_organism_architecture.xml" target="_blank" rel="noopener">Agent XML Spec</a>
+      </div>
+    </section>
+
+    <!-- MVP-Full Architecture Demos -->
+    <section aria-labelledby="mvp-demos-heading">
+      <div class="demo-section-head">
+        <h2 id="mvp-demos-heading">MVP-Full Architecture Demos</h2>
+        <span class="demo-section-sub">Canonical Python core + parity-verified ES Module JS port · Strict Black-Box World Contract</span>
+      </div>
+
+      <div class="demo-grid">
+        <article class="demo-card featured-mvp">
+          <div>
+            <div class="demo-badges">
+              <span class="badge-mvp">&#9679; MVP-Full Architecture</span>
+              <span class="badge-port">Port: 2 Actuators · 2 Sensors · 2 Proprio</span>
+            </div>
+            <h3>Demo 01 — Olfactory + 2-Wheel Mouse &amp; Cheese</h3>
+            <p>
+              A minimal pure-olfactory survival arena with continuous scent gradients, real edible cheese, metabolic burn, wall nociception, and a diurnal light cycle. The blank-slate organism starts with <code>W_mot = 0</code> and zero knowledge of differential drive or olfaction, calibrating kinematics online via <code>B1</code> RLS, learning chemotaxis via <code>B4</code>/<code>B5</code> reverse SWR replay, and renewing plasticity through offline <code>B0B</code> sleep cycles.
+            </p>
+            <div class="demo-meta">
+              <span>Zero-Oracle Audited</span>
+              <span>·</span>
+              <span>Blind Test Bench</span>
+              <span>·</span>
+              <span>Read-Only UI Observer</span>
+            </div>
+          </div>
+          <div class="demo-actions">
+            <a class="btn btn-primary" href="./olfactory-2wheel/">Launch Demo 01 &rarr;</a>
+            <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/olfactory_2wheel/README.md" target="_blank" rel="noopener">World Spec</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Legacy / Earlier Prototypes -->
+    <section aria-labelledby="legacy-demos-heading">
+      <div class="demo-section-head">
+        <h2 id="legacy-demos-heading">Earlier Pre-Architecture Prototypes</h2>
+        <span class="demo-section-sub">Historical browser experiments that motivated the general MVP-Full architecture</span>
+      </div>
+
+      <div class="demo-grid">
+        <article class="demo-card">
+          <div>
+            <div class="demo-badges">
+              <span class="badge-legacy">Pre-MVP Prototype</span>
+              <span class="badge-port">3 Co-Attached Learners · 5-Stage Maze</span>
+            </div>
+            <h3>Mouse-in-a-Maze Sandbox (Legacy)</h3>
+            <p>
+              60 FPS zero-oracle prototype testing co-attached Left Wheel, Right Wheel, and Narrow-FOV Eye Gaze mini-learners with a live Plastic vs. Fixed <code>S / Inv-U / U / W</code> emotion-curve A/B test on the Stage 5 Delayed-Gratification Wall Trap.
+            </p>
+            <div class="demo-meta">
+              <span>2×2 &amp; A/B Split View</span>
+              <span>·</span>
+              <span>Nameless Skill Bank (#01–#24)</span>
+            </div>
+          </div>
+          <div class="demo-actions">
+            <a class="btn" href="../">Open Legacy Mouse Sim &rarr;</a>
+          </div>
+        </article>
+
+        <article class="demo-card">
+          <div>
+            <div class="demo-badges">
+              <span class="badge-legacy">Pre-MVP Prototype · Archived</span>
+              <span class="badge-port">2-Agent Cooperative Manipulation</span>
+            </div>
+            <h3>2-Finger Pinch-and-Carry (T-Push)</h3>
+            <p>
+              Earlier two-agent embodied manipulation prototype investigating shared mechanical coupling via a Hand Bus, Trust Gate arbitration, and live push/pull conflict telemetry.
+            </p>
+            <div class="demo-meta">
+              <span>Hand Bus</span>
+              <span>·</span>
+              <span>Trust Gate</span>
+              <span>·</span>
+              <span>Conflict Telemetry</span>
+            </div>
+          </div>
+          <div class="demo-actions">
+            <a class="btn" href="../pinch_tpush/">Open 2-Finger Demo &rarr;</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="../research/papers.js"></script>
+  <script>
+    window.DexteritySite.initTheme();
+  </script>
+</body>
+</html>
