@@ -1118,7 +1118,7 @@
       currCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
       currCtx.textAlign = 'left';
       currCtx.textBaseline = 'top';
-      currCtx.fillText(isP2 ? 'wait' : 'px', 4, padT);
+      currCtx.fillText(isP2 ? 'wait' : 'px', padL + 6, padT);
       currCtx.textAlign = 'center';
       currCtx.textBaseline = 'bottom';
       currCtx.fillText(
@@ -1367,7 +1367,10 @@
         ctx.restore();
       } else {
         // Program 2 Fasting / Scarcity Banner (external world overlay)
-        const bannerText = `PROGRAM 2 SCARCITY WAIT · CHEESE IN ${fmtDelay(world.wait_remaining)} (${world.wait_remaining.toFixed(0)}s)`;
+        const waitText = world.wait_remaining >= 60.0
+          ? `${fmtDelay(world.wait_remaining)} (${Math.ceil(world.wait_remaining)}s)`
+          : fmtDelay(world.wait_remaining);
+        const bannerText = `PROGRAM 2 SCARCITY WAIT · CHEESE IN ${waitText}`;
         ctx.save();
         ctx.font = '600 11px "JetBrains Mono", monospace';
         const tw = ctx.measureText(bannerText).width + 24;
