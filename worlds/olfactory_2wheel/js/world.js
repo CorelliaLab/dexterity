@@ -5,8 +5,11 @@
  * Zero-cheat design:
  * - Interacts with the agent ONLY via `BlackBoxAgent.step(obs) -> { actuators }`.
  * - Never accesses organism internals, weights, neuromodulators, or sleep flags.
- * - Optional Parental Logarithmic Curriculum shapes ONLY physical cheese spawns
- *   and trial grading without leaking class labels into the organism.
+ * - Optional 2-Program Parental Logarithmic Curriculum shapes ONLY physical cheese spawns
+ *   and inter-food wait timing without leaking curriculum metadata into the organism:
+ *     * Program 1 (Spatial Distance): 30 px -> 430 px logarithmically across C0..C9.
+ *     * Program 2 (Temporal Scarcity): begins automatically after Program 1 completion;
+ *       inter-food wait delay grows logarithmically from 0 s -> 450 s (3.0 simulated days).
  */
 
 import { Mulberry32 } from '../../../organism/js/prng.js';
@@ -31,12 +34,22 @@ export function createWorldConfig(overrides = {}) {
 
     // Parental Logarithmic Curriculum settings (world-side coaching ONLY!)
     curriculum: true,
+    start_program: 1,
     num_classes: 10,
     x_max: 100.0,
     log_k: 0.08,
     spacing_power: 2.0,
+    // Program 1: Distance difficulty (px)
     d_min: 30.0,
     d_max: 430.0,
+    // Program 2: Temporal Scarcity wait difficulty (seconds; 450s = 3.0 simulated days)
+    p2_delay_min: 0.0,
+    p2_delay_max: 450.0,
+    p2_log_k: 0.08,
+    p2_spacing_power: 2.0,
+    p2_min_dist: 165.0,
+    p2_max_dist: 430.0,
+    // Shared C-grade mastery & anti-overfitting trial mix
     pass_threshold: 0.70,
     window_size: 10,
     min_trials_promote: 7,
@@ -56,7 +69,27 @@ export function buildCurriculumCurve(c) {
     const xVal = c.x_max * Math.pow(frac, c.spacing_power);
     const yFrac = Math.log(1.0 + c.log_k * xVal) / denom;
     const dist = c.d_min + (c.d_max - c.d_min) * yFrac;
-    pts.push({ class_idx: idx, x: xVal, dist });
+    pts.push({ class_idx: idx, x: xVal, dist, value: dist });
+  }
+  return pts;
+}
+
+export function buildProgram2Curve(c) {
+  const denom = Math.log(1.0 + c.p2_log_k * c.x_max);
+  const pts = [];
+  const n = Math.max(2, c.num_classes);
+  for (let idx = 0; idx < n; idx++) {
+    const frac = idx / (n - 1);
+    const xVal = c.x_max * Math.pow(frac, c.p2_spacing_power);
+    const yFrac = Math.log(1.0 + c.p2_log_k * xVal) / denom;
+    const delay = c.p2_delay_min + (c.p2_delay_max - c.p2_delay_min) * yFrac;
+    pts.push({
+      class_idx: idx,
+      x: xVal,
+      delay,
+      days: delay / c.day_period_sec,
+      value: delay,
+    });
   }
   return pts;
 }
@@ -71,17 +104,21 @@ export class Olfactory2WheelWorld {
   constructor(config = null) {
     this.config = config ? createWorldConfig(config) : createWorldConfig();
     this._rng = new Mulberry32(this.config.seed);
-    this._curve = buildCurriculumCurve(this.config);
+    this._p1_curve = buildCurriculumCurve(this.config);
+    this._p2_curve = buildProgram2Curve(this.config);
     this.reset();
   }
 
   reset(seed = null) {
     this._rng = new Mulberry32(seed !== null ? seed : this.config.seed);
     const c = this.config;
-    this._curve = buildCurriculumCurve(c);
+    this._p1_curve = buildCurriculumCurve(c);
+    this._p2_curve = buildProgram2Curve(c);
     this.tick = 0;
     this.time = 0.0;
-    this.circadian_phase = 0.15;
+    this._initial_phase = 0.15; // Start mid-morning of Day 0
+    this.day_num = 0;
+    this.circadian_phase = this._initial_phase;
 
     // Body state (strictly private to world physics)
     this.x = c.width * 0.5;
@@ -91,12 +128,17 @@ export class Olfactory2WheelWorld {
     this.omega = 0.0;
 
     // Parental Curriculum state (strictly world-only)
+    this.program_idx = c.start_program === 2 ? 2 : 1;
+    this.program1_completed = this.program_idx > 1;
+    this.program1_completed_time = null;
+    this.program1_completed_day = null;
     this.class_idx = 0;
     this.graduated = false;
     this._class_window = [];
     this.promotion_history = [];
     this.trial_type = 'standard';
     this.trial_target_dist = c.d_min;
+    this.trial_target_delay = 0.0;
     this.trial_active_time = 0.0;
     this.trial_time_limit = 6.0;
     this.trial_paused = false;
@@ -105,6 +147,10 @@ export class Olfactory2WheelWorld {
     this.total_fails = 0;
     this.recent_trials = [];
 
+    // Active edible target & Program 2 inter-food waiting timer
+    this.cheese_present = true;
+    this.wait_remaining = 0.0;
+    this.wait_total = 0.0;
     this.cheese_x = 0.0;
     this.cheese_y = 0.0;
     this._spawn_dist = 0.0;
@@ -131,7 +177,12 @@ export class Olfactory2WheelWorld {
     this.trail = [[this.x, this.y]];
   }
 
+  _activeCurve() {
+    return this.program_idx === 1 ? this._p1_curve : this._p2_curve;
+  }
+
   _distToCheese() {
+    if (!this.cheese_present) return 0.0;
     return Math.hypot(this.cheese_x - this.x, this.cheese_y - this.y);
   }
 
@@ -149,7 +200,7 @@ export class Olfactory2WheelWorld {
     let bestY = margin;
     let bestErr = 1e9;
 
-    for (let i = 0; i < 42; i++) {
+    for (let k = 0; k < 42; k++) {
       const ang = this._rng.uniform(-Math.PI, Math.PI);
       const px = this.x + Math.cos(ang) * targetDist;
       const py = this.y + Math.sin(ang) * targetDist;
@@ -182,9 +233,9 @@ export class Olfactory2WheelWorld {
     return [bestX, bestY];
   }
 
-  _sampleCurriculumDistance() {
+  _sampleProgram1Distance() {
     const c = this.config;
-    const cur = this._curve[this.class_idx];
+    const cur = this._p1_curve[this.class_idx];
     const mu = cur.dist;
     const sigma = Math.max(6.0, c.variance_frac * mu);
 
@@ -194,7 +245,7 @@ export class Olfactory2WheelWorld {
       const d = this._rng.uniform(c.d_min, hi);
       return [d, 'curveball'];
     }
-    if (this.class_idx < this._curve.length - 1 && u < c.curveball_prob + c.zinger_prob) {
+    if (this.class_idx < this._p1_curve.length - 1 && u < c.curveball_prob + c.zinger_prob) {
       const lo = Math.min(c.d_max, mu + 65.0);
       const hi = Math.min(c.d_max, mu + 150.0);
       const d = this._rng.uniform(lo, Math.max(lo, hi));
@@ -206,13 +257,56 @@ export class Olfactory2WheelWorld {
     return [d, 'standard'];
   }
 
+  _sampleProgram2Delay() {
+    const c = this.config;
+    const cur = this._p2_curve[this.class_idx];
+    const mu = cur.delay;
+    const sigma = Math.max(2.0, c.variance_frac * mu);
+
+    const u = this._rng.nextFloat();
+    if (this.class_idx > 0 && u < c.curveball_prob) {
+      const hi = Math.max(1.0, 0.55 * mu);
+      const delay = this._rng.uniform(c.p2_delay_min, hi);
+      return [delay, 'curveball'];
+    }
+    if (this.class_idx < this._p2_curve.length - 1 && u < c.curveball_prob + c.zinger_prob) {
+      const lo = Math.min(c.p2_delay_max, mu + 45.0);
+      const hi = Math.min(c.p2_delay_max, mu + 120.0);
+      const delay = this._rng.uniform(lo, Math.max(lo, hi));
+      return [delay, 'zinger'];
+    }
+
+    if (this.class_idx === 0 && c.p2_delay_min <= 0.0) {
+      return [0.0, 'standard'];
+    }
+    let delay = mu + this._rng.gaussian() * sigma;
+    delay = Math.max(c.p2_delay_min, Math.min(c.p2_delay_max, delay));
+    return [delay, 'standard'];
+  }
+
+  _materializeProgram2Cheese() {
+    const c = this.config;
+    const targetD = this._rng.uniform(c.p2_min_dist, c.p2_max_dist);
+    const [cx, cy] = this._spawnAtDistance(targetD);
+    this.cheese_x = cx;
+    this.cheese_y = cy;
+    this.cheese_present = true;
+    this.wait_remaining = 0.0;
+    this._spawn_dist = this._distToCheese();
+    this.trial_target_dist = this._spawn_dist;
+    this.trial_active_time = 0.0;
+    this.trial_time_limit = 4.5 + this._spawn_dist / 26.0;
+    this._since_last_capture = 0.0;
+    this._dist_since_capture = 0.0;
+  }
+
   _spawnNextCheese() {
     const c = this.config;
     if (!c.curriculum) {
       const margin = 52.0;
       let bestX = margin;
       let bestY = margin;
-      for (let i = 0; i < 30; i++) {
+      for (let k = 0; k < 30; k++) {
         const cx = this._rng.uniform(margin, c.width - margin);
         const cy = this._rng.uniform(margin, c.height - margin);
         bestX = cx;
@@ -221,23 +315,49 @@ export class Olfactory2WheelWorld {
       }
       this.cheese_x = bestX;
       this.cheese_y = bestY;
+      this.cheese_present = true;
+      this.wait_remaining = 0.0;
+      this.wait_total = 0.0;
       this.trial_type = 'random';
       this._spawn_dist = this._distToCheese();
       this.trial_target_dist = this._spawn_dist;
+      this.trial_target_delay = 0.0;
       this.trial_active_time = 0.0;
       this.trial_time_limit = 9999.0;
       return;
     }
 
-    const [targetD, tType] = this._sampleCurriculumDistance();
-    const [cx, cy] = this._spawnAtDistance(targetD);
-    this.cheese_x = cx;
-    this.cheese_y = cy;
+    if (this.program_idx === 1) {
+      const [targetD, tType] = this._sampleProgram1Distance();
+      const [cx, cy] = this._spawnAtDistance(targetD);
+      this.cheese_x = cx;
+      this.cheese_y = cy;
+      this.cheese_present = true;
+      this.wait_remaining = 0.0;
+      this.wait_total = 0.0;
+      this.trial_type = tType;
+      this._spawn_dist = this._distToCheese();
+      this.trial_target_dist = this._spawn_dist;
+      this.trial_target_delay = 0.0;
+      this.trial_active_time = 0.0;
+      this.trial_time_limit = 4.5 + this._spawn_dist / 26.0;
+      return;
+    }
+
+    // Program 2: Temporal Scarcity curriculum (wait delay before cheese appears!)
+    const [targetDelay, tType] = this._sampleProgram2Delay();
     this.trial_type = tType;
-    this._spawn_dist = this._distToCheese();
-    this.trial_target_dist = this._spawn_dist;
-    this.trial_active_time = 0.0;
-    this.trial_time_limit = 4.5 + this._spawn_dist / 26.0;
+    this.trial_target_delay = targetDelay;
+    this.wait_total = targetDelay;
+    this.wait_remaining = targetDelay;
+    if (targetDelay <= 1e-6) {
+      this._materializeProgram2Cheese();
+    } else {
+      this.cheese_present = false;
+      this.trial_active_time = 0.0;
+      this.trial_time_limit = 0.0;
+      this.trial_target_dist = 0.0;
+    }
   }
 
   _recordTrialOutcome(passed) {
@@ -246,11 +366,15 @@ export class Olfactory2WheelWorld {
     if (passed) this.total_passes += 1;
     else this.total_fails += 1;
 
-    const cur = this._curve[this.class_idx];
+    const curve = this._activeCurve();
+    const cur = curve[this.class_idx];
     this.recent_trials.push({
+      program_idx: this.program_idx,
       class_idx: this.class_idx,
       x: cur.x,
       dist: this.trial_target_dist,
+      delay: this.trial_target_delay,
+      value: this.program_idx === 1 ? this.trial_target_dist : this.trial_target_delay,
       trial_type: this.trial_type,
       passed: Boolean(passed),
     });
@@ -263,24 +387,51 @@ export class Olfactory2WheelWorld {
       const passes = this._class_window.reduce((a, b) => a + b, 0);
       const rate = passes / this._class_window.length;
       if (rate >= c.pass_threshold) {
-        if (this.class_idx < this._curve.length - 1) {
+        if (this.class_idx < curve.length - 1) {
           this.class_idx += 1;
           this._class_window = [];
-          this.promotion_history.push({ class_idx: this.class_idx, time: this.time });
+          this.promotion_history.push({
+            program_idx: this.program_idx,
+            class_idx: this.class_idx,
+            time: this.time,
+            day: this.day_num,
+          });
+        } else if (this.program_idx === 1) {
+          // Program 1 mastered -> seamlessly advance into Program 2 (Temporal Scarcity)!
+          this.program1_completed = true;
+          this.program1_completed_time = this.time;
+          this.program1_completed_day = this.day_num;
+          this.program_idx = 2;
+          this.class_idx = 0;
+          this._class_window = [];
+          this.recent_trials = [];
+          this.promotion_history.push({
+            program_idx: 2,
+            class_idx: 0,
+            time: this.time,
+            day: this.day_num,
+          });
         } else if (!this.graduated) {
           this.graduated = true;
-          this.promotion_history.push({ class_idx: this._curve.length, time: this.time });
+          this.promotion_history.push({
+            program_idx: 2,
+            class_idx: curve.length,
+            time: this.time,
+            day: this.day_num,
+          });
         }
       }
     }
   }
 
   scentAt(px, py) {
+    if (!this.cheese_present) return 0.0;
     const d = Math.hypot(px - this.cheese_x, py - this.cheese_y);
     return Math.exp(-d / this.config.scent_lambda);
   }
 
   _sampleBilateralOlfaction() {
+    if (!this.cheese_present) return [0.0, 0.0];
     const c = this.config;
     const lx = this.x + Math.cos(this.theta - c.nose_angle) * c.nose_offset;
     const ly = this.y + Math.sin(this.theta - c.nose_angle) * c.nose_offset;
@@ -294,8 +445,13 @@ export class Olfactory2WheelWorld {
     const h = dt === null ? c.dt : Number(dt);
     this.tick += 1;
     this.time += h;
-    this._since_last_capture += h;
-    this.circadian_phase = (this.circadian_phase + h / c.day_period_sec) % 1.0;
+    const totalDays = this._initial_phase + this.time / c.day_period_sec;
+    this.day_num = Math.floor(totalDays);
+    this.circadian_phase = totalDays % 1.0;
+
+    if (this.cheese_present) {
+      this._since_last_capture += h;
+    }
 
     // 1. Sample anonymous observations
     const sensors = this._sampleBilateralOlfaction();
@@ -357,7 +513,9 @@ export class Olfactory2WheelWorld {
     this.y = ny;
     const stepDist = Math.hypot(this.x - prevX, this.y - prevY);
     this.total_distance += stepDist;
-    this._dist_since_capture += stepDist;
+    if (this.cheese_present) {
+      this._dist_since_capture += stepDist;
+    }
 
     const isStill = Math.abs(this.v_fwd) < 2.0 && Math.abs(this.omega) < 0.05;
     if (isStill) {
@@ -365,11 +523,6 @@ export class Olfactory2WheelWorld {
       this._still_streak += h;
     } else {
       this._still_streak = 0.0;
-    }
-
-    this.trial_paused = this._still_streak > 0.5;
-    if (!this.trial_paused) {
-      this.trial_active_time += h;
     }
 
     if (bumping) {
@@ -385,27 +538,41 @@ export class Olfactory2WheelWorld {
     const effort = 0.5 * (u0 * u0 + u1 * u1);
     this.last_strain = 0.06 * effort + (bumping ? 0.28 * effort : 0.0);
 
-    // 5. Physical energy absorption on real cheese contact or curriculum timeout
-    if (this._distToCheese() <= c.eat_radius) {
-      this.last_absorbed = c.cheese_energy;
-      this.captures += 1;
-      this.capture_times.push(this.time);
-      this.capture_durations.push(this._since_last_capture);
-      const neededDist = Math.max(1.0, this._spawn_dist - c.eat_radius);
-      const eff = Math.min(1.0, neededDist / Math.max(this._dist_since_capture, neededDist));
-      this.capture_efficiencies.push(eff);
-      this._recordTrialOutcome(true);
-      this._since_last_capture = 0.0;
-      this._dist_since_capture = 0.0;
-      this._spawnNextCheese();
-    } else if (c.curriculum && this.trial_active_time > this.trial_time_limit) {
+    // 5. Program 2 waiting countdown OR active cheese capture / timeout grading
+    if (!this.cheese_present) {
       this.last_absorbed = 0.0;
-      this._recordTrialOutcome(false);
-      this._since_last_capture = 0.0;
-      this._dist_since_capture = 0.0;
-      this._spawnNextCheese();
+      this.trial_paused = false;
+      this.wait_remaining = Math.max(0.0, this.wait_remaining - h);
+      if (this.wait_remaining <= 0.0) {
+        this._materializeProgram2Cheese();
+      }
     } else {
-      this.last_absorbed = 0.0;
+      this.trial_paused = this._still_streak > 0.5;
+      if (!this.trial_paused) {
+        this.trial_active_time += h;
+      }
+
+      if (this._distToCheese() <= c.eat_radius) {
+        this.last_absorbed = c.cheese_energy;
+        this.captures += 1;
+        this.capture_times.push(this.time);
+        this.capture_durations.push(this._since_last_capture);
+        const neededDist = Math.max(1.0, this._spawn_dist - c.eat_radius);
+        const eff = Math.min(1.0, neededDist / Math.max(this._dist_since_capture, neededDist));
+        this.capture_efficiencies.push(eff);
+        this._recordTrialOutcome(true);
+        this._since_last_capture = 0.0;
+        this._dist_since_capture = 0.0;
+        this._spawnNextCheese();
+      } else if (c.curriculum && this.trial_active_time > this.trial_time_limit) {
+        this.last_absorbed = 0.0;
+        this._recordTrialOutcome(false);
+        this._since_last_capture = 0.0;
+        this._dist_since_capture = 0.0;
+        this._spawnNextCheese();
+      } else {
+        this.last_absorbed = 0.0;
+      }
     }
 
     if (this.tick % 4 === 0) {
@@ -421,14 +588,17 @@ export class Olfactory2WheelWorld {
     const recentEffs = this.capture_efficiencies.slice(-10);
     const winLen = this._class_window.length;
     const winPasses = this._class_window.reduce((a, b) => a + b, 0);
-    const cur = this._curve[this.class_idx];
+    const curve = this._activeCurve();
+    const cur = curve[this.class_idx];
     return {
       tick: this.tick,
       time: this.time,
+      day: this.day_num,
       circadian_phase: this.circadian_phase,
       pose: { x: this.x, y: this.y, theta: this.theta },
       velocity: { v_fwd: this.v_fwd, omega: this.omega },
-      cheese: { x: this.cheese_x, y: this.cheese_y },
+      cheese: { x: this.cheese_x, y: this.cheese_y, present: this.cheese_present },
+      cheese_present: this.cheese_present,
       dist_to_cheese: this._distToCheese(),
       actuators: this.last_actuators.slice(),
       sensors: this.last_sensors.slice(),
@@ -450,11 +620,21 @@ export class Olfactory2WheelWorld {
         : null,
       curriculum: {
         enabled: this.config.curriculum,
+        program_idx: this.program_idx,
+        program1_completed: this.program1_completed,
+        program1_completed_time: this.program1_completed_time,
+        program1_completed_day: this.program1_completed_day,
         class_idx: this.class_idx,
-        num_classes: this._curve.length,
+        num_classes: curve.length,
         graduated: this.graduated,
         class_x: cur.x,
-        class_mean_dist: cur.dist,
+        class_mean_dist: this.program_idx === 1 ? cur.dist : this.trial_target_dist,
+        class_mean_delay: this.program_idx === 2 ? cur.delay : 0.0,
+        class_mean_value: cur.value,
+        y_unit: this.program_idx === 1 ? 'px' : 's',
+        cheese_present: this.cheese_present,
+        wait_remaining: this.wait_remaining,
+        wait_total: this.wait_total,
         pass_threshold: this.config.pass_threshold,
         pass_rate: winLen > 0 ? winPasses / winLen : 0.0,
         window_len: winLen,
@@ -462,12 +642,15 @@ export class Olfactory2WheelWorld {
         window_passes: winPasses,
         trial_type: this.trial_type,
         trial_target_dist: this.trial_target_dist,
+        trial_target_delay: this.trial_target_delay,
         trial_time: this.trial_active_time,
         trial_limit: this.trial_time_limit,
         trial_paused: this.trial_paused,
         total_passes: this.total_passes,
         total_fails: this.total_fails,
-        curve_points: this._curve.map((pt) => ({ ...pt })),
+        curve_points: curve.map((pt) => ({ ...pt })),
+        p1_curve_points: this._p1_curve.map((pt) => ({ ...pt })),
+        p2_curve_points: this._p2_curve.map((pt) => ({ ...pt })),
         promotion_history: this.promotion_history.map((p) => ({ ...p })),
         recent_trials: this.recent_trials.map((t) => ({ ...t })),
       },

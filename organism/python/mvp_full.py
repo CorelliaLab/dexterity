@@ -118,6 +118,7 @@ class MVPFullOrganism:
         self._internal_circadian: float = 0.20
         self._sleep_state: str = "WAKE"  # WAKE | NREM | REM
         self._sleep_timer: float = 0.0
+        self._wake_arousal_timer: float = 0.0
         self._sleep_cycles: int = 0
         self._shy_events: int = 0
         self._pruned_slots_total: int = 0
@@ -252,6 +253,7 @@ class MVPFullOrganism:
         self._dwell_duration: float = 0.55
         self._policy_conf: float = 0.0
         self._plasticity_burn_step: float = 0.0
+        self._wake_plasticity_accum: float = 0.0
 
         # ------------------------------------------------------------------
         # BLOCK 5: Silent-Tag Episodic Buffer & Awake Reverse SWR Replay
@@ -345,12 +347,28 @@ class MVPFullOrganism:
         # 3. Block 0B-2: Sleep Flip-Flop (Process S x Process C + Cytokine Fatigue)
         self._step_b0b_sleep(dt, obs.circadian_phase)
 
-        # Offline NREM/REM sleep enforces motor atonia ([0, ..., 0])
+        # Offline NREM/REM sleep enforces motor atonia ([0, ..., 0]), with passive sensory sentry
         if self._sleep_state != "WAKE":
-            self._u_prev = [0.0] * self._m
-            self._u_ema = [v * 0.9 for v in self._u_ema]
-            self._s_prev = sensors[:]
-            return Action(actuators=[0.0] * self._m)
+            if not self._s_initialized:
+                self._s_fast = sensors[:]
+                self._s_base = sensors[:]
+                self._s_initialized = True
+            else:
+                a_fast = 1.0 - math.exp(-dt / 0.07)
+                for k in range(self._k):
+                    self._s_fast[k] += (sensors[k] - self._s_fast[k]) * a_fast
+            self._psi_val_now = [math.tanh(2.4 * self._s_fast[k]) for k in range(self._k)]
+            self._v_now = self._predict_value(self._psi_val_now)
+            if (self._v_now > 0.10 and self._e_fast < 0.72) or pain > 0.10:
+                self._sleep_state = "WAKE"
+                self._sleep_timer = 0.0
+                self._wake_arousal_timer = 15.0
+                self._v_sel_prev = self._v_now
+            else:
+                self._u_prev = [0.0] * self._m
+                self._u_ema = [v * 0.9 for v in self._u_ema]
+                self._s_prev = sensors[:]
+                return Action(actuators=[0.0] * self._m)
 
         # 4. Block 1: Fast Co-Attached Sensing, Integral Adaptation & RLS Forward Models
         self._step_b1_sensorimotor_update(dt, sensors, proprio, pain)
@@ -378,6 +396,7 @@ class MVPFullOrganism:
         # 9. Block 1a Actuation Synthesis: Realize B4 WTM Latent Setpoint via W_mot
         u_out = self._synthesize_actuation(dt)
 
+        self._wake_plasticity_accum += self._plasticity_burn_step
         self._u_prev = u_out[:]
         ema_a = min(1.0, dt / 0.18)
         for i in range(self._m):
@@ -472,10 +491,12 @@ class MVPFullOrganism:
 
     def _step_b0a_endocrine(self, dt: float, absorbed: float) -> float:
         mean_u2 = sum(u * u for u in self._u_prev) / float(self._m)
+        # Thyroid T3 fasting metabolic downregulation slows waking burn when E_f is low
+        thyroid_scale = 0.50 + 0.50 * self._e_fast
         if self._sleep_state == "WAKE":
-            burn = (0.0022 + 0.0032 * mean_u2) * dt
+            burn = (0.0018 + 0.0028 * mean_u2) * thyroid_scale * dt
         else:
-            burn = 0.0006 * dt
+            burn = 0.0004 * dt
 
         self._e_fast = _clamp(self._e_fast - burn, 0.0, 1.0)
 
@@ -490,16 +511,19 @@ class MVPFullOrganism:
             self._e_fast += to_fast
             overflow = absorbed - to_fast
             if overflow > 0.0:
-                self._e_slow = _clamp(self._e_slow + 0.75 * overflow, 0.0, 1.0)
+                self._e_slow = _clamp(self._e_slow + 0.25 * overflow, 0.0, 1.0)
 
-        if self._e_fast < 0.52 and self._e_slow > 0.05:
-            transfer = min(0.014 * dt, self._e_slow * 0.15 * dt, 0.52 - self._e_fast)
-            self._e_slow -= transfer
+        # 6x slow adipose vault capacity (E_s buffers multi-day droughts into blood glucose E_f)
+        if self._e_fast < 0.52 and self._e_slow > 0.02:
+            transfer = min(0.014 * dt, self._e_slow * 0.90 * dt, 0.52 - self._e_fast)
+            self._e_slow = _clamp(self._e_slow - transfer / 6.0, 0.0, 1.0)
             self._e_fast += transfer
         elif self._e_fast > 0.78 and self._e_slow < 0.98:
-            store = min(0.012 * dt, self._e_fast - 0.78, 0.98 - self._e_slow)
+            store = min(
+                0.012 * dt, self._e_fast - 0.78, (0.98 - self._e_slow) * 4.0
+            )
             self._e_fast -= store
-            self._e_slow += store
+            self._e_slow = _clamp(self._e_slow + store / 4.0, 0.0, 1.0)
 
         scarcity_load = max(0.0, self._h_star - self._e_fast) + 0.6 * max(
             0.0, self._h_star - self._e_slow
@@ -520,8 +544,17 @@ class MVPFullOrganism:
         self._h_star += (target_h - self._h_star) * min(1.0, dt / 60.0)
         self._ultradian_phase = (self._ultradian_phase + dt * 0.05) % 1.0
 
+        mean_s = sum(abs(v) for v in self._s_fast) / float(self._k)
+        barren_quiet = (
+            self._neuropod_events > 0 and self._v_now < 0.05 and mean_s < 0.025
+        )
+
         combined_energy = self._e_fast + 0.45 * self._e_slow
         base_ceil = 0.46 + 0.54 * _clamp(combined_energy / 0.85, 0.0, 1.0)
+        if barren_quiet:
+            base_ceil = min(base_ceil, 0.36 + 0.28 * self._e_fast)
+        elif self._v_now > 0.07:
+            base_ceil = max(base_ceil, 0.88)
         if self._sickness_safe_mode:
             base_ceil *= 0.62
         self._power_ceiling = _clamp(base_ceil, 0.32, 1.0)
@@ -538,6 +571,9 @@ class MVPFullOrganism:
 
         self._process_c = 0.5 * (1.0 - math.sin(2.0 * math.pi * phase))
 
+        if self._wake_arousal_timer > 0.0:
+            self._wake_arousal_timer = max(0.0, self._wake_arousal_timer - dt)
+
         if self._sleep_state == "WAKE":
             wake_accrual = (
                 0.0052 + 0.012 * self._sickness
@@ -545,7 +581,14 @@ class MVPFullOrganism:
             self._process_s = _clamp(self._process_s + wake_accrual, 0.0, 1.0)
 
             sleep_pressure = self._process_s + 0.24 * self._process_c
-            if sleep_pressure >= 0.95 and self._e_fast > 0.18 and self._pain_ema < 0.15:
+            active_hungry_cue = self._v_now > 0.10 and self._e_fast < 0.72
+            if (
+                sleep_pressure >= 0.95
+                and self._e_fast > 0.06
+                and self._pain_ema < 0.15
+                and not active_hungry_cue
+                and self._wake_arousal_timer <= 0.0
+            ):
                 self._sleep_state = "NREM"
                 self._sleep_timer = 0.0
                 self._sleep_cycles += 1
@@ -553,19 +596,19 @@ class MVPFullOrganism:
         elif self._sleep_state == "NREM":
             self._sleep_timer += dt
             self._process_s = _clamp(self._process_s - 0.15 * dt, 0.04, 1.0)
-            if self._sleep_timer >= 5.0 or self._e_fast < 0.14:
+            if self._sleep_timer >= 5.0 or self._e_fast < 0.04:
                 self._sleep_state = "REM"
                 self._sleep_timer = 0.0
                 self._run_rem_recombination()
         else:  # REM
             self._sleep_timer += dt
             self._process_s = _clamp(self._process_s - 0.05 * dt, 0.04, 1.0)
-            if self._sleep_timer >= 2.0 or self._e_fast < 0.14:
+            if self._sleep_timer >= 2.0 or self._e_fast < 0.04:
                 self._sleep_state = "WAKE"
                 self._sleep_timer = 0.0
 
     def _run_nrem_maintenance(self) -> None:
-        """Offline NREM maintenance (e34, e35): SWR archive replay, SHY downscaling, C1q pruning."""
+        """Offline NREM maintenance (e34, e35): SWR archive replay, activity-dependent SHY, C1q pruning."""
         for ep in self._b5_archive:
             for phi, psi_v, slot_idx, weight in ep:
                 v_est = self._predict_value(psi_v)
@@ -582,22 +625,26 @@ class MVPFullOrganism:
                     1.5, self._slot_utility[slot_idx] + 0.04 * weight
                 )
 
-        # SHY multiplicative synaptic renormalization (e34)
-        shy_alpha = 0.96
+        # Activity-dependent SHY multiplicative synaptic renormalization (e34)
+        shy_frac = _clamp(self._wake_plasticity_accum / 12.0, 0.0, 1.0)
+        self._wake_plasticity_accum = 0.0
+        shy_alpha = 1.0 - 0.035 * shy_frac
+        util_decay = 1.0 - 0.08 * shy_frac
+
         for k in range(self._k):
             self._w_val[k] *= shy_alpha
         for j in range(self._n_slots):
             for d in range(self._d_phi):
                 self._w_d1[j][d] *= shy_alpha
                 self._w_d2[j][d] *= shy_alpha
-            self._slot_utility[j] *= 0.92
+            self._slot_utility[j] *= util_decay
         self._shy_events += 1
 
-        # Microglial C1q/C3 pruning: recycle weakest low-utility slot
+        # Microglial C1q/C3 pruning: recycle weakest unused low-utility slot
         weakest = -1
         weak_val = 0.13
         for j in range(self._n_slots):
-            if self._slot_utility[j] < weak_val:
+            if self._slot_utility[j] < weak_val and self._slot_uses[j] < 20:
                 weak_val = self._slot_utility[j]
                 weakest = j
         if weakest >= 0:
@@ -1016,11 +1063,12 @@ class MVPFullOrganism:
                     tr[d] *= 0.25
 
         # 2. Caloric incentive critic w_val: calibrated by verified B5 SWR caloric events,
-        # with ultra-slow passive extinction (never destroyed by wall bumps or head turns).
+        # with Rescorla-Wagner cue-gated extinction (zero forgetting during barren voids!).
         burn = 0.0
-        ext_decay = math.exp(-step_dt / 600.0)
         for k in range(self._k):
-            self._w_val[k] *= ext_decay
+            self._w_val[k] *= math.exp(
+                (-step_dt * abs(self._psi_val_now[k])) / 900.0
+            )
 
         # 3. Basal Ganglia D1/D2 Opponency with Benna-Fusi metaplastic consolidation
         if not in_refract and abs(da_act) > 0.015:

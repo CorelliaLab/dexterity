@@ -102,6 +102,7 @@ export class MVPFullOrganism {
     this._internal_circadian = 0.20;
     this._sleep_state = 'WAKE';
     this._sleep_timer = 0.0;
+    this._wake_arousal_timer = 0.0;
     this._sleep_cycles = 0;
     this._shy_events = 0;
     this._pruned_slots_total = 0;
@@ -216,6 +217,7 @@ export class MVPFullOrganism {
     this._dwell_duration = 0.55;
     this._policy_conf = 0.0;
     this._plasticity_burn_step = 0.0;
+    this._wake_plasticity_accum = 0.0;
 
     // BLOCK 5
     this._b5_capacity = 120;
@@ -305,10 +307,30 @@ export class MVPFullOrganism {
     this._stepB0bSleep(dt, extCirc);
 
     if (this._sleep_state !== 'WAKE') {
-      this._u_prev = new Array(this._m).fill(0.0);
-      this._u_ema = this._u_ema.map((v) => v * 0.9);
-      this._s_prev = sensors.slice();
-      return { actuators: new Array(this._m).fill(0.0) };
+      // Passive thalamic sensory monitoring during sleep (hungry wake-on-salience)
+      if (!this._s_initialized) {
+        this._s_fast = sensors.slice();
+        this._s_base = sensors.slice();
+        this._s_initialized = true;
+      } else {
+        const aFast = 1.0 - Math.exp(-dt / 0.07);
+        for (let k = 0; k < this._k; k++) {
+          this._s_fast[k] += (sensors[k] - this._s_fast[k]) * aFast;
+        }
+      }
+      this._psi_val_now = this._s_fast.map((s) => Math.tanh(2.4 * s));
+      this._v_now = this._predictValue(this._psi_val_now);
+      if ((this._v_now > 0.10 && this._e_fast < 0.72) || pain > 0.10) {
+        this._sleep_state = 'WAKE';
+        this._sleep_timer = 0.0;
+        this._wake_arousal_timer = 15.0;
+        this._v_sel_prev = this._v_now;
+      } else {
+        this._u_prev = new Array(this._m).fill(0.0);
+        this._u_ema = this._u_ema.map((v) => v * 0.9);
+        this._s_prev = sensors.slice();
+        return { actuators: new Array(this._m).fill(0.0) };
+      }
     }
 
     this._stepB1SensorimotorUpdate(dt, sensors, proprio, pain);
@@ -326,6 +348,7 @@ export class MVPFullOrganism {
     this._stepB4B5LearningAndSelection(dt, proprio, neuropodCredit, pain, hardBoundary);
     const uOut = this._synthesizeActuation(dt);
 
+    this._wake_plasticity_accum += this._plasticity_burn_step;
     this._u_prev = uOut.slice();
     const emaA = Math.min(1.0, dt / 0.18);
     for (let i = 0; i < this._m; i++) {
@@ -418,9 +441,11 @@ export class MVPFullOrganism {
     let sumU2 = 0.0;
     for (let i = 0; i < this._m; i++) sumU2 += this._u_prev[i] * this._u_prev[i];
     const meanU2 = sumU2 / this._m;
+    // Thyroid T3 fasting metabolic downregulation slows waking burn when E_f is low
+    const thyroidScale = 0.50 + 0.50 * this._e_fast;
     const burn = this._sleep_state === 'WAKE'
-      ? (0.0022 + 0.0032 * meanU2) * dt
-      : 0.0006 * dt;
+      ? (0.0018 + 0.0028 * meanU2) * thyroidScale * dt
+      : 0.0004 * dt;
 
     this._e_fast = clamp(this._e_fast - burn, 0.0, 1.0);
 
@@ -435,18 +460,19 @@ export class MVPFullOrganism {
       this._e_fast += toFast;
       const overflow = absorbed - toFast;
       if (overflow > 0.0) {
-        this._e_slow = clamp(this._e_slow + 0.75 * overflow, 0.0, 1.0);
+        this._e_slow = clamp(this._e_slow + 0.25 * overflow, 0.0, 1.0);
       }
     }
 
-    if (this._e_fast < 0.52 && this._e_slow > 0.05) {
-      const transfer = Math.min(0.014 * dt, this._e_slow * 0.15 * dt, 0.52 - this._e_fast);
-      this._e_slow -= transfer;
+    // 6x slow adipose vault capacity (E_s buffers multi-day droughts into blood glucose E_f)
+    if (this._e_fast < 0.52 && this._e_slow > 0.02) {
+      const transfer = Math.min(0.014 * dt, this._e_slow * 0.90 * dt, 0.52 - this._e_fast);
+      this._e_slow = clamp(this._e_slow - transfer / 6.0, 0.0, 1.0);
       this._e_fast += transfer;
     } else if (this._e_fast > 0.78 && this._e_slow < 0.98) {
-      const store = Math.min(0.012 * dt, this._e_fast - 0.78, 0.98 - this._e_slow);
+      const store = Math.min(0.012 * dt, this._e_fast - 0.78, (0.98 - this._e_slow) * 4.0);
       this._e_fast -= store;
-      this._e_slow += store;
+      this._e_slow = clamp(this._e_slow + store / 4.0, 0.0, 1.0);
     }
 
     const scarcityLoad =
@@ -468,8 +494,20 @@ export class MVPFullOrganism {
     this._h_star += (targetH - this._h_star) * Math.min(1.0, dt / 60.0);
     this._ultradian_phase = (this._ultradian_phase + dt * 0.05) % 1.0;
 
+    let meanS = 0.0;
+    for (let k = 0; k < this._k; k++) meanS += Math.abs(this._s_fast[k]);
+    meanS /= this._k;
+    const barrenQuiet = this._neuropod_events > 0 && this._v_now < 0.05 && meanS < 0.025;
+
     const combinedEnergy = this._e_fast + 0.45 * this._e_slow;
     let baseCeil = 0.46 + 0.54 * clamp(combinedEnergy / 0.85, 0.0, 1.0);
+    if (barrenQuiet) {
+      // Fasting conservation patrol during barren sensory voids (saves ~4x motor energy)
+      baseCeil = Math.min(baseCeil, 0.36 + 0.28 * this._e_fast);
+    } else if (this._v_now > 0.07) {
+      // Sympathetic adrenaline surge unlocks full foraging sprint the instant rewarding cue appears
+      baseCeil = Math.max(baseCeil, 0.88);
+    }
     if (this._sickness_safe_mode) baseCeil *= 0.62;
     this._power_ceiling = clamp(baseCeil, 0.32, 1.0);
 
@@ -488,13 +526,24 @@ export class MVPFullOrganism {
 
     this._process_c = 0.5 * (1.0 - Math.sin(2.0 * Math.PI * phase));
 
+    if (this._wake_arousal_timer > 0.0) {
+      this._wake_arousal_timer = Math.max(0.0, this._wake_arousal_timer - dt);
+    }
+
     if (this._sleep_state === 'WAKE') {
       const wakeAccrual =
         (0.0052 + 0.012 * this._sickness) * dt + 0.020 * this._plasticity_burn_step;
       this._process_s = clamp(this._process_s + wakeAccrual, 0.0, 1.0);
 
       const sleepPressure = this._process_s + 0.24 * this._process_c;
-      if (sleepPressure >= 0.95 && this._e_fast > 0.18 && this._pain_ema < 0.15) {
+      const activeHungryCue = this._v_now > 0.10 && this._e_fast < 0.72;
+      if (
+        sleepPressure >= 0.95 &&
+        this._e_fast > 0.06 &&
+        this._pain_ema < 0.15 &&
+        !activeHungryCue &&
+        this._wake_arousal_timer <= 0.0
+      ) {
         this._sleep_state = 'NREM';
         this._sleep_timer = 0.0;
         this._sleep_cycles += 1;
@@ -503,7 +552,7 @@ export class MVPFullOrganism {
     } else if (this._sleep_state === 'NREM') {
       this._sleep_timer += dt;
       this._process_s = clamp(this._process_s - 0.15 * dt, 0.04, 1.0);
-      if (this._sleep_timer >= 5.0 || this._e_fast < 0.14) {
+      if (this._sleep_timer >= 5.0 || this._e_fast < 0.04) {
         this._sleep_state = 'REM';
         this._sleep_timer = 0.0;
         this._runRemRecombination();
@@ -511,7 +560,7 @@ export class MVPFullOrganism {
     } else {
       this._sleep_timer += dt;
       this._process_s = clamp(this._process_s - 0.05 * dt, 0.04, 1.0);
-      if (this._sleep_timer >= 2.0 || this._e_fast < 0.14) {
+      if (this._sleep_timer >= 2.0 || this._e_fast < 0.04) {
         this._sleep_state = 'WAKE';
         this._sleep_timer = 0.0;
       }
@@ -536,21 +585,27 @@ export class MVPFullOrganism {
       }
     }
 
-    const shyAlpha = 0.96;
+    // Activity-dependent SHY: downscale proportional to waking plasticity accrued since last sleep
+    // (quiet barren fasting days preserve consolidated survival skills across multi-day droughts!)
+    const shyFrac = clamp(this._wake_plasticity_accum / 12.0, 0.0, 1.0);
+    this._wake_plasticity_accum = 0.0;
+    const shyAlpha = 1.0 - 0.035 * shyFrac;
+    const utilDecay = 1.0 - 0.08 * shyFrac;
+
     for (let k = 0; k < this._k; k++) this._w_val[k] *= shyAlpha;
     for (let j = 0; j < this._n_slots; j++) {
       for (let d = 0; d < this._d_phi; d++) {
         this._w_d1[j][d] *= shyAlpha;
         this._w_d2[j][d] *= shyAlpha;
       }
-      this._slot_utility[j] *= 0.92;
+      this._slot_utility[j] *= utilDecay;
     }
     this._shy_events += 1;
 
     let weakest = -1;
     let weakVal = 0.13;
     for (let j = 0; j < this._n_slots; j++) {
-      if (this._slot_utility[j] < weakVal) {
+      if (this._slot_utility[j] < weakVal && this._slot_uses[j] < 20) {
         weakVal = this._slot_utility[j];
         weakest = j;
       }
@@ -966,11 +1021,10 @@ export class MVPFullOrganism {
     }
 
     // Caloric incentive critic w_val: calibrated by verified B5 SWR caloric events,
-    // with ultra-slow passive extinction (never destroyed by wall bumps or head turns).
+    // with Rescorla-Wagner cue-gated extinction (zero forgetting during barren voids!).
     let burn = 0.0;
-    const extDecay = Math.exp(-stepDt / 600.0);
     for (let k = 0; k < this._k; k++) {
-      this._w_val[k] *= extDecay;
+      this._w_val[k] *= Math.exp((-stepDt * Math.abs(this._psi_val_now[k])) / 900.0);
     }
 
     // Basal Ganglia D1/D2 Opponency with Benna-Fusi metaplastic consolidation

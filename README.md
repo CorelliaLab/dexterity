@@ -54,20 +54,22 @@ To prevent accidental oracle leaks in either direction—and allow independent b
 
 1. **Self-Contained Organism Core ([`organism/python/mvp_full.py`](./organism/python/mvp_full.py) + [`organism/js/mvp_full.js`](./organism/js/mvp_full.js)):** Canonical zero-dependency Python implementation of `MVP-Full` (`Blocks 0A–5 + THAL`) plus an exact 1-to-1 ES Module JS port for GitHub Pages. Supports arbitrary `(M actuators, K sensors, P proprioceptors)` with zero world semantics.
 2. **Black-Box World Interface ([`organism/INTERFACE.md`](./organism/INTERFACE.md) · [`interface_schema.json`](./organism/interface_schema.json)):** Worlds receive ONLY an opaque `BlackBoxAgent` proxy exposing `step(obs) -> { actuators }` (hiding `inspect()`). External visualizers may read vitals via a separate read-only `organism.inspect()` snapshot.
-3. **Blind Test-Bench World 01 — Olfactory + 2-Wheel ([Live Demo](https://corellialab.github.io/dexterity/demos/olfactory-2wheel/) · [`worlds/olfactory_2wheel/`](./worlds/olfactory_2wheel/)):** Enclosed survival arena with bilateral olfactory gradients, real edible cheese, metabolic burn, wall pain, a diurnal light cycle, and a strictly world-side **Parental Logarithmic Curriculum** (10 non-uniformly spaced classes `C0..C9` from `30 → 430 px`, `70%` C-grade mastery promotion, small Gaussian variance, `15%` easy curveballs, and `7%` creative zingers—completely hidden from the organism).
+3. **Blind Test-Bench World 01 — Olfactory + 2-Wheel ([Live Demo](https://corellialab.github.io/dexterity/demos/olfactory-2wheel/) · [`worlds/olfactory_2wheel/`](./worlds/olfactory_2wheel/)):** Enclosed survival arena with bilateral olfactory gradients, real edible cheese, metabolic burn, wall pain, a `Day 0+` diurnal cycle (`150 s / day`), and a strictly world-side **2-Program Parental Logarithmic Curriculum** (completely hidden from the organism):
+   - **Program 1 (Spatial Distance, `C0..C9`):** Logarithmic spawn distance (`30 → 430 px`) with `70%` C-grade mastery, Gaussian variance, `15%` easy curveballs, and `7%` stretch zingers.
+   - **Program 2 (Temporal Scarcity, `C0..C9`, unlocks automatically after Program 1):** Logarithmic inter-food wait delay from `0 s` (immediate) up to **`3.0 simulated days` (`450 s`)** of empty-arena fasting, stress-testing `B0A` adipose reserves (`E_s`), gland-mass scarcity adaptation (`M_scarcity`), fasting conservation, `B0B` activity-dependent sleep maintenance, and Rescorla-Wagner cue-gated memory retention.
 
 ### Automated Verification Suites
 ```bash
-python3 tests/verify_parity.py          # Python <-> JS numerical parity (< 1e-9 across 600 ticks + SWR)
+python3 tests/verify_parity.py          # Python <-> JS numerical parity (< 1e-9 across P1 + SWR + P2 wait)
 python3 tests/verify_blackbox_leak.py   # Static + runtime anti-cheat audit (0 organism/world leaks)
 python3 tests/bench_olfactory_2wheel.py # 6-seed Parental Curriculum vs. Unstructured vs. Random A/B Exam
 ```
 
-- **Cross-Language Parity (`tests/verify_parity.py`):** Verified `max_abs_diff = 4.83e-13` over 600 closed-loop world ticks + awake reverse SWR burst.
+- **Cross-Language Parity (`tests/verify_parity.py`):** Verified `max_abs_diff = 2.27e-13` across `600` Program 1 ticks, awake reverse SWR replay, and `180` Program 2 scarcity wait ticks.
 - **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references in `worlds/`, arbitrary `(M, K, P)` verified.
-- **6-Seed Blind A/B Benchmark (`300 s` training → `120 s` unseen Full-Arena Exam, seeds `101..606`):**
-  - **MVP-Full + Parental Logarithmic Curriculum:** **`6/6`** seeds climb to `C6–C8` (`62.8%` recent training path efficiency, up to `75.8%` on seed 505), scoring **`9.33`** mean Full-Arena Exam captures @ **`49.7%`** efficiency (**55×** unlearned Random control `0.17` @ `3.8%`). Extending to `600 s` climbs to `C8–C9 / GRADUATED` (`10.00` Exam captures @ `56.6%` eff, up to `68.8%`).
-  - **MVP-Full + Unstructured Blank-Slate:** `16.9%` recent training efficiency, `6.83` mean Exam captures @ `37.9%` efficiency (`1/6` seed fails to bootstrap at `0%`).
+- **6-Seed Blind A/B Benchmark (`300 s` training → `120 s` unseen Full-Arena Exam, seeds `101..606`) & Multi-Day P1→P2 Graduation:**
+  - **MVP-Full + Parental Logarithmic Curriculum:** **`6/6`** seeds climb to `C5–C7` in `300 s` (`56.7%` recent training path efficiency), scoring **`10.50`** mean Full-Arena Exam captures @ **`60.0%`** efficiency (up to `83.1%`, **62×** unlearned Random control `0.17` @ `3.8%`). In continuous multi-day runs, organisms seamlessly transition from Program 1 into Program 2 and **graduate all 10 temporal scarcity classes through 3.0-day droughts** (e.g., Seed `202` graduates Day `108` @ `60%` recent eff, `103` sleep cycles; Seed `505` graduates Day `147` @ `56%` recent eff, `124` sleep cycles).
+  - **MVP-Full + Unstructured Blank-Slate:** `25.8%` recent training efficiency, `8.33` mean Exam captures @ `41.0%` efficiency (`2/6` seeds fail completely at `0%` exam captures).
 
 ---
 

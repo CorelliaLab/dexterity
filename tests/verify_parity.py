@@ -62,12 +62,31 @@ def run_python_trace() -> dict:
         )
     )
     snap_swr = org.inspect()
+
+    # Also verify Program 2 (Temporal Scarcity) wait timer, sensors=[0,0], and Day counter parity
+    p2_world = Olfactory2WheelWorld(WorldConfig(seed=202, start_program=2))
+    p2_world.class_idx = 2
+    p2_world._spawn_next_cheese()
+    p2_org = MVPFullOrganism(PortConfig(2, 2, 2, dt=1.0 / 60.0, seed=202))
+    p2_bb = BlackBoxAgent(p2_org)
+    p2_tel = None
+    for _ in range(180):
+        p2_tel = p2_world.step(p2_bb)
+
     return {
         "checkpoints": checkpoints,
         "swr_act": act_swr.actuators,
         "swr_bursts": snap_swr["b5"]["swr_bursts"],
         "v_now": snap_swr["b2"]["v_now"],
         "e_fast_after": snap_swr["b0a"]["e_fast"],
+        "p2_check": {
+            "day": p2_tel["day"],
+            "cheese_present": p2_tel["cheese_present"],
+            "sensors": p2_tel["sensors"],
+            "wait_remaining": p2_tel["curriculum"]["wait_remaining"],
+            "p2_curve": p2_tel["curriculum"]["p2_curve_points"],
+            "pose": [p2_tel["pose"]["x"], p2_tel["pose"]["y"], p2_tel["pose"]["theta"]],
+        },
     }
 
 
@@ -117,12 +136,31 @@ def run_js_trace() -> dict:
       circadian_phase: 0.75,
     });
     const snapSwr = org.inspect();
+
+    const p2World = new Olfactory2WheelWorld(createWorldConfig({ seed: 202, start_program: 2 }));
+    p2World.class_idx = 2;
+    p2World._spawnNextCheese();
+    const p2Org = new MVPFullOrganism(createPortConfig({
+      num_actuators: 2, num_sensors: 2, num_proprio: 2, dt: 1.0 / 60.0, seed: 202
+    }));
+    const p2Bb = new BlackBoxAgent(p2Org);
+    let p2Tel = null;
+    for (let t = 0; t < 180; t++) p2Tel = p2World.step(p2Bb);
+
     console.log(JSON.stringify({
       checkpoints,
       swr_act: actSwr.actuators,
       swr_bursts: snapSwr.b5.swr_bursts,
       v_now: snapSwr.b2.v_now,
       e_fast_after: snapSwr.b0a.e_fast,
+      p2_check: {
+        day: p2Tel.day,
+        cheese_present: p2Tel.cheese_present,
+        sensors: p2Tel.sensors,
+        wait_remaining: p2Tel.curriculum.wait_remaining,
+        p2_curve: p2Tel.curriculum.p2_curve_points,
+        pose: [p2Tel.pose.x, p2Tel.pose.y, p2Tel.pose.theta],
+      },
     }));
     """
     proc = subprocess.run(
@@ -136,6 +174,9 @@ def run_js_trace() -> dict:
 
 
 def max_diff(a, b, path="root") -> tuple[float, str]:
+    if isinstance(a, bool) or isinstance(b, bool):
+        assert a == b, f"Bool mismatch at {path}: {a!r} vs {b!r}"
+        return 0.0, path
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
         return abs(float(a) - float(b)), path
     if isinstance(a, list) and isinstance(b, list):
@@ -164,7 +205,10 @@ def main() -> int:
     if diff > 1e-9:
         print(f"PARITY FAILED: max_abs_diff={diff:.3e} at {where}")
         return 1
-    print(f"PYTHON <-> JS PARITY PASSED: 600 world ticks + SWR burst, max_abs_diff={diff:.3e} (at {where})")
+    print(
+        f"PYTHON <-> JS PARITY PASSED: 600 P1 ticks + SWR + 180 P2 scarcity ticks, "
+        f"max_abs_diff={diff:.3e} (at {where})"
+    )
     return 0
 
 

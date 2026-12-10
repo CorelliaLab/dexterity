@@ -15,16 +15,26 @@ A strictly blind test-bench world built against [`organism/INTERFACE.md`](../../
 - **Organism → World (`Action`):**
   - `actuators[2]`: two anonymous continuous drives in `[-1, 1]`, mapped privately inside world physics to differential-drive wheel torques.
 
-## Parental Logarithmic Curriculum (World-Side Coaching Only)
+## Two-Program Parental Logarithmic Curriculum (World-Side Coaching Only)
 
-Just like a parent coaching a young animal, the curriculum lives **100% inside the world**—shaping where food appears and grading trials externally without ever leaking class numbers, syllabus stage, or difficulty scalars into the organism:
+Just like a parent coaching a young organism through progressive life stages, both programs live **100% inside the world**—shaping where and when food appears and grading trials externally without ever leaking program numbers, class indices, wait timers, or difficulty scalars into the organism:
 
-- **Logarithmic Difficulty Curve:** Distance `y(x)` from mouse to cheese rises logarithmically from right under the snout (`d_min = 30 px`) to across the arena (`d_max = 430 px`):
-  $$y(x) = d_{\min} + (d_{\max} - d_{\min}) \frac{\ln(1 + 0.08\,x)}{\ln(1 + 0.08\,x_{\max})}, \qquad x_c = x_{\max} \left(\frac{c}{C - 1}\right)^{2}$$
-- **Non-Uniform Class Spacing (`C = 10` discrete classes `C0..C9`):** Classes cluster tightly near `x = 0` (`C0 = 30 px`, `C1 = 47 px`, `C2 = 90 px`, `C3 = 146 px`, ...) to build essential foundational skills cleanly, then spread progressively wider toward `x = 100` (`... C7 = 352 px`, `C8 = 393 px`, `C9 = 430 px`) to encourage generalization and creative foraging.
-- **C-Grade Mastery Gate (`70%`):** Each trial has a distance-scaled active-time limit (`4.5 + d / 26 s`, automatically paused if the agent is externally motionless during sleep atonia). Reaching `>= 70%` solves over a rolling window (`min 7`, up to `10` trials) promotes the agent to the next class.
-- **Anti-Overfitting Trial Mix:**
-  - **78% Standard Lesson:** Gaussian around class mean `μ_c` with small variance (`σ_c = max(6 px, 0.08 μ_c)`).
-  - **15% Curveball (Easier Review):** Drawn from `[d_min, 0.55 μ_c]` to test retention of close-range control.
-  - **7% Zinger (Rare Creative Stretch):** Drawn from `[μ_c + 65, μ_c + 150]` (clamped to `d_max`) to probe out-of-distribution generalization.
+### Program 1 — Spatial Distance (`C0..C9`, `30 px → 430 px`)
+- **Logarithmic Distance Curve:** Distance `y(x)` from mouse to cheese rises logarithmically from right under the snout (`d_min = 30 px`) to across the arena (`d_max = 430 px`):
+  $$y_1(x) = 30 + 400 \frac{\ln(1 + 0.08\,x)}{\ln(1 + 0.08 \cdot 100)}, \qquad x_c = 100 \left(\frac{c}{9}\right)^{2}$$
+- **Non-Uniform Class Spacing (`C = 10` discrete classes):** Tightly clustered near `x = 0` (`C0 = 30 px`, `C1 = 47 px`, `C2 = 90 px`, `C3 = 146 px`) to ground essential chemotaxis cleanly, then spreading progressively wider toward `x = 100` (`... C7 = 352 px`, `C8 = 393 px`, `C9 = 430 px`).
+- **C-Grade Mastery Gate (`70%`):** Distance-scaled active capture deadline (`4.5 + d / 26 s`, automatically paused during motionless sleep atonia). Reaching `>= 70%` solves over a rolling window (`min 7`, up to `10` trials) promotes to the next class; mastering `C9` automatically launches **Program 2**.
+
+### Program 2 — Temporal Scarcity / Inter-Food Wait (`C0..C9`, `0 s → 3.0 Simulated Days`)
+- **Starts Automatically After Completing Program 1:** Simulates realistic ecological scarcity across multi-day diurnal cycles (`Day 0, Day 1, Day 2, ...`, `150 s / day`).
+- **Logarithmic Wait-Delay Curve:** After each trial, the arena waits `y_2(x)` seconds with **no cheese present** (`sensors = [0.0, 0.0]`) before spawning the next full-arena cheese (`165–430 px`):
+  $$y_2(x) = 450 \frac{\ln(1 + 0.08\,x)}{\ln(1 + 0.08 \cdot 100)}\text{ s}, \qquad x_c = 100 \left(\frac{c}{9}\right)^{2}$$
+  - `C0 (x = 0)`: **`0 s`** (cheese appears immediately upon eating the last cheese)
+  - `C1..C3`: `19 s → 68 s → 130 s (~0.87 days)`
+  - `C4..C6`: `1.29 d → 1.69 d → 2.07 d`
+  - `C7..C9`: `2.41 d → 2.73 d → 3.00 simulated days (450 s)`
+- **Anti-Overfitting Trial Mix (Both Programs):**
+  - **78% Standard Lesson:** Gaussian around class mean `μ_c` with small spread (`σ_c = max(floor, 0.08 μ_c)`).
+  - **15% Curveball (Easier Review):** Closer distance in Program 1 or shorter surprise wait in Program 2 (`[min, 0.55 μ_c]`).
+  - **7% Zinger (Rare Creative Stretch):** Much farther distance in Program 1 (`+65..150 px`) or unexpected extended drought in Program 2 (`+45..120 s`).
 - **A/B Comparison Mode:** Set `curriculum=False` to run an unstructured full-arena random-spawn baseline with identical organism code.

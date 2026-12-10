@@ -299,10 +299,45 @@
       color: #38bdf8;
     }
 
+    .curr-pill.cls-p2 {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: #a855f7;
+      color: #c084fc;
+    }
+
     .curr-pill.cls-grad {
       background: rgba(34, 197, 94, 0.16);
       border-color: #22c55e;
       color: #4ade80;
+    }
+
+    .curr-pill.prog-locked {
+      opacity: 0.55;
+      color: var(--muted);
+    }
+
+    .prog-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .day-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
     }
 
     .curr-pill.trial-standard {
@@ -327,6 +362,12 @@
       background: rgba(20, 184, 166, 0.16);
       border-color: #14b8a6;
       color: #2dd4bf;
+    }
+
+    .curr-pill.trial-waiting {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: #a855f7;
+      color: #c084fc;
     }
 
     #curr-canvas {
@@ -658,9 +699,10 @@
           <button type="button" data-speed="4">4×</button>
           <button type="button" data-speed="10">10×</button>
           <button type="button" data-speed="20">20×</button>
+          <button type="button" data-speed="60">60×</button>
         </div>
         <select id="mode-select" class="ctrl-select" aria-label="Training mode">
-          <option value="curriculum" selected>Parental Curriculum</option>
+          <option value="curriculum" selected>Curriculum: P1 → P2</option>
           <option value="unstructured">Unstructured (Random)</option>
         </select>
         <select id="seed-select" class="ctrl-select" aria-label="Seed">
@@ -680,8 +722,11 @@
       <!-- LEFT: Blind Test-Bench World -->
       <div class="panel">
         <div class="panel-bar">
-          <span class="panel-bar-title">Blind Test-Bench World (External Physics Only)</span>
-          <span id="world-clock" class="panel-bar-tag">t = 0.0s · Day (0.15)</span>
+          <span class="panel-bar-title">
+            Blind Test-Bench World (External Physics Only)
+            <span id="world-day-pill" class="day-pill">Day 0</span>
+          </span>
+          <span id="world-clock" class="panel-bar-tag">Day 0 · t = 0.0s · Daylight (0.15)</span>
         </div>
 
         <div class="arena-wrap">
@@ -710,15 +755,22 @@
           <div id="curr-card" class="curr-card">
             <div class="curr-head">
               <span class="curr-title">
-                <span class="dot" style="background:#38bdf8"></span>
+                <span id="curr-dot" class="dot" style="background:#38bdf8"></span>
                 Parental Logarithmic Curriculum
-                <span class="obs-sub" style="font-weight:500">· World-Side Only (Hidden from Organism)</span>
+                <span class="obs-sub" style="font-weight:500">· World-Side Only</span>
               </span>
               <div class="curr-pills">
-                <span id="curr-cls-pill" class="curr-pill cls-active">Class C0 · 30px</span>
+                <span id="curr-cls-pill" class="curr-pill cls-active">P1 · C0 · 30px</span>
                 <span id="curr-type-pill" class="curr-pill trial-standard">STANDARD</span>
+                <span id="curr-wait-pill" class="curr-pill trial-waiting" style="display:none">WAITING</span>
                 <span id="curr-pause-pill" class="curr-pill trial-paused" style="display:none">PAUSED (Still)</span>
               </div>
+            </div>
+
+            <div class="prog-strip">
+              <span id="prog-p1-pill" class="curr-pill cls-active">Program 1: Distance (30→430px)</span>
+              <span>&rarr;</span>
+              <span id="prog-p2-pill" class="curr-pill prog-locked">Program 2: Wait Scarcity (0s→3.0d)</span>
             </div>
 
             <canvas id="curr-canvas" width="560" height="158"></canvas>
@@ -747,9 +799,9 @@
 
             <div class="curr-legend">
               <div class="curr-legend-items">
-                <span class="curr-legend-item"><span class="dot" style="background:#38bdf8"></span>Standard (78%)</span>
-                <span class="curr-legend-item"><span class="dot" style="background:#f59e0b"></span>Curveball · Easy (15%)</span>
-                <span class="curr-legend-item"><span class="dot" style="background:#f43f5e"></span>Zinger · Stretch (7%)</span>
+                <span class="curr-legend-item"><span id="leg-std-dot" class="dot" style="background:#38bdf8"></span>Standard (78%)</span>
+                <span class="curr-legend-item"><span class="dot" style="background:#f59e0b"></span><span id="leg-cb-txt">Curveball · Easy (15%)</span></span>
+                <span class="curr-legend-item"><span class="dot" style="background:#f43f5e"></span><span id="leg-zn-txt">Zinger · Stretch (7%)</span></span>
               </div>
               <span id="curr-wl-txt">Record: 0P – 0F</span>
             </div>
@@ -992,11 +1044,18 @@
       return `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
     }
 
+    function fmtDelay(sec) {
+      if (sec <= 0.05) return '0s';
+      const daySec = world ? world.config.day_period_sec : 150.0;
+      if (sec < 60.0) return `${sec.toFixed(0)}s`;
+      return `${(sec / daySec).toFixed(2)}d`;
+    }
+
     function renderCurriculumCurve(curr) {
       const w = currCanvas.width;
       const h = currCanvas.height;
       const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      const padL = 42;
+      const padL = 44;
       const padR = 16;
       const padT = 14;
       const padB = 24;
@@ -1004,30 +1063,47 @@
       const plotH = h - padT - padB;
 
       const c = world.config;
+      const isP2 = curr.enabled && curr.program_idx === 2;
       const xMax = c.x_max;
-      const dMin = 0.0;
-      const dMax = 460.0;
+      const yMin = 0.0;
+      const yMax = isP2 ? (c.p2_delay_max * 1.08) : 460.0;
+      const primaryColor = isP2 ? '#a855f7' : '#38bdf8';
+      const primaryBand = isP2 ? 'rgba(168, 85, 247, 0.14)' : 'rgba(56, 189, 248, 0.12)';
+      const primaryHalo = isP2 ? 'rgba(168, 85, 247, 0.38)' : 'rgba(56, 189, 248, 0.38)';
 
       const mapX = (xv) => padL + (xv / xMax) * plotW;
-      const mapY = (dv) => padT + plotH * (1.0 - (dv - dMin) / (dMax - dMin));
+      const mapY = (yv) => padT + plotH * (1.0 - (yv - yMin) / (yMax - yMin));
 
       currCtx.fillStyle = isLight ? '#f4f7fb' : '#0b111d';
       currCtx.fillRect(0, 0, w, h);
 
-      // Horizontal distance grid lines (100, 200, 300, 400 px)
+      // Horizontal grid lines (px in Program 1, Days in Program 2)
       currCtx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.10)';
       currCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
       currCtx.font = '10px "JetBrains Mono", monospace';
       currCtx.textAlign = 'right';
       currCtx.textBaseline = 'middle';
       currCtx.lineWidth = 1;
-      for (const dTick of [100, 200, 300, 400]) {
-        const yy = mapY(dTick);
+      const ticks = isP2
+        ? [
+            { v: 0.5 * c.day_period_sec, lbl: '0.5d' },
+            { v: 1.0 * c.day_period_sec, lbl: '1.0d' },
+            { v: 2.0 * c.day_period_sec, lbl: '2.0d' },
+            { v: 3.0 * c.day_period_sec, lbl: '3.0d' },
+          ]
+        : [
+            { v: 100, lbl: '100' },
+            { v: 200, lbl: '200' },
+            { v: 300, lbl: '300' },
+            { v: 400, lbl: '400' },
+          ];
+      for (const tk of ticks) {
+        const yy = mapY(tk.v);
         currCtx.beginPath();
         currCtx.moveTo(padL, yy);
         currCtx.lineTo(w - padR, yy);
         currCtx.stroke();
-        currCtx.fillText(`${dTick}`, padL - 6, yy);
+        currCtx.fillText(tk.lbl, padL - 6, yy);
       }
 
       // Axes
@@ -1042,38 +1118,46 @@
       currCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
       currCtx.textAlign = 'left';
       currCtx.textBaseline = 'top';
-      currCtx.fillText('px', 6, padT);
+      currCtx.fillText(isP2 ? 'wait' : 'px', 4, padT);
       currCtx.textAlign = 'center';
       currCtx.textBaseline = 'bottom';
-      currCtx.fillText('Curriculum Class Progression (Tight near x=0 → Spread near x=100)', padL + plotW * 0.5, h - 3);
+      currCtx.fillText(
+        isP2
+          ? 'Program 2 (Time Scarcity): Immediate at x=0 → 3.0 Days at x=100'
+          : 'Program 1 (Distance): Tight near x=0 → Spread near x=100',
+        padL + plotW * 0.5,
+        h - 3
+      );
 
       // Continuous logarithmic curve + +/- 1-sigma variance band
-      const denom = Math.log(1.0 + c.log_k * xMax);
-      const curveY = (xv) => c.d_min + (c.d_max - c.d_min) * (Math.log(1.0 + c.log_k * xv) / denom);
+      const logK = isP2 ? c.p2_log_k : c.log_k;
+      const denom = Math.log(1.0 + logK * xMax);
+      const loVal = isP2 ? c.p2_delay_min : c.d_min;
+      const hiVal = isP2 ? c.p2_delay_max : c.d_max;
+      const sigFloor = isP2 ? 2.0 : 6.0;
+      const curveY = (xv) => loVal + (hiVal - loVal) * (Math.log(1.0 + logK * xv) / denom);
       const samples = 72;
 
       currCtx.beginPath();
       for (let i = 0; i <= samples; i++) {
         const xv = (i / samples) * xMax;
         const mu = curveY(xv);
-        const sig = Math.max(6.0, c.variance_frac * mu);
+        const sig = Math.max(sigFloor, c.variance_frac * mu);
         const px = mapX(xv);
-        const py = mapY(Math.min(c.d_max, mu + sig));
+        const py = mapY(Math.min(hiVal, mu + sig));
         if (i === 0) currCtx.moveTo(px, py);
         else currCtx.lineTo(px, py);
       }
       for (let i = samples; i >= 0; i--) {
         const xv = (i / samples) * xMax;
         const mu = curveY(xv);
-        const sig = Math.max(6.0, c.variance_frac * mu);
+        const sig = Math.max(sigFloor, c.variance_frac * mu);
         const px = mapX(xv);
-        const py = mapY(Math.max(c.d_min, mu - sig));
+        const py = mapY(Math.max(loVal, mu - sig));
         currCtx.lineTo(px, py);
       }
       currCtx.closePath();
-      currCtx.fillStyle = curr.enabled
-        ? 'rgba(56, 189, 248, 0.12)'
-        : 'rgba(148, 163, 184, 0.08)';
+      currCtx.fillStyle = curr.enabled ? primaryBand : 'rgba(148, 163, 184, 0.08)';
       currCtx.fill();
 
       // Curve stroke
@@ -1085,7 +1169,7 @@
         if (i === 0) currCtx.moveTo(px, py);
         else currCtx.lineTo(px, py);
       }
-      currCtx.strokeStyle = curr.enabled ? '#38bdf8' : 'rgba(148, 163, 184, 0.45)';
+      currCtx.strokeStyle = curr.enabled ? primaryColor : 'rgba(148, 163, 184, 0.45)';
       currCtx.lineWidth = 2;
       currCtx.stroke();
 
@@ -1100,7 +1184,7 @@
 
       // Recent trial scatter dots (Standard / Curveball / Zinger, Pass vs Fail)
       const typeColor = {
-        standard: '#38bdf8',
+        standard: primaryColor,
         curveball: '#f59e0b',
         zinger: '#f43f5e',
       };
@@ -1109,8 +1193,9 @@
         const ageAlpha = 0.35 + 0.60 * ((i + 1) / Math.max(1, curr.recent_trials.length));
         const jitterX = (((i * 7) % 5) - 2) * 1.6;
         const px = Math.min(w - padR - 3, Math.max(padL + 3, mapX(tr.x) + jitterX));
-        const py = mapY(Math.min(dMax - 10, Math.max(c.d_min, tr.dist)));
-        const col = typeColor[tr.trial_type] || '#38bdf8';
+        const trVal = tr.value !== undefined ? tr.value : tr.dist;
+        const py = mapY(Math.min(hiVal, Math.max(loVal, trVal)));
+        const col = typeColor[tr.trial_type] || primaryColor;
 
         currCtx.save();
         currCtx.globalAlpha = ageAlpha;
@@ -1135,12 +1220,12 @@
       // Discrete non-uniform class nodes C0..C9
       for (const pt of curr.curve_points) {
         const px = mapX(pt.x);
-        const py = mapY(pt.dist);
+        const py = mapY(pt.value);
         const isDone = curr.graduated || pt.class_idx < curr.class_idx;
         const isCurr = !curr.graduated && pt.class_idx === curr.class_idx;
 
         if (isCurr) {
-          currCtx.strokeStyle = 'rgba(56, 189, 248, 0.38)';
+          currCtx.strokeStyle = primaryHalo;
           currCtx.lineWidth = 4;
           currCtx.beginPath();
           currCtx.arc(px, py, 7.5, 0, Math.PI * 2);
@@ -1153,7 +1238,7 @@
           currCtx.fillStyle = '#22c55e';
           currCtx.fill();
         } else if (isCurr) {
-          currCtx.fillStyle = '#38bdf8';
+          currCtx.fillStyle = primaryColor;
           currCtx.fill();
         } else {
           currCtx.fillStyle = isLight ? '#f4f7fb' : '#0b111d';
@@ -1163,25 +1248,26 @@
           currCtx.stroke();
         }
 
-        // Compact class labels (avoid overlap on tightly clustered C0-C1)
         if (isCurr || pt.class_idx === 0 || pt.class_idx === 2 || pt.class_idx === 5 || pt.class_idx === 9) {
-          currCtx.fillStyle = isCurr ? '#38bdf8' : (isDone ? '#22c55e' : (isLight ? '#64748b' : '#94a3b8'));
+          currCtx.fillStyle = isCurr ? primaryColor : (isDone ? '#22c55e' : (isLight ? '#64748b' : '#94a3b8'));
           currCtx.font = isCurr ? '700 9.5px "JetBrains Mono", monospace' : '9px "JetBrains Mono", monospace';
           currCtx.textAlign = pt.class_idx === 9 ? 'right' : (pt.class_idx === 0 ? 'left' : 'center');
-          currCtx.textBaseline = 'top';
-          currCtx.fillText(`C${pt.class_idx}`, px, py + 7);
+          currCtx.textBaseline = pt.class_idx === 0 && isP2 ? 'bottom' : 'top';
+          const lblY = pt.class_idx === 0 && isP2 ? py - 7 : py + 7;
+          currCtx.fillText(`C${pt.class_idx}`, px, lblY);
         }
       }
 
-      // Active current trial marker (pulsing halo at current class_x, trial_target_dist)
+      // Active current trial marker
       const actX = mapX(curr.class_x);
-      const actY = mapY(Math.min(dMax - 10, Math.max(c.d_min, curr.trial_target_dist)));
-      const actCol = typeColor[curr.trial_type] || '#38bdf8';
+      const actVal = isP2 ? curr.trial_target_delay : curr.trial_target_dist;
+      const actY = mapY(Math.min(hiVal, Math.max(loVal, actVal)));
+      const actCol = typeColor[curr.trial_type] || primaryColor;
       currCtx.strokeStyle = actCol;
       currCtx.lineWidth = 1.8;
       currCtx.setLineDash([2, 2]);
       currCtx.beginPath();
-      currCtx.moveTo(actX, mapY(curr.class_mean_dist));
+      currCtx.moveTo(actX, mapY(curr.class_mean_value));
       currCtx.lineTo(actX, actY);
       currCtx.stroke();
       currCtx.setLineDash([]);
@@ -1225,26 +1311,28 @@
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
       }
 
-      // Radial olfactory scent plume around cheese
+      // Radial olfactory scent plume around cheese (ONLY when cheese is physically present!)
       const cx = world.cheese_x;
       const cy = world.cheese_y;
-      const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, 240);
-      grad.addColorStop(0.0, 'rgba(245, 158, 11, 0.34)');
-      grad.addColorStop(0.38, 'rgba(245, 158, 11, 0.13)');
-      grad.addColorStop(0.75, 'rgba(245, 158, 11, 0.04)');
-      grad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      if (world.cheese_present) {
+        const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, 240);
+        grad.addColorStop(0.0, 'rgba(245, 158, 11, 0.34)');
+        grad.addColorStop(0.38, 'rgba(245, 158, 11, 0.13)');
+        grad.addColorStop(0.75, 'rgba(245, 158, 11, 0.04)');
+        grad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
 
-      // Iso-scent rings
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.16)';
-      ctx.setLineDash([4, 6]);
-      for (const rad of [75, 150, 225]) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-        ctx.stroke();
+        // Iso-scent rings
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.16)';
+        ctx.setLineDash([4, 6]);
+        for (const rad of [75, 150, 225]) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
       }
-      ctx.setLineDash([]);
 
       // Trajectory trail
       const trail = world.trail;
@@ -1262,20 +1350,42 @@
         }
       }
 
-      // Edible cheese
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.fillStyle = '#fbbf24';
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, world.config.cheese_radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#b45309';
-      ctx.beginPath(); ctx.arc(-3, -2, 2.2, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(4, 2, 1.8, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      // Edible cheese (only when present!)
+      if (world.cheese_present) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, world.config.cheese_radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath(); ctx.arc(-3, -2, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(4, 2, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else {
+        // Program 2 Fasting / Scarcity Banner (external world overlay)
+        const bannerText = `PROGRAM 2 SCARCITY WAIT · CHEESE IN ${fmtDelay(world.wait_remaining)} (${world.wait_remaining.toFixed(0)}s)`;
+        ctx.save();
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(bannerText).width + 24;
+        const bx = (w - tw) * 0.5;
+        const by = 12;
+        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(15, 23, 42, 0.84)';
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.72)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isLight ? '#7e22ce' : '#d8b4fe';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(bannerText, w * 0.5, by + 12.5);
+        ctx.restore();
+      }
 
       // Embodied 2-wheel agent + bilateral olfactory nose tips
       const ax = world.x;
@@ -1338,9 +1448,10 @@
     function renderReadouts() {
       const tel = lastTel;
       const ph = tel.circadian_phase;
-      const dayLabel = ph < 0.5 ? 'Day' : 'Night';
+      const dayLabel = ph < 0.5 ? 'Daylight' : 'Night';
+      document.getElementById('world-day-pill').textContent = `Day ${tel.day}`;
       document.getElementById('world-clock').textContent =
-        `t = ${tel.time.toFixed(1)}s · ${dayLabel} (${ph.toFixed(2)})`;
+        `Day ${tel.day} · t = ${tel.time.toFixed(1)}s · ${dayLabel} (${ph.toFixed(2)})`;
 
       document.getElementById('kpi-caps').textContent = String(tel.captures);
       const effEl = document.getElementById('kpi-eff');
@@ -1353,18 +1464,31 @@
       document.getElementById('kpi-dist').textContent =
         `${Math.round(tel.total_distance)} px / ${tel.stationary_time.toFixed(0)}s`;
 
-      // World-Side Parental Logarithmic Curriculum Readouts
+      // World-Side Parental Logarithmic Curriculum Readouts (Program 1 -> Program 2)
       const curr = tel.curriculum;
       const clsPill = document.getElementById('curr-cls-pill');
       const typePill = document.getElementById('curr-type-pill');
+      const waitPill = document.getElementById('curr-wait-pill');
       const pausePill = document.getElementById('curr-pause-pill');
+      const p1Pill = document.getElementById('prog-p1-pill');
+      const p2Pill = document.getElementById('prog-p2-pill');
+      const currDot = document.getElementById('curr-dot');
+      const legStdDot = document.getElementById('leg-std-dot');
+      const legCbTxt = document.getElementById('leg-cb-txt');
+      const legZnTxt = document.getElementById('leg-zn-txt');
 
       if (!curr.enabled) {
+        currDot.style.background = '#94a3b8';
         clsPill.textContent = 'Unstructured';
         clsPill.className = 'curr-pill';
         typePill.textContent = 'RANDOM';
         typePill.className = 'curr-pill';
+        waitPill.style.display = 'none';
         pausePill.style.display = 'none';
+        p1Pill.className = 'curr-pill prog-locked';
+        p1Pill.textContent = 'Program 1: Off';
+        p2Pill.className = 'curr-pill prog-locked';
+        p2Pill.textContent = 'Program 2: Off';
         document.getElementById('curr-pass-txt').textContent = 'Off';
         document.getElementById('curr-pass-bar').style.width = '0%';
         document.getElementById('curr-timer-lbl').textContent = `Current Distance (d = ${Math.round(curr.trial_target_dist)}px)`;
@@ -1372,36 +1496,83 @@
         document.getElementById('curr-timer-bar').style.width = '0%';
         document.getElementById('curr-wl-txt').textContent = `Captures: ${tel.captures}`;
       } else {
-        if (curr.graduated) {
-          clsPill.textContent = 'GRADUATED (C9 ✓)';
-          clsPill.className = 'curr-pill cls-grad';
+        const isP2 = curr.program_idx === 2;
+        currDot.style.background = curr.graduated ? '#22c55e' : (isP2 ? '#a855f7' : '#38bdf8');
+        legStdDot.style.background = isP2 ? '#a855f7' : '#38bdf8';
+        legCbTxt.textContent = isP2 ? 'Curveball · Shorter Wait (15%)' : 'Curveball · Closer (15%)';
+        legZnTxt.textContent = isP2 ? 'Zinger · Longer Drought (7%)' : 'Zinger · Farther (7%)';
+
+        // Program 1 & Program 2 step pills
+        if (curr.program1_completed) {
+          const p1Day = curr.program1_completed_day !== null ? ` · D${curr.program1_completed_day}` : '';
+          p1Pill.className = 'curr-pill cls-grad';
+          p1Pill.textContent = `Program 1: Distance ✓${p1Day}`;
         } else {
-          clsPill.textContent = `Class C${curr.class_idx} · ${Math.round(curr.class_mean_dist)}px`;
+          p1Pill.className = 'curr-pill cls-active';
+          p1Pill.textContent = `Program 1: Distance (C${curr.class_idx}/9)`;
+        }
+
+        if (curr.graduated) {
+          p2Pill.className = 'curr-pill cls-grad';
+          p2Pill.textContent = 'Program 2: Wait Scarcity ✓';
+        } else if (isP2) {
+          p2Pill.className = 'curr-pill cls-p2';
+          p2Pill.textContent = `Program 2: Wait Scarcity (C${curr.class_idx}/9)`;
+        } else {
+          p2Pill.className = 'curr-pill prog-locked';
+          p2Pill.textContent = 'Program 2: Wait Scarcity (0s→3.0d)';
+        }
+
+        if (curr.graduated) {
+          clsPill.textContent = 'GRADUATED (P1+P2 ✓)';
+          clsPill.className = 'curr-pill cls-grad';
+        } else if (isP2) {
+          const waitLbl = curr.class_mean_delay <= 0.05 ? 'Instant' : fmtDelay(curr.class_mean_delay);
+          clsPill.textContent = `P2 · C${curr.class_idx} · ${waitLbl}`;
+          clsPill.className = 'curr-pill cls-p2';
+        } else {
+          clsPill.textContent = `P1 · C${curr.class_idx} · ${Math.round(curr.class_mean_dist)}px`;
           clsPill.className = 'curr-pill cls-active';
         }
 
         const tType = curr.trial_type;
         typePill.textContent = tType.toUpperCase();
         typePill.className = `curr-pill trial-${tType}`;
-        pausePill.style.display = curr.trial_paused ? '' : 'none';
+        const waiting = !curr.cheese_present;
+        waitPill.style.display = waiting ? '' : 'none';
+        if (waiting) waitPill.textContent = `WAIT ${fmtDelay(curr.wait_remaining)}`;
+        pausePill.style.display = (!waiting && curr.trial_paused) ? '' : 'none';
 
         const pctPass = Math.round(curr.pass_rate * 100);
         document.getElementById('curr-pass-txt').textContent =
           `${curr.window_passes} / ${curr.window_len} (${pctPass}%)`;
         const passBar = document.getElementById('curr-pass-bar');
         passBar.style.width = `${pctPass}%`;
-        passBar.style.background = curr.pass_rate >= curr.pass_threshold ? '#22c55e' : '#38bdf8';
+        passBar.style.background = curr.pass_rate >= curr.pass_threshold
+          ? '#22c55e'
+          : (isP2 ? '#a855f7' : '#38bdf8');
 
-        const timePct = Math.min(100, (curr.trial_time / Math.max(0.1, curr.trial_limit)) * 100);
-        document.getElementById('curr-timer-lbl').textContent =
-          `Active Trial Timer (d = ${Math.round(curr.trial_target_dist)}px)`;
-        document.getElementById('curr-timer-txt').textContent =
-          `${curr.trial_time.toFixed(1)} / ${curr.trial_limit.toFixed(1)}s`;
         const timerBar = document.getElementById('curr-timer-bar');
-        timerBar.style.width = `${timePct.toFixed(1)}%`;
-        timerBar.style.background = curr.trial_paused
-          ? '#14b8a6'
-          : (timePct > 75 ? '#f43f5e' : '#38bdf8');
+        if (waiting) {
+          const waitDone = Math.max(0.0, curr.wait_total - curr.wait_remaining);
+          const waitPct = Math.min(100, (waitDone / Math.max(0.1, curr.wait_total)) * 100);
+          document.getElementById('curr-timer-lbl').textContent =
+            `Waiting for Cheese (${fmtDelay(curr.wait_total)} delay)`;
+          document.getElementById('curr-timer-txt').textContent =
+            `${fmtDelay(curr.wait_remaining)} left`;
+          timerBar.style.width = `${waitPct.toFixed(1)}%`;
+          timerBar.style.background = '#a855f7';
+        } else {
+          const timePct = Math.min(100, (curr.trial_time / Math.max(0.1, curr.trial_limit)) * 100);
+          document.getElementById('curr-timer-lbl').textContent =
+            `Active Trial Timer (d = ${Math.round(curr.trial_target_dist)}px)`;
+          document.getElementById('curr-timer-txt').textContent =
+            `${curr.trial_time.toFixed(1)} / ${curr.trial_limit.toFixed(1)}s`;
+          timerBar.style.width = `${timePct.toFixed(1)}%`;
+          timerBar.style.background = curr.trial_paused
+            ? '#14b8a6'
+            : (timePct > 75 ? '#f43f5e' : '#38bdf8');
+        }
 
         document.getElementById('curr-wl-txt').textContent =
           `Record: ${curr.total_passes}P – ${curr.total_fails}F`;
