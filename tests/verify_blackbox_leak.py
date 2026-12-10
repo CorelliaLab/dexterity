@@ -32,6 +32,11 @@ FORBIDDEN_IN_ORGANISM = [
     r"\bcheese_x\b",
     r"\bcheese_y\b",
     r"\btheta\b",
+    r"\bcarry_speed\b",
+    r"\bcache_zone\b",
+    r"\bscaveng",
+    r"\bjaw_grip\b",
+    r"\bbite_eat\b",
 ]
 
 FORBIDDEN_IN_WORLDS = [

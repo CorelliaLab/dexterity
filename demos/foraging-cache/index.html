@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 02: Foraging, Carrying &amp; 2× Cache Maturation (MVP-Full Architecture) | CorelliaLab Dexterity</title>
+  <meta name="description" content="Live 60 FPS zero-cheat black-box test bench iterating on Demo 01 with explicit grab/drop/eat effectors, 0.7x carry speed, 0.5-day scavenger decay, and a 2x2 protected maturation zone doubling energy after 1.0 simulated day." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2310b981'%3EDx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../research/site.css" />
+  <style>
+    .sim-page {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sim-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .badge-mvp {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 42%, transparent);
+    }
+
+    .badge-contract {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+
+    .badge-eco {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.36);
+    }
+
+    .sim-header h1 {
+      margin: 0;
+      font-size: clamp(1.18rem, 2.1vw, 1.48rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sim-sub {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-select {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .speed-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .speed-group button {
+      border: none;
+      background: transparent;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .speed-group button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Main Workspace Grid */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.95fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sim-grid.blind-only {
+      grid-template-columns: 1fr;
+      max-width: 960px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1060px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.8rem;
+    }
+
+    .panel-bar-title {
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .panel-bar-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .arena-wrap {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #arena-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 600 / 420;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 1.0rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .io-box {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .io-box { grid-template-columns: 1fr; }
+    }
+
+    .io-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+    }
+
+    .io-card-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+    }
+
+    /* World-Side Parental Logarithmic Curriculum Card */
+    .curr-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .curr-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .curr-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .curr-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .curr-pill {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .curr-pill.cls-active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    .curr-pill.cls-p2 {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: #a855f7;
+      color: #c084fc;
+    }
+
+    .curr-pill.cls-grad {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: #22c55e;
+      color: #4ade80;
+    }
+
+    .curr-pill.prog-locked {
+      opacity: 0.55;
+      color: var(--muted);
+    }
+
+    .prog-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .day-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+    }
+
+    .carry-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #34d399;
+    }
+
+    .curr-pill.trial-standard {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #38bdf8;
+    }
+
+    .curr-pill.trial-curveball {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
+    }
+
+    .curr-pill.trial-zinger {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fb7185;
+    }
+
+    .curr-pill.trial-paused {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: #14b8a6;
+      color: #2dd4bf;
+    }
+
+    .curr-pill.trial-waiting {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: #a855f7;
+      color: #c084fc;
+    }
+
+    #curr-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 560 / 158;
+      display: block;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+
+    .curr-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .curr-bars { grid-template-columns: 1fr; }
+    }
+
+    .curr-bar-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .curr-bar-top {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+
+    .curr-bar-top strong { color: var(--text); }
+
+    .curr-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .curr-thresh {
+      position: absolute;
+      left: 70%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fbbf24;
+      z-index: 2;
+    }
+
+    .curr-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+
+    .curr-legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .curr-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Read-Only Observer Column */
+    .observer-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .obs-section {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+
+    .obs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .obs-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .obs-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .meter-row {
+      display: grid;
+      grid-template-columns: 84px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .meter-row:last-child { margin-bottom: 0; }
+    .meter-lbl { color: var(--muted); }
+    .meter-num { text-align: right; color: var(--text); font-weight: 600; }
+
+    .meter-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .bi-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bi-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border-strong);
+    }
+
+    .bi-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+    }
+
+    .sleep-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .sleep-pill.nrem {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: #14b8a6;
+      color: #2dd4bf;
+    }
+
+    .sleep-pill.rem {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: #a855f7;
+      color: #c084fc;
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      margin-bottom: 8px;
+    }
+
+    .matrix-cell {
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    @media (max-width: 520px) {
+      .slot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .slot-chip {
+      padding: 4px 3px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-align: center;
+      color: var(--muted);
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .slot-chip.active {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .slot-chip .slot-id {
+      display: block;
+      font-size: 0.7rem;
+    }
+
+    .mini-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .mini-stats strong { color: var(--text); }
+
+    .spec-footer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .spec-footer strong { color: var(--text); }
+    .spec-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../../research/">
+        <span class="brand-mark">Dx</span>
+        <span>CorelliaLab · Dexterity</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">Demo 02 · Foraging &amp; 2× Cache</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../../research/">Research TOC</a>
+        <a class="nav-link" href="../../architecture/">System Diagram</a>
+        <a class="nav-link active" href="../">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="sim-page">
+    <section class="sim-header">
+      <div>
+        <div class="sim-badges">
+          <span class="badge-mvp">&#9679; Powered by Unmodified MVP-Full Architecture (Blocks 0A–5 + THAL)</span>
+          <span class="badge-contract">Zero-Cheat BlackBoxAgent · Port(M=4, K=7, P=4)</span>
+          <span class="badge-eco">Grab / Drop / Eat · 0.7× Carry · 2×2 Cache (1d → 2×) · 0.5d Decay</span>
+        </div>
+        <h1>Demo 02 — Foraging, Carrying &amp; 2× Cache Maturation</h1>
+        <p class="sim-sub">
+          Exact same blind organism core as Demo 01, now with explicit oral actions (only <code>eat</code> feeds; <code>grab</code> carries at <code>0.7×</code> speed with zero reward), a <code>2×2</code> protected cache doubling energy after <code>1.0d</code>, and <code>0.5d</code> unseen-scavenger decay outside.
+        </p>
+      </div>
+
+      <div class="sim-controls">
+        <button id="btn-play" class="nav-btn primary" type="button">Pause</button>
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button type="button" data-speed="1" class="active">1×</button>
+          <button type="button" data-speed="4">4×</button>
+          <button type="button" data-speed="10">10×</button>
+          <button type="button" data-speed="20">20×</button>
+          <button type="button" data-speed="60">60×</button>
+        </div>
+        <select id="mode-select" class="ctrl-select" aria-label="Training mode">
+          <option value="curriculum" selected>Curriculum: P1 → P2</option>
+          <option value="unstructured">Unstructured (Random)</option>
+        </select>
+        <select id="seed-select" class="ctrl-select" aria-label="Seed">
+          <option value="505" selected>Seed 505</option>
+          <option value="202">Seed 202</option>
+          <option value="404">Seed 404</option>
+          <option value="101">Seed 101</option>
+          <option value="303">Seed 303</option>
+          <option value="606">Seed 606</option>
+        </select>
+        <button id="btn-reset" class="nav-btn" type="button">Reset Blank Slate</button>
+        <button id="btn-observer" class="nav-btn" type="button">Observer: ON</button>
+      </div>
+    </section>
+
+    <section id="sim-grid" class="sim-grid">
+      <!-- LEFT: Blind Test-Bench World 02 -->
+      <div class="panel">
+        <div class="panel-bar">
+          <span class="panel-bar-title">
+            Blind Test-Bench World 02 (External Physics Only)
+            <span id="world-day-pill" class="day-pill">Day 0</span>
+            <span id="world-carry-pill" class="carry-pill" style="display:none">CARRYING · 0.7× SPD</span>
+          </span>
+          <span id="world-clock" class="panel-bar-tag">Day 0 · t = 0.0s · Daylight (0.15)</span>
+        </div>
+
+        <div class="arena-wrap">
+          <canvas id="arena-canvas" width="600" height="420"></canvas>
+
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-label">Eaten (2× Mature)</div>
+              <div id="kpi-caps" class="kpi-val">0<span class="kpi-sub">0 × 2×</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Recent (10) / Mean Eff.</div>
+              <div id="kpi-eff" class="kpi-val">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Grabs / Drops / Cache</div>
+              <div id="kpi-cache" class="kpi-val">0 / 0<span class="kpi-sub">0 in 2×2</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Scavenged / Bumps</div>
+              <div id="kpi-scav" class="kpi-val">0<span class="kpi-sub">0 bumps</span></div>
+            </div>
+          </div>
+
+          <!-- World-Side Parental Logarithmic Curriculum Panel -->
+          <div id="curr-card" class="curr-card">
+            <div class="curr-head">
+              <span class="curr-title">
+                <span id="curr-dot" class="dot" style="background:#38bdf8"></span>
+                Parental Logarithmic Curriculum
+                <span class="obs-sub" style="font-weight:500">· World-Side Only</span>
+              </span>
+              <div class="curr-pills">
+                <span id="curr-cls-pill" class="curr-pill cls-active">P1 · C0 · 30px</span>
+                <span id="curr-type-pill" class="curr-pill trial-standard">STANDARD</span>
+                <span id="curr-wait-pill" class="curr-pill trial-waiting" style="display:none">WAITING</span>
+                <span id="curr-pause-pill" class="curr-pill trial-paused" style="display:none">PAUSED (Still)</span>
+              </div>
+            </div>
+
+            <div class="prog-strip">
+              <span id="prog-p1-pill" class="curr-pill cls-active">Program 1: Distance (C0/9)</span>
+              <span>&rarr;</span>
+              <span id="prog-p2-pill" class="curr-pill prog-locked">Program 2: Wait Scarcity (0s→3.0d)</span>
+            </div>
+
+            <canvas id="curr-canvas" width="560" height="158"></canvas>
+
+            <div class="curr-bars">
+              <div class="curr-bar-box">
+                <div class="curr-bar-top">
+                  <span>Rolling C-Grade Mastery (&ge;70%)</span>
+                  <strong id="curr-pass-txt">0 / 0 (0%)</strong>
+                </div>
+                <div class="curr-track">
+                  <div class="curr-thresh" title="70% C-Grade Promotion Threshold"></div>
+                  <div id="curr-pass-bar" class="meter-fill" style="width:0%;background:#22c55e"></div>
+                </div>
+              </div>
+              <div class="curr-bar-box">
+                <div class="curr-bar-top">
+                  <span id="curr-timer-lbl">Active Trial Timer (d = 30px)</span>
+                  <strong id="curr-timer-txt">0.0 / 11.5s</strong>
+                </div>
+                <div class="curr-track">
+                  <div id="curr-timer-bar" class="meter-fill" style="width:0%;background:#38bdf8"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="curr-legend">
+              <div class="curr-legend-items">
+                <span class="curr-legend-item"><span id="leg-std-dot" class="dot" style="background:#38bdf8"></span>Standard (78%)</span>
+                <span class="curr-legend-item"><span class="dot" style="background:#f59e0b"></span><span id="leg-cb-txt">Curveball · Closer (15%)</span></span>
+                <span class="curr-legend-item"><span class="dot" style="background:#f43f5e"></span><span id="leg-zn-txt">Zinger · Farther (7%)</span></span>
+                <span class="curr-legend-item"><span class="dot" style="background:#10b981"></span>2×2 Cache (1.0d → 2×)</span>
+              </div>
+              <span id="curr-wl-txt">Record: 0P – 0F</span>
+            </div>
+          </div>
+
+          <!-- Anonymous Wire Boundary Telemetry (World <-> Organism) -->
+          <div class="io-box">
+            <div class="io-card">
+              <div class="io-card-title">Action &rarr; World (actuators[4])</div>
+              <div class="meter-row">
+                <span class="meter-lbl">u[0] Wheel L</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u0" class="bi-fill"></div></div>
+                <span id="val-u0" class="meter-num">+0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">u[1] Wheel R</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u1" class="bi-fill"></div></div>
+                <span id="val-u1" class="meter-num">+0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">u[2] Grip/Drp</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u2" class="bi-fill"></div></div>
+                <span id="val-u2" class="meter-num">+0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">u[3] Bite/Eat</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u3" class="bi-fill"></div></div>
+                <span id="val-u3" class="meter-num">+0.00</span>
+              </div>
+            </div>
+
+            <div class="io-card">
+              <div class="io-card-title">World &rarr; Agent (sensors[0..3])</div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[0] Food L</span>
+                <div class="meter-track"><div id="bar-s0" class="meter-fill" style="width:0%;background:#f59e0b"></div></div>
+                <span id="val-s0" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[1] Food R</span>
+                <div class="meter-track"><div id="bar-s1" class="meter-fill" style="width:0%;background:#f59e0b"></div></div>
+                <span id="val-s1" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[2] Zone L</span>
+                <div class="meter-track"><div id="bar-s2" class="meter-fill" style="width:0%;background:#10b981"></div></div>
+                <span id="val-s2" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[3] Zone R</span>
+                <div class="meter-track"><div id="bar-s3" class="meter-fill" style="width:0%;background:#10b981"></div></div>
+                <span id="val-s3" class="meter-num">0.00</span>
+              </div>
+            </div>
+
+            <div class="io-card">
+              <div class="io-card-title">Contact &amp; Motion (s[4..6], p[0])</div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[4] Snout</span>
+                <div class="meter-track"><div id="bar-s4" class="meter-fill" style="width:0%;background:#fbbf24"></div></div>
+                <span id="val-s4" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[5] JawLoad</span>
+                <div class="meter-track"><div id="bar-s5" class="meter-fill" style="width:0%;background:#38bdf8"></div></div>
+                <span id="val-s5" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[6] InZone</span>
+                <div class="meter-track"><div id="bar-s6" class="meter-fill" style="width:0%;background:#10b981"></div></div>
+                <span id="val-s6" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">p[0] Speed</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-p0" class="bi-fill"></div></div>
+                <span id="val-p0" class="meter-num">+0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Toggleable Read-Only Organism Observer -->
+      <aside id="observer-panel" class="panel" aria-label="Read-Only Organism Observer">
+        <div class="panel-bar">
+          <span class="panel-bar-title">Read-Only Organism Observer</span>
+          <span class="panel-bar-tag">organism.inspect() · Hidden from World</span>
+        </div>
+
+        <div class="observer-body">
+          <!-- Block 0A: Endocrine & Reserves -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#ec4899"></span>Block 0A · Energy Vault &amp; Endocrine</span>
+              <span id="b0a-sub" class="obs-sub">h* = 0.74</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Fast E_f</span>
+              <div class="meter-track"><div id="bar-ef" class="meter-fill" style="width:72%;background:#ec4899"></div></div>
+              <span id="val-ef" class="meter-num">0.72</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Slow E_s</span>
+              <div class="meter-track"><div id="bar-es" class="meter-fill" style="width:68%;background:#db2777"></div></div>
+              <span id="val-es" class="meter-num">0.68</span>
+            </div>
+            <div class="mini-stats">
+              <span>M_scarcity: <strong id="val-msc">1.00</strong></span>
+              <span>Power Cap: <strong id="val-pcap">1.00</strong></span>
+              <span>Neuropods: <strong id="val-neuro">0</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 0B: Sleep & Immune -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#14b8a6"></span>Block 0B · Immune &amp; Sleep Renewal</span>
+              <span id="sleep-pill" class="sleep-pill">WAKE</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Process S</span>
+              <div class="meter-track"><div id="bar-ps" class="meter-fill" style="width:5%;background:#14b8a6"></div></div>
+              <span id="val-ps" class="meter-num">0.05</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Process C</span>
+              <div class="meter-track"><div id="bar-pc" class="meter-fill" style="width:10%;background:#38bdf8"></div></div>
+              <span id="val-pc" class="meter-num">0.10</span>
+            </div>
+            <div class="mini-stats">
+              <span>Sleep Cycles: <strong id="val-slp">0</strong></span>
+              <span>SHY: <strong id="val-shy">0</strong></span>
+              <span>Pruned Slots: <strong id="val-prn">0</strong></span>
+              <span>Sickness: <strong id="val-sick">0.00</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 1: Learned 4x4 Forward Body Model -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#06b6d4"></span>Block 1 · Learned 4×4 Body Model (W_mot)</span>
+              <span id="b1-conf" class="obs-sub">conf 0%</span>
+            </div>
+            <div class="matrix-grid">
+              <div class="matrix-cell"><span>W[L→v]</span><strong id="w00">+0.00</strong></div>
+              <div class="matrix-cell"><span>W[R→ω]</span><strong id="w11">+0.00</strong></div>
+              <div class="matrix-cell"><span>W[Grip→p2]</span><strong id="w22">+0.00</strong></div>
+              <div class="matrix-cell"><span>W[Eat→p3]</span><strong id="w33">+0.00</strong></div>
+            </div>
+            <div class="mini-stats">
+              <span>Motor Err e_m: <strong id="val-em">0.00</strong></span>
+              <span>Sens Err e_s: <strong id="val-eserr">0.00</strong></span>
+              <span>Value V(z): <strong id="val-vnow">+0.00</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 3: 4-Rail Neuromodulatory Bus -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#f59e0b"></span>Block 3 · 4-Rail Neuromodulatory Bus</span>
+              <span id="b3-recoil" class="obs-sub">Active</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">DA (Credit)</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-da" class="bi-fill"></div></div>
+              <span id="val-da" class="meter-num">+0.00</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">NE (U-Curve)</span>
+              <div class="meter-track"><div id="bar-ne" class="meter-fill" style="width:35%;background:#f59e0b"></div></div>
+              <span id="val-ne" class="meter-num">0.35</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">ACh (Inv-U)</span>
+              <div class="meter-track"><div id="bar-ach" class="meter-fill" style="width:55%;background:#06b6d4"></div></div>
+              <span id="val-ach" class="meter-num">0.55</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">5-HT (W-Cur)</span>
+              <div class="meter-track"><div id="bar-5ht" class="meter-fill" style="width:60%;background:#a855f7"></div></div>
+              <span id="val-5ht" class="meter-num">0.60</span>
+            </div>
+          </div>
+
+          <!-- Blocks 4 & 5: Unlabeled Skill Bank (16 slots for P=4) & SWR Replay -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#8b5cf6"></span>Blocks 4 &amp; 5 · 16 Unlabeled Skills &amp; SWR</span>
+              <span id="b5-swr" class="obs-sub">SWR: 0 · Tags: 0</span>
+            </div>
+            <div id="slot-grid" class="slot-grid"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="spec-footer">
+      <div>
+        <strong>Zero-Cheat Boundary:</strong> <code>ForagingCacheWorld</code> runs the <strong>exact unmodified <code>MVPFullOrganism</code></strong> behind <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Verified bit-equivalent to canonical Python (<code>tests/verify_demo02.py</code>) with all 6 ecological invariants audited.
+      </div>
+      <div class="spec-footer-links">
+        <a href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/foraging_cache/README.md" target="_blank" rel="noopener">World 02 Spec</a>
+        <a href="../olfactory-2wheel/">Demo 01</a>
+        <a href="../../architecture/">System Diagram</a>
+        <a href="../">All Demos</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../../research/papers.js"></script>
+  <script type="module">
+    import { createPortConfig, BlackBoxAgent } from '../../organism/js/interface.js';
+    import { MVPFullOrganism } from '../../organism/js/mvp_full.js';
+    import { ForagingCacheWorld, createForagingCacheConfig } from '../../worlds/foraging_cache/js/world.js';
+
+    window.DexteritySite.initTheme();
+
+    const canvas = document.getElementById('arena-canvas');
+    const ctx = canvas.getContext('2d');
+    const currCanvas = document.getElementById('curr-canvas');
+    const currCtx = currCanvas.getContext('2d');
+
+    let running = true;
+    let speedMult = 1;
+    let observerVisible = true;
+    let currentSeed = 505;
+    let useCurriculum = true;
+
+    let world = null;
+    let organism = null;
+    let blackbox = null;
+    let lastTel = null;
+
+    // Build 16 unlabeled skill slot chips once (P=4 -> max(12, 4*4) = 16 slots)
+    const slotGrid = document.getElementById('slot-grid');
+    const slotEls = [];
+    for (let i = 0; i < 16; i++) {
+      const el = document.createElement('div');
+      el.className = 'slot-chip';
+      el.innerHTML = `<span class="slot-id">#${String(i).padStart(2, '0')}</span><span class="slot-u">0.15</span>`;
+      slotGrid.appendChild(el);
+      slotEls.push(el);
+    }
+
+    function initRun(seed, curriculum = useCurriculum) {
+      currentSeed = seed;
+      useCurriculum = curriculum;
+      world = new ForagingCacheWorld(createForagingCacheConfig({ seed, curriculum }));
+      organism = new MVPFullOrganism(createPortConfig({
+        num_actuators: 4,
+        num_sensors: 7,
+        num_proprio: 4,
+        dt: 1.0 / 60.0,
+        seed,
+      }));
+      blackbox = new BlackBoxAgent(organism);
+      lastTel = world.telemetry();
+      renderWorld();
+      renderReadouts();
+    }
+
+    function setBiBar(el, val, posColor, negColor) {
+      const clamped = Math.max(-1, Math.min(1, val));
+      const pct = Math.abs(clamped) * 50;
+      el.style.width = `${pct.toFixed(1)}%`;
+      el.style.left = clamped >= 0 ? '50%' : `${(50 - pct).toFixed(1)}%`;
+      el.style.background = clamped >= 0 ? posColor : negColor;
+    }
+
+    function fmtSigned(v) {
+      return `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+    }
+
+    function fmtDelay(sec) {
+      if (sec <= 0.05) return '0s';
+      const daySec = world ? world.config.day_period_sec : 150.0;
+      if (sec < 60.0) return `${sec.toFixed(0)}s`;
+      return `${(sec / daySec).toFixed(2)}d`;
+    }
+
+    function renderCurriculumCurve(curr) {
+      const w = currCanvas.width;
+      const h = currCanvas.height;
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const padL = 44;
+      const padR = 16;
+      const padT = 14;
+      const padB = 24;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const c = world.config;
+      const isP2 = curr.enabled && curr.program_idx === 2;
+      const xMax = c.x_max;
+      const yMin = 0.0;
+      const yMax = isP2 ? (c.p2_delay_max * 1.08) : 460.0;
+      const primaryColor = isP2 ? '#a855f7' : '#38bdf8';
+      const primaryBand = isP2 ? 'rgba(168, 85, 247, 0.14)' : 'rgba(56, 189, 248, 0.13)';
+      const primaryHalo = isP2 ? 'rgba(168, 85, 247, 0.35)' : 'rgba(56, 189, 248, 0.34)';
+
+      const mapX = (xv) => padL + (xv / xMax) * plotW;
+      const mapY = (yv) => padT + plotH - ((yv - yMin) / (yMax - yMin)) * plotH;
+
+      currCtx.fillStyle = isLight ? '#f4f7fb' : '#0b111d';
+      currCtx.fillRect(0, 0, w, h);
+
+      currCtx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(148, 163, 184, 0.09)';
+      currCtx.lineWidth = 1;
+      currCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+      currCtx.font = '10px "JetBrains Mono", monospace';
+      currCtx.textAlign = 'right';
+      currCtx.textBaseline = 'middle';
+
+      const ticks = isP2
+        ? [
+            { v: 0.5 * c.day_period_sec, lbl: '0.5d' },
+            { v: 1.0 * c.day_period_sec, lbl: '1.0d' },
+            { v: 2.0 * c.day_period_sec, lbl: '2.0d' },
+            { v: 3.0 * c.day_period_sec, lbl: '3.0d' },
+          ]
+        : [
+            { v: 100, lbl: '100' },
+            { v: 200, lbl: '200' },
+            { v: 300, lbl: '300' },
+            { v: 400, lbl: '400' },
+          ];
+      for (const tk of ticks) {
+        const yy = mapY(tk.v);
+        currCtx.beginPath();
+        currCtx.moveTo(padL, yy);
+        currCtx.lineTo(w - padR, yy);
+        currCtx.stroke();
+        currCtx.fillText(tk.lbl, padL - 6, yy);
+      }
+
+      currCtx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.22)' : 'rgba(148, 163, 184, 0.28)';
+      currCtx.beginPath();
+      currCtx.moveTo(padL, padT);
+      currCtx.lineTo(padL, padT + plotH);
+      currCtx.lineTo(w - padR, padT + plotH);
+      currCtx.stroke();
+
+      currCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+      currCtx.textAlign = 'left';
+      currCtx.textBaseline = 'top';
+      currCtx.fillText(isP2 ? 'wait' : 'px', padL + 6, padT);
+      currCtx.textAlign = 'center';
+      currCtx.textBaseline = 'bottom';
+      currCtx.fillText(
+        isP2
+          ? 'Program 2 (Time Scarcity): Immediate at x=0 → 3.0 Days at x=100'
+          : 'Program 1 (Distance): Tight near x=0 → Spread near x=100',
+        padL + plotW * 0.5,
+        h - 3
+      );
+
+      const logK = isP2 ? c.p2_log_k : c.log_k;
+      const denom = Math.log(1.0 + logK * xMax);
+      const loVal = isP2 ? c.p2_delay_min : c.d_min;
+      const hiVal = isP2 ? c.p2_delay_max : c.d_max;
+      const sigFloor = isP2 ? 2.0 : 6.0;
+      const curveY = (xv) => loVal + (hiVal - loVal) * (Math.log(1.0 + logK * xv) / denom);
+      const samples = 72;
+
+      currCtx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const xv = (i / samples) * xMax;
+        const mu = curveY(xv);
+        const sig = Math.max(sigFloor, c.variance_frac * mu);
+        const px = mapX(xv);
+        const py = mapY(Math.min(hiVal, mu + sig));
+        if (i === 0) currCtx.moveTo(px, py);
+        else currCtx.lineTo(px, py);
+      }
+      for (let i = samples; i >= 0; i--) {
+        const xv = (i / samples) * xMax;
+        const mu = curveY(xv);
+        const sig = Math.max(sigFloor, c.variance_frac * mu);
+        const px = mapX(xv);
+        const py = mapY(Math.max(loVal, mu - sig));
+        currCtx.lineTo(px, py);
+      }
+      currCtx.closePath();
+      currCtx.fillStyle = curr.enabled ? primaryBand : 'rgba(148, 163, 184, 0.08)';
+      currCtx.fill();
+
+      currCtx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const xv = (i / samples) * xMax;
+        const px = mapX(xv);
+        const py = mapY(curveY(xv));
+        if (i === 0) currCtx.moveTo(px, py);
+        else currCtx.lineTo(px, py);
+      }
+      currCtx.strokeStyle = curr.enabled ? primaryColor : 'rgba(148, 163, 184, 0.45)';
+      currCtx.lineWidth = 2;
+      currCtx.stroke();
+
+      if (!curr.enabled) {
+        currCtx.fillStyle = isLight ? 'rgba(15, 23, 42, 0.65)' : 'rgba(226, 232, 240, 0.72)';
+        currCtx.font = '600 12px "JetBrains Mono", monospace';
+        currCtx.textAlign = 'center';
+        currCtx.textBaseline = 'middle';
+        currCtx.fillText('Unstructured Mode: Random Wild Spawns + 2×2 Cache + 0.5d Decay', padL + plotW * 0.5, padT + plotH * 0.45);
+        return;
+      }
+
+      const typeColor = {
+        standard: primaryColor,
+        curveball: '#f59e0b',
+        zinger: '#f43f5e',
+      };
+      for (let i = 0; i < curr.recent_trials.length; i++) {
+        const tr = curr.recent_trials[i];
+        const ageAlpha = 0.35 + 0.60 * ((i + 1) / Math.max(1, curr.recent_trials.length));
+        const jitterX = (((i * 7) % 5) - 2) * 1.6;
+        const px = Math.min(w - padR - 3, Math.max(padL + 3, mapX(tr.x) + jitterX));
+        const trVal = tr.value !== undefined ? tr.value : tr.dist;
+        const py = mapY(Math.min(hiVal, Math.max(loVal, trVal)));
+        const col = typeColor[tr.trial_type] || primaryColor;
+
+        currCtx.save();
+        currCtx.globalAlpha = ageAlpha;
+        if (tr.passed) {
+          currCtx.fillStyle = col;
+          currCtx.beginPath();
+          currCtx.arc(px, py, 3.0, 0, Math.PI * 2);
+          currCtx.fill();
+        } else {
+          currCtx.strokeStyle = col;
+          currCtx.lineWidth = 1.5;
+          currCtx.beginPath();
+          currCtx.moveTo(px - 2.8, py - 2.8);
+          currCtx.lineTo(px + 2.8, py + 2.8);
+          currCtx.moveTo(px + 2.8, py - 2.8);
+          currCtx.lineTo(px - 2.8, py + 2.8);
+          currCtx.stroke();
+        }
+        currCtx.restore();
+      }
+
+      for (const pt of curr.curve_points) {
+        const px = mapX(pt.x);
+        const py = mapY(pt.value);
+        const isDone = curr.graduated || pt.class_idx < curr.class_idx;
+        const isCurr = !curr.graduated && pt.class_idx === curr.class_idx;
+
+        if (isCurr) {
+          currCtx.strokeStyle = primaryHalo;
+          currCtx.lineWidth = 4;
+          currCtx.beginPath();
+          currCtx.arc(px, py, 7.5, 0, Math.PI * 2);
+          currCtx.stroke();
+        }
+
+        currCtx.beginPath();
+        currCtx.arc(px, py, isCurr ? 4.8 : 3.6, 0, Math.PI * 2);
+        if (isDone) {
+          currCtx.fillStyle = '#22c55e';
+          currCtx.fill();
+        } else if (isCurr) {
+          currCtx.fillStyle = primaryColor;
+          currCtx.fill();
+        } else {
+          currCtx.fillStyle = isLight ? '#f4f7fb' : '#0b111d';
+          currCtx.fill();
+          currCtx.strokeStyle = isLight ? '#64748b' : '#94a3b8';
+          currCtx.lineWidth = 1.5;
+          currCtx.stroke();
+        }
+
+        if (isCurr || pt.class_idx === 0 || pt.class_idx === 2 || pt.class_idx === 5 || pt.class_idx === 9) {
+          currCtx.fillStyle = isCurr ? primaryColor : (isDone ? '#22c55e' : (isLight ? '#64748b' : '#94a3b8'));
+          currCtx.font = isCurr ? '700 9.5px "JetBrains Mono", monospace' : '9px "JetBrains Mono", monospace';
+          currCtx.textAlign = pt.class_idx === 9 ? 'right' : (pt.class_idx === 0 ? 'left' : 'center');
+          currCtx.textBaseline = pt.class_idx === 0 && isP2 ? 'bottom' : 'top';
+          const lblY = pt.class_idx === 0 && isP2 ? py - 7 : py + 7;
+          currCtx.fillText(`C${pt.class_idx}`, px, lblY);
+        }
+      }
+
+      const actX = mapX(curr.class_x);
+      const actVal = isP2 ? curr.trial_target_delay : curr.trial_target_dist;
+      const actY = mapY(Math.min(hiVal, Math.max(loVal, actVal)));
+      const actCol = typeColor[curr.trial_type] || primaryColor;
+      currCtx.strokeStyle = actCol;
+      currCtx.lineWidth = 1.8;
+      currCtx.setLineDash([2, 2]);
+      currCtx.beginPath();
+      currCtx.moveTo(actX, mapY(curr.class_mean_value));
+      currCtx.lineTo(actX, actY);
+      currCtx.stroke();
+      currCtx.setLineDash([]);
+
+      currCtx.fillStyle = actCol;
+      currCtx.beginPath();
+      currCtx.arc(actX, actY, 4.5, 0, Math.PI * 2);
+      currCtx.fill();
+      currCtx.strokeStyle = isLight ? '#ffffff' : '#0b111d';
+      currCtx.lineWidth = 1.5;
+      currCtx.stroke();
+    }
+
+    function renderWorld() {
+      const c = world.config;
+      const w = c.width;
+      const h = c.height;
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+
+      const phase = world.circadian_phase;
+      const nightFactor = 0.5 * (1 - Math.sin(2 * Math.PI * phase));
+
+      ctx.fillStyle = isLight ? '#f4f7fb' : '#0b111d';
+      ctx.fillRect(0, 0, w, h);
+
+      if (nightFactor > 0.15) {
+        ctx.fillStyle = isLight
+          ? `rgba(15, 23, 42, ${(nightFactor * 0.14).toFixed(3)})`
+          : `rgba(5, 10, 24, ${(nightFactor * 0.42).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 60x60 px arena grid (10 x 7 cells)
+      ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(148, 163, 184, 0.07)';
+      ctx.lineWidth = 1;
+      for (let gx = 60; gx < w; gx += 60) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 60; gy < h; gy += 60) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      // 2x2 Protected Maturation / Cache Zone (120x120 px at top-right cols 8..10, rows 0..2)
+      const zx = c.zone_x;
+      const zy = c.zone_y;
+      const zw = c.zone_w;
+      const zh = c.zone_h;
+      const zcx = zx + zw * 0.5;
+      const zcy = zy + zh * 0.5;
+
+      // Ambient localized microclimate odor halo around the 2x2 zone
+      const zGrad = ctx.createRadialGradient(zcx, zcy, 45, zcx, zcy, 175);
+      zGrad.addColorStop(0.0, 'rgba(16, 185, 129, 0.15)');
+      zGrad.addColorStop(0.55, 'rgba(16, 185, 129, 0.06)');
+      zGrad.addColorStop(1.0, 'rgba(16, 185, 129, 0.0)');
+      ctx.fillStyle = zGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2x2 Zone floor fill & crisp dashed emerald border
+      ctx.save();
+      ctx.fillStyle = isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.13)';
+      ctx.fillRect(zx, zy, zw, zh);
+      // Inner 2x2 sub-grid crosshairs
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(zx + zw * 0.5, zy); ctx.lineTo(zx + zw * 0.5, zy + zh);
+      ctx.moveTo(zx, zy + zh * 0.5); ctx.lineTo(zx + zw, zy + zh * 0.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = isLight ? 'rgba(5, 150, 105, 0.78)' : 'rgba(52, 211, 153, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(zx + 1, zy + 1, zw - 2, zh - 2);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = isLight ? '#047857' : '#6ee7b7';
+      ctx.font = '700 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('2×2 CACHE ZONE', zcx, zy + 6);
+      ctx.font = '500 8.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = isLight ? 'rgba(4, 120, 87, 0.8)' : 'rgba(110, 231, 183, 0.8)';
+      ctx.fillText('1.0d → 2× ENERGY', zcx, zy + 18);
+      ctx.restore();
+
+      // Radial olfactory plumes for all UNHELD ground foods
+      const decaySec = c.food_decay_days * c.day_period_sec;
+      const matureSec = c.cache_mature_days * c.day_period_sec;
+      for (const f of world.foods) {
+        if (f.held) continue;
+        const rad = f.is_mature ? 260 : 210;
+        const grad = ctx.createRadialGradient(f.x, f.y, 8, f.x, f.y, rad);
+        if (f.is_mature) {
+          grad.addColorStop(0.0, 'rgba(16, 185, 129, 0.38)');
+          grad.addColorStop(0.38, 'rgba(250, 204, 21, 0.16)');
+          grad.addColorStop(1.0, 'rgba(16, 185, 129, 0.0)');
+        } else {
+          grad.addColorStop(0.0, 'rgba(245, 158, 11, 0.30)');
+          grad.addColorStop(0.38, 'rgba(245, 158, 11, 0.11)');
+          grad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Brief fading ripple when unseen scavenger eats an expired food item (0.5d)
+      if (world.last_scavenged_pos) {
+        const [sx, sy, st] = world.last_scavenged_pos;
+        const age = world.time - st;
+        if (age >= 0 && age < 2.2) {
+          const frac = age / 2.2;
+          ctx.save();
+          ctx.strokeStyle = `rgba(244, 63, 94, ${(1.0 - frac) * 0.8})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 12 + frac * 24, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = `rgba(251, 113, 133, ${(1.0 - frac) * 0.95})`;
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('SCAVENGED (0.5d)', sx, sy - 16 - frac * 8);
+          ctx.restore();
+        }
+      }
+
+      // Trajectory trail
+      const trail = world.trail;
+      if (trail.length > 1) {
+        for (let i = 1; i < trail.length; i++) {
+          const alpha = (i / trail.length) * 0.65;
+          ctx.strokeStyle = isLight
+            ? `rgba(3, 105, 161, ${alpha.toFixed(3)})`
+            : `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(trail[i - 1][0], trail[i - 1][1]);
+          ctx.lineTo(trail[i][0], trail[i][1]);
+          ctx.stroke();
+        }
+      }
+
+      // Render all unheld ground foods (with scavenger decay arc OR 1.0d maturation ring)
+      for (const f of world.foods) {
+        if (f.held) continue;
+        ctx.save();
+        ctx.translate(f.x, f.y);
+
+        // Progress ring: outside = remaining 0.5d before scavenger; inside 2x2 = maturation to 1.0d
+        if (f.in_cache_zone && !f.is_mature) {
+          const mFrac = Math.min(1.0, f.cache_age / matureSec);
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, c.cheese_radius + 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#34d399';
+          ctx.beginPath();
+          ctx.arc(0, 0, c.cheese_radius + 5, -Math.PI / 2, -Math.PI / 2 + mFrac * Math.PI * 2);
+          ctx.stroke();
+        } else if (!f.in_cache_zone) {
+          const remFrac = Math.max(0.0, 1.0 - f.outside_age / decaySec);
+          ctx.strokeStyle = remFrac < 0.25 ? 'rgba(244, 63, 94, 0.85)' : 'rgba(245, 158, 11, 0.55)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, c.cheese_radius + 5, -Math.PI / 2, -Math.PI / 2 + remFrac * Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Cheese body
+        ctx.fillStyle = f.is_mature ? '#34d399' : '#fbbf24';
+        ctx.strokeStyle = f.is_mature ? '#facc15' : '#d97706';
+        ctx.lineWidth = f.is_mature ? 2.8 : 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, c.cheese_radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (f.is_mature) {
+          ctx.fillStyle = '#064e3b';
+          ctx.font = '800 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('2×', 0, 0.5);
+        } else {
+          ctx.fillStyle = '#b45309';
+          ctx.beginPath(); ctx.arc(-3, -2, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(4, 2, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Program 2 Scarcity Wait Banner (only when no wild trial food is present)
+      if (!world.cheese_present) {
+        const waitText = world.wait_remaining >= 60.0
+          ? `${fmtDelay(world.wait_remaining)} (${Math.ceil(world.wait_remaining)}s)`
+          : fmtDelay(world.wait_remaining);
+        const bannerText = `PROGRAM 2 SCARCITY WAIT · WILD FOOD IN ${waitText}`;
+        ctx.save();
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(bannerText).width + 24;
+        const bx = (w - tw) * 0.5;
+        const by = 12;
+        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(15, 23, 42, 0.84)';
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.72)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isLight ? '#7e22ce' : '#d8b4fe';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(bannerText, w * 0.5, by + 12.5);
+        ctx.restore();
+      }
+
+      // Embodied 2-wheel + jaw agent
+      const ax = world.x;
+      const ay = world.y;
+      const th = world.theta;
+      const r = c.body_radius;
+
+      // Pain / eating absorption halos
+      if (world.last_pain > 0.05) {
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(ax, ay, r + 7, 0, Math.PI * 2); ctx.stroke();
+      } else if (world.last_absorbed > 0.0) {
+        const is2x = world.last_absorbed > c.cheese_energy * 1.5;
+        ctx.strokeStyle = is2x ? 'rgba(250, 204, 21, 0.95)' : 'rgba(16, 185, 129, 0.9)';
+        ctx.lineWidth = is2x ? 5 : 3.5;
+        ctx.beginPath(); ctx.arc(ax, ay, r + (is2x ? 13 : 10), 0, Math.PI * 2); ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(th);
+
+      // Two wheels
+      ctx.fillStyle = isLight ? '#334155' : '#94a3b8';
+      ctx.fillRect(-7, -r - 3, 14, 4);
+      ctx.fillRect(-7, r - 1, 14, 4);
+
+      // Chassis
+      ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0';
+      ctx.strokeStyle = world.held_food_id !== null ? '#10b981' : '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r + 2, r - 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Oral jaws / pincers reflecting grip & bite actuators
+      const uGrip = world.last_actuators[2];
+      const uEat = world.last_actuators[3];
+      const jawSpread = world.held_food_id !== null ? 0.24 : (uGrip > c.grab_threshold ? 0.22 : (uGrip < c.drop_threshold ? 0.56 : 0.36));
+      ctx.strokeStyle = uEat > c.eat_threshold ? '#22c55e' : (world.held_food_id !== null ? '#34d399' : '#94a3b8');
+      ctx.lineWidth = uEat > c.eat_threshold ? 2.4 : 1.7;
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(r, sgn * 4);
+        ctx.lineTo(r + 8, sgn * (4 + jawSpread * 12));
+        ctx.stroke();
+      }
+
+      // Carried cheese held right inside the jaws!
+      const heldFood = world.foods.find((f) => f.held);
+      if (heldFood) {
+        ctx.fillStyle = heldFood.is_mature ? '#34d399' : '#fbbf24';
+        ctx.strokeStyle = heldFood.is_mature ? '#facc15' : '#d97706';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(r + 8, 0, c.cheese_radius * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Bilateral olfactory nose tips
+      const no = c.nose_offset;
+      const na = c.nose_angle;
+      const lx = Math.cos(-na) * no;
+      const ly = Math.sin(-na) * no;
+      const rx = Math.cos(na) * no;
+      const ry = Math.sin(na) * no;
+
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(r - 2, -4); ctx.lineTo(lx, ly); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r - 2, 4); ctx.lineTo(rx, ry); ctx.stroke();
+
+      const s0 = world.last_sensors[0];
+      const s1 = world.last_sensors[1];
+      ctx.fillStyle = `rgba(245, 158, 11, ${(0.35 + 0.65 * s0).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(lx, ly, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(245, 158, 11, ${(0.35 + 0.65 * s1).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(rx, ry, 3.4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    function renderReadouts() {
+      const tel = lastTel;
+      const ph = tel.circadian_phase;
+      const dayLabel = ph < 0.5 ? 'Daylight' : 'Night';
+      document.getElementById('world-day-pill').textContent = `Day ${tel.day}`;
+      document.getElementById('world-carry-pill').style.display = tel.carrying ? '' : 'none';
+      document.getElementById('world-clock').textContent =
+        `Day ${tel.day} · t = ${tel.time.toFixed(1)}s · ${dayLabel} (${ph.toFixed(2)})`;
+
+      document.getElementById('kpi-caps').innerHTML =
+        `${tel.captures}<span class="kpi-sub">${tel.mature_captures} × 2×</span>`;
+      const effEl = document.getElementById('kpi-eff');
+      if (tel.captures > 0) {
+        effEl.innerHTML = `${Math.round(tel.recent_efficiency * 100)}%<span class="kpi-sub">all ${Math.round(tel.mean_efficiency * 100)}%</span>`;
+      } else {
+        effEl.textContent = '—';
+      }
+      document.getElementById('kpi-cache').innerHTML =
+        `${tel.total_grabs} / ${tel.total_drops}<span class="kpi-sub">${tel.cached_now} in 2×2</span>`;
+      document.getElementById('kpi-scav').innerHTML =
+        `${tel.scavenged_count}<span class="kpi-sub">${tel.wall_bumps} bumps</span>`;
+
+      // World-Side Parental Logarithmic Curriculum Readouts (P1 -> P2)
+      const curr = tel.curriculum;
+      const clsPill = document.getElementById('curr-cls-pill');
+      const typePill = document.getElementById('curr-type-pill');
+      const waitPill = document.getElementById('curr-wait-pill');
+      const pausePill = document.getElementById('curr-pause-pill');
+      const p1Pill = document.getElementById('prog-p1-pill');
+      const p2Pill = document.getElementById('prog-p2-pill');
+      const currDot = document.getElementById('curr-dot');
+      const legStdDot = document.getElementById('leg-std-dot');
+      const legCbTxt = document.getElementById('leg-cb-txt');
+      const legZnTxt = document.getElementById('leg-zn-txt');
+
+      if (!curr.enabled) {
+        currDot.style.background = '#94a3b8';
+        clsPill.textContent = 'Unstructured';
+        clsPill.className = 'curr-pill';
+        typePill.textContent = 'RANDOM';
+        typePill.className = 'curr-pill';
+        waitPill.style.display = 'none';
+        pausePill.style.display = 'none';
+        p1Pill.className = 'curr-pill prog-locked';
+        p1Pill.textContent = 'Program 1: Off';
+        p2Pill.className = 'curr-pill prog-locked';
+        p2Pill.textContent = 'Program 2: Off';
+        document.getElementById('curr-pass-txt').textContent = 'Off';
+        document.getElementById('curr-pass-bar').style.width = '0%';
+        document.getElementById('curr-timer-lbl').textContent = `Current Wild Food (d = ${Math.round(curr.trial_target_dist)}px)`;
+        document.getElementById('curr-timer-txt').textContent = '0.5d Decay';
+        document.getElementById('curr-timer-bar').style.width = '0%';
+        document.getElementById('curr-wl-txt').textContent = `Eaten: ${tel.captures} · Matured: ${tel.matured_count}`;
+      } else {
+        const isP2 = curr.program_idx === 2;
+        currDot.style.background = curr.graduated ? '#22c55e' : (isP2 ? '#a855f7' : '#38bdf8');
+        legStdDot.style.background = isP2 ? '#a855f7' : '#38bdf8';
+        legCbTxt.textContent = isP2 ? 'Curveball · Shorter Wait (15%)' : 'Curveball · Closer (15%)';
+        legZnTxt.textContent = isP2 ? 'Zinger · Longer Drought (7%)' : 'Zinger · Farther (7%)';
+
+        if (curr.program1_completed) {
+          const p1Day = curr.program1_completed_day !== null ? ` · D${curr.program1_completed_day}` : '';
+          p1Pill.className = 'curr-pill cls-grad';
+          p1Pill.textContent = `Program 1: Distance ✓${p1Day}`;
+        } else {
+          p1Pill.className = 'curr-pill cls-active';
+          p1Pill.textContent = `Program 1: Distance (C${curr.class_idx}/9)`;
+        }
+
+        if (curr.graduated) {
+          p2Pill.className = 'curr-pill cls-grad';
+          p2Pill.textContent = 'Program 2: Wait Scarcity ✓';
+        } else if (isP2) {
+          p2Pill.className = 'curr-pill cls-p2';
+          p2Pill.textContent = `Program 2: Wait Scarcity (C${curr.class_idx}/9)`;
+        } else {
+          p2Pill.className = 'curr-pill prog-locked';
+          p2Pill.textContent = 'Program 2: Wait Scarcity (0s→3.0d)';
+        }
+
+        if (curr.graduated) {
+          clsPill.textContent = 'GRADUATED (P1+P2 ✓)';
+          clsPill.className = 'curr-pill cls-grad';
+        } else if (isP2) {
+          const waitLbl = curr.class_mean_delay <= 0.05 ? 'Instant' : fmtDelay(curr.class_mean_delay);
+          clsPill.textContent = `P2 · C${curr.class_idx} · ${waitLbl}`;
+          clsPill.className = 'curr-pill cls-p2';
+        } else {
+          clsPill.textContent = `P1 · C${curr.class_idx} · ${Math.round(curr.class_mean_dist)}px`;
+          clsPill.className = 'curr-pill cls-active';
+        }
+
+        const tType = curr.trial_type;
+        typePill.textContent = tType.toUpperCase();
+        typePill.className = `curr-pill trial-${tType}`;
+        const waiting = curr.waiting;
+        waitPill.style.display = waiting ? '' : 'none';
+        if (waiting) waitPill.textContent = `WAIT ${fmtDelay(curr.wait_remaining)}`;
+        pausePill.style.display = (!waiting && curr.trial_paused) ? '' : 'none';
+
+        const pctPass = Math.round(curr.pass_rate * 100);
+        document.getElementById('curr-pass-txt').textContent =
+          `${curr.window_passes} / ${curr.window_len} (${pctPass}%)`;
+        const passBar = document.getElementById('curr-pass-bar');
+        passBar.style.width = `${pctPass}%`;
+        passBar.style.background = curr.pass_rate >= curr.pass_threshold
+          ? '#22c55e'
+          : (isP2 ? '#a855f7' : '#38bdf8');
+
+        const timerBar = document.getElementById('curr-timer-bar');
+        if (waiting) {
+          const waitDone = Math.max(0.0, curr.wait_total - curr.wait_remaining);
+          const waitPct = Math.min(100, (waitDone / Math.max(0.1, curr.wait_total)) * 100);
+          document.getElementById('curr-timer-lbl').textContent =
+            `Waiting for Wild Food (${fmtDelay(curr.wait_total)} delay)`;
+          document.getElementById('curr-timer-txt').textContent =
+            `${fmtDelay(curr.wait_remaining)} left`;
+          timerBar.style.width = `${waitPct.toFixed(1)}%`;
+          timerBar.style.background = '#a855f7';
+        } else {
+          const timePct = Math.min(100, (curr.trial_active_time / Math.max(0.1, curr.trial_time_limit)) * 100);
+          document.getElementById('curr-timer-lbl').textContent =
+            `C-Grade Window (d = ${Math.round(curr.trial_target_dist)}px)`;
+          document.getElementById('curr-timer-txt').textContent =
+            `${curr.trial_active_time.toFixed(1)} / ${curr.trial_time_limit.toFixed(1)}s`;
+          timerBar.style.width = `${timePct.toFixed(1)}%`;
+          timerBar.style.background = curr.trial_paused
+            ? '#14b8a6'
+            : (timePct > 75 ? '#f43f5e' : '#38bdf8');
+        }
+
+        document.getElementById('curr-wl-txt').textContent =
+          `Record: ${curr.total_passes}P – ${curr.total_fails}F`;
+      }
+      renderCurriculumCurve(curr);
+
+      // Anonymous wire readouts (M=4, K=7, P=4)
+      setBiBar(document.getElementById('bar-u0'), tel.actuators[0], '#06b6d4', '#38bdf8');
+      setBiBar(document.getElementById('bar-u1'), tel.actuators[1], '#06b6d4', '#38bdf8');
+      setBiBar(document.getElementById('bar-u2'), tel.actuators[2], '#10b981', '#f59e0b');
+      setBiBar(document.getElementById('bar-u3'), tel.actuators[3], '#22c55e', '#94a3b8');
+      document.getElementById('val-u0').textContent = fmtSigned(tel.actuators[0]);
+      document.getElementById('val-u1').textContent = fmtSigned(tel.actuators[1]);
+      document.getElementById('val-u2').textContent = fmtSigned(tel.actuators[2]);
+      document.getElementById('val-u3').textContent = fmtSigned(tel.actuators[3]);
+
+      for (let k = 0; k < 7; k++) {
+        document.getElementById(`bar-s${k}`).style.width = `${(tel.sensors[k] * 100).toFixed(1)}%`;
+        document.getElementById(`val-s${k}`).textContent = tel.sensors[k].toFixed(2);
+      }
+      setBiBar(document.getElementById('bar-p0'), tel.proprio[0], '#22c55e', '#f43f5e');
+      document.getElementById('val-p0').textContent = fmtSigned(tel.proprio[0]);
+
+      if (!observerVisible) return;
+
+      const s = organism.inspect();
+
+      // B0A
+      document.getElementById('b0a-sub').textContent = `h* = ${s.b0a.h_star.toFixed(2)}`;
+      document.getElementById('bar-ef').style.width = `${(s.b0a.e_fast * 100).toFixed(1)}%`;
+      document.getElementById('val-ef').textContent = s.b0a.e_fast.toFixed(2);
+      document.getElementById('bar-es').style.width = `${(s.b0a.e_slow * 100).toFixed(1)}%`;
+      document.getElementById('val-es').textContent = s.b0a.e_slow.toFixed(2);
+      document.getElementById('val-msc').textContent = s.b0a.m_scarcity.toFixed(2);
+      document.getElementById('val-pcap').textContent = s.b0a.power_ceiling.toFixed(2);
+      document.getElementById('val-neuro').textContent = String(s.b0a.neuropod_events);
+
+      // B0B
+      const sp = document.getElementById('sleep-pill');
+      sp.textContent = s.b0b.sleep_state;
+      sp.className = 'sleep-pill' + (s.b0b.sleep_state === 'NREM' ? ' nrem' : (s.b0b.sleep_state === 'REM' ? ' rem' : ''));
+      document.getElementById('bar-ps').style.width = `${(s.b0b.process_s * 100).toFixed(1)}%`;
+      document.getElementById('val-ps').textContent = s.b0b.process_s.toFixed(2);
+      document.getElementById('bar-pc').style.width = `${(s.b0b.process_c * 100).toFixed(1)}%`;
+      document.getElementById('val-pc').textContent = s.b0b.process_c.toFixed(2);
+      document.getElementById('val-slp').textContent = String(s.b0b.sleep_cycles);
+      document.getElementById('val-shy').textContent = String(s.b0b.shy_events);
+      document.getElementById('val-prn').textContent = String(s.b0b.pruned_slots_total);
+      document.getElementById('val-sick').textContent = s.b0b.sickness.toFixed(2);
+
+      // B1 (4x4 W_mot diagonal gains)
+      document.getElementById('b1-conf').textContent = `conf ${Math.round(s.b1.mot_conf * 100)}%`;
+      document.getElementById('w00').textContent = fmtSigned(s.b1.w_mot[0][0]);
+      document.getElementById('w11').textContent = fmtSigned(s.b1.w_mot[1][1]);
+      document.getElementById('w22').textContent = fmtSigned(s.b1.w_mot[2][2]);
+      document.getElementById('w33').textContent = fmtSigned(s.b1.w_mot[3][3]);
+      document.getElementById('val-em').textContent = s.b1.e_m.toFixed(2);
+      document.getElementById('val-eserr').textContent = s.b1.e_s.toFixed(2);
+      document.getElementById('val-vnow').textContent = fmtSigned(s.b2.v_now);
+
+      // B3
+      document.getElementById('b3-recoil').textContent = s.b2.recoil_active ? 'CBF RECOIL' : 'Active';
+      setBiBar(document.getElementById('bar-da'), s.b3.da / 1.5, '#22c55e', '#ef4444');
+      document.getElementById('val-da').textContent = fmtSigned(s.b3.da);
+      document.getElementById('bar-ne').style.width = `${(s.b3.ne * 100).toFixed(1)}%`;
+      document.getElementById('val-ne').textContent = s.b3.ne.toFixed(2);
+      document.getElementById('bar-ach').style.width = `${(s.b3.ach * 100).toFixed(1)}%`;
+      document.getElementById('val-ach').textContent = s.b3.ach.toFixed(2);
+      document.getElementById('bar-5ht').style.width = `${(s.b3.serotonin * 100).toFixed(1)}%`;
+      document.getElementById('val-5ht').textContent = s.b3.serotonin.toFixed(2);
+
+      // B4 & B5 (16 unlabeled skill slots)
+      document.getElementById('b5-swr').textContent = `SWR: ${s.b5.swr_bursts} · Tags: ${s.b5.buffer_len}`;
+      for (let i = 0; i < 16; i++) {
+        const el = slotEls[i];
+        el.classList.toggle('active', i === s.b4.active_slot);
+        el.querySelector('.slot-u').textContent = s.b4.slot_utility[i].toFixed(2);
+      }
+    }
+
+    // Wire UI controls
+    const btnPlay = document.getElementById('btn-play');
+    btnPlay.addEventListener('click', () => {
+      running = !running;
+      btnPlay.textContent = running ? 'Pause' : 'Play';
+    });
+
+    document.querySelectorAll('.speed-group button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speedMult = Number(btn.dataset.speed);
+        document.querySelectorAll('.speed-group button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    const modeSelect = document.getElementById('mode-select');
+    modeSelect.addEventListener('change', () => initRun(currentSeed, modeSelect.value === 'curriculum'));
+
+    const seedSelect = document.getElementById('seed-select');
+    seedSelect.addEventListener('change', () => initRun(Number(seedSelect.value), useCurriculum));
+    document.getElementById('btn-reset').addEventListener('click', () => initRun(currentSeed, useCurriculum));
+
+    const btnObs = document.getElementById('btn-observer');
+    const obsPanel = document.getElementById('observer-panel');
+    const simGrid = document.getElementById('sim-grid');
+    btnObs.addEventListener('click', () => {
+      observerVisible = !observerVisible;
+      obsPanel.style.display = observerVisible ? '' : 'none';
+      simGrid.classList.toggle('blind-only', !observerVisible);
+      btnObs.textContent = observerVisible ? 'Observer: ON' : 'Observer: OFF (Blind)';
+      renderReadouts();
+    });
+
+    function loop() {
+      if (running) {
+        for (let i = 0; i < speedMult; i++) {
+          lastTel = world.step(blackbox);
+        }
+        renderWorld();
+        renderReadouts();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    initRun(currentSeed, useCurriculum);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
