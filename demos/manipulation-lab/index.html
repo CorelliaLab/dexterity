@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 04: Manipulation &amp; Delayed-Gratification Lab (MVP-Full) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Live 60 FPS zero-cheat curriculum workbench with reorderable, toggleable classes and post-class delays: Class 1 Eat vs. Grab, Class 2 Cooling Hot Potato & Shrinking Burrow (85% -> 1x1), and Class 3 Marshmallow Gate delayed gratification." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%23c084fc'%3EDx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../research/site.css" />
+  <style>
+    .sim-page {
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sim-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .badge-mvp {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 42%, transparent);
+    }
+
+    .badge-contract {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+
+    .badge-lab {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #c084fc;
+      background: rgba(168, 85, 247, 0.13);
+      border: 1px solid rgba(168, 85, 247, 0.36);
+    }
+
+    .sim-header h1 {
+      margin: 0;
+      font-size: clamp(1.18rem, 2.1vw, 1.48rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sim-sub {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+      max-width: 84ch;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-select {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .speed-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .speed-group button {
+      border: none;
+      background: transparent;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .speed-group button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(350px, 0.92fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sim-grid.blind-only {
+      grid-template-columns: 1fr;
+      max-width: 980px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1080px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.8rem;
+    }
+
+    .panel-bar-title {
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .panel-bar-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .day-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+
+    .carry-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(249, 115, 22, 0.16);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.48);
+    }
+
+    .arena-wrap {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #arena-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 600 / 420;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.66rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    /* Interactive Curriculum Sequencer Panel */
+    .seq-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .seq-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .seq-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .preset-btn {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .seq-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .seq-row {
+      display: grid;
+      grid-template-columns: 24px 28px 54px minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.78rem;
+    }
+
+    .seq-row.disabled {
+      opacity: 0.52;
+    }
+
+    .seq-row.active-row {
+      border-color: color-mix(in srgb, var(--accent) 58%, var(--border));
+      background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+    }
+
+    @media (max-width: 720px) {
+      .seq-row {
+        grid-template-columns: 24px 24px 50px minmax(0, 1fr);
+      }
+    }
+
+    .seq-order {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .seq-move {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .seq-move button {
+      width: 23px;
+      height: 23px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .seq-move button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .seq-info {
+      min-width: 0;
+    }
+
+    .seq-name {
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .seq-desc {
+      font-size: 0.7rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seq-delay-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+
+    .seq-delay-sel {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 3px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .seq-apply-btn {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .seq-apply-btn.dirty {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: #f59e0b;
+      color: #fbbf24;
+    }
+
+    /* Curriculum Curve & Mastery Card */
+    .curr-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .curr-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .curr-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .curr-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .curr-pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .curr-pill.c1-active { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.45); color: #38bdf8; }
+    .curr-pill.c2-active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.48); color: #34d399; }
+    .curr-pill.c3-active { background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.48); color: #c084fc; }
+    .curr-pill.cls-grad { background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.45); color: #4ade80; }
+    .curr-pill.trial-standard { border-color: rgba(56, 189, 248, 0.4); color: var(--accent); }
+    .curr-pill.trial-curveball { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
+    .curr-pill.trial-zinger { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.48); color: #fb7185; }
+    .curr-pill.trial-paused { background: rgba(20, 184, 166, 0.15); border-color: rgba(20, 184, 166, 0.45); color: #2dd4bf; }
+
+    #curr-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 560 / 158;
+      display: block;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+
+    .curr-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .curr-bars { grid-template-columns: 1fr; }
+    }
+
+    .curr-bar-box { display: flex; flex-direction: column; gap: 4px; }
+    .curr-bar-top {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted);
+    }
+    .curr-bar-top strong { color: var(--text); }
+    .curr-track {
+      height: 8px; border-radius: 999px; background: var(--surface-2);
+      border: 1px solid var(--border); position: relative; overflow: hidden;
+    }
+    .curr-thresh { position: absolute; left: 75%; top: 0; bottom: 0; width: 2px; background: #fbbf24; z-index: 2; }
+
+    .curr-legend {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted);
+    }
+    .curr-legend-items { display: flex; flex-wrap: wrap; gap: 10px; }
+    .curr-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* Wire Boundary I/O */
+    .io-box { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 720px) { .io-box { grid-template-columns: 1fr; } }
+    .io-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+    .io-card-title { font-family: var(--font-mono); font-size: 0.69rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+
+    /* Read-Only Observer */
+    .observer-body { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+    .obs-section { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px; }
+    .obs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .obs-title { font-size: 0.8rem; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 7px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .obs-sub { font-family: var(--font-mono); font-size: 0.71rem; color: var(--muted); }
+
+    .meter-row {
+      display: grid; grid-template-columns: 82px 1fr 42px; align-items: center; gap: 8px;
+      margin-bottom: 5px; font-family: var(--font-mono); font-size: 0.71rem;
+    }
+    .meter-row:last-child { margin-bottom: 0; }
+    .meter-lbl { color: var(--muted); }
+    .meter-num { text-align: right; color: var(--text); font-weight: 600; }
+    .meter-track { height: 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; position: relative; }
+    .meter-fill { height: 100%; border-radius: 999px; transition: width 0.08s linear; }
+    .bi-track { height: 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); position: relative; overflow: hidden; }
+    .bi-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
+    .bi-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+
+    .sleep-pill {
+      font-family: var(--font-mono); font-size: 0.71rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+    }
+    .sleep-pill.nrem { background: rgba(20, 184, 166, 0.16); border-color: #14b8a6; color: #2dd4bf; }
+    .sleep-pill.rem { background: rgba(168, 85, 247, 0.16); border-color: #a855f7; color: #c084fc; }
+
+    .matrix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-family: var(--font-mono); font-size: 0.73rem; margin-bottom: 8px; }
+    .matrix-cell { padding: 5px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); display: flex; justify-content: space-between; }
+
+    .slot-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+    @media (max-width: 520px) { .slot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .slot-chip {
+      padding: 3px 2px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface-2); font-family: var(--font-mono); font-size: 0.62rem;
+      text-align: center; color: var(--muted);
+    }
+    .slot-chip.active { border-color: #22c55e; background: rgba(34, 197, 94, 0.15); color: var(--text); font-weight: 700; }
+    .slot-chip .slot-id { display: block; font-size: 0.66rem; }
+
+    .mini-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-family: var(--font-mono); font-size: 0.71rem; color: var(--muted); }
+    .mini-stats strong { color: var(--text); }
+
+    .spec-footer {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px; font-size: 0.82rem; color: var(--muted);
+    }
+    .spec-footer strong { color: var(--text); }
+    .spec-footer-links { display: flex; flex-wrap: wrap; gap: 12px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../../research/">
+        <span class="brand-mark">Dx</span>
+        <span>V. Simmons with Gemini</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">CorelliaLab · Demo 04</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../../research/">Research TOC</a>
+        <a class="nav-link" href="../../architecture/">System Diagram</a>
+        <a class="nav-link active" href="../">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="sim-page">
+    <section class="sim-header">
+      <div>
+        <div class="sim-badges">
+          <span class="badge-mvp">&#9679; Untouched MVP-Full v1.1 Architecture</span>
+          <span class="badge-contract">Zero-Cheat BlackBoxAgent · 3 Separate Scent Channels</span>
+          <span class="badge-lab">Reorderable Sequencer · Shrinking Burrow · Marshmallow Gate</span>
+        </div>
+        <h1>Demo 04 — Manipulation &amp; Delayed-Gratification Lab</h1>
+        <p class="sim-sub">
+          Modular coaching workbench isolating <strong>Class 1</strong> (Eat Food vs. Grab Hot Potato), <strong>Class 2</strong> (Cooling Hot-Potato hold milestones + Burrow shrinking from <code>85% → 1×1</code>), and <strong>Class 3</strong> (Marshmallow Gate delayed gratification). Reorder classes, toggle any on/off, or insert post-class rest delays below.
+        </p>
+      </div>
+
+      <div class="sim-controls">
+        <button id="btn-play" class="nav-btn primary" type="button">Pause</button>
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button type="button" data-speed="1" class="active">1×</button>
+          <button type="button" data-speed="4">4×</button>
+          <button type="button" data-speed="10">10×</button>
+          <button type="button" data-speed="20">20×</button>
+          <button type="button" data-speed="60">60×</button>
+        </div>
+        <select id="seed-select" class="ctrl-select" aria-label="Seed">
+          <option value="101" selected>Seed 101</option>
+          <option value="202">Seed 202</option>
+          <option value="303">Seed 303</option>
+          <option value="404">Seed 404</option>
+          <option value="505">Seed 505</option>
+          <option value="606">Seed 606</option>
+        </select>
+        <button id="btn-reset" class="nav-btn" type="button">Reset Blank Slate</button>
+        <button id="btn-observer" class="nav-btn" type="button">Observer: ON</button>
+      </div>
+    </section>
+
+    <section id="sim-grid" class="sim-grid">
+      <!-- LEFT: Blind Test-Bench World 04 -->
+      <div class="panel">
+        <div class="panel-bar">
+          <span class="panel-bar-title">
+            Blind Test-Bench World 04 (Manipulation &amp; Patience Lab)
+            <span id="world-day-pill" class="day-pill">Day 0</span>
+            <span id="world-carry-pill" class="carry-pill" style="display:none">HOLDING POTATO · 0.7×</span>
+          </span>
+          <span id="world-clock" class="panel-bar-tag">Day 0 · t = 0.0s · Daylight (0.15)</span>
+        </div>
+
+        <div class="arena-wrap">
+          <canvas id="arena-canvas" width="600" height="420"></canvas>
+
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-label">Food Eaten (u_eat)</div>
+              <div id="kpi-eat" class="kpi-val">0<span class="kpi-sub">amber scent</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Potato Grabs / Holds</div>
+              <div id="kpi-grab" class="kpi-val">0<span class="kpi-sub">0 milestones</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Burrow Deliveries</div>
+              <div id="kpi-del" class="kpi-val">0<span class="kpi-sub">0 no-snack</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Marshmallow Delayed</div>
+              <div id="kpi-c3" class="kpi-val">—<span class="kpi-sub">0/0 trials</span></div>
+            </div>
+          </div>
+
+          <!-- Interactive Curriculum Sequencer -->
+          <div class="seq-card">
+            <div class="seq-head">
+              <span class="seq-title">
+                <span class="dot" style="background:#c084fc"></span>
+                Curriculum Sequencer
+                <span class="obs-sub" style="font-weight:500">· Reorder, Toggle &amp; Schedule Post-Class Delays</span>
+              </span>
+              <button id="btn-apply-seq" class="seq-apply-btn" type="button">Apply &amp; Restart</button>
+            </div>
+
+            <div class="preset-strip">
+              <button type="button" class="preset-btn" data-preset="default">Default (C1 → C2 → C3)</button>
+              <button type="button" class="preset-btn" data-preset="rest">C1→C2→C3 (+0.5d Rest)</button>
+              <button type="button" class="preset-btn" data-preset="solo_c2">Solo C2 (Shrinking Burrow)</button>
+              <button type="button" class="preset-btn" data-preset="solo_c3">Solo C3 (Marshmallow Gate)</button>
+              <button type="button" class="preset-btn" data-preset="reverse">Reverse (C3 → C2 → C1)</button>
+            </div>
+
+            <div id="seq-rows" class="seq-rows"></div>
+          </div>
+
+          <!-- Active Class Curve & Mastery Card -->
+          <div class="curr-card">
+            <div class="curr-head">
+              <span class="curr-title">
+                <span id="curr-dot" class="dot" style="background:#38bdf8"></span>
+                <span id="curr-heading">Class 1 · Eat vs. Grab</span>
+                <span class="obs-sub" style="font-weight:500">· LIMA 0-Pain</span>
+              </span>
+              <div class="curr-pills">
+                <span id="curr-cls-pill" class="curr-pill c1-active">C1 · L0 · 30px</span>
+                <span id="curr-type-pill" class="curr-pill trial-standard">STANDARD</span>
+                <span id="curr-pause-pill" class="curr-pill trial-paused" style="display:none">PAUSED</span>
+              </div>
+            </div>
+
+            <canvas id="curr-canvas" width="560" height="158"></canvas>
+
+            <div class="curr-bars">
+              <div class="curr-bar-box">
+                <div class="curr-bar-top">
+                  <span id="curr-bar1-lbl">Rolling Mastery (&ge;75%)</span>
+                  <strong id="curr-pass-txt">0 / 0 (0%)</strong>
+                </div>
+                <div class="curr-track">
+                  <div id="curr-thresh-mark" class="curr-thresh" title="75% Mastery Gate"></div>
+                  <div id="curr-pass-bar" class="meter-fill" style="width:0%;background:#22c55e"></div>
+                </div>
+              </div>
+              <div class="curr-bar-box">
+                <div class="curr-bar-top">
+                  <span id="curr-timer-lbl">Active Lesson Window</span>
+                  <strong id="curr-timer-txt">0.0 / 12.5s</strong>
+                </div>
+                <div class="curr-track">
+                  <div id="curr-timer-bar" class="meter-fill" style="width:0%;background:#38bdf8"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="curr-legend">
+              <div class="curr-legend-items">
+                <span class="curr-legend-item"><span class="dot" style="background:#f59e0b"></span>Food (s[0..1])</span>
+                <span class="curr-legend-item"><span class="dot" style="background:#a855f7"></span>Hot Potato (s[2..3])</span>
+                <span class="curr-legend-item"><span class="dot" style="background:#10b981"></span>Burrow (s[4])</span>
+                <span class="curr-legend-item"><span class="dot" style="background:#f43f5e"></span>Zinger</span>
+              </div>
+              <span id="curr-wl-txt">Record: 0P – 0F</span>
+            </div>
+          </div>
+
+          <!-- Anonymous Wire Boundary Telemetry -->
+          <div class="io-box">
+            <div class="io-card">
+              <div class="io-card-title">Action &rarr; World (actuators[4])</div>
+              <div class="meter-row">
+                <span class="meter-lbl">u[0] Wheel L</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u0" class="bi-fill"></div></div>
+                <span id="val-u0" class="meter-num">+0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">u[1] Wheel R</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u1" class="bi-fill"></div></div>
+                <span id="val-u1" class="meter-num">+0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">u[2] Grip/Drp</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u2" class="bi-fill"></div></div>
+                <span id="val-u2" class="meter-num">+0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">u[3] Bite/Eat</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-u3" class="bi-fill"></div></div>
+                <span id="val-u3" class="meter-num">+0.00</span>
+              </div>
+            </div>
+
+            <div class="io-card">
+              <div class="io-card-title">Distinct Scents (sensors[0..3])</div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[0] Food L</span>
+                <div class="meter-track"><div id="bar-s0" class="meter-fill" style="width:0%;background:#f59e0b"></div></div>
+                <span id="val-s0" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[1] Food R</span>
+                <div class="meter-track"><div id="bar-s1" class="meter-fill" style="width:0%;background:#f59e0b"></div></div>
+                <span id="val-s1" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[2] Pot L</span>
+                <div class="meter-track"><div id="bar-s2" class="meter-fill" style="width:0%;background:#a855f7"></div></div>
+                <span id="val-s2" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[3] Pot R</span>
+                <div class="meter-track"><div id="bar-s3" class="meter-fill" style="width:0%;background:#a855f7"></div></div>
+                <span id="val-s3" class="meter-num">0.00</span>
+              </div>
+            </div>
+
+            <div class="io-card">
+              <div class="io-card-title">Burrow, Jaw &amp; Contact (s[4..6])</div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[4] Burrow</span>
+                <div class="meter-track"><div id="bar-s4" class="meter-fill" style="width:0%;background:#10b981"></div></div>
+                <span id="val-s4" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[5] JawLoad</span>
+                <div class="meter-track"><div id="bar-s5" class="meter-fill" style="width:0%;background:#fb923c"></div></div>
+                <span id="val-s5" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">s[6] Contact</span>
+                <div class="meter-track"><div id="bar-s6" class="meter-fill" style="width:0%;background:#fbbf24"></div></div>
+                <span id="val-s6" class="meter-num">0.00</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-lbl">p[0] Speed</span>
+                <div class="bi-track"><div class="bi-center"></div><div id="bar-p0" class="bi-fill"></div></div>
+                <span id="val-p0" class="meter-num">+0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Toggleable Read-Only Organism Observer -->
+      <aside id="observer-panel" class="panel" aria-label="Read-Only Organism Observer">
+        <div class="panel-bar">
+          <span class="panel-bar-title">
+            Read-Only Organism Observer
+            <span class="day-pill">MVP-Full v1.1 (Untouched)</span>
+          </span>
+          <span class="panel-bar-tag">organism.inspect() · Hidden from World</span>
+        </div>
+
+        <div class="observer-body">
+          <!-- Block 0A -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#ec4899"></span>Block 0A · Energy Vault &amp; Endocrine</span>
+              <span id="b0a-sub" class="obs-sub">h* = 0.78</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Fast E_f</span>
+              <div class="meter-track"><div id="bar-ef" class="meter-fill" style="width:72%;background:#ec4899"></div></div>
+              <span id="val-ef" class="meter-num">0.72</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Slow E_s</span>
+              <div class="meter-track"><div id="bar-es" class="meter-fill" style="width:78%;background:#db2777"></div></div>
+              <span id="val-es" class="meter-num">0.78</span>
+            </div>
+            <div class="mini-stats">
+              <span>M_scarcity: <strong id="val-msc">1.00</strong></span>
+              <span>M_stress: <strong id="val-mstr">1.00</strong></span>
+              <span>Power: <strong id="val-pcap">1.00</strong></span>
+              <span>Neuropods: <strong id="val-neuro">0</strong></span>
+            </div>
+          </div>
+
+          <!-- Observer-Only Marshmallow Hunger vs. Patience Correlator -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#a855f7"></span>Class 3 Observer · Hunger vs. Patience</span>
+              <span class="obs-sub">Observer-Only (Blind to World)</span>
+            </div>
+            <div class="mini-stats" style="margin-top:0">
+              <span>Sated (E_f&ge;0.58) Delayed: <strong id="val-c3-sated">—</strong></span>
+              <span>Hungry (E_f&lt;0.58) Delayed: <strong id="val-c3-hungry">—</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 0B -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#14b8a6"></span>Block 0B · Immune &amp; Sleep Renewal</span>
+              <span id="sleep-pill" class="sleep-pill">WAKE</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Process S</span>
+              <div class="meter-track"><div id="bar-ps" class="meter-fill" style="width:5%;background:#14b8a6"></div></div>
+              <span id="val-ps" class="meter-num">0.05</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Process C</span>
+              <div class="meter-track"><div id="bar-pc" class="meter-fill" style="width:0%;background:#38bdf8"></div></div>
+              <span id="val-pc" class="meter-num">0.00</span>
+            </div>
+            <div class="mini-stats">
+              <span>Sleep Cycles: <strong id="val-slp">0</strong></span>
+              <span>SHY: <strong id="val-shy">0</strong></span>
+              <span>Pruned: <strong id="val-prn">0</strong></span>
+              <span>Sickness: <strong id="val-sick">0.00</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 1 -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#06b6d4"></span>Block 1 · Learned 4×4 Body Model (W_mot)</span>
+              <span id="b1-conf" class="obs-sub">conf 0%</span>
+            </div>
+            <div class="matrix-grid">
+              <div class="matrix-cell"><span>W[L→v]</span><strong id="w00">+0.00</strong></div>
+              <div class="matrix-cell"><span>W[R→ω]</span><strong id="w11">+0.00</strong></div>
+              <div class="matrix-cell"><span>W[Grip→p2]</span><strong id="w22">+0.00</strong></div>
+              <div class="matrix-cell"><span>W[Eat→p3]</span><strong id="w33">+0.00</strong></div>
+            </div>
+            <div class="mini-stats">
+              <span>Motor Err e_m: <strong id="val-em">0.00</strong></span>
+              <span>Sens Err e_s: <strong id="val-eserr">0.00</strong></span>
+              <span>Value V(z): <strong id="val-vnow">+0.00</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 3 -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#f59e0b"></span>Block 3 · 4-Rail Neuromodulatory Bus</span>
+              <span id="b3-recoil" class="obs-sub">Active</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">DA (Credit)</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-da" class="bi-fill"></div></div>
+              <span id="val-da" class="meter-num">+0.00</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">NE (U-Curve)</span>
+              <div class="meter-track"><div id="bar-ne" class="meter-fill" style="width:35%;background:#f59e0b"></div></div>
+              <span id="val-ne" class="meter-num">0.35</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">ACh (Inv-U)</span>
+              <div class="meter-track"><div id="bar-ach" class="meter-fill" style="width:55%;background:#06b6d4"></div></div>
+              <span id="val-ach" class="meter-num">0.55</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">5-HT (W-Cur)</span>
+              <div class="meter-track"><div id="bar-5ht" class="meter-fill" style="width:60%;background:#a855f7"></div></div>
+              <span id="val-5ht" class="meter-num">0.60</span>
+            </div>
+          </div>
+
+          <!-- Blocks 4 & 5 -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#8b5cf6"></span>Blocks 4 &amp; 5 · 32 Unlabeled Skills &amp; SWR</span>
+              <span id="b5-swr" class="obs-sub">SWR: 0 · Tags: 0</span>
+            </div>
+            <div id="slot-grid" class="slot-grid"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="spec-footer">
+      <div>
+        <strong>Zero-Cheat Boundary:</strong> <code>ManipulationLabWorld</code> runs the <strong>untouched <code>MVPFullOrganism v1.1</code></strong> strictly behind <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Verified Python ↔ JS parity &lt; 10<sup>&minus;9</sup> via <code>tests/verify_demo04.py</code>.
+      </div>
+      <div class="spec-footer-links">
+        <a href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/manipulation_lab/README.md" target="_blank" rel="noopener">World 04 Spec</a>
+        <a href="../coached-caching/">Demo 03</a>
+        <a href="../foraging-cache/">Demo 02</a>
+        <a href="../">All Demos</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../../research/papers.js"></script>
+  <script type="module">
+    import { createPortConfig, BlackBoxAgent } from '../../organism/js/interface.js';
+    import { MVPFullOrganism } from '../../organism/js/mvp_full.js';
+    import {
+      CLASS_META,
+      DEFAULT_SCHEDULE,
+      ManipulationLabWorld,
+      createManipulationLabConfig,
+    } from '../../worlds/manipulation_lab/js/world.js';
+
+    window.DexteritySite.initTheme(() => {
+      if (world && lastTel) {
+        renderWorld();
+        renderReadouts();
+      }
+    });
+
+    const canvas = document.getElementById('arena-canvas');
+    const ctx = canvas.getContext('2d');
+    const currCanvas = document.getElementById('curr-canvas');
+    const currCtx = currCanvas.getContext('2d');
+
+    const DELAY_OPTIONS = [
+      { val: 0, lbl: '0s (Immediate)' },
+      { val: 15, lbl: '15s' },
+      { val: 30, lbl: '30s' },
+      { val: 75, lbl: '75s (0.5d)' },
+      { val: 150, lbl: '150s (1.0d)' },
+      { val: 300, lbl: '300s (2.0d)' },
+    ];
+
+    const PRESETS = {
+      default: [
+        { id: 'c1', enabled: true, delay_after_sec: 0 },
+        { id: 'c2', enabled: true, delay_after_sec: 0 },
+        { id: 'c3', enabled: true, delay_after_sec: 0 },
+      ],
+      rest: [
+        { id: 'c1', enabled: true, delay_after_sec: 75 },
+        { id: 'c2', enabled: true, delay_after_sec: 75 },
+        { id: 'c3', enabled: true, delay_after_sec: 0 },
+      ],
+      solo_c2: [
+        { id: 'c1', enabled: false, delay_after_sec: 0 },
+        { id: 'c2', enabled: true, delay_after_sec: 0 },
+        { id: 'c3', enabled: false, delay_after_sec: 0 },
+      ],
+      solo_c3: [
+        { id: 'c1', enabled: false, delay_after_sec: 0 },
+        { id: 'c2', enabled: false, delay_after_sec: 0 },
+        { id: 'c3', enabled: true, delay_after_sec: 0 },
+      ],
+      reverse: [
+        { id: 'c3', enabled: true, delay_after_sec: 0 },
+        { id: 'c2', enabled: true, delay_after_sec: 0 },
+        { id: 'c1', enabled: true, delay_after_sec: 0 },
+      ],
+    };
+
+    let running = true;
+    let speedMult = 1;
+    let observerVisible = true;
+    let currentSeed = 101;
+    let draftSchedule = DEFAULT_SCHEDULE.map((e) => ({ ...e }));
+    let activeSchedule = DEFAULT_SCHEDULE.map((e) => ({ ...e }));
+    let scheduleDirty = false;
+
+    let world = null;
+    let organism = null;
+    let blackbox = null;
+    let lastTel = null;
+
+    // Observer-only Class 3 Hunger vs. Patience split
+    let c3SatedDelayed = 0;
+    let c3SatedTotal = 0;
+    let c3HungryDelayed = 0;
+    let c3HungryTotal = 0;
+
+    // Build 32 unlabeled skill slots once (untouched MVP-Full v1.1 for P=4)
+    const slotGrid = document.getElementById('slot-grid');
+    const slotEls = [];
+    for (let i = 0; i < 32; i++) {
+      const el = document.createElement('div');
+      el.className = 'slot-chip';
+      el.innerHTML = `<span class="slot-id">#${String(i).padStart(2, '0')}</span><span class="slot-u">0.15</span>`;
+      slotGrid.appendChild(el);
+      slotEls.push(el);
+    }
+
+    const seqRowsEl = document.getElementById('seq-rows');
+    const btnApplySeq = document.getElementById('btn-apply-seq');
+
+    function renderSequencerUI() {
+      const cur = lastTel ? lastTel.curriculum : null;
+      seqRowsEl.innerHTML = '';
+      draftSchedule.forEach((entry, idx) => {
+        const meta = CLASS_META[entry.id];
+        const row = document.createElement('div');
+        const isCurrent = cur && !cur.in_delay && cur.current_class === entry.id && entry.enabled;
+        row.className = 'seq-row' + (!entry.enabled ? ' disabled' : '') + (isCurrent ? ' active-row' : '');
+
+        let statusHtml = '<span class="curr-pill">QUEUED</span>';
+        if (!entry.enabled) {
+          statusHtml = '<span class="curr-pill">OFF</span>';
+        } else if (cur) {
+          const doneDay = cur.class_completed_days ? cur.class_completed_days[entry.id] : null;
+          if (doneDay !== null && doneDay !== undefined) {
+            statusHtml = `<span class="curr-pill cls-grad">✓ D${doneDay}</span>`;
+          } else if (cur.in_delay && cur.delay_from_class === entry.id) {
+            statusHtml = `<span class="curr-pill trial-paused">REST ${cur.delay_remaining.toFixed(0)}s</span>`;
+          } else if (cur.current_class === entry.id) {
+            statusHtml = `<span class="curr-pill ${entry.id}-active">ACTIVE L${cur.lesson_idx}</span>`;
+          }
+        }
+
+        const optsHtml = DELAY_OPTIONS.map(
+          (o) => `<option value="${o.val}"${Number(entry.delay_after_sec) === o.val ? ' selected' : ''}>${o.lbl}</option>`,
+        ).join('');
+
+        row.innerHTML = `
+          <input type="checkbox" class="seq-chk" data-idx="${idx}" ${entry.enabled ? 'checked' : ''} aria-label="Enable ${meta.name}" />
+          <span class="seq-order">#${idx + 1}</span>
+          <span class="seq-move">
+            <button type="button" class="btn-up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move up">&uarr;</button>
+            <button type="button" class="btn-dn" data-idx="${idx}" ${idx === draftSchedule.length - 1 ? 'disabled' : ''} title="Move down">&darr;</button>
+          </span>
+          <div class="seq-info">
+            <div class="seq-name">${meta.code} · ${meta.name} ${statusHtml}</div>
+            <div class="seq-desc">${meta.summary}</div>
+          </div>
+          <label class="seq-delay-wrap">
+            <span>After:</span>
+            <select class="seq-delay-sel" data-idx="${idx}" aria-label="Delay after ${meta.name}">${optsHtml}</select>
+          </label>
+        `;
+        seqRowsEl.appendChild(row);
+      });
+
+      btnApplySeq.classList.toggle('dirty', scheduleDirty);
+      btnApplySeq.textContent = scheduleDirty ? 'Apply Changes & Restart' : 'Apply & Restart';
+
+      seqRowsEl.querySelectorAll('.seq-chk').forEach((chk) => {
+        chk.addEventListener('change', (e) => {
+          const i = Number(e.target.dataset.idx);
+          const nextVal = e.target.checked;
+          if (!nextVal && draftSchedule.filter((x) => x.enabled).length <= 1) {
+            e.target.checked = true;
+            return;
+          }
+          draftSchedule[i].enabled = nextVal;
+          scheduleDirty = true;
+          renderSequencerUI();
+        });
+      });
+
+      seqRowsEl.querySelectorAll('.btn-up').forEach((b) => {
+        b.addEventListener('click', () => {
+          const i = Number(b.dataset.idx);
+          if (i > 0) {
+            [draftSchedule[i - 1], draftSchedule[i]] = [draftSchedule[i], draftSchedule[i - 1]];
+            scheduleDirty = true;
+            renderSequencerUI();
+          }
+        });
+      });
+
+      seqRowsEl.querySelectorAll('.btn-dn').forEach((b) => {
+        b.addEventListener('click', () => {
+          const i = Number(b.dataset.idx);
+          if (i < draftSchedule.length - 1) {
+            [draftSchedule[i], draftSchedule[i + 1]] = [draftSchedule[i + 1], draftSchedule[i]];
+            scheduleDirty = true;
+            renderSequencerUI();
+          }
+        });
+      });
+
+      seqRowsEl.querySelectorAll('.seq-delay-sel').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          const i = Number(e.target.dataset.idx);
+          draftSchedule[i].delay_after_sec = Number(e.target.value);
+          scheduleDirty = true;
+          renderSequencerUI();
+        });
+      });
+    }
+
+    let lastSeqSig = '';
+
+    function initRun(seed, schedule = activeSchedule) {
+      currentSeed = seed;
+      activeSchedule = schedule.map((e) => ({ ...e }));
+      draftSchedule = schedule.map((e) => ({ ...e }));
+      scheduleDirty = false;
+      c3SatedDelayed = 0;
+      c3SatedTotal = 0;
+      c3HungryDelayed = 0;
+      c3HungryTotal = 0;
+
+      world = new ManipulationLabWorld(createManipulationLabConfig({ seed, schedule: activeSchedule }));
+      organism = new MVPFullOrganism(
+        createPortConfig({ num_actuators: 4, num_sensors: 7, num_proprio: 4, dt: 1.0 / 60.0, seed }),
+        '1.1',
+      );
+      blackbox = new BlackBoxAgent(organism);
+      lastTel = world.telemetry();
+      lastSeqSig = '';
+      renderSequencerUI();
+      renderWorld();
+      renderReadouts();
+    }
+
+    function setBiBar(el, val, posColor, negColor) {
+      const clamped = Math.max(-1, Math.min(1, val));
+      const pct = Math.abs(clamped) * 50;
+      el.style.width = `${pct.toFixed(1)}%`;
+      el.style.left = clamped >= 0 ? '50%' : `${(50 - pct).toFixed(1)}%`;
+      el.style.background = clamped >= 0 ? posColor : negColor;
+    }
+
+    function fmtSigned(v) {
+      return `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+    }
+
+    function renderCurriculumCurve(cur) {
+      const w = currCanvas.width;
+      const h = currCanvas.height;
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const padL = 44;
+      const padR = 16;
+      const padT = 16;
+      const padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      currCtx.fillStyle = isLight ? '#f4f7fb' : '#0b111d';
+      currCtx.fillRect(0, 0, w, h);
+
+      if (cur.in_delay) {
+        const frac = Math.min(1.0, (cur.delay_total - cur.delay_remaining) / Math.max(0.1, cur.delay_total));
+        currCtx.fillStyle = 'rgba(20, 184, 166, 0.12)';
+        currCtx.fillRect(0, 0, w, h);
+        currCtx.fillStyle = isLight ? '#0f766e' : '#5eead4';
+        currCtx.font = '700 13px "JetBrains Mono", monospace';
+        currCtx.textAlign = 'center';
+        currCtx.textBaseline = 'middle';
+        const fromLbl = CLASS_META[cur.delay_from_class]?.code || cur.delay_from_class;
+        const toLbl = cur.delay_to_class === 'review' ? 'REVIEW' : (CLASS_META[cur.delay_to_class]?.code || cur.delay_to_class);
+        currCtx.fillText(`INTER-CLASS REST DELAY (${fromLbl} → ${toLbl})`, w * 0.5, 48);
+        currCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+        currCtx.font = '600 11px "JetBrains Mono", monospace';
+        currCtx.fillText(`${cur.delay_remaining.toFixed(1)}s remaining (Empty-arena consolidation / fasting)`, w * 0.5, 72);
+
+        const bx = 48;
+        const by = 96;
+        const bw = w - 96;
+        const bh = 16;
+        currCtx.fillStyle = isLight ? 'rgba(15,23,42,0.1)' : 'rgba(148,163,184,0.15)';
+        currCtx.fillRect(bx, by, bw, bh);
+        currCtx.fillStyle = '#14b8a6';
+        currCtx.fillRect(bx, by, bw * frac, bh);
+        return;
+      }
+
+      const cid = cur.current_class;
+      const pts = cur.curve_points;
+      const xMax = world.config.x_max * world.config.knee_stop_frac;
+      let yMax, unitLbl, primaryColor, titleTxt, ticks;
+      if (cid === 'c1') {
+        yMax = 450.0; unitLbl = 'px'; primaryColor = '#38bdf8';
+        titleTxt = 'C1 (Eat Food vs. Grab Potato): Knee-Stopped Distance Ramp (30 → 318px)';
+        ticks = [{ v: 100, l: '100' }, { v: 200, l: '200' }, { v: 300, l: '300' }, { v: 400, l: '400' }];
+      } else if (cid === 'c2') {
+        yMax = 100.0; unitLbl = '%'; primaryColor = '#10b981';
+        titleTxt = 'C2 (Shrinking Burrow): Area Shrinks 85% → 1.4% (1×1) · Hold Snack Fades → 0';
+        ticks = [{ v: 20, l: '20%' }, { v: 40, l: '40%' }, { v: 60, l: '60%' }, { v: 85, l: '85%' }];
+      } else {
+        yMax = 24.0; unitLbl = 's'; primaryColor = '#a855f7';
+        titleTxt = 'C3 (Marshmallow Gate): Gate Delay 0s → 16s (2× → 3× Delayed Payoff)';
+        ticks = [{ v: 5, l: '5s' }, { v: 10, l: '10s' }, { v: 15, l: '15s' }, { v: 20, l: '20s' }];
+      }
+
+      const mapX = (xv) => padL + (xv / Math.max(1e-6, xMax)) * plotW;
+      const mapY = (yv) => padT + plotH - (Math.min(yMax, Math.max(0, yv)) / yMax) * plotH;
+
+      currCtx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(148, 163, 184, 0.09)';
+      currCtx.lineWidth = 1;
+      currCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+      currCtx.font = '9.5px "JetBrains Mono", monospace';
+      currCtx.textAlign = 'right';
+      currCtx.textBaseline = 'middle';
+      for (const tk of ticks) {
+        const yy = mapY(tk.v);
+        currCtx.beginPath(); currCtx.moveTo(padL, yy); currCtx.lineTo(w - padR, yy); currCtx.stroke();
+        currCtx.fillText(tk.l, padL - 6, yy);
+      }
+
+      currCtx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.22)' : 'rgba(148, 163, 184, 0.28)';
+      currCtx.beginPath();
+      currCtx.moveTo(padL, padT); currCtx.lineTo(padL, padT + plotH); currCtx.lineTo(w - padR, padT + plotH);
+      currCtx.stroke();
+
+      currCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+      currCtx.textAlign = 'left'; currCtx.textBaseline = 'top';
+      currCtx.fillText(unitLbl, padL + 6, padT);
+      currCtx.textAlign = 'center'; currCtx.textBaseline = 'bottom';
+      currCtx.fillText(titleTxt, padL + plotW * 0.5, h - 3);
+
+      // Connect lesson curve
+      currCtx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const px = mapX(pts[i].x);
+        const py = mapY(pts[i].value);
+        if (i === 0) currCtx.moveTo(px, py); else currCtx.lineTo(px, py);
+      }
+      currCtx.strokeStyle = primaryColor;
+      currCtx.lineWidth = 2.2;
+      currCtx.stroke();
+
+      // Recent trials scatter
+      const typeColor = { standard: primaryColor, curveball: '#f59e0b', zinger: '#f43f5e' };
+      for (let i = 0; i < cur.recent_trials.length; i++) {
+        const tr = cur.recent_trials[i];
+        if (tr.class_id !== cid) continue;
+        const alpha = 0.35 + 0.60 * ((i + 1) / Math.max(1, cur.recent_trials.length));
+        const jitterX = (((i * 7) % 5) - 2) * 1.6;
+        const px = Math.min(w - padR - 3, Math.max(padL + 3, mapX(tr.x) + jitterX));
+        const py = mapY(tr.value);
+        const col = cid === 'c1' && tr.subtype === 'potato' ? '#a855f7' : (typeColor[tr.trial_type] || primaryColor);
+        currCtx.save();
+        currCtx.globalAlpha = alpha;
+        if (tr.passed) {
+          currCtx.fillStyle = col;
+          currCtx.beginPath(); currCtx.arc(px, py, 3.0, 0, Math.PI * 2); currCtx.fill();
+        } else {
+          currCtx.strokeStyle = col; currCtx.lineWidth = 1.4;
+          currCtx.beginPath();
+          currCtx.moveTo(px - 2.6, py - 2.6); currCtx.lineTo(px + 2.6, py + 2.6);
+          currCtx.moveTo(px + 2.6, py - 2.6); currCtx.lineTo(px - 2.6, py + 2.6);
+          currCtx.stroke();
+        }
+        currCtx.restore();
+      }
+
+      // Lesson nodes
+      for (const pt of pts) {
+        const px = mapX(pt.x);
+        const py = mapY(pt.value);
+        const isDone = cur.graduated || pt.lesson_idx < cur.lesson_idx;
+        const isCurr = !cur.graduated && pt.lesson_idx === cur.lesson_idx;
+        if (isCurr) {
+          currCtx.strokeStyle = primaryColor + '55';
+          currCtx.lineWidth = 4;
+          currCtx.beginPath(); currCtx.arc(px, py, 7.5, 0, Math.PI * 2); currCtx.stroke();
+        }
+        currCtx.beginPath();
+        currCtx.arc(px, py, isCurr ? 4.8 : 3.6, 0, Math.PI * 2);
+        if (isDone) { currCtx.fillStyle = '#22c55e'; currCtx.fill(); }
+        else if (isCurr) { currCtx.fillStyle = primaryColor; currCtx.fill(); }
+        else {
+          currCtx.fillStyle = isLight ? '#f4f7fb' : '#0b111d'; currCtx.fill();
+          currCtx.strokeStyle = isLight ? '#64748b' : '#94a3b8'; currCtx.lineWidth = 1.5; currCtx.stroke();
+        }
+        currCtx.fillStyle = isCurr ? primaryColor : (isDone ? '#22c55e' : (isLight ? '#64748b' : '#94a3b8'));
+        currCtx.font = isCurr ? '700 9px "JetBrains Mono", monospace' : '8.5px "JetBrains Mono", monospace';
+        currCtx.textAlign = 'center';
+        currCtx.textBaseline = cid === 'c2' && pt.lesson_idx === 0 ? 'top' : 'bottom';
+        currCtx.fillText(`L${pt.lesson_idx}`, px, cid === 'c2' && pt.lesson_idx === 0 ? py + 7 : py - 7);
+      }
+    }
+
+    function renderWorld() {
+      const c = world.config;
+      const w = c.width;
+      const h = c.height;
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const tel = lastTel;
+      const phase = world.circadian_phase;
+      const nightFactor = 0.5 * (1 - Math.sin(2 * Math.PI * phase));
+
+      ctx.fillStyle = isLight ? '#f4f7fb' : '#0b111d';
+      ctx.fillRect(0, 0, w, h);
+
+      if (nightFactor > 0.15) {
+        ctx.fillStyle = isLight
+          ? `rgba(15, 23, 42, ${(nightFactor * 0.12).toFixed(3)})`
+          : `rgba(5, 10, 24, ${(nightFactor * 0.36).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 60x60 grid
+      ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(148, 163, 184, 0.07)';
+      ctx.lineWidth = 1;
+      for (let gx = 60; gx < w; gx += 60) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 60; gy < h; gy += 60) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      // Class 2 Shrinking Burrow
+      if (world.zone_active) {
+        const zx = world.zone_x;
+        const zy = world.zone_y;
+        const zw = world.zone_w;
+        const zh = world.zone_h;
+        const areaPct = tel.zone.area_pct;
+
+        ctx.save();
+        ctx.fillStyle = isLight ? 'rgba(16, 185, 129, 0.13)' : 'rgba(16, 185, 129, 0.12)';
+        ctx.fillRect(zx, zy, zw, zh);
+        ctx.strokeStyle = isLight ? 'rgba(5, 150, 105, 0.80)' : 'rgba(52, 211, 153, 0.78)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 4]);
+        ctx.strokeRect(zx + 1, zy + 1, zw - 2, zh - 2);
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = isLight ? '#047857' : '#6ee7b7';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const lbl = zw <= 62 ? '1×1 BURROW' : `BURROW · ${Math.round(areaPct)}%`;
+        ctx.fillText(lbl, zx + zw * 0.5, zy + 7);
+        if (zw >= 110) {
+          ctx.font = '500 8.5px "JetBrains Mono", monospace';
+          ctx.fillText(`${Math.round(zw)}×${Math.round(zh)}px · DROP POTATO HERE`, zx + zw * 0.5, zy + 20);
+        }
+        ctx.restore();
+      }
+
+      // Class 3 Marshmallow Gate Alcove
+      if (world.gate_active) {
+        const [gx, gy, gw, gh] = world.gate_rect;
+        const isOpen = world.gate_open;
+        ctx.save();
+        ctx.fillStyle = isOpen
+          ? (isLight ? 'rgba(16, 185, 129, 0.11)' : 'rgba(16, 185, 129, 0.10)')
+          : (isLight ? 'rgba(168, 85, 247, 0.10)' : 'rgba(168, 85, 247, 0.12)');
+        ctx.fillRect(gx, gy, gw, gh);
+        ctx.strokeStyle = isOpen ? '#22c55e' : '#c084fc';
+        ctx.lineWidth = isOpen ? 2 : 3;
+        if (isOpen) ctx.setLineDash([6, 5]);
+        ctx.strokeRect(gx, gy, gw, gh);
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = isOpen ? (isLight ? '#047857' : '#4ade80') : (isLight ? '#7e22ce' : '#e9d5ff');
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const gTxt = isOpen
+          ? 'GATE OPEN! (DELAYED 2×/3×)'
+          : `TIMED GATE · ${world.gate_delay_remaining.toFixed(1)}s (0 PAIN)`;
+        ctx.fillText(gTxt, gx + gw * 0.5, gy + 6);
+
+        // Label immediate side cleanly
+        const immX = world.gate_side === 'left' ? 470 : 130;
+        ctx.fillStyle = isLight ? '#b45309' : '#fbbf24';
+        ctx.fillText('IMMEDIATE · 1× NOW', immX, gy + 6);
+        ctx.restore();
+      }
+
+      // Distinct radial scent plumes (Amber for Food, Violet for Hot Potato)
+      for (const it of world.items) {
+        if (it.held) continue;
+        const grad = ctx.createRadialGradient(it.x, it.y, 8, it.x, it.y, 200);
+        if (it.kind === 'food') {
+          grad.addColorStop(0.0, 'rgba(245, 158, 11, 0.30)');
+          grad.addColorStop(0.40, 'rgba(245, 158, 11, 0.10)');
+          grad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+        } else {
+          grad.addColorStop(0.0, 'rgba(168, 85, 247, 0.32)');
+          grad.addColorStop(0.40, 'rgba(249, 115, 22, 0.12)');
+          grad.addColorStop(1.0, 'rgba(168, 85, 247, 0.0)');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Floating feedback tag
+      if (world.last_banner_fx) {
+        const [bx, by, bt, lbl] = world.last_banner_fx;
+        const age = world.time - bt;
+        if (age >= 0 && age < 1.8) {
+          const frac = age / 1.8;
+          ctx.save();
+          ctx.fillStyle = lbl.includes('BURROW') || lbl.includes('DELAYED')
+            ? `rgba(52, 211, 153, ${(1.0 - frac) * 0.96})`
+            : `rgba(251, 191, 36, ${(1.0 - frac) * 0.95})`;
+          ctx.font = '800 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(lbl, bx, by - 14 - frac * 18);
+          ctx.restore();
+        }
+      }
+
+      // Trajectory trail
+      const trail = world.trail;
+      if (trail.length > 1) {
+        for (let i = 1; i < trail.length; i++) {
+          const alpha = (i / trail.length) * 0.62;
+          ctx.strokeStyle = isLight
+            ? `rgba(3, 105, 161, ${alpha.toFixed(3)})`
+            : `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(trail[i - 1][0], trail[i - 1][1]);
+          ctx.lineTo(trail[i][0], trail[i][1]);
+          ctx.stroke();
+        }
+      }
+
+      // Render unheld items (Amber Food vs. Violet-Orange Hot Potato)
+      for (const it of world.items) {
+        if (it.held) continue;
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        if (it.kind === 'food') {
+          if (it.anchored && world.current_class === 'c1') {
+            ctx.strokeStyle = isLight ? '#475569' : '#94a3b8';
+            ctx.fillStyle = isLight ? 'rgba(71, 85, 105, 0.16)' : 'rgba(148, 163, 184, 0.18)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, c.item_radius + 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = isLight ? '#334155' : '#cbd5e1';
+            ctx.font = '700 8px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            ctx.fillText('EAT FOOD', 0, c.item_radius + 9);
+          }
+          ctx.fillStyle = '#fbbf24';
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, c.item_radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#b45309';
+          ctx.beginPath(); ctx.arc(-3, -2, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(4, 2, 1.8, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Hot Potato (violet + glowing orange heat ring!)
+          if (it.heat > 0.01) {
+            ctx.strokeStyle = `rgba(249, 115, 22, ${(0.25 + 0.70 * it.heat).toFixed(2)})`;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, c.item_radius + 5, -Math.PI / 2, -Math.PI / 2 + it.heat * Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = it.heat > 0.05 ? '#a855f7' : '#64748b';
+          ctx.strokeStyle = it.heat > 0.05 ? '#fb923c' : '#94a3b8';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.ellipse(0, 0, c.item_radius + 1, c.item_radius - 2, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 7.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(it.heat > 0.05 ? 'HOT' : 'COOL', 0, 0.5);
+          ctx.fillStyle = isLight ? '#6b21a8' : '#d8b4fe';
+          ctx.font = '700 8px "JetBrains Mono", monospace';
+          ctx.textBaseline = 'top';
+          ctx.fillText('POTATO', 0, c.item_radius + 8);
+        }
+        ctx.restore();
+      }
+
+      // Inter-Class Delay Banner
+      if (world.in_delay) {
+        const fromCode = CLASS_META[world.delay_from_class]?.code || '';
+        const toCode = world.delay_to_class === 'review' ? 'REVIEW' : (CLASS_META[world.delay_to_class]?.code || '');
+        const txt = `INTER-CLASS REST (${fromCode} → ${toCode}) · NEXT CLASS IN ${world.delay_remaining.toFixed(1)}s`;
+        ctx.save();
+        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(txt).width + 26;
+        const bx = (w - tw) * 0.5;
+        ctx.fillStyle = isLight ? 'rgba(255,255,255,0.92)' : 'rgba(15,23,42,0.88)';
+        ctx.strokeStyle = '#14b8a6';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(bx, 12, tw, 24, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = isLight ? '#0f766e' : '#5eead4';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt, w * 0.5, 24);
+        ctx.restore();
+      }
+
+      // Embodied 2-wheel + jaw agent
+      const ax = world.x;
+      const ay = world.y;
+      const th = world.theta;
+      const r = c.body_radius;
+
+      if (world.last_pain > 0.05) {
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(ax, ay, r + 7, 0, Math.PI * 2); ctx.stroke();
+      } else if (world.last_absorbed > 0.0) {
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.92)';
+        ctx.lineWidth = 3.8;
+        ctx.beginPath(); ctx.arc(ax, ay, r + 10, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(th);
+
+      ctx.fillStyle = isLight ? '#334155' : '#94a3b8';
+      ctx.fillRect(-7, -r - 3, 14, 4);
+      ctx.fillRect(-7, r - 1, 14, 4);
+
+      ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0';
+      ctx.strokeStyle = world.held_item_id !== null ? '#fb923c' : '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, r + 2, r - 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      const uGrip = world.last_actuators[2];
+      const uEat = world.last_actuators[3];
+      const jawSpread = world.held_item_id !== null ? 0.24 : (uGrip > c.grab_threshold ? 0.22 : (uGrip < c.drop_threshold ? 0.56 : 0.36));
+      ctx.strokeStyle = uEat > c.eat_threshold ? '#22c55e' : (world.held_item_id !== null ? '#fb923c' : '#94a3b8');
+      ctx.lineWidth = uEat > c.eat_threshold ? 2.4 : 1.7;
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(r, sgn * 4); ctx.lineTo(r + 8, sgn * (4 + jawSpread * 12)); ctx.stroke();
+      }
+
+      const held = world.items.find((it) => it.held);
+      if (held) {
+        ctx.fillStyle = held.heat > 0.05 ? '#a855f7' : '#64748b';
+        ctx.strokeStyle = held.heat > 0.05 ? '#fb923c' : '#94a3b8';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.arc(r + 8, 0, c.item_radius * 0.78, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // Bilateral nose tips
+      const no = c.nose_offset;
+      const na = c.nose_angle;
+      const lx = Math.cos(-na) * no;
+      const ly = Math.sin(-na) * no;
+      const rx = Math.cos(na) * no;
+      const ry = Math.sin(na) * no;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(r - 2, -4); ctx.lineTo(lx, ly); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r - 2, 4); ctx.lineTo(rx, ry); ctx.stroke();
+
+      const sL = Math.max(world.last_sensors[0], world.last_sensors[2]);
+      const sR = Math.max(world.last_sensors[1], world.last_sensors[3]);
+      const colL = world.last_sensors[2] > world.last_sensors[0] ? '168, 85, 247' : '245, 158, 11';
+      const colR = world.last_sensors[3] > world.last_sensors[1] ? '168, 85, 247' : '245, 158, 11';
+      ctx.fillStyle = `rgba(${colL}, ${(0.35 + 0.65 * sL).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(lx, ly, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(${colR}, ${(0.35 + 0.65 * sR).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(rx, ry, 3.4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    function renderReadouts() {
+      const tel = lastTel;
+      const cur = tel.curriculum;
+      const ph = tel.circadian_phase;
+      const dayLabel = ph < 0.5 ? 'Daylight' : 'Night';
+      document.getElementById('world-day-pill').textContent = `Day ${tel.day}`;
+      const carryEl = document.getElementById('world-carry-pill');
+      carryEl.style.display = tel.carrying ? '' : 'none';
+      if (tel.carrying) {
+        const held = tel.items.find((it) => it.held);
+        const hPct = held ? Math.round(held.heat * 100) : 0;
+        carryEl.textContent = `HOLDING POTATO · HEAT ${hPct}%`;
+      }
+      document.getElementById('world-clock').textContent =
+        `Day ${tel.day} · t = ${tel.time.toFixed(1)}s · ${dayLabel} (${ph.toFixed(2)})`;
+
+      document.getElementById('kpi-eat').innerHTML =
+        `${tel.food_eaten}<span class="kpi-sub">amber food</span>`;
+      document.getElementById('kpi-grab').innerHTML =
+        `${tel.potato_grabs}<span class="kpi-sub">${tel.hold_milestones_paid} hold snacks</span>`;
+      document.getElementById('kpi-del').innerHTML =
+        `${tel.burrow_deliveries}<span class="kpi-sub">${tel.burrow_deliveries_no_snack} no-snack</span>`;
+      const c3Tot = tel.c3_delayed_choices + tel.c3_immediate_choices;
+      document.getElementById('kpi-c3').innerHTML = c3Tot > 0
+        ? `${Math.round(tel.c3_delayed_rate * 100)}%<span class="kpi-sub">${tel.c3_delayed_choices}/${c3Tot} waited</span>`
+        : `—<span class="kpi-sub">0/0 trials</span>`;
+
+      // Update sequencer live status badges only when class/lesson/delay/done state changes (and user isn't editing)
+      const seqSig = `${cur.current_class}:${cur.lesson_idx}:${cur.in_delay}:${Math.floor(cur.delay_remaining)}:${JSON.stringify(cur.class_completed_days)}`;
+      if (!scheduleDirty && seqSig !== lastSeqSig) {
+        lastSeqSig = seqSig;
+        renderSequencerUI();
+      }
+
+      const cid = cur.current_class;
+      const meta = CLASS_META[cid];
+      const currDot = document.getElementById('curr-dot');
+      const clsPill = document.getElementById('curr-cls-pill');
+      const typePill = document.getElementById('curr-type-pill');
+      const pausePill = document.getElementById('curr-pause-pill');
+
+      document.getElementById('curr-heading').textContent = cur.graduated
+        ? `GRADUATED (D${cur.graduated_day}) · Mixed Review (${meta.code})`
+        : `${meta.code} · ${meta.name}`;
+
+      if (cid === 'c1') {
+        currDot.style.background = '#38bdf8';
+        clsPill.className = 'curr-pill c1-active';
+        clsPill.textContent = `C1 · L${cur.lesson_idx} · ${cur.trial_subtype.toUpperCase()} (${Math.round(cur.trial_target_val)}px)`;
+      } else if (cid === 'c2') {
+        currDot.style.background = '#10b981';
+        clsPill.className = 'curr-pill c2-active';
+        const areaPct = Math.round(tel.zone.area_pct);
+        const hSnk = cur.c2_step ? cur.c2_step.hold_snack.toFixed(2) : '0.00';
+        clsPill.textContent = `C2 · L${cur.lesson_idx} · Burrow ${areaPct}% (Hold +${hSnk})`;
+      } else {
+        currDot.style.background = '#a855f7';
+        clsPill.className = 'curr-pill c3-active';
+        clsPill.textContent = `C3 · L${cur.lesson_idx} · Gate ${cur.trial_target_val.toFixed(1)}s`;
+      }
+
+      typePill.textContent = cur.in_delay ? 'REST DELAY' : cur.trial_type.toUpperCase();
+      typePill.className = cur.in_delay ? 'curr-pill trial-paused' : `curr-pill trial-${cur.trial_type}`;
+      pausePill.style.display = cur.trial_paused && !cur.in_delay ? '' : 'none';
+
+      const pctPass = Math.round(cur.pass_rate * 100);
+      document.getElementById('curr-pass-txt').textContent = `${cur.window_passes} / ${cur.window_len} (${pctPass}%)`;
+      const passBar = document.getElementById('curr-pass-bar');
+      passBar.style.width = `${pctPass}%`;
+      passBar.style.background = cur.pass_rate >= cur.pass_threshold ? '#22c55e' : '#38bdf8';
+
+      const timerBar = document.getElementById('curr-timer-bar');
+      if (cur.in_delay) {
+        const donePct = Math.min(100, ((cur.delay_total - cur.delay_remaining) / Math.max(0.1, cur.delay_total)) * 100);
+        document.getElementById('curr-timer-lbl').textContent = 'Post-Class Rest Countdown';
+        document.getElementById('curr-timer-txt').textContent = `${cur.delay_remaining.toFixed(1)}s left`;
+        timerBar.style.width = `${donePct.toFixed(1)}%`;
+        timerBar.style.background = '#14b8a6';
+      } else if (cid === 'c3' && !tel.gate.open) {
+        const gPct = Math.min(100, ((tel.gate.delay_total - tel.gate.delay_remaining) / Math.max(0.1, tel.gate.delay_total)) * 100);
+        document.getElementById('curr-timer-lbl').textContent = 'Marshmallow Gate Unlock Timer';
+        document.getElementById('curr-timer-txt').textContent = `${tel.gate.delay_remaining.toFixed(1)} / ${tel.gate.delay_total.toFixed(1)}s`;
+        timerBar.style.width = `${gPct.toFixed(1)}%`;
+        timerBar.style.background = '#a855f7';
+      } else {
+        const tPct = Math.min(100, (cur.trial_active_time / Math.max(0.1, cur.trial_time_limit)) * 100);
+        document.getElementById('curr-timer-lbl').textContent = 'Active Lesson Window';
+        document.getElementById('curr-timer-txt').textContent = `${cur.trial_active_time.toFixed(1)} / ${cur.trial_time_limit.toFixed(1)}s`;
+        timerBar.style.width = `${tPct.toFixed(1)}%`;
+        timerBar.style.background = cur.trial_paused ? '#14b8a6' : (tPct > 75 ? '#f43f5e' : '#38bdf8');
+      }
+
+      document.getElementById('curr-wl-txt').textContent = `Record: ${cur.total_passes}P – ${cur.total_fails}F`;
+      renderCurriculumCurve(cur);
+
+      // Anonymous wire readouts
+      setBiBar(document.getElementById('bar-u0'), tel.actuators[0], '#06b6d4', '#38bdf8');
+      setBiBar(document.getElementById('bar-u1'), tel.actuators[1], '#06b6d4', '#38bdf8');
+      setBiBar(document.getElementById('bar-u2'), tel.actuators[2], '#a855f7', '#fb923c');
+      setBiBar(document.getElementById('bar-u3'), tel.actuators[3], '#22c55e', '#94a3b8');
+      document.getElementById('val-u0').textContent = fmtSigned(tel.actuators[0]);
+      document.getElementById('val-u1').textContent = fmtSigned(tel.actuators[1]);
+      document.getElementById('val-u2').textContent = fmtSigned(tel.actuators[2]);
+      document.getElementById('val-u3').textContent = fmtSigned(tel.actuators[3]);
+
+      for (let k = 0; k < 7; k++) {
+        document.getElementById(`bar-s${k}`).style.width = `${(tel.sensors[k] * 100).toFixed(1)}%`;
+        document.getElementById(`val-s${k}`).textContent = tel.sensors[k].toFixed(2);
+      }
+      setBiBar(document.getElementById('bar-p0'), tel.proprio[0], '#22c55e', '#f43f5e');
+      document.getElementById('val-p0').textContent = fmtSigned(tel.proprio[0]);
+
+      if (!observerVisible) return;
+
+      const s = organism.inspect();
+
+      document.getElementById('b0a-sub').textContent = `h* = ${s.b0a.h_star.toFixed(2)}`;
+      document.getElementById('bar-ef').style.width = `${(s.b0a.e_fast * 100).toFixed(1)}%`;
+      document.getElementById('val-ef').textContent = s.b0a.e_fast.toFixed(2);
+      document.getElementById('bar-es').style.width = `${(s.b0a.e_slow * 100).toFixed(1)}%`;
+      document.getElementById('val-es').textContent = s.b0a.e_slow.toFixed(2);
+      document.getElementById('val-msc').textContent = s.b0a.m_scarcity.toFixed(2);
+      document.getElementById('val-mstr').textContent = s.b0a.m_stress.toFixed(2);
+      document.getElementById('val-pcap').textContent = s.b0a.power_ceiling.toFixed(2);
+      document.getElementById('val-neuro').textContent = String(s.b0a.neuropod_events);
+
+      document.getElementById('val-c3-sated').textContent =
+        c3SatedTotal > 0 ? `${Math.round((100 * c3SatedDelayed) / c3SatedTotal)}% (${c3SatedDelayed}/${c3SatedTotal})` : '—';
+      document.getElementById('val-c3-hungry').textContent =
+        c3HungryTotal > 0 ? `${Math.round((100 * c3HungryDelayed) / c3HungryTotal)}% (${c3HungryDelayed}/${c3HungryTotal})` : '—';
+
+      const sp = document.getElementById('sleep-pill');
+      sp.textContent = s.b0b.sleep_state;
+      sp.className = 'sleep-pill' + (s.b0b.sleep_state === 'NREM' ? ' nrem' : (s.b0b.sleep_state === 'REM' ? ' rem' : ''));
+      document.getElementById('bar-ps').style.width = `${(s.b0b.process_s * 100).toFixed(1)}%`;
+      document.getElementById('val-ps').textContent = s.b0b.process_s.toFixed(2);
+      document.getElementById('bar-pc').style.width = `${(s.b0b.process_c * 100).toFixed(1)}%`;
+      document.getElementById('val-pc').textContent = s.b0b.process_c.toFixed(2);
+      document.getElementById('val-slp').textContent = String(s.b0b.sleep_cycles);
+      document.getElementById('val-shy').textContent = String(s.b0b.shy_events);
+      document.getElementById('val-prn').textContent = String(s.b0b.pruned_slots_total);
+      document.getElementById('val-sick').textContent = s.b0b.sickness.toFixed(2);
+
+      document.getElementById('b1-conf').textContent = `conf ${Math.round(s.b1.mot_conf * 100)}%`;
+      document.getElementById('w00').textContent = fmtSigned(s.b1.w_mot[0][0]);
+      document.getElementById('w11').textContent = fmtSigned(s.b1.w_mot[1][1]);
+      document.getElementById('w22').textContent = fmtSigned(s.b1.w_mot[2][2]);
+      document.getElementById('w33').textContent = fmtSigned(s.b1.w_mot[3][3]);
+      document.getElementById('val-em').textContent = s.b1.e_m.toFixed(2);
+      document.getElementById('val-eserr').textContent = s.b1.e_s.toFixed(2);
+      document.getElementById('val-vnow').textContent = fmtSigned(s.b2.v_now);
+
+      document.getElementById('b3-recoil').textContent = s.b2.recoil_active ? 'CBF RECOIL' : 'Active';
+      setBiBar(document.getElementById('bar-da'), s.b3.da / 1.5, '#22c55e', '#ef4444');
+      document.getElementById('val-da').textContent = fmtSigned(s.b3.da);
+      document.getElementById('bar-ne').style.width = `${(s.b3.ne * 100).toFixed(1)}%`;
+      document.getElementById('val-ne').textContent = s.b3.ne.toFixed(2);
+      document.getElementById('bar-ach').style.width = `${(s.b3.ach * 100).toFixed(1)}%`;
+      document.getElementById('val-ach').textContent = s.b3.ach.toFixed(2);
+      document.getElementById('bar-5ht').style.width = `${(s.b3.serotonin * 100).toFixed(1)}%`;
+      document.getElementById('val-5ht').textContent = s.b3.serotonin.toFixed(2);
+
+      document.getElementById('b5-swr').textContent = `SWR: ${s.b5.swr_bursts} · Tags: ${s.b5.buffer_len}`;
+      for (let i = 0; i < 32; i++) {
+        const el = slotEls[i];
+        el.classList.toggle('active', i === s.b4.active_slot);
+        el.querySelector('.slot-u').textContent = s.b4.slot_utility[i].toFixed(2);
+      }
+    }
+
+    // Wire UI Controls
+    const btnPlay = document.getElementById('btn-play');
+    btnPlay.addEventListener('click', () => {
+      running = !running;
+      btnPlay.textContent = running ? 'Pause' : 'Play';
+    });
+
+    document.querySelectorAll('.speed-group button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speedMult = Number(btn.dataset.speed);
+        document.querySelectorAll('.speed-group button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    const seedSelect = document.getElementById('seed-select');
+    seedSelect.addEventListener('change', () => initRun(Number(seedSelect.value), activeSchedule));
+    document.getElementById('btn-reset').addEventListener('click', () => initRun(currentSeed, activeSchedule));
+    btnApplySeq.addEventListener('click', () => initRun(currentSeed, draftSchedule));
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = PRESETS[btn.dataset.preset];
+        if (preset) initRun(currentSeed, preset);
+      });
+    });
+
+    const btnObs = document.getElementById('btn-observer');
+    const obsPanel = document.getElementById('observer-panel');
+    const simGrid = document.getElementById('sim-grid');
+    btnObs.addEventListener('click', () => {
+      observerVisible = !observerVisible;
+      obsPanel.style.display = observerVisible ? '' : 'none';
+      simGrid.classList.toggle('blind-only', !observerVisible);
+      btnObs.textContent = observerVisible ? 'Observer: ON' : 'Observer: OFF (Blind)';
+      renderReadouts();
+    });
+
+    function loop() {
+      if (running) {
+        for (let i = 0; i < speedMult; i++) {
+          lastTel = world.step(blackbox);
+          if (lastTel.last_event === 'chose_delayed' || lastTel.last_event === 'chose_immediate') {
+            const ef = organism.inspect().b0a.e_fast;
+            const isDel = lastTel.last_event === 'chose_delayed';
+            if (ef >= 0.58) {
+              c3SatedTotal += 1;
+              if (isDel) c3SatedDelayed += 1;
+            } else {
+              c3HungryTotal += 1;
+              if (isDel) c3HungryDelayed += 1;
+            }
+          }
+        }
+        renderWorld();
+        renderReadouts();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    initRun(currentSeed, activeSchedule);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

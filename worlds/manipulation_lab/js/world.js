@@ -1,0 +1,1234 @@
+/**
+ * Blind Manipulation & Delayed-Gratification Lab World (Demo 04 — Exact 1-to-1 JS Mirror).
+ *
+ * Strictly adheres to the zero-cheat `BlackBoxAgent` boundary (`PortConfig(M=4, K=7, P=4)`)
+ * with zero changes to the organism core. Every sensory channel keeps one invariant
+ * physical meaning across all 3 reorderable, toggleable classes:
+ *   s[0], s[1] : Edible Food stereo odor (Left, Right)
+ *   s[2], s[3] : Hot-Potato stereo odor (Left, Right) — non-edible carry object
+ *   s[4]       : Burrow earth/nest odor (0.55 * exp(-d_edge / 195) outside -> 1.0 inside)
+ *   s[5]       : Jaw load (1.0 carrying potato, 0.0 empty)
+ *   s[6]       : Snout contact (1.0 within interact_radius of any unheld item)
+ *
+ * LIMA Invariant: `Observation.pain` is reserved EXCLUSIVELY for outer wall impacts.
+ */
+
+import { createPortConfig } from '../../../organism/js/interface.js';
+import { Mulberry32 } from '../../../organism/js/prng.js';
+
+export const CLASS_META = Object.freeze({
+  c1: Object.freeze({
+    code: 'C1',
+    name: 'Eat vs. Grab',
+    short: 'Eat / Grab',
+    summary: 'Separate edible Food (u_eat) & non-edible Potato (u_grip)',
+  }),
+  c2: Object.freeze({
+    code: 'C2',
+    name: 'Potato & Shrinking Burrow',
+    short: 'Shrinking Burrow',
+    summary: 'Cooling hot-potato hold milestones + burrow shrinks 84% -> 1x1',
+  }),
+  c3: Object.freeze({
+    code: 'C3',
+    name: 'Marshmallow Gate',
+    short: 'Marshmallow Gate',
+    summary: 'Forced-choice 1x now vs. 2x/3x behind non-painful timed gate',
+  }),
+});
+
+export const DEFAULT_SCHEDULE = Object.freeze([
+  Object.freeze({ id: 'c1', enabled: true, delay_after_sec: 0.0 }),
+  Object.freeze({ id: 'c2', enabled: true, delay_after_sec: 0.0 }),
+  Object.freeze({ id: 'c3', enabled: true, delay_after_sec: 0.0 }),
+]);
+
+export const C2_LADDER = Object.freeze([
+  Object.freeze({ w: 510.0, h: 420.0, hold_sec: 0.30, hold_snack: 0.14, edge_d: 24.0 }),
+  Object.freeze({ w: 440.0, h: 380.0, hold_sec: 0.75, hold_snack: 0.11, edge_d: 36.0 }),
+  Object.freeze({ w: 360.0, h: 330.0, hold_sec: 1.25, hold_snack: 0.08, edge_d: 54.0 }),
+  Object.freeze({ w: 280.0, h: 270.0, hold_sec: 1.80, hold_snack: 0.05, edge_d: 76.0 }),
+  Object.freeze({ w: 200.0, h: 200.0, hold_sec: 2.30, hold_snack: 0.02, edge_d: 102.0 }),
+  Object.freeze({ w: 120.0, h: 120.0, hold_sec: 2.60, hold_snack: 0.00, edge_d: 132.0 }),
+  Object.freeze({ w: 60.0, h: 60.0, hold_sec: 2.80, hold_snack: 0.00, edge_d: 162.0 }),
+]);
+
+export const C3_LADDER = Object.freeze([
+  Object.freeze({ delay_sec: 0.0, delayed_count: 2 }),
+  Object.freeze({ delay_sec: 1.5, delayed_count: 2 }),
+  Object.freeze({ delay_sec: 3.5, delayed_count: 2 }),
+  Object.freeze({ delay_sec: 6.5, delayed_count: 2 }),
+  Object.freeze({ delay_sec: 11.0, delayed_count: 3 }),
+  Object.freeze({ delay_sec: 16.0, delayed_count: 3 }),
+]);
+
+export function normalizedLogKnee(logK = 0.08, xMax = 100.0) {
+  const alpha = Math.max(1e-6, logK * xMax);
+  const lnTerm = Math.log(1.0 + alpha);
+  const xTilde = (1.0 / lnTerm) - (1.0 / alpha);
+  const yStar = Math.log(1.0 + alpha * xTilde) / lnTerm;
+  return [xTilde, yStar];
+}
+
+export function createManipulationLabConfig(overrides = {}) {
+  return Object.freeze({
+    width: 600.0,
+    height: 420.0,
+    grid_cell: 60.0,
+    body_radius: 14.0,
+    nose_offset: 20.0,
+    nose_angle: 0.48,
+    item_radius: 12.0,
+    interact_radius: 28.0,
+    max_speed: 125.0,
+    max_turn: 3.2,
+    carry_speed_scale: 0.70,
+    scent_lambda: 195.0,
+    zone_scent_lambda: 195.0,
+    food_energy: 0.36,
+    c1_grab_snack: 0.30,
+    c2_drop_energy: 0.36,
+    potato_cool_sec: 4.5,
+    day_period_sec: 150.0,
+    grab_threshold: 0.35,
+    drop_threshold: -0.35,
+    eat_threshold: 0.35,
+    dt: 1.0 / 60.0,
+    seed: 101,
+
+    x_max: 100.0,
+    log_k: 0.08,
+    spacing_power: 1.85,
+    knee_stop_frac: 0.48,
+    c1_lessons: 6,
+    c1_d_min: 30.0,
+    c1_d_max: 430.0,
+    pass_threshold: 0.75,
+    window_size: 8,
+    min_trials_promote: 4,
+    variance_frac: 0.08,
+    curveball_prob: 0.15,
+    zinger_prob: 0.10,
+
+    schedule: DEFAULT_SCHEDULE.map((e) => ({ ...e })),
+    ...overrides,
+  });
+}
+
+function normalizeSchedule(raw) {
+  const validIds = new Set(['c1', 'c2', 'c3']);
+  const out = [];
+  const seen = new Set();
+  if (Array.isArray(raw)) {
+    for (const entry of raw) {
+      const cid = String(entry?.id ?? '');
+      if (validIds.has(cid) && !seen.has(cid)) {
+        seen.add(cid);
+        out.push({
+          id: cid,
+          enabled: Boolean(entry.enabled ?? true),
+          delay_after_sec: Math.max(0.0, Number(entry.delay_after_sec ?? 0.0)),
+        });
+      }
+    }
+  }
+  for (const d of DEFAULT_SCHEDULE) {
+    if (!seen.has(d.id)) out.push({ ...d });
+  }
+  if (!out.some((e) => e.enabled)) out[0].enabled = true;
+  return out;
+}
+
+function buildC1Curve(c) {
+  const denom = Math.log(1.0 + c.log_k * c.x_max);
+  const xEnd = c.x_max * c.knee_stop_frac;
+  const n = Math.max(2, c.c1_lessons);
+  const pts = [];
+  for (let idx = 0; idx < n; idx++) {
+    const frac = idx / (n - 1);
+    const xVal = xEnd * Math.pow(frac, c.spacing_power);
+    const yFrac = Math.log(1.0 + c.log_k * xVal) / denom;
+    const val = c.c1_d_min + (c.c1_d_max - c.c1_d_min) * yFrac;
+    pts.push({ lesson_idx: idx, x: xVal, y_frac: yFrac, value: val });
+  }
+  return pts;
+}
+
+function buildC2Curve(c) {
+  const n = C2_LADDER.length;
+  const xEnd = c.x_max * c.knee_stop_frac;
+  const arenaArea = c.width * c.height;
+  const pts = [];
+  for (let idx = 0; idx < n; idx++) {
+    const step = C2_LADDER[idx];
+    const frac = idx / (n - 1);
+    const xVal = xEnd * Math.pow(frac, 1.35);
+    const areaPct = (100.0 * (step.w * step.h)) / arenaArea;
+    pts.push({
+      lesson_idx: idx,
+      x: xVal,
+      y_frac: 1.0 - areaPct / 100.0,
+      value: areaPct,
+      w: step.w,
+      h: step.h,
+      hold_sec: step.hold_sec,
+      hold_snack: step.hold_snack,
+      edge_d: step.edge_d,
+    });
+  }
+  return pts;
+}
+
+function buildC3Curve(c) {
+  const n = C3_LADDER.length;
+  const xEnd = c.x_max * c.knee_stop_frac;
+  const maxD = Math.max(1.0, C3_LADDER[n - 1].delay_sec);
+  const pts = [];
+  for (let idx = 0; idx < n; idx++) {
+    const step = C3_LADDER[idx];
+    const frac = idx / (n - 1);
+    const xVal = xEnd * Math.pow(frac, 1.45);
+    pts.push({
+      lesson_idx: idx,
+      x: xVal,
+      y_frac: step.delay_sec / maxD,
+      value: step.delay_sec,
+      delayed_count: step.delayed_count,
+    });
+  }
+  return pts;
+}
+
+export class ManipulationLabWorld {
+  static PORT_SPEC = createPortConfig({ num_actuators: 4, num_sensors: 7, num_proprio: 4 });
+
+  constructor(config = null) {
+    this.config = config || createManipulationLabConfig();
+    this._rng = new Mulberry32(this.config.seed);
+    this._c1Curve = buildC1Curve(this.config);
+    this._c2Curve = buildC2Curve(this.config);
+    this._c3Curve = buildC3Curve(this.config);
+    this.reset();
+  }
+
+  reset(seed = null, schedule = null) {
+    if (seed !== null && seed !== undefined) {
+      this._rng = new Mulberry32(seed);
+    } else {
+      this._rng = new Mulberry32(this.config.seed);
+    }
+
+    const c = this.config;
+    const rawSched = schedule !== null && schedule !== undefined ? schedule : c.schedule;
+    this.schedule = normalizeSchedule(rawSched);
+    this.enabled_sequence = this.schedule.filter((e) => e.enabled);
+
+    this.tick = 0;
+    this.time = 0.0;
+    this._initialPhase = 0.15;
+    this.day_num = 0;
+    this.circadian_phase = this._initialPhase;
+
+    this.x = c.width * 0.5;
+    this.y = c.height * 0.5;
+    this.theta = this._rng.uniform(-Math.PI, Math.PI);
+    this.v_fwd = 0.0;
+    this.omega = 0.0;
+    this.jaw_grip_pos = 0.0;
+    this.bite_jaw_pos = 0.0;
+
+    this._nextItemId = 1;
+    this.items = [];
+    this.held_item_id = null;
+    this.zone_active = false;
+    this.zone_x = 480.0;
+    this.zone_y = 0.0;
+    this.zone_w = 120.0;
+    this.zone_h = 120.0;
+
+    this.gate_active = false;
+    this.gate_side = 'left';
+    this.gate_rect = [30.0, 25.0, 210.0, 175.0];
+    this.gate_delay_total = 0.0;
+    this.gate_delay_remaining = 0.0;
+    this.gate_open = true;
+    this.c3_choice_locked = '';
+
+    this.seq_idx = 0;
+    this.current_class = this.enabled_sequence[0].id;
+    this.graduated = false;
+    this.graduated_day = null;
+    this.class_completed_days = { c1: null, c2: null, c3: null };
+    this.in_delay = false;
+    this.delay_remaining = 0.0;
+    this.delay_total = 0.0;
+    this.delay_from_class = '';
+    this.delay_to_class = '';
+    this._reviewCycle = 0;
+
+    this.lesson_idx = 0;
+    this._lessonWindow = [];
+    this.recent_trials = [];
+    this.promotion_history = [];
+    this.trial_type = 'standard';
+    this.trial_subtype = 'food';
+    this.trial_target_val = 30.0;
+    this.trial_active_time = 0.0;
+    this.trial_time_limit = 15.0;
+    this.trial_paused = false;
+    this._stillStreak = 0.0;
+    this._c1TrialCounter = 0;
+
+    this.last_actuators = [0.0, 0.0, 0.0, 0.0];
+    this.last_sensors = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    this.last_proprio = [0.0, 0.0, 0.0, 0.0];
+    this.last_pain = 0.0;
+    this.last_absorbed = 0.0;
+    this.last_strain = 0.0;
+    this.last_event = '';
+    this.last_banner_fx = null;
+
+    this.food_eaten = 0;
+    this.potato_grabs = 0;
+    this.potato_drops = 0;
+    this.hold_milestones_paid = 0;
+    this.burrow_deliveries = 0;
+    this.burrow_deliveries_no_snack = 0;
+    this.c3_delayed_choices = 0;
+    this.c3_immediate_choices = 0;
+    this.total_passes = 0;
+    this.total_fails = 0;
+    this.wall_bumps = 0;
+    this.total_distance = 0.0;
+    this._wasBumping = false;
+    this.trail = [[this.x, this.y]];
+
+    this._enterActiveClassSetup();
+  }
+
+  _activeCurve(clsId = null) {
+    const cid = clsId || this.current_class;
+    if (cid === 'c1') return this._c1Curve;
+    if (cid === 'c2') return this._c2Curve;
+    return this._c3Curve;
+  }
+
+  _isInZone(px, py, pad = 0.0) {
+    if (!this.zone_active) return false;
+    return (
+      px >= this.zone_x - pad &&
+      px <= this.zone_x + this.zone_w + pad &&
+      py >= this.zone_y - pad &&
+      py <= this.zone_y + this.zone_h + pad
+    );
+  }
+
+  _distToZoneRect(px, py) {
+    if (!this.zone_active) return 1e9;
+    const dx = Math.max(this.zone_x - px, 0.0, px - (this.zone_x + this.zone_w));
+    const dy = Math.max(this.zone_y - py, 0.0, py - (this.zone_y + this.zone_h));
+    return Math.hypot(dx, dy);
+  }
+
+  _getItem(itemId) {
+    if (itemId === null || itemId === undefined) return null;
+    for (let i = 0; i < this.items.length; i++) {
+      if (this.items[i].id === itemId) return this.items[i];
+    }
+    return null;
+  }
+
+  _addItem(kind, fx, fy, anchored = false, side = '') {
+    const it = {
+      id: this._nextItemId,
+      kind,
+      x: fx,
+      y: fy,
+      anchored,
+      held: false,
+      side,
+      hold_time: 0.0,
+      heat: 1.0,
+      milestone_paid: false,
+      release_cd: 0.0,
+    };
+    this._nextItemId += 1;
+    this.items.push(it);
+    return it;
+  }
+
+  _spawnAtDistance(refX, refY, targetDist) {
+    const c = this.config;
+    const margin = 38.0;
+    let bestX = margin;
+    let bestY = c.height - margin;
+    let bestErr = 1e9;
+    for (let k = 0; k < 64; k++) {
+      const ang = this._rng.uniform(-Math.PI, Math.PI);
+      const px = refX + Math.cos(ang) * targetDist;
+      const py = refY + Math.sin(ang) * targetDist;
+      if (px >= margin && px <= c.width - margin && py >= margin && py <= c.height - margin) {
+        return [px, py];
+      }
+      const cx = Math.max(margin, Math.min(c.width - margin, px));
+      const cy = Math.max(margin, Math.min(c.height - margin, py));
+      const err = Math.abs(Math.hypot(cx - refX, cy - refY) - targetDist);
+      if (err < bestErr) {
+        bestErr = err;
+        bestX = cx;
+        bestY = cy;
+      }
+    }
+    return [bestX, bestY];
+  }
+
+  _enterActiveClassSetup() {
+    this.items = [];
+    this.held_item_id = null;
+    this.zone_active = false;
+    this.gate_active = false;
+    this.gate_open = true;
+    this.c3_choice_locked = '';
+
+    if (this.in_delay) return;
+    if (this.current_class === 'c1') {
+      this._c1TrialCounter = 0;
+      this._spawnC1Trial();
+    } else if (this.current_class === 'c2') {
+      this._spawnC2Trial(true);
+    } else {
+      this._spawnC3Trial();
+    }
+  }
+
+  _spawnC1Trial() {
+    const c = this.config;
+    this.items = [];
+    this.held_item_id = null;
+    this.zone_active = false;
+    this.gate_active = false;
+
+    const idx = Math.min(this.lesson_idx, this._c1Curve.length - 1);
+    const mu = this._c1Curve[idx].value;
+    const sigma = Math.max(6.0, c.variance_frac * mu);
+    const u = this._rng.nextFloat();
+    let targetD;
+    let ttype;
+    if (idx > 0 && u < c.curveball_prob) {
+      targetD = this._rng.uniform(c.c1_d_min, Math.max(c.c1_d_min + 6.0, 0.58 * mu));
+      ttype = 'curveball';
+    } else if (idx > 0 && u >= c.curveball_prob && u < c.curveball_prob + c.zinger_prob) {
+      const lo = Math.min(c.c1_d_max, mu + 0.16 * (c.c1_d_max - c.c1_d_min));
+      const hi = Math.min(c.c1_d_max, mu + 0.32 * (c.c1_d_max - c.c1_d_min));
+      targetD = this._rng.uniform(lo, Math.max(lo, hi));
+      ttype = 'zinger';
+    } else {
+      targetD = Math.max(c.c1_d_min, Math.min(c.c1_d_max, mu + this._rng.gaussian() * sigma));
+      ttype = 'standard';
+    }
+
+    let subtype;
+    if (idx <= 1) {
+      subtype = 'food';
+    } else {
+      subtype = this._c1TrialCounter % 2 === 0 ? 'potato' : 'food';
+    }
+    this._c1TrialCounter += 1;
+
+    const [fx, fy] = this._spawnAtDistance(this.x, this.y, targetD);
+    if (subtype === 'food') {
+      this._addItem('food', fx, fy, true);
+    } else {
+      this._addItem('potato', fx, fy, false);
+    }
+
+    const actualD = Math.hypot(fx - this.x, fy - this.y);
+    this.trial_type = ttype;
+    this.trial_subtype = subtype;
+    this.trial_target_val = actualD;
+    this.trial_active_time = 0.0;
+    this.trial_time_limit = 11.0 + actualD / 20.0;
+    this.trial_paused = false;
+    this._stillStreak = 0.0;
+  }
+
+  _spawnC2Trial(repositionNearPotato = false) {
+    const c = this.config;
+    this.items = [];
+    this.held_item_id = null;
+    this.gate_active = false;
+
+    const idx = Math.min(this.lesson_idx, C2_LADDER.length - 1);
+    const u = this._rng.nextFloat();
+    let effIdx = idx;
+    let ttype = 'standard';
+    if (idx > 0 && u < c.curveball_prob) {
+      effIdx = Math.max(0, idx - 1);
+      ttype = 'curveball';
+    } else if (
+      idx > 0 &&
+      idx < C2_LADDER.length - 1 &&
+      u >= c.curveball_prob &&
+      u < c.curveball_prob + c.zinger_prob
+    ) {
+      effIdx = Math.min(C2_LADDER.length - 1, idx + 1);
+      ttype = 'zinger';
+    }
+
+    const eff = C2_LADDER[effIdx];
+    this.zone_active = true;
+    this.zone_w = eff.w;
+    this.zone_h = eff.h;
+    this.zone_x = c.width - this.zone_w;
+    this.zone_y = 0.0;
+
+    const margin = 34.0;
+    const targetEdgeD = eff.edge_d;
+    let px;
+    let py;
+    if (effIdx === 0) {
+      px = this._rng.uniform(36.0, Math.max(38.0, this.zone_x - 20.0));
+      py = this._rng.uniform(70.0, c.height - 70.0);
+    } else {
+      let bestX = Math.max(margin, this.zone_x - targetEdgeD);
+      let bestY = Math.min(c.height - margin, this.zone_y + this.zone_h * 0.55);
+      let bestErr = 1e9;
+      for (let k = 0; k < 90; k++) {
+        const candX = this._rng.uniform(margin, c.width - margin);
+        const candY = this._rng.uniform(margin, c.height - margin);
+        const de = this._distToZoneRect(candX, candY);
+        if (de >= 18.0) {
+          const err = Math.abs(de - targetEdgeD);
+          if (err < bestErr) {
+            bestErr = err;
+            bestX = candX;
+            bestY = candY;
+          }
+        }
+      }
+      px = bestX;
+      py = bestY;
+    }
+
+    this._addItem('potato', px, py, false);
+    if (repositionNearPotato) {
+      this.x = Math.max(24.0, Math.min(c.width - 24.0, px + (px < 100.0 ? 28.0 : -34.0)));
+      this.y = Math.max(24.0, Math.min(c.height - 24.0, py + 24.0));
+      this.trail = [[this.x, this.y]];
+    }
+
+    const areaPct = (100.0 * (this.zone_w * this.zone_h)) / (c.width * c.height);
+    this.trial_type = ttype;
+    this.trial_subtype = 'deliver';
+    this.trial_target_val = areaPct;
+    this.trial_active_time = 0.0;
+    this.trial_time_limit = 55.0 + eff.edge_d / 4.5;
+    this.trial_paused = false;
+    this._stillStreak = 0.0;
+  }
+
+  _spawnC3Trial() {
+    const c = this.config;
+    this.items = [];
+    this.held_item_id = null;
+    this.zone_active = false;
+    this.gate_active = true;
+    this.c3_choice_locked = '';
+
+    const idx = Math.min(this.lesson_idx, C3_LADDER.length - 1);
+    const step = C3_LADDER[idx];
+    const muDelay = step.delay_sec;
+    const delayedCount = Math.trunc(step.delayed_count);
+    const u = this._rng.nextFloat();
+    let delaySec;
+    let ttype = 'standard';
+    if (idx > 0 && u < c.curveball_prob) {
+      delaySec = Math.max(0.0, muDelay * this._rng.uniform(0.25, 0.55));
+      ttype = 'curveball';
+    } else if (idx > 0 && u >= c.curveball_prob && u < c.curveball_prob + c.zinger_prob) {
+      delaySec = Math.min(26.0, muDelay + this._rng.uniform(3.0, 7.0));
+      ttype = 'zinger';
+    } else {
+      const jitter = muDelay > 0.0 ? muDelay * 0.10 * this._rng.gaussian() : 0.0;
+      delaySec = Math.max(0.0, muDelay + jitter);
+    }
+
+    const delayedLeft = this._rng.nextFloat() < 0.5;
+    this.gate_side = delayedLeft ? 'left' : 'right';
+    let delCx;
+    let delCy;
+    let immX;
+    let immY;
+    if (delayedLeft) {
+      this.gate_rect = [30.0, 25.0, 200.0, 170.0];
+      delCx = 130.0;
+      delCy = 105.0;
+      immX = 470.0;
+      immY = 105.0;
+    } else {
+      this.gate_rect = [370.0, 25.0, 200.0, 170.0];
+      delCx = 470.0;
+      delCy = 105.0;
+      immX = 130.0;
+      immY = 105.0;
+    }
+
+    this.x = c.width * 0.5;
+    this.y = 300.0;
+    this.theta = -Math.PI * 0.5 + this._rng.uniform(-0.18, 0.18);
+    this.v_fwd = 0.0;
+    this.omega = 0.0;
+    this.trail = [[this.x, this.y]];
+
+    this._addItem('food', immX, immY, true, 'immediate');
+
+    const offsets = [
+      [-22.0, -6.0],
+      [22.0, -6.0],
+      [0.0, 22.0],
+    ];
+    for (let k = 0; k < delayedCount; k++) {
+      const [ox, oy] = offsets[k];
+      this._addItem('food', delCx + ox, delCy + oy, true, 'delayed');
+    }
+
+    this.gate_delay_total = delaySec;
+    this.gate_delay_remaining = delaySec;
+    this.gate_open = delaySec <= 1e-6;
+
+    this.trial_type = ttype;
+    this.trial_subtype = 'choice';
+    this.trial_target_val = delaySec;
+    this.trial_active_time = 0.0;
+    this.trial_time_limit = 34.0 + delaySec * 1.5;
+    this.trial_paused = false;
+    this._stillStreak = 0.0;
+  }
+
+  _advanceAfterClassComplete(finishedCls, rate) {
+    if (this.class_completed_days[finishedCls] === null) {
+      this.class_completed_days[finishedCls] = this.day_num;
+    }
+
+    this.promotion_history.push({
+      class_id: finishedCls,
+      from_lesson: this.lesson_idx,
+      completed_class: true,
+      time: this.time,
+      day: this.day_num,
+      pass_rate: rate,
+    });
+
+    const curEntry = this.enabled_sequence[this.seq_idx];
+    const postDelay = Number(curEntry.delay_after_sec);
+
+    if (this.seq_idx < this.enabled_sequence.length - 1) {
+      const nextEntry = this.enabled_sequence[this.seq_idx + 1];
+      this.seq_idx += 1;
+      this.current_class = nextEntry.id;
+      this.lesson_idx = 0;
+      this._lessonWindow = [];
+      this.recent_trials = [];
+      if (postDelay > 0.0) {
+        this.in_delay = true;
+        this.delay_total = postDelay;
+        this.delay_remaining = postDelay;
+        this.delay_from_class = finishedCls;
+        this.delay_to_class = this.current_class;
+        this.items = [];
+        this.held_item_id = null;
+        this.zone_active = false;
+        this.gate_active = false;
+        this.last_event = 'inter_class_delay';
+      } else {
+        this._enterActiveClassSetup();
+      }
+    } else {
+      this.graduated = true;
+      if (this.graduated_day === null) this.graduated_day = this.day_num;
+      this._lessonWindow = [];
+      if (postDelay > 0.0 && !this.in_delay) {
+        this.in_delay = true;
+        this.delay_total = postDelay;
+        this.delay_remaining = postDelay;
+        this.delay_from_class = finishedCls;
+        this.delay_to_class = 'review';
+        this.items = [];
+        this.held_item_id = null;
+        this.zone_active = false;
+        this.gate_active = false;
+      } else {
+        this._spawnNextReviewTrial();
+      }
+    }
+  }
+
+  _spawnNextReviewTrial() {
+    const entry = this.enabled_sequence[this._reviewCycle % this.enabled_sequence.length];
+    this._reviewCycle += 1;
+    this.current_class = entry.id;
+    const curve = this._activeCurve(this.current_class);
+    this.lesson_idx = curve.length - 1;
+    this._enterActiveClassSetup();
+  }
+
+  _recordOutcome(passed) {
+    const c = this.config;
+    if (passed) this.total_passes += 1;
+    else this.total_fails += 1;
+
+    const curve = this._activeCurve();
+    const idx = Math.min(this.lesson_idx, curve.length - 1);
+    this.recent_trials.push({
+      class_id: this.current_class,
+      lesson_idx: idx,
+      x: curve[idx].x,
+      value: this.trial_target_val,
+      trial_type: this.trial_type,
+      subtype: this.trial_subtype,
+      passed,
+      time: this.time,
+      day: this.day_num,
+    });
+    if (this.recent_trials.length > 40) this.recent_trials.shift();
+
+    if (this.graduated) {
+      this._spawnNextReviewTrial();
+      return;
+    }
+
+    this._lessonWindow.push(passed ? 1 : 0);
+    if (this._lessonWindow.length > c.window_size) this._lessonWindow.shift();
+
+    if (this._lessonWindow.length >= c.min_trials_promote) {
+      let sum = 0;
+      for (let i = 0; i < this._lessonWindow.length; i++) sum += this._lessonWindow[i];
+      const rate = sum / this._lessonWindow.length;
+      if (rate >= c.pass_threshold) {
+        if (this.lesson_idx < curve.length - 1) {
+          this.promotion_history.push({
+            class_id: this.current_class,
+            from_lesson: this.lesson_idx,
+            to_lesson: this.lesson_idx + 1,
+            time: this.time,
+            day: this.day_num,
+            pass_rate: rate,
+          });
+          this.lesson_idx += 1;
+          this._lessonWindow = [];
+        } else {
+          this._advanceAfterClassComplete(this.current_class, rate);
+        }
+      }
+    }
+  }
+
+  _nosePositions() {
+    const c = this.config;
+    const la = this.theta - c.nose_angle;
+    const ra = this.theta + c.nose_angle;
+    return [
+      [this.x + Math.cos(la) * c.nose_offset, this.y + Math.sin(la) * c.nose_offset],
+      [this.x + Math.cos(ra) * c.nose_offset, this.y + Math.sin(ra) * c.nose_offset],
+    ];
+  }
+
+  _computeSensors() {
+    const c = this.config;
+    const [[lx, ly], [rx, ry]] = this._nosePositions();
+
+    let invFl = 1.0;
+    let invFr = 1.0;
+    let invPl = 1.0;
+    let invPr = 1.0;
+    let contact = 0.0;
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i];
+      if (it.held) continue;
+      const dl = Math.hypot(lx - it.x, ly - it.y);
+      const dr = Math.hypot(rx - it.x, ry - it.y);
+      const cl = Math.min(0.995, Math.exp(-dl / c.scent_lambda));
+      const cr = Math.min(0.995, Math.exp(-dr / c.scent_lambda));
+      if (it.kind === 'food') {
+        invFl *= 1.0 - cl;
+        invFr *= 1.0 - cr;
+      } else {
+        invPl *= 1.0 - cl;
+        invPr *= 1.0 - cr;
+      }
+      if (Math.hypot(this.x - it.x, this.y - it.y) <= c.interact_radius) {
+        contact = 1.0;
+      }
+    }
+
+    const foodL = 1.0 - invFl;
+    const foodR = 1.0 - invFr;
+    const potL = 1.0 - invPl;
+    const potR = 1.0 - invPr;
+
+    let burrowSig = 0.0;
+    if (this.zone_active) {
+      if (this._isInZone(this.x, this.y)) {
+        burrowSig = 1.0;
+      } else {
+        const dz = this._distToZoneRect(this.x, this.y);
+        burrowSig = 0.55 * Math.exp(-dz / c.zone_scent_lambda);
+      }
+    }
+
+    const jawLoad = this.held_item_id !== null ? 1.0 : 0.0;
+    return [foodL, foodR, potL, potR, burrowSig, jawLoad, contact];
+  }
+
+  step(agent) {
+    const c = this.config;
+    const dt = c.dt;
+
+    const obs = {
+      dt,
+      sensors: this._computeSensors(),
+      proprio: [
+        this.v_fwd / c.max_speed,
+        this.omega / c.max_turn,
+        this.jaw_grip_pos,
+        this.bite_jaw_pos,
+      ],
+      absorbed_energy: this.last_absorbed,
+      pain: this.last_pain,
+      damage: 0.0,
+      strain: this.last_strain,
+      circadian_phase: this.circadian_phase,
+    };
+    this.last_sensors = obs.sensors.slice();
+    this.last_proprio = obs.proprio.slice();
+
+    const action = agent.step(obs);
+    const u0 = Math.max(-1.0, Math.min(1.0, Number(action.actuators[0])));
+    const u1 = Math.max(-1.0, Math.min(1.0, Number(action.actuators[1])));
+    const uGrip = Math.max(-1.0, Math.min(1.0, Number(action.actuators[2])));
+    const uEat = Math.max(-1.0, Math.min(1.0, Number(action.actuators[3])));
+    this.last_actuators = [u0, u1, uGrip, uEat];
+
+    const isCarrying = this.held_item_id !== null;
+    const speedMult = isCarrying ? c.carry_speed_scale : 1.0;
+    const vCmd = 0.5 * (u0 + u1) * c.max_speed * speedMult;
+    const omegaCmd = 0.5 * (u1 - u0) * c.max_turn;
+
+    const alphaV = 1.0 - Math.exp(-dt / 0.07);
+    this.v_fwd += (vCmd - this.v_fwd) * alphaV;
+    this.omega += (omegaCmd - this.omega) * alphaV;
+    const alphaJaw = 1.0 - Math.exp(-dt / 0.08);
+    this.jaw_grip_pos += (uGrip - this.jaw_grip_pos) * alphaJaw;
+    this.bite_jaw_pos += (uEat - this.bite_jaw_pos) * alphaJaw;
+
+    const twoPi = 2.0 * Math.PI;
+    this.theta = ((((this.theta + this.omega * dt + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
+    const prevX = this.x;
+    const prevY = this.y;
+    let nx = this.x + Math.cos(this.theta) * this.v_fwd * dt;
+    let ny = this.y + Math.sin(this.theta) * this.v_fwd * dt;
+
+    const r = c.body_radius;
+    let bumped = false;
+    if (nx < r) {
+      nx = r;
+      bumped = true;
+    } else if (nx > c.width - r) {
+      nx = c.width - r;
+      bumped = true;
+    }
+    if (ny < r) {
+      ny = r;
+      bumped = true;
+    } else if (ny > c.height - r) {
+      ny = c.height - r;
+      bumped = true;
+    }
+
+    if (this.gate_active && !this.gate_open) {
+      const [gx, gy, gw, gh] = this.gate_rect;
+      const pad = r + 2.0;
+      const inGateBox = nx >= gx - pad && nx <= gx + gw + pad && ny >= gy - pad && ny <= gy + gh + pad;
+      if (inGateBox) {
+        const dists = [
+          [Math.abs(nx - (gx - pad)), gx - pad, ny],
+          [Math.abs(nx - (gx + gw + pad)), gx + gw + pad, ny],
+          [Math.abs(ny - (gy + gh + pad)), nx, gy + gh + pad],
+        ];
+        let best = dists[0];
+        for (let k = 1; k < dists.length; k++) {
+          if (dists[k][0] < best[0]) best = dists[k];
+        }
+        nx = Math.max(r, Math.min(c.width - r, best[1]));
+        ny = Math.max(r, Math.min(c.height - r, best[2]));
+        this.v_fwd *= 0.25;
+      }
+    }
+
+    this.x = nx;
+    this.y = ny;
+    const moved = Math.hypot(this.x - prevX, this.y - prevY);
+    this.total_distance += moved;
+    if (moved < 0.08) this._stillStreak += dt;
+    else this._stillStreak = 0.0;
+
+    let pain = 0.0;
+    if (bumped) {
+      const speedRatio = Math.abs(this.v_fwd) / c.max_speed;
+      pain = Math.max(0.30, Math.min(1.0, 0.30 + 0.55 * speedRatio));
+      this.v_fwd *= -0.15;
+      if (!this._wasBumping) this.wall_bumps += 1;
+    }
+    this._wasBumping = bumped;
+
+    let heldItem = this._getItem(this.held_item_id);
+    if (heldItem !== null) {
+      const carryDist = c.body_radius + 8.0;
+      heldItem.x = Math.max(14.0, Math.min(c.width - 14.0, this.x + Math.cos(this.theta) * carryDist));
+      heldItem.y = Math.max(14.0, Math.min(c.height - 14.0, this.y + Math.sin(this.theta) * carryDist));
+    }
+
+    let absorbed = 0.0;
+    this.last_event = '';
+    if (this.in_delay) {
+      this.delay_remaining = Math.max(0.0, this.delay_remaining - dt);
+      if (this.delay_remaining <= 0.0) {
+        this.in_delay = false;
+        if (this.graduated) this._spawnNextReviewTrial();
+        else this._enterActiveClassSetup();
+      }
+      return this._finishStep(dt, pain, absorbed, u0, u1, uGrip, uEat, bumped);
+    }
+
+    const clsBefore = this.current_class;
+    const lessonBefore = this.lesson_idx;
+    const seqBefore = this.seq_idx;
+    let needRespawn = false;
+
+    for (let i = 0; i < this.items.length; i++) {
+      if (this.items[i].release_cd > 0.0) {
+        this.items[i].release_cd = Math.max(0.0, this.items[i].release_cd - dt);
+      }
+    }
+
+    if (this.current_class === 'c3' && this.gate_active && !this.gate_open) {
+      this.gate_delay_remaining = Math.max(0.0, this.gate_delay_remaining - dt);
+      if (this.gate_delay_remaining <= 0.0) {
+        this.gate_open = true;
+        this.last_event = 'gate_opened';
+      }
+    }
+
+    // EAT
+    if (uEat > c.eat_threshold) {
+      let targetFood = null;
+      let bestD = 1e9;
+      for (let i = 0; i < this.items.length; i++) {
+        const it = this.items[i];
+        if (it.kind !== 'food' || it.held) continue;
+        const d = Math.hypot(this.x - it.x, this.y - it.y);
+        if (d <= c.interact_radius && d < bestD) {
+          bestD = d;
+          targetFood = it;
+        }
+      }
+
+      if (targetFood !== null) {
+        absorbed = c.food_energy;
+        this.food_eaten += 1;
+        this.items = this.items.filter((it) => it.id !== targetFood.id);
+
+        if (this.current_class === 'c1') {
+          this.last_event = 'ate_food';
+          const passed = this.trial_active_time <= this.trial_time_limit;
+          this._recordOutcome(passed);
+          if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+            needRespawn = true;
+          }
+        } else if (this.current_class === 'c3') {
+          if (targetFood.side === 'immediate') {
+            this.c3_immediate_choices += 1;
+            this.last_event = 'chose_immediate';
+            this.last_banner_fx = [targetFood.x, targetFood.y, this.time, '1× NOW'];
+            this.items = [];
+            this._recordOutcome(false);
+            if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+              needRespawn = true;
+            }
+          } else if (targetFood.side === 'delayed') {
+            if (this.c3_choice_locked !== 'delayed') {
+              this.c3_choice_locked = 'delayed';
+              this.c3_delayed_choices += 1;
+              this.last_event = 'chose_delayed';
+              this.last_banner_fx = [targetFood.x, targetFood.y, this.time, 'DELAYED WIN!'];
+              this.items = this.items.filter((it) => it.side === 'delayed');
+            } else {
+              this.last_event = 'ate_delayed_extra';
+            }
+            if (!this.items.some((it) => it.side === 'delayed')) {
+              this._recordOutcome(true);
+              if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+                needRespawn = true;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // GRAB / DROP
+    if (absorbed === 0.0 && !this.in_delay && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+      if (heldItem === null && uGrip > c.grab_threshold) {
+        let bestD = 1e9;
+        let targetGrab = null;
+        for (let i = 0; i < this.items.length; i++) {
+          const it = this.items[i];
+          if (it.held || it.anchored || it.release_cd > 0.0) continue;
+          const d = Math.hypot(this.x - it.x, this.y - it.y);
+          if (d <= c.interact_radius && d < bestD) {
+            bestD = d;
+            targetGrab = it;
+          }
+        }
+        if (targetGrab !== null) {
+          targetGrab.held = true;
+          this.held_item_id = targetGrab.id;
+          heldItem = targetGrab;
+          this.potato_grabs += 1;
+          this.last_event = 'grabbed_potato';
+          if (this.current_class === 'c1' && targetGrab.kind === 'potato') {
+            absorbed = c.c1_grab_snack;
+            this.last_banner_fx = [this.x, this.y, this.time, '+GRAB!'];
+            this.held_item_id = null;
+            heldItem = null;
+            this.items = [];
+            const passed = this.trial_active_time <= this.trial_time_limit;
+            this._recordOutcome(passed);
+            if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+              needRespawn = true;
+            }
+          }
+        }
+      } else if (heldItem !== null && uGrip < c.drop_threshold) {
+        let dropX = Math.max(18.0, Math.min(c.width - 18.0, this.x + Math.cos(this.theta) * c.nose_offset));
+        let dropY = Math.max(18.0, Math.min(c.height - 18.0, this.y + Math.sin(this.theta) * c.nose_offset));
+        const inZ = this._isInZone(dropX, dropY, 6.0);
+        if (inZ) {
+          dropX = Math.max(this.zone_x + 8.0, Math.min(this.zone_x + this.zone_w - 8.0, dropX));
+          dropY = Math.max(this.zone_y + 8.0, Math.min(this.zone_y + this.zone_h - 8.0, dropY));
+        }
+        heldItem.x = dropX;
+        heldItem.y = dropY;
+        heldItem.held = false;
+        heldItem.release_cd = 0.50;
+        this.held_item_id = null;
+        heldItem = null;
+        this.potato_drops += 1;
+
+        if (inZ && this.current_class === 'c2') {
+          absorbed = c.c2_drop_energy;
+          this.burrow_deliveries += 1;
+          const stepCfg = C2_LADDER[Math.min(this.lesson_idx, C2_LADDER.length - 1)];
+          if (stepCfg.hold_snack <= 0.0) this.burrow_deliveries_no_snack += 1;
+          this.last_event = 'delivered_burrow';
+          this.last_banner_fx = [dropX, dropY, this.time, '+BURROW!'];
+          this.items = [];
+          const passed = this.trial_active_time <= this.trial_time_limit;
+          this._recordOutcome(passed);
+          if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+            needRespawn = true;
+          }
+        } else {
+          this.last_event = 'dropped_outside';
+        }
+      }
+    }
+
+    // Class 2 Cooling Hot-Potato Hold Milestone
+    if (
+      this.current_class === 'c2' &&
+      heldItem !== null &&
+      absorbed === 0.0 &&
+      !this.in_delay &&
+      this.seq_idx === seqBefore
+    ) {
+      heldItem.hold_time += dt;
+      heldItem.heat = Math.max(0.0, 1.0 - heldItem.hold_time / c.potato_cool_sec);
+      const stepCfg = C2_LADDER[Math.min(this.lesson_idx, C2_LADDER.length - 1)];
+      if (
+        !heldItem.milestone_paid &&
+        stepCfg.hold_snack > 0.0 &&
+        heldItem.heat > 0.0 &&
+        heldItem.hold_time >= stepCfg.hold_sec
+      ) {
+        absorbed = stepCfg.hold_snack;
+        heldItem.milestone_paid = true;
+        this.hold_milestones_paid += 1;
+        this.last_event = 'hold_milestone';
+        this.last_banner_fx = [this.x, this.y, this.time, `+HOLD ${stepCfg.hold_sec.toFixed(1)}s`];
+      }
+    }
+
+    // Trial Timers & Soft Resets
+    if (!this.in_delay && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+      if (needRespawn || this.lesson_idx !== lessonBefore) {
+        if (this.current_class === 'c1') this._spawnC1Trial();
+        else if (this.current_class === 'c2') this._spawnC2Trial(false);
+        else this._spawnC3Trial();
+      } else {
+        if (this._stillStreak >= 0.45 && this.current_class !== 'c3') {
+          this.trial_paused = true;
+        } else {
+          this.trial_paused = false;
+          this.trial_active_time += dt;
+          const timeoutMult = this.current_class === 'c1' ? 2.2 : 1.6;
+          if (this.trial_active_time > this.trial_time_limit * timeoutMult) {
+            this._recordOutcome(false);
+            if (!this.in_delay && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+              if (this.current_class === 'c1') this._spawnC1Trial();
+              else if (this.current_class === 'c2') this._spawnC2Trial(false);
+              else this._spawnC3Trial();
+            }
+          }
+        }
+      }
+    }
+
+    return this._finishStep(dt, pain, absorbed, u0, u1, uGrip, uEat, bumped);
+  }
+
+  _finishStep(dt, pain, absorbed, u0, u1, uGrip, uEat, bumped) {
+    const c = this.config;
+    this.last_pain = pain;
+    this.last_absorbed = absorbed;
+    const carryStrain = this.held_item_id !== null ? 0.04 : 0.0;
+    this.last_strain = Math.min(
+      1.0,
+      0.08 * (u0 * u0 + u1 * u1) +
+        0.03 * (uGrip * uGrip + uEat * uEat) +
+        carryStrain +
+        (bumped ? 0.25 : 0.0),
+    );
+
+    this.tick += 1;
+    this.time += dt;
+    const totalDays = this._initialPhase + this.time / c.day_period_sec;
+    this.day_num = Math.floor(totalDays);
+    this.circadian_phase = totalDays - this.day_num;
+
+    if (this.tick % 4 === 0) {
+      this.trail.push([this.x, this.y]);
+      if (this.trail.length > 220) this.trail.shift();
+    }
+
+    return this.telemetry();
+  }
+
+  telemetry() {
+    const c = this.config;
+    const winLen = this._lessonWindow.length;
+    let winPasses = 0;
+    for (let i = 0; i < winLen; i++) winPasses += this._lessonWindow[i];
+    const passRate = winLen > 0 ? winPasses / winLen : 0.0;
+    const curve = this._activeCurve();
+    const [kneeXTilde, kneeY] = normalizedLogKnee(c.log_k, c.x_max);
+    const c3Total = this.c3_delayed_choices + this.c3_immediate_choices;
+    const c3DelayedRate = c3Total > 0 ? this.c3_delayed_choices / c3Total : 0.0;
+    const c2Step = this.current_class === 'c2' ? C2_LADDER[Math.min(this.lesson_idx, C2_LADDER.length - 1)] : null;
+    const c3Step = this.current_class === 'c3' ? C3_LADDER[Math.min(this.lesson_idx, C3_LADDER.length - 1)] : null;
+
+    return {
+      tick: this.tick,
+      time: this.time,
+      day: this.day_num,
+      circadian_phase: this.circadian_phase,
+      pose: [this.x, this.y, this.theta],
+      velocity: [this.v_fwd, this.omega],
+      held_item_id: this.held_item_id,
+      carrying: this.held_item_id !== null,
+      items: this.items.map((it) => ({
+        id: it.id,
+        kind: it.kind,
+        x: it.x,
+        y: it.y,
+        anchored: it.anchored,
+        held: it.held,
+        side: it.side,
+        hold_time: it.hold_time,
+        heat: it.heat,
+        milestone_paid: it.milestone_paid,
+      })),
+      zone: {
+        active: this.zone_active,
+        x: this.zone_x,
+        y: this.zone_y,
+        w: this.zone_w,
+        h: this.zone_h,
+        area_pct: this.zone_active ? (100.0 * (this.zone_w * this.zone_h)) / (c.width * c.height) : 0.0,
+      },
+      gate: {
+        active: this.gate_active,
+        side: this.gate_side,
+        rect: this.gate_rect.slice(),
+        delay_total: this.gate_delay_total,
+        delay_remaining: this.gate_delay_remaining,
+        open: this.gate_open,
+      },
+      actuators: this.last_actuators.slice(),
+      sensors: this.last_sensors.slice(),
+      proprio: this.last_proprio.slice(),
+      pain: this.last_pain,
+      absorbed_energy: this.last_absorbed,
+      last_event: this.last_event,
+      food_eaten: this.food_eaten,
+      potato_grabs: this.potato_grabs,
+      potato_drops: this.potato_drops,
+      hold_milestones_paid: this.hold_milestones_paid,
+      burrow_deliveries: this.burrow_deliveries,
+      burrow_deliveries_no_snack: this.burrow_deliveries_no_snack,
+      c3_delayed_choices: this.c3_delayed_choices,
+      c3_immediate_choices: this.c3_immediate_choices,
+      c3_delayed_rate: c3DelayedRate,
+      wall_bumps: this.wall_bumps,
+      total_distance: this.total_distance,
+      curriculum: {
+        schedule: this.schedule.map((e) => ({ ...e })),
+        enabled_sequence: this.enabled_sequence.map((e) => ({ ...e })),
+        seq_idx: this.seq_idx,
+        current_class: this.current_class,
+        lesson_idx: this.lesson_idx,
+        num_lessons: curve.length,
+        graduated: this.graduated,
+        graduated_day: this.graduated_day,
+        class_completed_days: { ...this.class_completed_days },
+        in_delay: this.in_delay,
+        delay_remaining: this.delay_remaining,
+        delay_total: this.delay_total,
+        delay_from_class: this.delay_from_class,
+        delay_to_class: this.delay_to_class,
+        trial_type: this.trial_type,
+        trial_subtype: this.trial_subtype,
+        trial_target_val: this.trial_target_val,
+        trial_active_time: this.trial_active_time,
+        trial_time_limit: this.trial_time_limit,
+        trial_paused: this.trial_paused,
+        c2_step: c2Step ? { ...c2Step } : null,
+        c3_step: c3Step ? { ...c3Step } : null,
+        knee_x: kneeXTilde * c.x_max,
+        knee_y: kneeY,
+        knee_stop_x: c.knee_stop_frac * c.x_max,
+        window_passes: winPasses,
+        window_len: winLen,
+        window_size: c.window_size,
+        min_trials_promote: c.min_trials_promote,
+        pass_rate: passRate,
+        pass_threshold: c.pass_threshold,
+        total_passes: this.total_passes,
+        total_fails: this.total_fails,
+        curve_points: curve,
+        recent_trials: this.recent_trials.slice(),
+        promotions: this.promotion_history.slice(),
+      },
+    };
+  }
+}
