@@ -77,8 +77,10 @@ def _solve_linear(mat: List[List[float]], rhs: List[float]) -> List[float]:
 class MVPFullOrganism:
     """Canonical Python implementation of General MVP-Full (Blocks 0-5 + THAL)."""
 
-    def __init__(self, config: PortConfig) -> None:
+    def __init__(self, config: PortConfig, version: str = "1.0") -> None:
         self.config = config
+        self.version: str = version
+        self._is_v11: bool = version == "1.1"
         self._rng = Mulberry32(config.seed)
 
         self._m = config.num_actuators
@@ -206,11 +208,16 @@ class MVPFullOrganism:
         # ------------------------------------------------------------------
         # THALAMUS + BLOCK 4: Direct e04 + Sparse e07 Expansion, Unlabeled Skills
         # ------------------------------------------------------------------
-        self._d_z: int = 2 * self._k + len(self._pairs) + self._p + 1
+        self._d_z: int = (
+            2 * self._k + len(self._pairs) + self._p + 1 + (3 if self._is_v11 else 0)
+        )
         self._d_sparse: int = 48
         self._top_k: int = 10
         self._d_phi: int = self._d_z + self._d_sparse
-        self._n_slots: int = max(12, 4 * self._p)
+        if self._is_v11 and self._p > 2:
+            self._n_slots = min(32, 2 * self._p + 4 * (self._p * (self._p - 1) // 2))
+        else:
+            self._n_slots = max(12, 4 * self._p)
 
         scale = 1.0 / math.sqrt(float(self._d_z + 1))
         self._r_proj: List[List[float]] = [
@@ -221,12 +228,18 @@ class MVPFullOrganism:
         self._phi_prev: List[float] = [0.0] * self._d_phi
         self._phi_sel_prev: List[float] = [0.0] * self._d_phi
 
-        # Pure sensory-level potential critic V(psi_val) -> guarantees TD delta V = dV/dt
-        # without second-derivative sign inversions on temporal derivatives ds!
-        self._psi_val_now: List[float] = [0.0] * self._k
-        self._psi_val_sel_prev: List[float] = [0.0] * self._k
-        self._w_val: List[float] = [0.0] * self._k
-        self._e_val: List[float] = [0.0] * self._k
+        # Pure sensory-level potential critic V(psi_val) (v1.1 adds general pairwise conjunctions s_i*s_j)
+        self._val_pairs: List[Tuple[int, int]] = []
+        if self._is_v11:
+            for i in range(self._k):
+                for j in range(i + 1, self._k):
+                    if len(self._val_pairs) < 24:
+                        self._val_pairs.append((i, j))
+        self._d_val: int = self._k + len(self._val_pairs)
+        self._psi_val_now: List[float] = [0.0] * self._d_val
+        self._psi_val_sel_prev: List[float] = [0.0] * self._d_val
+        self._w_val: List[float] = [0.0] * self._d_val
+        self._e_val: List[float] = [0.0] * self._d_val
 
         # Unlabeled active motor-chord prototypes spanning [-0.95, 0.95]^P
         self._slot_targets: List[List[float]] = self._init_slot_prototypes()
@@ -265,6 +278,16 @@ class MVPFullOrganism:
         self._swr_bursts: int = 0
         self._last_swr_time: float = -999.0
 
+    def _build_psi_val(self) -> List[float]:
+        """Sensory-level potential basis (v1.0 linear; v1.1 adds general pairwise conjunctions)."""
+        base = [math.tanh(2.4 * self._s_fast[k]) for k in range(self._k)]
+        if not self._is_v11:
+            return base
+        out = base[:]
+        for i, j in self._val_pairs:
+            out.append(base[i] * base[j])
+        return out
+
     def _init_slot_prototypes(self) -> List[List[float]]:
         """Embodiment-agnostic balanced motor chord bank in R^P:
         2*P cardinal axes (+0.85/-0.85) plus balanced diagonal/antipodal chords.
@@ -277,6 +300,20 @@ class MVPFullOrganism:
             neg[d] = -0.85
             targets.append(pos)
             targets.append(neg)
+
+        if self._is_v11 and self._p > 2:
+            s2 = 0.85 / math.sqrt(2.0)
+            for i in range(self._p):
+                for j in range(i + 1, self._p):
+                    for si in (1.0, -1.0):
+                        for sj in (1.0, -1.0):
+                            if len(targets) >= self._n_slots:
+                                break
+                            vec = [0.0] * self._p
+                            vec[i] = si * s2
+                            vec[j] = sj * s2
+                            targets.append(vec)
+            return targets[: self._n_slots]
 
         if self._p == 2:
             extra_angles = [
@@ -357,7 +394,7 @@ class MVPFullOrganism:
                 a_fast = 1.0 - math.exp(-dt / 0.07)
                 for k in range(self._k):
                     self._s_fast[k] += (sensors[k] - self._s_fast[k]) * a_fast
-            self._psi_val_now = [math.tanh(2.4 * self._s_fast[k]) for k in range(self._k)]
+            self._psi_val_now = self._build_psi_val()
             self._v_now = self._predict_value(self._psi_val_now)
             if (self._v_now > 0.10 and self._e_fast < 0.72) or pain > 0.10:
                 self._sleep_state = "WAKE"
@@ -378,7 +415,7 @@ class MVPFullOrganism:
         z_t = self._build_thalamic_state(proprio)
         self._phi_prev = self._phi_now
         self._phi_now = self._build_b4_features(z_t)
-        self._psi_val_now = [math.tanh(2.4 * self._s_fast[k]) for k in range(self._k)]
+        self._psi_val_now = self._build_psi_val()
         self._v_prev = self._v_now
         self._v_now = self._predict_value(self._psi_val_now)
 
@@ -411,6 +448,7 @@ class MVPFullOrganism:
         """
         active_ltm = sum(1 for u in self._slot_utility if u > 0.30)
         return {
+            "version": self.version,
             "tick": self._tick,
             "time": self._time,
             "b0a": {
@@ -614,7 +652,7 @@ class MVPFullOrganism:
                 v_est = self._predict_value(psi_v)
                 v_err = _clamp(weight - v_est, -0.5, 1.2)
                 if v_err > 0.0:
-                    for k in range(self._k):
+                    for k in range(self._d_val):
                         self._w_val[k] += 0.04 * v_err * psi_v[k]
                 lr = 0.035 * max(0.0, v_err)
                 if lr > 0.0:
@@ -631,7 +669,7 @@ class MVPFullOrganism:
         shy_alpha = 1.0 - 0.035 * shy_frac
         util_decay = 1.0 - 0.08 * shy_frac
 
-        for k in range(self._k):
+        for k in range(self._d_val):
             self._w_val[k] *= shy_alpha
         for j in range(self._n_slots):
             for d in range(self._d_phi):
@@ -772,10 +810,24 @@ class MVPFullOrganism:
         self._s_prev = sensors[:]
 
         u_norm2 = sum(u * u for u in self._u_prev)
-        if u_norm2 > 1e-4 and pain < 0.05:
-            self._e_m = self._rls_update(
-                self._w_mot, self._p_mot, self._u_prev, proprio, lam=0.988
-            )
+        recoil_block = self._is_v11 and self._recoil_timer > 0.0
+        if u_norm2 > 1e-4 and pain < 0.05 and not recoil_block:
+            if self._is_v11 and self._mot_conf > 0.95:
+                saved_w = [row[:] for row in self._w_mot]
+                saved_p = [row[:] for row in self._p_mot]
+                self._e_m = self._rls_update(
+                    self._w_mot, self._p_mot, self._u_prev, proprio, lam=0.988
+                )
+                if self._e_m < 0.22:
+                    for i in range(self._m):
+                        for j in range(self._p):
+                            self._w_mot[i][j] = 0.98 * saved_w[i][j] + 0.02 * self._w_mot[i][j]
+                        for j in range(self._m):
+                            self._p_mot[i][j] = 0.98 * saved_p[i][j] + 0.02 * self._p_mot[i][j]
+            else:
+                self._e_m = self._rls_update(
+                    self._w_mot, self._p_mot, self._u_prev, proprio, lam=0.988
+                )
             self._e_s = self._rls_update(
                 self._w_sens, self._p_sens, self._u_prev, delta_s, lam=0.992
             )
@@ -799,12 +851,24 @@ class MVPFullOrganism:
             z.append(0.85 * self._ds[k] * trn_gain)
         # High-sensitivity normalized cross-channel contrast for arbitrary K >= 2
         for i, j in self._pairs:
-            denom = abs(self._s_fast[i]) + abs(self._s_fast[j]) + 0.012
+            ai = abs(self._s_fast[i])
+            aj = abs(self._s_fast[j])
+            denom = ai + aj + 0.012
             contrast = math.tanh(18.0 * (self._s_fast[i] - self._s_fast[j]) / denom)
+            if self._is_v11:
+                # Co-activity gate prevents inactive channels from flooding bilateral contrast
+                gate_d = ai + aj + 0.02
+                coact = (4.0 * ai * aj) / (gate_d * gate_d)
+                contrast *= coact
             z.append(1.25 * contrast * trn_gain)
         for p in range(self._p):
             z.append(0.18 * math.tanh(1.2 * proprio[p]))
         z.append(math.tanh(3.0 * self._pain_ema))
+        if self._is_v11:
+            # Paper 13 §5.1 embodiment-agnostic interoceptive projection into THAL
+            z.append(0.55 * math.tanh(3.0 * (self._h_star - self._e_fast)))
+            z.append(0.35 * math.tanh(2.0 * (self._e_slow - 0.5)))
+            z.append(0.35 * math.tanh(1.5 * (self._m_scarcity - 1.0)))
         return z
 
     def _build_b4_features(self, z_t: List[float]) -> List[float]:
@@ -839,7 +903,7 @@ class MVPFullOrganism:
     def _predict_value(self, psi_val: List[float]) -> float:
         """Pure sensory-level potential function V(s_fast) -> B2 (e10)."""
         s = 0.0
-        for k in range(self._k):
+        for k in range(self._d_val):
             s += self._w_val[k] * psi_val[k]
         return _clamp(s, -2.5, 2.5)
 
@@ -979,7 +1043,7 @@ class MVPFullOrganism:
             # Clean hippocampal event boundary: clear short traces, old buffer & tonic slope
             for j in range(self._n_slots):
                 self._e_trace[j] = [0.0] * self._d_phi
-            self._e_val = [0.0] * self._k
+            self._e_val = [0.0] * self._d_val
             self._b5_buffer = []
             self._dv_bar = 0.0
 
@@ -1065,9 +1129,10 @@ class MVPFullOrganism:
         # 2. Caloric incentive critic w_val: calibrated by verified B5 SWR caloric events,
         # with Rescorla-Wagner cue-gated extinction (zero forgetting during barren voids!).
         burn = 0.0
-        for k in range(self._k):
+        for k in range(self._d_val):
+            tau_ext = 240.0 if self._is_v11 else 900.0
             self._w_val[k] *= math.exp(
-                (-step_dt * abs(self._psi_val_now[k])) / 900.0
+                (-step_dt * abs(self._psi_val_now[k])) / tau_ext
             )
 
         # 3. Basal Ganglia D1/D2 Opponency with Benna-Fusi metaplastic consolidation
@@ -1252,7 +1317,7 @@ class MVPFullOrganism:
 
             if eff > 0.35 or v_err > 0.0:
                 lr_v = 0.14 * min(1.0, eff)
-                for k in range(self._k):
+                for k in range(self._d_val):
                     dv = lr_v * v_err * psi_e[k]
                     self._w_val[k] += dv
                     burn += abs(dv)
@@ -1296,7 +1361,7 @@ class MVPFullOrganism:
         v_norm = math.sqrt(sum(v * v for v in self._w_val))
         if v_norm > 2.2:
             s = 2.2 / v_norm
-            for k in range(self._k):
+            for k in range(self._d_val):
                 self._w_val[k] *= s
 
         for j in range(self._n_slots):

@@ -67,8 +67,14 @@ function solveLinear(mat, rhs) {
 }
 
 export class MVPFullOrganism {
-  constructor(config) {
+  constructor(config, version = '1.0') {
+    const resolvedVersion =
+      typeof version === 'object' && version !== null && 'version' in version
+        ? String(version.version)
+        : String(version || '1.0');
     this.config = config;
+    this.version = resolvedVersion;
+    this._is_v11 = resolvedVersion === '1.1';
     this._rng = new Mulberry32(config.seed);
 
     this._m = config.num_actuators;
@@ -175,11 +181,16 @@ export class MVPFullOrganism {
     this._curve_w_dip = 0.25;
 
     // THAL + BLOCK 4
-    this._d_z = 2 * this._k + this._pairs.length + this._p + 1;
+    this._d_z =
+      2 * this._k + this._pairs.length + this._p + 1 + (this._is_v11 ? 3 : 0);
     this._d_sparse = 48;
     this._top_k = 10;
     this._d_phi = this._d_z + this._d_sparse;
-    this._n_slots = Math.max(12, 4 * this._p);
+    if (this._is_v11 && this._p > 2) {
+      this._n_slots = Math.min(32, 2 * this._p + 4 * Math.floor((this._p * (this._p - 1)) / 2));
+    } else {
+      this._n_slots = Math.max(12, 4 * this._p);
+    }
 
     const scale = 1.0 / Math.sqrt(this._d_z + 1);
     this._r_proj = [];
@@ -194,11 +205,20 @@ export class MVPFullOrganism {
     this._phi_prev = new Array(this._d_phi).fill(0.0);
     this._phi_sel_prev = new Array(this._d_phi).fill(0.0);
 
-    // Pure sensory-level potential critic V(psi_val)
-    this._psi_val_now = new Array(this._k).fill(0.0);
-    this._psi_val_sel_prev = new Array(this._k).fill(0.0);
-    this._w_val = new Array(this._k).fill(0.0);
-    this._e_val = new Array(this._k).fill(0.0);
+    // Pure sensory-level potential critic V(psi_val) (v1.1 adds general pairwise conjunctions)
+    this._val_pairs = [];
+    if (this._is_v11) {
+      for (let i = 0; i < this._k; i++) {
+        for (let j = i + 1; j < this._k; j++) {
+          if (this._val_pairs.length < 24) this._val_pairs.push([i, j]);
+        }
+      }
+    }
+    this._d_val = this._k + this._val_pairs.length;
+    this._psi_val_now = new Array(this._d_val).fill(0.0);
+    this._psi_val_sel_prev = new Array(this._d_val).fill(0.0);
+    this._w_val = new Array(this._d_val).fill(0.0);
+    this._e_val = new Array(this._d_val).fill(0.0);
 
     this._slot_targets = this._initSlotPrototypes();
     this._wtm_target = this._slot_targets[0].slice();
@@ -227,6 +247,17 @@ export class MVPFullOrganism {
     this._last_swr_time = -999.0;
   }
 
+  _buildPsiVal() {
+    const base = this._s_fast.map((s) => Math.tanh(2.4 * s));
+    if (!this._is_v11) return base;
+    const out = base.slice();
+    for (let idx = 0; idx < this._val_pairs.length; idx++) {
+      const [i, j] = this._val_pairs[idx];
+      out.push(base[i] * base[j]);
+    }
+    return out;
+  }
+
   _initSlotPrototypes() {
     // Embodiment-agnostic balanced motor chord bank in R^P:
     // 2*P cardinal axes (+0.85/-0.85) plus balanced diagonal/antipodal chords.
@@ -237,6 +268,23 @@ export class MVPFullOrganism {
       pos[d] = 0.85;
       neg[d] = -0.85;
       targets.push(pos, neg);
+    }
+    if (this._is_v11 && this._p > 2) {
+      const s2 = 0.85 / Math.sqrt(2.0);
+      for (let i = 0; i < this._p; i++) {
+        for (let j = i + 1; j < this._p; j++) {
+          for (const si of [1.0, -1.0]) {
+            for (const sj of [1.0, -1.0]) {
+              if (targets.length >= this._n_slots) break;
+              const vec = new Array(this._p).fill(0.0);
+              vec[i] = si * s2;
+              vec[j] = sj * s2;
+              targets.push(vec);
+            }
+          }
+        }
+      }
+      return targets.slice(0, this._n_slots);
     }
     if (this._p === 2) {
       // Even angular coverage on the 2D unit circle (8 extra angles -> 12 total @ 30 deg!)
@@ -318,7 +366,7 @@ export class MVPFullOrganism {
           this._s_fast[k] += (sensors[k] - this._s_fast[k]) * aFast;
         }
       }
-      this._psi_val_now = this._s_fast.map((s) => Math.tanh(2.4 * s));
+      this._psi_val_now = this._buildPsiVal();
       this._v_now = this._predictValue(this._psi_val_now);
       if ((this._v_now > 0.10 && this._e_fast < 0.72) || pain > 0.10) {
         this._sleep_state = 'WAKE';
@@ -339,7 +387,7 @@ export class MVPFullOrganism {
     const zT = this._buildThalamicState(proprio);
     this._phi_prev = this._phi_now;
     this._phi_now = this._buildB4Features(zT);
-    this._psi_val_now = this._s_fast.map((s) => Math.tanh(2.4 * s));
+    this._psi_val_now = this._buildPsiVal();
     this._v_prev = this._v_now;
     this._v_now = this._predictValue(this._psi_val_now);
 
@@ -364,6 +412,7 @@ export class MVPFullOrganism {
       if (this._slot_utility[i] > 0.30) activeLtm += 1;
     }
     return {
+      version: this.version,
       tick: this._tick,
       time: this._time,
       b0a: {
@@ -573,7 +622,7 @@ export class MVPFullOrganism {
         const vEst = this._predictValue(psiV);
         const vErr = clamp(weight - vEst, -0.5, 1.2);
         if (vErr > 0.0) {
-          for (let k = 0; k < this._k; k++) this._w_val[k] += 0.04 * vErr * psiV[k];
+          for (let k = 0; k < this._d_val; k++) this._w_val[k] += 0.04 * vErr * psiV[k];
         }
         const lr = 0.035 * Math.max(0.0, vErr);
         if (lr > 0.0) {
@@ -592,7 +641,7 @@ export class MVPFullOrganism {
     const shyAlpha = 1.0 - 0.035 * shyFrac;
     const utilDecay = 1.0 - 0.08 * shyFrac;
 
-    for (let k = 0; k < this._k; k++) this._w_val[k] *= shyAlpha;
+    for (let k = 0; k < this._d_val; k++) this._w_val[k] *= shyAlpha;
     for (let j = 0; j < this._n_slots; j++) {
       for (let d = 0; d < this._d_phi; d++) {
         this._w_d1[j][d] *= shyAlpha;
@@ -749,8 +798,25 @@ export class MVPFullOrganism {
 
     let uNorm2 = 0.0;
     for (let i = 0; i < this._m; i++) uNorm2 += this._u_prev[i] * this._u_prev[i];
-    if (uNorm2 > 1e-4 && pain < 0.05) {
-      this._e_m = this._rlsUpdate(this._w_mot, this._p_mot, this._u_prev, proprio, 0.988);
+    const recoilBlock = this._is_v11 && this._recoil_timer > 0.0;
+    if (uNorm2 > 1e-4 && pain < 0.05 && !recoilBlock) {
+      if (this._is_v11 && this._mot_conf > 0.95) {
+        const savedW = this._w_mot.map((row) => row.slice());
+        const savedP = this._p_mot.map((row) => row.slice());
+        this._e_m = this._rlsUpdate(this._w_mot, this._p_mot, this._u_prev, proprio, 0.988);
+        if (this._e_m < 0.22) {
+          for (let i = 0; i < this._m; i++) {
+            for (let j = 0; j < this._p; j++) {
+              this._w_mot[i][j] = 0.98 * savedW[i][j] + 0.02 * this._w_mot[i][j];
+            }
+            for (let j = 0; j < this._m; j++) {
+              this._p_mot[i][j] = 0.98 * savedP[i][j] + 0.02 * this._p_mot[i][j];
+            }
+          }
+        }
+      } else {
+        this._e_m = this._rlsUpdate(this._w_mot, this._p_mot, this._u_prev, proprio, 0.988);
+      }
       this._e_s = this._rlsUpdate(this._w_sens, this._p_sens, this._u_prev, deltaS, 0.992);
     } else {
       this._e_m *= 0.95;
@@ -770,12 +836,24 @@ export class MVPFullOrganism {
     for (let k = 0; k < this._k; k++) z.push(0.32 * Math.tanh(2.2 * this._s_fast[k]) * trnGain);
     for (let k = 0; k < this._k; k++) z.push(0.85 * this._ds[k] * trnGain);
     for (const [i, j] of this._pairs) {
-      const denom = Math.abs(this._s_fast[i]) + Math.abs(this._s_fast[j]) + 0.012;
-      const contrast = Math.tanh((18.0 * (this._s_fast[i] - this._s_fast[j])) / denom);
+      const ai = Math.abs(this._s_fast[i]);
+      const aj = Math.abs(this._s_fast[j]);
+      const denom = ai + aj + 0.012;
+      let contrast = Math.tanh((18.0 * (this._s_fast[i] - this._s_fast[j])) / denom);
+      if (this._is_v11) {
+        const gateD = ai + aj + 0.02;
+        const coact = (4.0 * ai * aj) / (gateD * gateD);
+        contrast *= coact;
+      }
       z.push(1.25 * contrast * trnGain);
     }
     for (let p = 0; p < this._p; p++) z.push(0.18 * Math.tanh(1.2 * proprio[p]));
     z.push(Math.tanh(3.0 * this._pain_ema));
+    if (this._is_v11) {
+      z.push(0.55 * Math.tanh(3.0 * (this._h_star - this._e_fast)));
+      z.push(0.35 * Math.tanh(2.0 * (this._e_slow - 0.5)));
+      z.push(0.35 * Math.tanh(1.5 * (this._m_scarcity - 1.0)));
+    }
     return z;
   }
 
@@ -817,7 +895,7 @@ export class MVPFullOrganism {
 
   _predictValue(psiVal) {
     let s = 0.0;
-    for (let k = 0; k < this._k; k++) s += this._w_val[k] * psiVal[k];
+    for (let k = 0; k < this._d_val; k++) s += this._w_val[k] * psiVal[k];
     return clamp(s, -2.5, 2.5);
   }
 
@@ -1023,8 +1101,9 @@ export class MVPFullOrganism {
     // Caloric incentive critic w_val: calibrated by verified B5 SWR caloric events,
     // with Rescorla-Wagner cue-gated extinction (zero forgetting during barren voids!).
     let burn = 0.0;
-    for (let k = 0; k < this._k; k++) {
-      this._w_val[k] *= Math.exp((-stepDt * Math.abs(this._psi_val_now[k])) / 900.0);
+    for (let k = 0; k < this._d_val; k++) {
+      const tauExt = this._is_v11 ? 240.0 : 900.0;
+      this._w_val[k] *= Math.exp((-stepDt * Math.abs(this._psi_val_now[k])) / tauExt);
     }
 
     // Basal Ganglia D1/D2 Opponency with Benna-Fusi metaplastic consolidation
@@ -1214,7 +1293,7 @@ export class MVPFullOrganism {
       // (eff-weighted so far discounted steps cannot overwrite the true consummatory peak)
       if (eff > 0.35 || vErr > 0.0) {
         const lrV = 0.14 * Math.min(1.0, eff);
-        for (let k = 0; k < this._k; k++) {
+        for (let k = 0; k < this._d_val; k++) {
           const dv = lrV * vErr * psiE[k];
           this._w_val[k] += dv;
           burn += Math.abs(dv);
@@ -1262,11 +1341,11 @@ export class MVPFullOrganism {
 
   _applyHomeostaticScaling() {
     let vSq = 0.0;
-    for (let k = 0; k < this._k; k++) vSq += this._w_val[k] * this._w_val[k];
+    for (let k = 0; k < this._d_val; k++) vSq += this._w_val[k] * this._w_val[k];
     const vNorm = Math.sqrt(vSq);
     if (vNorm > 2.2) {
       const s = 2.2 / vNorm;
-      for (let k = 0; k < this._k; k++) this._w_val[k] *= s;
+      for (let k = 0; k < this._d_val; k++) this._w_val[k] *= s;
     }
 
     for (let j = 0; j < this._n_slots; j++) {
