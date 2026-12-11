@@ -567,7 +567,7 @@
           Complete Living Active-Learning Architecture (7 Core Blocks + Optional Cortex)
         </h2>
         <p id="insp-desc" class="insp-desc"></p>
-        <a id="insp-paper" class="insp-paper-link" href="../research/">Explore all 7 research monographs in the Table of Contents &rarr;</a>
+        <a id="insp-paper" class="insp-paper-link" href="../research/">Explore all 12 research papers in the Table of Contents &rarr;</a>
       </div>
 
       <div class="insp-cols">
@@ -642,7 +642,7 @@
           </p>
           <div class="arch-essay-links">
             <a href="../research/reader.html?paper=curiosity-planning-alife-vs-ai">Read Paper 07: Curiosity, Planning &amp; ALife vs. AI &rarr;</a>
-            <a href="../research/">All 7 Monographs &rarr;</a>
+            <a href="../research/">All 12 Research Papers &rarr;</a>
           </div>
         </footer>
       </div>
@@ -1481,11 +1481,13 @@
         document.getElementById('insp-tech').textContent = tech;
         document.getElementById('insp-why').textContent = why;
         const link = document.getElementById('insp-paper');
+        const paperCount = window.DexteritySite.PAPERS.length;
         link.href = paperUrl || '../research/';
-        link.textContent = (paperLabel || 'Explore all 7 research monographs in the Table of Contents') + ' →';
+        link.textContent = (paperLabel || `Explore all ${paperCount} research papers in the Table of Contents`) + ' →';
       }
 
       function updateInspectorDefault() {
+        const paperCount = window.DexteritySite.PAPERS.length;
         setInspector(
           '#06b6d4',
           'Full-Organism Overview',
@@ -1496,7 +1498,7 @@
           'Co-Attached Efference-Copy RLS, Sparse Disinhibitory 3-Factor RL, Anti-Drift Gating, Silent-Tag Awake Replay, Gland-Mass Compensation, SHY & Slot Pruning.',
           'Separates 4 interfering learning problems (physics, habits, one-shot episodes, slow ecological priors) while keeping Blocks 0–5 100% viable without Block 6.',
           '../research/',
-          'Open the 7-Paper Research Table of Contents'
+          `Open the ${paperCount}-Paper Research Table of Contents`
         );
       }
 
@@ -1506,6 +1508,7 @@
 
       function updateInspectorMulti() {
         const sel = CIRCUITS.filter(c => activeCircuits.has(c.id));
+        const paperCount = window.DexteritySite.PAPERS.length;
         setInspector(
           sel[0].color,
           `${sel.length} Circuits Overlaid`,
@@ -1516,7 +1519,7 @@
           sel.map(x => x.tech).join(' | '),
           sel.map(x => x.why).join(' | '),
           '../research/',
-          'Browse All 6 Research Monographs'
+          `Browse All ${paperCount} Research Papers`
         );
       }
 

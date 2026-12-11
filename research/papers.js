@@ -177,6 +177,127 @@ window.DexteritySite = (function () {
         { title: 'Part 6 — Architectural Audit Synthesis: Four Minimal Bridges (Non-Mutating Diagnosis)', slug: 'part-6-architectural-audit-synthesis-four-minimal-bridges-non-mutating-diagnosis' },
         { title: 'Primary References (Verifiable Sources)', slug: 'primary-references-verifiable-sources' }
       ]
+    },
+    {
+      num: '08',
+      slug: 'metabolism-homeostasis-novelty-seeking',
+      file: 'Metabolism_Homeostasis_and_Novelty_Seeking.md',
+      shortTitle: '08 · Metabolism & Novelty',
+      pillar: 'Pace-of-Life, Coping Styles & 4-Subsystem Agency',
+      title: 'Metabolism, Homeostasis, and the Architecture of Novelty Seeking: A Literature Survey from Animal Science',
+      summary: 'Surveys behavioral ecology, comparative ethology, and neuroethology to test whether high metabolic rate drives curiosity. Reconciles Pace-of-Life meta-analyses via Careau Performance vs. Allocation energy-budget models, distinguishes proactive/reactive tempo from neophilia/neophobia direction, and synthesizes a four-subsystem biological architecture of agency gated by a three-regime scarcity switch.',
+      words: 1881,
+      readMin: 9,
+      tables: 2,
+      diagrams: 0,
+      highlights: ['Pace-of-Life (POLS)', 'Performance vs. Allocation', 'SEEKING & Scarcity Gate', '4-Subsystem Agency'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: '1. Introduction', slug: '1-introduction' },
+        { title: '2. Metabolic Rate and Exploration: The Pace-of-Life Debate', slug: '2-metabolic-rate-and-exploration-the-pace-of-life-debate' },
+        { title: '3. Tempo Versus Direction: Coping Styles and the Neophilia–Neophobia Axis', slug: '3-tempo-versus-direction-coping-styles-and-the-neophilianeophobia-axis' },
+        { title: '4. Homeostasis, Neurobiology, and the Scarcity Gate', slug: '4-homeostasis-neurobiology-and-the-scarcity-gate' },
+        { title: '5. Synthesis: A Four-Subsystem Biological Architecture of Agency', slug: '5-synthesis-a-four-subsystem-biological-architecture-of-agency' },
+        { title: '6. Conclusion', slug: '6-conclusion' },
+        { title: 'References', slug: 'references' }
+      ]
+    },
+    {
+      num: '09',
+      slug: 'cultivating-curiosity',
+      file: 'Cultivating_Curiosity.md',
+      shortTitle: '09 · Cultivating Curiosity',
+      pillar: 'Free Shaping, 85% Rule & Curiosity Diagnostics',
+      title: 'Cultivating Curiosity: A Cross-Disciplinary Framework from Animal Training, Education Science, and Neuroethology',
+      summary: 'Synthesizes operant animal training (free shaping and behavioral variability reinforcement), developmental psychology (Goldilocks Effect, ZPD, Information-Gap Theory), and Self-Determination Theory into a four-stage curiosity curriculum, an observable diagnostic matrix, and optimal challenge bounds around the 85% Rule—guarding against learned helplessness and compulsive impulsivity.',
+      words: 1562,
+      readMin: 7,
+      tables: 1,
+      diagrams: 0,
+      highlights: ['Free Shaping', 'Goldilocks & ZPD', '85% Rule', 'Curiosity Diagnostics'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: '1. Introduction', slug: '1-introduction' },
+        { title: '2. Cross-Disciplinary Convergence', slug: '2-cross-disciplinary-convergence' },
+        { title: '3. Crafting a Curiosity-Building Program', slug: '3-crafting-a-curiosity-building-program' },
+        { title: '4. Diagnostics: Tracking Curiosity vs. Overextension', slug: '4-diagnostics-tracking-curiosity-vs-overextension' },
+        { title: '5. Calibration and Failure Modes: How Far to Push?', slug: '5-calibration-and-failure-modes-how-far-to-push' },
+        { title: '6. Conclusion', slug: '6-conclusion' },
+        { title: 'References', slug: 'references' }
+      ]
+    },
+    {
+      num: '10',
+      slug: 'engineered-vs-grown-curiosity',
+      file: 'Engineered_vs_Grown_Curiosity.md',
+      shortTitle: '10 · Engineered vs. Grown',
+      pillar: 'RL, Dual Control, Noisy TVs & Supernormal Stimuli',
+      title: 'Engineered vs. Grown Curiosity: Local Minima, Destabilization, and the Limits of Universal Exploration Across Machine Learning, Control Theory, and Animal Science',
+      summary: 'Cross-disciplinary survey comparing exploration across RL (Noisy TV traps, detachment/derailment, Learning Progress), adaptive control theory (Feldbaum Dual Control, Rohrs\' counterexample, CBF safe invariant sets), and animal science (No Free Lunch and supernormal stimuli)—dissolving the engineered-vs.-grown binary in favor of engineered safety and learning-progress scaffolds.',
+      words: 1683,
+      readMin: 8,
+      tables: 1,
+      diagrams: 0,
+      highlights: ['Noisy TV & Learning Progress', 'Dual Control & Rohrs', 'CBF Safety Sets', 'Supernormal Stimuli'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: '1. Introduction', slug: '1-introduction' },
+        { title: '2. Machine Learning: Intrinsic Motivation, Local Traps, and Learning Progress', slug: '2-machine-learning-intrinsic-motivation-local-traps-and-learning-progress' },
+        { title: '3. Control Theory: Dual Control and the Stability–Excitation Paradox', slug: '3-control-theory-dual-control-and-the-stabilityexcitation-paradox' },
+        { title: '4. Cross-Field Comparative Synthesis', slug: '4-cross-field-comparative-synthesis' },
+        { title: '5. Scientific Pushback: Why "Growing Curiosity" Is Not a Free Pass', slug: '5-scientific-pushback-why-growing-curiosity-is-not-a-free-pass' },
+        { title: '6. Conclusion', slug: '6-conclusion' },
+        { title: 'References', slug: 'references' }
+      ]
+    },
+    {
+      num: '11',
+      slug: 'architectures-of-adaptation',
+      file: 'Architectures_of_Adaptation.md',
+      shortTitle: '11 · Architectures of Adaptation',
+      pillar: 'Curiosity Workflows, 2×2 Epistemic Matrix & Co-Maturation',
+      title: 'Architectures of Adaptation: Designing Curiosity Policies, Epistemic Regimes, and Morphological Co-Maturation in Artificial and Biological Agents',
+      summary: 'Contrasts hardcoded and data-trained curiosity workflows (including active data flywheels and contrastive noise coverage), evaluates deployment regimes where constructed agents and animals cross over, maps adaptive mechanisms onto the 2×2 epistemic matrix highlighting morphological intelligence in unknown knowns, and examines biological co-maturation as a built-in developmental curriculum.',
+      words: 2557,
+      readMin: 12,
+      tables: 3,
+      diagrams: 0,
+      highlights: ['Hardcoded vs. Data-Trained', 'Active Data Flywheel', '2×2 Epistemic Matrix', 'Morphological Co-Maturation'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: '1. Introduction', slug: '1-introduction' },
+        { title: '2. Engineering Curiosity: Hardcoded vs. Data-Trained Policies', slug: '2-engineering-curiosity-hardcoded-vs-data-trained-policies' },
+        { title: '3. Deployment Regimes and the Biological–Artificial Crossover', slug: '3-deployment-regimes-and-the-biologicalartificial-crossover' },
+        { title: '4. The 2×2 Epistemic Matrix and Morphological Intelligence', slug: '4-the-22-epistemic-matrix-and-morphological-intelligence' },
+        { title: '5. Co-Maturation: Morphology as a Built-In Curriculum', slug: '5-co-maturation-morphology-as-a-built-in-curriculum' },
+        { title: '6. Conclusion', slug: '6-conclusion' },
+        { title: 'References', slug: 'references' }
+      ]
+    },
+    {
+      num: '12',
+      slug: 'triad-system-architecture-prompt',
+      file: 'Triad_System_Architecture_Prompt.md',
+      shortTitle: '12 · Triadic Architecture Prompt',
+      pillar: 'Triadic Synthetic Organism Specification Prompt',
+      title: 'System Architecture Prompt: Designing a Triadic Synthetic Organism for Extreme Open-World Autonomy',
+      summary: 'Actionable frontier-agent architecture prompt synthesizing the curiosity and adaptation series into a seven-section technical specification uniting three co-equal pillars: Neocortex & Cerebellum (world modeling & motor fluency), Brainstem & Limbic Core (interoceptive homeostasis, three-regime scarcity gate, and learning-progress curiosity), and Adaptive Morphology (embodied computation & staged childhood maturation).',
+      words: 899,
+      readMin: 4,
+      tables: 0,
+      diagrams: 0,
+      highlights: ['Triadic Architecture', 'Extreme Open-World Autonomy', 'Self-Preservation Paradox', 'Validation Roadmap'],
+      sections: [
+        { title: 'Role & Objective', slug: 'role-objective' },
+        { title: '1. High-Level System Topology & Data Flow', slug: '1-high-level-system-topology-data-flow' },
+        { title: '2. The Brainstem & Limbic Core (Interoception, Homeostasis, and Curiosity)', slug: '2-the-brainstem-limbic-core-interoception-homeostasis-and-curiosity' },
+        { title: '3. The Neocortex & Cerebellum (World Modeling & Motor Execution)', slug: '3-the-neocortex-cerebellum-world-modeling-motor-execution' },
+        { title: '4. Adaptive Morphology & Staged Maturation ("Childhood")', slug: '4-adaptive-morphology-staged-maturation-childhood' },
+        { title: '5. Addressing the Self-Preservation Paradox (Alignment & Safety)', slug: '5-addressing-the-self-preservation-paradox-alignment-safety' },
+        { title: '6. Failure Mode Analysis & Stress Testing', slug: '6-failure-mode-analysis-stress-testing' },
+        { title: '7. Validation Roadmap (Simulation to Deployment)', slug: '7-validation-roadmap-simulation-to-deployment' },
+        { title: 'Output Constraints', slug: 'output-constraints' }
+      ]
     }
   ];
 

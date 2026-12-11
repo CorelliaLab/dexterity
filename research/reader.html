@@ -135,11 +135,19 @@
           ${p.shortTitle}
         </a>
       `).join('');
+      const activeTabEl = tabsEl.querySelector('.paper-tab.active');
+      if (activeTabEl) activeTabEl.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 
       document.getElementById('link-raw').href = `../paper/${paper.file}`;
       document.getElementById('link-gh').href = `${REPO_BLOB_BASE}${paper.file}`;
 
       // Metadata banner
+      const assetParts = [];
+      if (paper.tables > 0) assetParts.push(`${paper.tables} ${paper.tables === 1 ? 'table' : 'tables'}`);
+      if (paper.diagrams > 0) assetParts.push(`${paper.diagrams} ${paper.diagrams === 1 ? 'diagram' : 'diagrams'}`);
+      const assetChip = assetParts.length
+        ? `<span class="meta-chip">${assetParts.join(' · ')}</span>`
+        : `<span class="meta-chip">${paper.sections.length} sections</span>`;
       document.getElementById('article-meta').innerHTML = `
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
           <span class="paper-num">Paper ${paper.num} of ${PAPERS.length}</span>
@@ -147,7 +155,7 @@
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
           <span class="meta-chip">${paper.words.toLocaleString()} words · ~${paper.readMin}m read</span>
-          <span class="meta-chip">${paper.tables} tables · ${paper.diagrams} diagrams</span>
+          ${assetChip}
         </div>
       `;
 
@@ -329,7 +337,9 @@
 
         // Assign deterministic heading IDs and populate sidebar TOC
         const usedIds = new Map();
-        const headings = Array.from(bodyEl.querySelectorAll('h2, h3'));
+        const h2Count = bodyEl.querySelectorAll('h2').length;
+        const includeH4InToc = h2Count <= 1;
+        const headings = Array.from(bodyEl.querySelectorAll(includeH4InToc ? 'h2, h3, h4' : 'h2, h3'));
         const tocEl = document.getElementById('sidebar-toc');
         tocEl.innerHTML = '';
 
@@ -341,7 +351,7 @@
           h.id = id;
 
           const li = document.createElement('li');
-          li.className = h.tagName === 'H3' ? 'toc-h3' : 'toc-h2';
+          li.className = (h.tagName === 'H3' || h.tagName === 'H4') ? 'toc-h3' : 'toc-h2';
           const a = document.createElement('a');
           a.href = `#${id}`;
           a.textContent = h.textContent;
@@ -349,6 +359,16 @@
           li.appendChild(a);
           tocEl.appendChild(li);
         });
+
+        // Also assign deterministic IDs to any remaining h4 headings for deep-link support
+        if (!includeH4InToc) {
+          bodyEl.querySelectorAll('h4').forEach(h => {
+            const base = slugify(h.textContent);
+            const count = usedIds.get(base) || 0;
+            usedIds.set(base, count + 1);
+            h.id = count === 0 ? base : `${base}-${count + 1}`;
+          });
+        }
 
         // Scroll-spy + reading progress bar
         const tocLinks = Array.from(tocEl.querySelectorAll('a'));

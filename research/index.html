@@ -37,7 +37,7 @@
       <div class="hero-kicker">CorelliaLab · Continual Embodied Agency Research Archive</div>
       <h1 class="hero-title">Research Table of Contents</h1>
       <p class="hero-lead">
-        A seven-monograph synthesis tracing how living organisms update their own systems online across nine orders of magnitude in time—combining systems biology, mammalian brain nuclei, endocrine–digestive slow memory, immune–autonomic–sleep renewal, an architectural audit of credit, composition, and workspaces, and an inquiry into dissipative curiosity, clue scaffolding, and planning across the Artificial Life vs. Artificial Intelligence divide.
+        A twelve-paper synthesis tracing how living organisms update their own systems online across nine orders of magnitude in time—combining systems biology, mammalian brain nuclei, endocrine–digestive slow memory, immune–autonomic–sleep renewal, architectural and ALife-vs.-AI audits, and a five-part curiosity &amp; adaptation series spanning metabolism, behavioral cultivation, RL/control-theory limits, the 2×2 epistemic matrix, morphological co-maturation, and a triadic synthetic organism architecture prompt.
       </p>
       <div class="corpus-stats" id="corpus-stats"></div>
     </section>
@@ -77,7 +77,7 @@
           id="toc-search"
           class="search-input"
           type="search"
-          placeholder="Filter papers or sections (e.g. sleep, nuclei, gland, credit)..."
+          placeholder="Filter papers or sections (e.g. sleep, nuclei, curiosity, epistemic, triad)..."
           aria-label="Filter papers or sections"
         />
       </div>
@@ -114,7 +114,7 @@
       const totalTables = PAPERS.reduce((s, p) => s + p.tables, 0);
       const totalDiagrams = PAPERS.reduce((s, p) => s + p.diagrams, 0);
       document.getElementById('corpus-stats').innerHTML = `
-        <span><strong>${PAPERS.length}</strong> Monographs</span>
+        <span><strong>${PAPERS.length}</strong> Papers</span>
         <span><strong>${totalWords.toLocaleString()}</strong> Words (~${totalRead} min total)</span>
         <span><strong>${totalTables}</strong> Reference Tables</span>
         <span><strong>${totalDiagrams}</strong> Embedded Diagrams + 1 Master Interactive Map</span>
@@ -151,6 +151,13 @@
           const rawUrl = `../paper/${p.file}`;
           const ghUrl = `${REPO_BLOB_BASE}${p.file}`;
 
+          const assetParts = [];
+          if (p.tables > 0) assetParts.push(`${p.tables} ${p.tables === 1 ? 'table' : 'tables'}`);
+          if (p.diagrams > 0) assetParts.push(`${p.diagrams} ${p.diagrams === 1 ? 'diagram' : 'diagrams'}`);
+          const assetChip = assetParts.length
+            ? `<span class="meta-chip">${assetParts.join(' · ')}</span>`
+            : `<span class="meta-chip">${p.sections.length} sections</span>`;
+
           const secHtml = p.sections.map(sec => `
             <li>
               <a href="${readerUrl}#${sec.slug}">${sec.title}</a>
@@ -166,7 +173,7 @@
                 </div>
                 <div class="paper-metrics">
                   <span class="meta-chip">${p.words.toLocaleString()} words · ~${p.readMin}m</span>
-                  <span class="meta-chip">${p.tables} tables · ${p.diagrams} diagrams</span>
+                  ${assetChip}
                 </div>
               </div>
               <h3 class="paper-title"><a href="${readerUrl}">${p.title}</a></h3>

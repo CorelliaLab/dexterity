@@ -7,7 +7,7 @@
 - **Demo 01 — Blind Olfactory + 2-Wheel (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/olfactory-2wheel/
 - **Demo 02 — Foraging, Carrying & 2× Cache Maturation (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/foraging-cache/
 - **Interactive System Diagram (`MVP-Full`):** https://corellialab.github.io/dexterity/architecture/
-- **Research Table of Contents & Monograph Reader (7 Papers):** https://corellialab.github.io/dexterity/research/
+- **Research Table of Contents & Monograph Reader (12 Papers):** https://corellialab.github.io/dexterity/research/
 - **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
 - **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)
 - **Architecture Design Note (Operational Autopoiesis):** [`./architecture/README.md`](./architecture/README.md)
@@ -33,11 +33,11 @@
 
 ---
 
-## Research Corpus (7 Monographs · ~53,000 Words)
+## Research Corpus (12 Monographs & Papers · ~62,000 Words)
 
-All monographs are readable in-browser with KaTeX math and interactive Mermaid diagrams on the **[Research Table of Contents](https://corellialab.github.io/dexterity/research/)**:
+All papers are readable in-browser with KaTeX math and interactive Mermaid diagrams on the **[Research Table of Contents](https://corellialab.github.io/dexterity/research/)**:
 
-| # | Monograph | Focus |
+| # | Monograph / Paper | Focus |
 | :---: | :--- | :--- |
 | **01** | [`Beyond_Frozen_World_Models.md`](./paper/Beyond_Frozen_World_Models.md) | Diagnoses 5 structural gaps in frozen foundation models; proposes impedance-bounded memory and the 4-timescale nested homeostatic predictive graph |
 | **02** | [`Systems_Biology_Active_Learning_Atlas.md`](./paper/Systems_Biology_Active_Learning_Atlas.md) | 72-technique cross-disciplinary pool, active-learner primitives vs. emergent emotions, 10-tier living ladder (Virus → Mammal), and 4-stage credit synthesis |
@@ -46,6 +46,11 @@ All monographs are readable in-browser with KaTeX math and interactive Mermaid d
 | **05** | [`Immune_Autonomic_Sleep_Architecture_MVP.md`](./paper/Immune_Autonomic_Sleep_Architecture_MVP.md) | 42 immune fault-detection, vagal cardiac-risk, microglial `C1q/C3` pruning, and NREM/REM sleep-consolidation mechanisms completing `MVP-Full` |
 | **06** | [`Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md`](./paper/Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md) | Non-mutating audit of credit windows & event segmentation, behavioral accumulation/forgetting/vigor/composition, emergent Global Workspaces, 10 historical maps, and cross-disciplinary homologies |
 | **07** | [`Curiosity_Clue_Scaffolding_Planning_ALife_vs_AI.md`](./paper/Curiosity_Clue_Scaffolding_Planning_ALife_vs_AI.md) | Audit of dissipative curiosity, clue isolation, model scaffolding, and long-horizon planning across the Artificial Life vs. Artificial Intelligence divide (Prigogine → EFE, `mapping_curiosity`, and 4 open bridges) |
+| **08** | [`Metabolism_Homeostasis_and_Novelty_Seeking.md`](./paper/Metabolism_Homeostasis_and_Novelty_Seeking.md) | Animal-science survey of Pace-of-Life (POLS), Performance vs. Allocation energy-budget models, proactive/reactive coping styles, neophilia/neophobia, and the 4-subsystem biological architecture of agency |
+| **09** | [`Cultivating_Curiosity.md`](./paper/Cultivating_Curiosity.md) | Cross-disciplinary framework from animal training (free shaping), education science (Goldilocks Effect, ZPD, Information-Gap), and neuroethology: 4-stage curriculum, diagnostic matrix, and the 85% Rule |
+| **10** | [`Engineered_vs_Grown_Curiosity.md`](./paper/Engineered_vs_Grown_Curiosity.md) | Comparative survey across RL (Noisy TV, detachment/derailment, Learning Progress), control theory (Dual Control, Rohrs' counterexample, CBFs), and animal science (No Free Lunch, supernormal stimuli) |
+| **11** | [`Architectures_of_Adaptation.md`](./paper/Architectures_of_Adaptation.md) | Hardcoded vs. data-trained curiosity workflows & active data flywheels, deployment regime crossover, the 2×2 epistemic matrix (morphological intelligence in unknown knowns), and biological co-maturation |
+| **12** | [`Triad_System_Architecture_Prompt.md`](./paper/Triad_System_Architecture_Prompt.md) | Actionable 7-section system architecture prompt uniting Neocortex/Cerebellum, Brainstem/Limbic homeostasis, and Adaptive Morphology for extreme open-world autonomy |
 
 ---
 
@@ -120,8 +125,8 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   ├── index.html                        # Interactive 8-circuit MVP-Full diagram + design note
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note
-├── research/                             # GitHub Pages Research TOC & interactive 7-paper monograph reader
-├── paper/                                # All 7 source Markdown monographs
+├── research/                             # GitHub Pages Research TOC & interactive 12-paper reader
+├── paper/                                # All 12 source Markdown monographs & papers
 ├── index.html, sim.js, verify.js         # Legacy Mouse-in-a-Maze prototype & benchmark
 └── pinch_tpush/                          # Archived 2-finger pinch-and-carry prototype
 ```
