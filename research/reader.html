@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monograph Reader — CorelliaLab Dexterity Research</title>
-  <meta name="description" content="Interactive monograph reader with section navigation, LaTeX math, and Mermaid diagrams for the CorelliaLab Dexterity research corpus." />
+  <title>Monograph Reader — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Interactive monograph reader with section navigation, LaTeX math, and Mermaid diagrams for the CorelliaLab Dexterity research corpus by V. Simmons with Gemini." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,9 +20,9 @@
     <div class="site-nav-inner">
       <a class="site-brand" href="./">
         <span class="brand-mark">Dx</span>
-        <span>CorelliaLab · Dexterity</span>
+        <span>V. Simmons with Gemini</span>
         <span class="brand-divider">/</span>
-        <span class="brand-sub">Reader</span>
+        <span class="brand-sub">CorelliaLab · Reader</span>
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a class="nav-link active" href="./">Research TOC</a>
@@ -93,7 +93,7 @@
       const paper = getPaperBySlug(params.get('paper'));
       const paperIdx = PAPERS.findIndex(p => p.slug === paper.slug);
 
-      document.title = `${paper.title} — CorelliaLab Dexterity`;
+      document.title = `${paper.title} — V. Simmons with Gemini | CorelliaLab`;
 
       // Reading typography state
       let fontSize = 16;
