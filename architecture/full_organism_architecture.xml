@@ -588,5 +588,6 @@
     <paper order="10" slug="engineered-vs-grown-curiosity" path="paper/Engineered_vs_Grown_Curiosity.md" />
     <paper order="11" slug="architectures-of-adaptation" path="paper/Architectures_of_Adaptation.md" />
     <paper order="12" slug="triad-system-architecture-prompt" path="paper/Triad_System_Architecture_Prompt.md" />
+    <paper order="13" slug="coaching-curricula-autopoietic-constructs" path="paper/Coaching_Curricula_for_Autopoietic_Constructs.md" />
   </paper_references>
 </system_architecture>

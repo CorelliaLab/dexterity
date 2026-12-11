@@ -7,7 +7,7 @@
 - **Demo 01 — Blind Olfactory + 2-Wheel (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/olfactory-2wheel/
 - **Demo 02 — Foraging, Carrying & 2× Cache Maturation (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/foraging-cache/
 - **Interactive System Diagram (`MVP-Full`):** https://corellialab.github.io/dexterity/architecture/
-- **Research Table of Contents & Monograph Reader (12 Papers):** https://corellialab.github.io/dexterity/research/
+- **Research Table of Contents & Monograph Reader (13 Papers):** https://corellialab.github.io/dexterity/research/
 - **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
 - **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)
 - **Architecture Design Note (Operational Autopoiesis):** [`./architecture/README.md`](./architecture/README.md)
@@ -33,7 +33,7 @@
 
 ---
 
-## Research Corpus (12 Monographs & Papers · ~62,000 Words)
+## Research Corpus (13 Monographs & Papers · ~68,000 Words)
 
 All papers are readable in-browser with KaTeX math and interactive Mermaid diagrams on the **[Research Table of Contents](https://corellialab.github.io/dexterity/research/)**:
 
@@ -51,6 +51,7 @@ All papers are readable in-browser with KaTeX math and interactive Mermaid diagr
 | **10** | [`Engineered_vs_Grown_Curiosity.md`](./paper/Engineered_vs_Grown_Curiosity.md) | Comparative survey across RL (Noisy TV, detachment/derailment, Learning Progress), control theory (Dual Control, Rohrs' counterexample, CBFs), and animal science (No Free Lunch, supernormal stimuli) |
 | **11** | [`Architectures_of_Adaptation.md`](./paper/Architectures_of_Adaptation.md) | Hardcoded vs. data-trained curiosity workflows & active data flywheels, deployment regime crossover, the 2×2 epistemic matrix (morphological intelligence in unknown knowns), and biological co-maturation |
 | **12** | [`Triad_System_Architecture_Prompt.md`](./paper/Triad_System_Architecture_Prompt.md) | Actionable 7-section system architecture prompt uniting Neocortex/Cerebellum, Brainstem/Limbic homeostasis, and Adaptive Morphology for extreme open-world autonomy |
+| **13** | [`Coaching_Curricula_for_Autopoietic_Constructs.md`](./paper/Coaching_Curricula_for_Autopoietic_Constructs.md) | World-side coaching curriculum (Curriculum → Classes → Lessons): knee-stopped logarithmic schedules, anchored feed-tube scaffolding, nociception & LIMA ethics audit, bridging-treat caching with fading into accelerated seasons, and a 4-arm falsifiable benchmark |
 
 ---
 
@@ -125,8 +126,8 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   ├── index.html                        # Interactive 8-circuit MVP-Full diagram + design note
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note
-├── research/                             # GitHub Pages Research TOC & interactive 12-paper reader
-├── paper/                                # All 12 source Markdown monographs & papers
+├── research/                             # GitHub Pages Research TOC & interactive 13-paper reader
+├── paper/                                # All 13 source Markdown monographs & papers
 ├── index.html, sim.js, verify.js         # Legacy Mouse-in-a-Maze prototype & benchmark
 └── pinch_tpush/                          # Archived 2-finger pinch-and-carry prototype
 ```

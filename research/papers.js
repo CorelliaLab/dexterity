@@ -298,6 +298,30 @@ window.DexteritySite = (function () {
         { title: '7. Validation Roadmap (Simulation to Deployment)', slug: '7-validation-roadmap-simulation-to-deployment' },
         { title: 'Output Constraints', slug: 'output-constraints' }
       ]
+    },
+    {
+      num: '13',
+      slug: 'coaching-curricula-autopoietic-constructs',
+      file: 'Coaching_Curricula_for_Autopoietic_Constructs.md',
+      shortTitle: '13 · Coaching Curricula',
+      pillar: 'Knee-Stopped Curricula, LIMA Ethics & Seasonal Caching',
+      title: 'Coaching Curricula for Autopoietic Constructs: Knee-Stopped Logarithmic Progression, Appendage Scaffolding, Humane Aversive Boundaries, and Seasonal Caching Transfer',
+      summary: 'Translates Papers 08–12 into a zero-cheat, world-side coaching curriculum (Curriculum → Classes → Lessons) for embodiment-agnostic MVP-Full organisms. Derives the normalized knee of logarithmic difficulty schedules to keep coaching inside Careau\'s Abundance regime and the 85% Rule; resolves Demo 02 multi-effector dilution via an anchored feed tube (Bernstein / meerkat teaching); audits MVP-Full\'s five nociceptive and pain-free anti-reward circuits under Friedman\'s Humane Hierarchy (LIMA); specifies bridging-treat caching with schedule fading into accelerated seasonal cycles; and lays out a 4-arm falsifiable benchmark.',
+      words: 6142,
+      readMin: 28,
+      tables: 5,
+      diagrams: 3,
+      highlights: ['Knee-Stopped Log Curve', 'Anchored Feed Tube', 'LIMA & Pain Audit', 'Bridging Treats & Seasons'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: 'Part 1 — From Training to Coaching: Taxonomy and the Mathematics of the Knee-Stopped Logarithmic Curve', slug: 'part-1-from-training-to-coaching-taxonomy-and-the-mathematics-of-the-knee-stopped-logarithmic-curve' },
+        { title: 'Part 2 — Appendage Scaffolding and Antecedent Arrangement: Diagnosing the Demo 02 Bottleneck', slug: 'part-2-appendage-scaffolding-and-antecedent-arrangement-diagnosing-the-demo-02-bottleneck' },
+        { title: 'Part 3 — Pain, Anti-Reward, and Ethical Boundaries: Auditing MVP-Full Under the Humane Hierarchy', slug: 'part-3-pain-anti-reward-and-ethical-boundaries-auditing-mvp-full-under-the-humane-hierarchy' },
+        { title: 'Part 4 — Coaching Multi-Step Storage and Caching: Operant Shaping, Bridging Treats, Fading, and Seasonal Ecology', slug: 'part-4-coaching-multi-step-storage-and-caching-operant-shaping-bridging-treats-fading-and-seasonal-ecology' },
+        { title: 'Part 5 — Preserving the Embodiment-Agnostic Fixed Point: Candid Audit of MVP-Full v1.0 vs. v1.1 Hypotheses', slug: 'part-5-preserving-the-embodiment-agnostic-fixed-point-candid-audit-of-mvp-full-v10-vs-v11-hypotheses' },
+        { title: 'Part 6 — Conclusion: Raising Resilient Autopoietic Agents', slug: 'part-6-conclusion-raising-resilient-autopoietic-agents' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
     }
   ];
 

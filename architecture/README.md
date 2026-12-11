@@ -2,7 +2,7 @@
 
 - **Interactive Color-Coded Diagram:** https://corellialab.github.io/dexterity/architecture/
 - **Machine-Readable Architecture Spec (XML for AI Agents):** [`./full_organism_architecture.xml`](./full_organism_architecture.xml)
-- **Research Corpus & Monograph Reader (12 Papers):** https://corellialab.github.io/dexterity/research/
+- **Research Corpus & Monograph Reader (13 Papers):** https://corellialab.github.io/dexterity/research/
 
 ---
 
@@ -40,4 +40,4 @@ Building toward that gap in machines does not require wet chemistry or biologica
 
 - **Paper 06:** [Architectural Interrogation — Credit Windows, Composition, Workspace & Precedents](../paper/Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md)
 - **Paper 07:** [Dissipative Curiosity, Clue Scaffolding & Long-Horizon Planning (ALife vs. AI Audit)](../paper/Curiosity_Clue_Scaffolding_Planning_ALife_vs_AI.md)
-- **Full Research Table of Contents (12 Papers):** [`../research/`](../research/)
+- **Full Research Table of Contents (13 Papers):** [`../research/`](../research/)
