@@ -63,17 +63,39 @@ DEFAULT_SCHEDULE: Tuple[Dict[str, Any], ...] = (
     {"id": "c3", "enabled": True, "delay_after_sec": 0.0},
 )
 
-# Class 2 shrinking burrow ladder (anchored at top-right corner x=600, y=0):
-# Shrinks from ~84% of arena down to 1x1 (60x60 px) while hold-snack fades to 0.0!
-C2_LADDER: Tuple[Dict[str, float], ...] = (
-    {"w": 510.0, "h": 420.0, "hold_sec": 0.30, "hold_snack": 0.14, "edge_d": 24.0},
-    {"w": 440.0, "h": 380.0, "hold_sec": 0.75, "hold_snack": 0.11, "edge_d": 36.0},
-    {"w": 360.0, "h": 330.0, "hold_sec": 1.25, "hold_snack": 0.08, "edge_d": 54.0},
-    {"w": 280.0, "h": 270.0, "hold_sec": 1.80, "hold_snack": 0.05, "edge_d": 76.0},
-    {"w": 200.0, "h": 200.0, "hold_sec": 2.30, "hold_snack": 0.02, "edge_d": 102.0},
-    {"w": 120.0, "h": 120.0, "hold_sec": 2.60, "hold_snack": 0.00, "edge_d": 132.0},
-    {"w": 60.0, "h": 60.0, "hold_sec": 2.80, "hold_snack": 0.00, "edge_d": 162.0},
+# Class 2 shrinking burrow ladders (anchored at top-right corner x=600, y=0):
+# Signed `edge_d`: negative = potato spawns INSIDE burrow (|edge_d| px from inner edge);
+#                  positive = potato spawns OUTSIDE burrow (edge_d px outside border).
+
+# v4.0 (original): 7 lessons starting outside an 85% burrow
+C2_LADDER_V40: Tuple[Dict[str, Any], ...] = (
+    {"w": 510.0, "h": 420.0, "hold_sec": 0.30, "hold_snack": 0.14, "edge_d": 24.0, "stage": "Outside (85%)"},
+    {"w": 440.0, "h": 380.0, "hold_sec": 0.75, "hold_snack": 0.11, "edge_d": 36.0, "stage": "Outside (66%)"},
+    {"w": 360.0, "h": 330.0, "hold_sec": 1.25, "hold_snack": 0.08, "edge_d": 54.0, "stage": "Shrink + Carry"},
+    {"w": 280.0, "h": 270.0, "hold_sec": 1.80, "hold_snack": 0.05, "edge_d": 76.0, "stage": "Shrink + Carry"},
+    {"w": 200.0, "h": 200.0, "hold_sec": 2.30, "hold_snack": 0.02, "edge_d": 102.0, "stage": "Shrink + Carry"},
+    {"w": 120.0, "h": 120.0, "hold_sec": 2.60, "hold_snack": 0.00, "edge_d": 132.0, "stage": "2x2 (No Snack)"},
+    {"w": 60.0, "h": 60.0, "hold_sec": 2.80, "hold_snack": 0.00, "edge_d": 162.0, "stage": "1x1 (No Snack)"},
 )
+
+# v4.1 (default): 9-lesson errorless backward-chaining progression:
+#   L0:      100% full-world burrow (can't miss; pure Grab -> Drop-in-Burrow = +0.36 meal)
+#   L1..L2:  Shrink burrow while shifting potato toward the inner burrow edge (0 hold snack)
+#   L3..L4:  Move potato OUTSIDE while keeping the burrow large (66% -> 54%)
+#   L5..L8:  Shrink burrow toward 1x1 (60x60) while moving potato farther away & fading hold snack to 0
+C2_LADDER_V41: Tuple[Dict[str, Any], ...] = (
+    {"w": 600.0, "h": 420.0, "hold_sec": 0.00, "hold_snack": 0.00, "edge_d": -150.0, "stage": "Full-World Burrow"},
+    {"w": 520.0, "h": 420.0, "hold_sec": 0.00, "hold_snack": 0.00, "edge_d": -70.0, "stage": "Inside -> Edge"},
+    {"w": 460.0, "h": 390.0, "hold_sec": 0.00, "hold_snack": 0.00, "edge_d": -22.0, "stage": "Inside Rim"},
+    {"w": 440.0, "h": 380.0, "hold_sec": 0.35, "hold_snack": 0.10, "edge_d": 20.0, "stage": "Just Outside"},
+    {"w": 390.0, "h": 350.0, "hold_sec": 0.80, "hold_snack": 0.08, "edge_d": 44.0, "stage": "Outside (Large)"},
+    {"w": 300.0, "h": 280.0, "hold_sec": 1.30, "hold_snack": 0.05, "edge_d": 72.0, "stage": "Shrink + Carry"},
+    {"w": 200.0, "h": 200.0, "hold_sec": 1.80, "hold_snack": 0.02, "edge_d": 102.0, "stage": "Shrink + Carry"},
+    {"w": 120.0, "h": 120.0, "hold_sec": 2.30, "hold_snack": 0.00, "edge_d": 132.0, "stage": "2x2 (No Snack)"},
+    {"w": 60.0, "h": 60.0, "hold_sec": 2.60, "hold_snack": 0.00, "edge_d": 162.0, "stage": "1x1 (No Snack)"},
+)
+
+C2_LADDER: Tuple[Dict[str, Any], ...] = C2_LADDER_V41
 
 # Class 3 Marshmallow Gate ladder (delay in seconds, delayed quantity 2x -> 3x)
 C3_LADDER: Tuple[Dict[str, float], ...] = (
@@ -152,6 +174,8 @@ class ManipulationLabConfig:
 
     # Flexible ordered curriculum schedule: list of {"id": "c1"|"c2"|"c3", "enabled": bool, "delay_after_sec": float}
     schedule: Tuple[Dict[str, Any], ...] = field(default_factory=lambda: DEFAULT_SCHEDULE)
+    # World revision: "4.1" (default: full-world burrow backward chaining) | "4.0" (original 85% outside)
+    lab_version: str = "4.1"
 
 
 def _normalize_schedule(raw: Any) -> List[Dict[str, Any]]:
@@ -178,6 +202,10 @@ def _normalize_schedule(raw: Any) -> List[Dict[str, Any]]:
     return out
 
 
+def _get_c2_ladder(lab_version: str) -> Tuple[Dict[str, Any], ...]:
+    return C2_LADDER_V40 if str(lab_version) == "4.0" else C2_LADDER_V41
+
+
 def _build_c1_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
     denom = math.log(1.0 + c.log_k * c.x_max)
     x_end = c.x_max * c.knee_stop_frac
@@ -192,12 +220,13 @@ def _build_c1_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
     return pts
 
 
-def _build_c2_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
-    n = len(C2_LADDER)
+def _build_c2_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
+    ladder = _get_c2_ladder(c.lab_version)
+    n = len(ladder)
     x_end = c.x_max * c.knee_stop_frac
     arena_area = c.width * c.height
-    pts: List[Dict[str, float]] = []
-    for idx, step in enumerate(C2_LADDER):
+    pts: List[Dict[str, Any]] = []
+    for idx, step in enumerate(ladder):
         frac = float(idx) / float(n - 1)
         x_val = x_end * (frac ** 1.35)
         area_pct = 100.0 * (step["w"] * step["h"]) / arena_area
@@ -212,6 +241,7 @@ def _build_c2_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
                 "hold_sec": step["hold_sec"],
                 "hold_snack": step["hold_snack"],
                 "edge_d": step["edge_d"],
+                "stage": step["stage"],
             }
         )
     return pts
@@ -244,6 +274,8 @@ class ManipulationLabWorld:
 
     def __init__(self, config: ManipulationLabConfig | None = None) -> None:
         self.config = config or ManipulationLabConfig()
+        self.lab_version: str = "4.0" if str(self.config.lab_version) == "4.0" else "4.1"
+        self._c2_ladder: Tuple[Dict[str, Any], ...] = _get_c2_ladder(self.lab_version)
         self._rng = Mulberry32(self.config.seed)
         self._c1_curve = _build_c1_curve(self.config)
         self._c2_curve = _build_c2_curve(self.config)
@@ -338,7 +370,10 @@ class ManipulationLabWorld:
         self.potato_drops: int = 0
         self.hold_milestones_paid: int = 0
         self.burrow_deliveries: int = 0
+        self.burrow_deliveries_inside: int = 0
+        self.burrow_deliveries_outside: int = 0
         self.burrow_deliveries_no_snack: int = 0
+        self._c2_trial_inside: bool = False
         self.c3_delayed_choices: int = 0
         self.c3_immediate_choices: int = 0
         self.total_passes: int = 0
@@ -505,42 +540,75 @@ class ManipulationLabWorld:
         self.held_item_id = None
         self.gate_active = False
 
-        idx = min(self.lesson_idx, len(C2_LADDER) - 1)
-        step = C2_LADDER[idx]
-        # Curveball occasionally uses a slightly larger burrow (previous lesson); zinger shrinks 1 step
+        ladder = self._c2_ladder
+        idx = min(self.lesson_idx, len(ladder) - 1)
+        # Curveball occasionally uses a slightly easier step (previous lesson); zinger advances 1 step
         u = self._rng.next_float()
         eff_idx = idx
         ttype = "standard"
         if idx > 0 and u < c.curveball_prob:
             eff_idx = max(0, idx - 1)
             ttype = "curveball"
-        elif idx > 0 and idx < len(C2_LADDER) - 1 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
-            eff_idx = min(len(C2_LADDER) - 1, idx + 1)
+        elif idx > 0 and idx < len(ladder) - 1 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
+            eff_idx = min(len(ladder) - 1, idx + 1)
             ttype = "zinger"
 
-        eff = C2_LADDER[eff_idx]
+        eff = ladder[eff_idx]
         self.zone_active = True
         self.zone_w = eff["w"]
         self.zone_h = eff["h"]
         self.zone_x = c.width - self.zone_w
         self.zone_y = 0.0
 
-        # Spawn Hot Potato outside the burrow at clean distance from the burrow edge
         margin = 34.0
         target_edge_d = eff["edge_d"]
-        if eff_idx == 0:
-            # L0: burrow covers x=[90..600]; spawn potato in left strip x=[36..68]
+        self._c2_trial_inside = target_edge_d < 0.0
+
+        if target_edge_d < 0.0:
+            # v4.1 Phase 1-2: Potato spawns INSIDE the burrow!
+            if eff_idx == 0 and self.zone_w >= c.width - 1.0 and self.zone_h >= c.height - 1.0:
+                # L0 Full-World Burrow (100%): spawn at comfortable foraging distance inside arena
+                px, py = self._spawn_at_distance(self.x, self.y, self._rng.uniform(55.0, 165.0))
+            else:
+                # L1-L2: Shrink burrow while moving potato progressively toward its inner border
+                inset = abs(target_edge_d)
+                min_x = self.zone_x + 16.0
+                max_x = c.width - margin
+                min_y = margin
+                max_y = min(c.height - margin, self.zone_y + self.zone_h - 16.0)
+                best_x = max(min_x, min(max_x, self.zone_x + inset))
+                best_y = max(min_y, min(max_y, self.zone_y + self.zone_h * 0.5))
+                best_err = 1e9
+                for _ in range(90):
+                    cand_x = self._rng.uniform(min_x, max(min_x + 1.0, max_x))
+                    cand_y = self._rng.uniform(min_y, max(min_y + 1.0, max_y))
+                    d_left = cand_x - self.zone_x
+                    d_bot = (
+                        (self.zone_y + self.zone_h - cand_y)
+                        if (self.zone_y + self.zone_h) < c.height - 1.0
+                        else 1e9
+                    )
+                    d_border = min(d_left, d_bot)
+                    err = abs(d_border - inset)
+                    if err < best_err:
+                        best_err = err
+                        best_x, best_y = cand_x, cand_y
+                px, py = best_x, best_y
+        elif self.lab_version == "4.0" and eff_idx == 0:
+            # Exact v4.0 L0 compatibility: burrow covers x=[90..600]; spawn potato in left strip x=[36..68]
             px = self._rng.uniform(36.0, max(38.0, self.zone_x - 20.0))
             py = self._rng.uniform(70.0, c.height - 70.0)
         else:
+            # Outside the burrow at target_edge_d from the burrow edge
             best_x = max(margin, self.zone_x - target_edge_d)
             best_y = min(c.height - margin, self.zone_y + self.zone_h * 0.55)
             best_err = 1e9
+            min_outside = 18.0 if self.lab_version == "4.0" else 14.0
             for _ in range(90):
                 cand_x = self._rng.uniform(margin, c.width - margin)
                 cand_y = self._rng.uniform(margin, c.height - margin)
                 de = self._dist_to_zone_rect(cand_x, cand_y)
-                if de >= 18.0:
+                if de >= min_outside:
                     err = abs(de - target_edge_d)
                     if err < best_err:
                         best_err = err
@@ -556,10 +624,10 @@ class ManipulationLabWorld:
 
         area_pct = 100.0 * (self.zone_w * self.zone_h) / (c.width * c.height)
         self.trial_type = ttype
-        self.trial_subtype = "deliver"
+        self.trial_subtype = "deliver_in" if self._c2_trial_inside else "deliver"
         self.trial_target_val = area_pct
         self.trial_active_time = 0.0
-        self.trial_time_limit = 55.0 + eff["edge_d"] / 4.5
+        self.trial_time_limit = 55.0 + max(0.0, target_edge_d) / 4.5
         self.trial_paused = False
         self._still_streak = 0.0
 
@@ -1054,8 +1122,12 @@ class ManipulationLabWorld:
                 if in_z and self.current_class == "c2":
                     absorbed = c.c2_drop_energy
                     self.burrow_deliveries += 1
-                    step_cfg = C2_LADDER[min(self.lesson_idx, len(C2_LADDER) - 1)]
-                    if step_cfg["hold_snack"] <= 0.0:
+                    if self._c2_trial_inside:
+                        self.burrow_deliveries_inside += 1
+                    else:
+                        self.burrow_deliveries_outside += 1
+                    step_cfg = self._c2_ladder[min(self.lesson_idx, len(self._c2_ladder) - 1)]
+                    if step_cfg["hold_snack"] <= 0.0 and not self._c2_trial_inside:
                         self.burrow_deliveries_no_snack += 1
                     self.last_event = "delivered_burrow"
                     self.last_banner_fx = (drop_x, drop_y, self.time, "+BURROW!")
@@ -1082,7 +1154,7 @@ class ManipulationLabWorld:
         ):
             held_item.hold_time += dt
             held_item.heat = max(0.0, 1.0 - held_item.hold_time / c.potato_cool_sec)
-            step_cfg = C2_LADDER[min(self.lesson_idx, len(C2_LADDER) - 1)]
+            step_cfg = self._c2_ladder[min(self.lesson_idx, len(self._c2_ladder) - 1)]
             if (
                 not held_item.milestone_paid
                 and step_cfg["hold_snack"] > 0.0
@@ -1168,7 +1240,11 @@ class ManipulationLabWorld:
         knee_x_tilde, knee_y = normalized_log_knee(c.log_k, c.x_max)
         c3_total = self.c3_delayed_choices + self.c3_immediate_choices
         c3_delayed_rate = float(self.c3_delayed_choices) / float(c3_total) if c3_total > 0 else 0.0
-        c2_step = C2_LADDER[min(self.lesson_idx, len(C2_LADDER) - 1)] if self.current_class == "c2" else None
+        c2_step = (
+            self._c2_ladder[min(self.lesson_idx, len(self._c2_ladder) - 1)]
+            if self.current_class == "c2"
+            else None
+        )
         c3_step = C3_LADDER[min(self.lesson_idx, len(C3_LADDER) - 1)] if self.current_class == "c3" else None
 
         return {
@@ -1224,6 +1300,8 @@ class ManipulationLabWorld:
             "potato_drops": self.potato_drops,
             "hold_milestones_paid": self.hold_milestones_paid,
             "burrow_deliveries": self.burrow_deliveries,
+            "burrow_deliveries_inside": self.burrow_deliveries_inside,
+            "burrow_deliveries_outside": self.burrow_deliveries_outside,
             "burrow_deliveries_no_snack": self.burrow_deliveries_no_snack,
             "c3_delayed_choices": self.c3_delayed_choices,
             "c3_immediate_choices": self.c3_immediate_choices,
@@ -1231,6 +1309,7 @@ class ManipulationLabWorld:
             "wall_bumps": self.wall_bumps,
             "total_distance": self.total_distance,
             "curriculum": {
+                "lab_version": self.lab_version,
                 "schedule": [dict(e) for e in self.schedule],
                 "enabled_sequence": [dict(e) for e in self.enabled_sequence],
                 "seq_idx": self.seq_idx,

@@ -33,7 +33,8 @@ if str(ROOT) not in sys.path:
 from organism.python.interface import Action, BlackBoxAgent, Observation, PortConfig
 from organism.python.mvp_full import MVPFullOrganism
 from worlds.manipulation_lab.python.world import (
-    C2_LADDER,
+    C2_LADDER_V40,
+    C2_LADDER_V41,
     ManipulationLabConfig,
     ManipulationLabWorld,
 )
@@ -60,6 +61,7 @@ def verify_demo04_invariants() -> None:
 
     # 1. Separate scent channels: Food -> s[0..1], Potato -> s[2..3], Burrow -> s[4]
     w1 = ManipulationLabWorld(ManipulationLabConfig(seed=42))
+    assert w1.lab_version == "4.1"
     assert w1.current_class == "c1" and w1.items[0].kind == "food"
     s_food = w1._compute_sensors()
     assert s_food[0] > 0.0 and s_food[1] > 0.0 and s_food[2] == 0.0 and s_food[3] == 0.0 and s_food[4] == 0.0
@@ -84,27 +86,56 @@ def verify_demo04_invariants() -> None:
     t_pg = w1.step(grab_bb)
     assert abs(t_pg["absorbed_energy"] - w1.config.c1_grab_snack) < 1e-9 and t_pg["potato_grabs"] == 1
 
-    # 2. Class 2 Shrinking Burrow (85% -> 1x1), 0.70x carry speed, Hold Milestone & Cooling Cutoff
-    areas = [step["w"] * step["h"] for step in C2_LADDER]
-    assert areas == sorted(areas, reverse=True), "Class 2 burrow must shrink monotonically!"
-    assert abs(C2_LADDER[0]["w"] * C2_LADDER[0]["h"] / (600.0 * 420.0) - 0.85) < 0.05
-    assert C2_LADDER[-1]["w"] == 60.0 and C2_LADDER[-1]["h"] == 60.0
-    assert C2_LADDER[-1]["hold_snack"] == 0.0 and C2_LADDER[-2]["hold_snack"] == 0.0
+    # 2a. Class 2 v4.1 Backward-Chaining Ladder (100% Full-World -> Inside Rim -> Outside Large -> 1x1)
+    areas41 = [step["w"] * step["h"] for step in C2_LADDER_V41]
+    assert areas41 == sorted(areas41, reverse=True), "v4.1 C2 burrow must shrink monotonically!"
+    assert C2_LADDER_V41[0]["w"] == 600.0 and C2_LADDER_V41[0]["h"] == 420.0  # 100% full-world burrow!
+    assert C2_LADDER_V41[0]["edge_d"] < 0 and C2_LADDER_V41[1]["edge_d"] < 0 and C2_LADDER_V41[2]["edge_d"] < 0
+    assert C2_LADDER_V41[3]["edge_d"] > 0 and C2_LADDER_V41[3]["w"] * C2_LADDER_V41[3]["h"] / (600.0 * 420.0) > 0.60
+    assert C2_LADDER_V41[-1]["w"] == 60.0 and C2_LADDER_V41[-1]["h"] == 60.0
+    assert C2_LADDER_V41[-1]["hold_snack"] == 0.0 and C2_LADDER_V41[-2]["hold_snack"] == 0.0
 
-    # Solo Class 2 via schedule toggle
     c2_only = (
         {"id": "c1", "enabled": False, "delay_after_sec": 0.0},
         {"id": "c2", "enabled": True, "delay_after_sec": 0.0},
         {"id": "c3", "enabled": False, "delay_after_sec": 0.0},
     )
-    w_emp = ManipulationLabWorld(ManipulationLabConfig(seed=42, schedule=c2_only))
+    # v4.1 L0: Full-world burrow (100%) — potato is inside, burrow sensor s[4]==1.0, ANY drop pays +0.36!
+    w2_41 = ManipulationLabWorld(ManipulationLabConfig(seed=42, schedule=c2_only, lab_version="4.1"))
+    assert w2_41.zone_w == 600.0 and w2_41.zone_h == 420.0
+    assert w2_41._is_in_zone(w2_41.items[0].x, w2_41.items[0].y), "v4.1 L0 potato must spawn inside burrow!"
+    assert w2_41._compute_sensors()[4] == 1.0
+    w2_41.x, w2_41.y = w2_41.items[0].x - 6.0, w2_41.items[0].y
+    t_g41 = w2_41.step(grab_bb)
+    assert t_g41["carrying"] and t_g41["absorbed_energy"] == 0.0
+    t_d41 = w2_41.step(drop_bb)
+    assert abs(t_d41["absorbed_energy"] - 0.36) < 1e-9
+    assert t_d41["burrow_deliveries"] == 1 and t_d41["burrow_deliveries_inside"] == 1
+    assert t_d41["burrow_deliveries_no_snack"] == 0  # Inside drills never inflate outside no-snack counter
+
+    # v4.1 L2 (Inside Rim): potato spawns inside burrow near edge; L3 (Just Outside): potato spawns outside large burrow
+    w2_41.lesson_idx = 2
+    w2_41._spawn_c2_trial()
+    assert w2_41._is_in_zone(w2_41.items[0].x, w2_41.items[0].y)
+    w2_41.lesson_idx = 3
+    w2_41._spawn_c2_trial()
+    if w2_41.trial_type != "curveball":
+        assert not w2_41._is_in_zone(w2_41.items[0].x, w2_41.items[0].y)
+
+    # 2b. Class 2 v4.0 Backward Compatibility + 0.70x carry speed + Hold Milestone & Cooling Cutoff
+    areas40 = [step["w"] * step["h"] for step in C2_LADDER_V40]
+    assert areas40 == sorted(areas40, reverse=True)
+    assert abs(C2_LADDER_V40[0]["w"] * C2_LADDER_V40[0]["h"] / (600.0 * 420.0) - 0.85) < 0.05
+    assert C2_LADDER_V40[-1]["w"] == 60.0 and C2_LADDER_V40[-1]["h"] == 60.0
+
+    w_emp = ManipulationLabWorld(ManipulationLabConfig(seed=42, schedule=c2_only, lab_version="4.0"))
     w_emp.x, w_emp.y, w_emp.theta = 40.0, 210.0, 0.0
     w_emp.items = []
     for _ in range(90):
         t_emp = w_emp.step(fwd_bb)
     v_empty = t_emp["velocity"][0]
 
-    w2 = ManipulationLabWorld(ManipulationLabConfig(seed=42, schedule=c2_only))
+    w2 = ManipulationLabWorld(ManipulationLabConfig(seed=42, schedule=c2_only, lab_version="4.0"))
     assert w2.current_class == "c2" and w2.zone_active and w2.zone_w == 510.0
     w2.x, w2.y, w2.theta = 40.0, 210.0, 0.0
     w2.items[0].x, w2.items[0].y = 48.0, 210.0
@@ -115,7 +146,7 @@ def verify_demo04_invariants() -> None:
         t_c = w2.step(grab_fwd)
         if t_c["last_event"] == "hold_milestone":
             milestones += 1
-            assert abs(t_c["absorbed_energy"] - C2_LADDER[0]["hold_snack"]) < 1e-9
+            assert abs(t_c["absorbed_energy"] - C2_LADDER_V40[0]["hold_snack"]) < 1e-9
     assert t_c["carrying"] and milestones == 1, f"Expected exactly 1 hold milestone, got {milestones}"
     assert abs((t_c["velocity"][0] / v_empty) - 0.70) < 1e-4
 
@@ -128,7 +159,8 @@ def verify_demo04_invariants() -> None:
     # Now drop inside the giant burrow -> pays full 0.36 meal!
     assert w2._is_in_zone(w2.x, w2.y)
     t_del = w2.step(drop_bb)
-    assert abs(t_del["absorbed_energy"] - 0.36) < 1e-9 and t_del["burrow_deliveries"] == 1
+    assert abs(t_del["absorbed_energy"] - 0.36) < 1e-9
+    assert t_del["burrow_deliveries"] == 1 and t_del["burrow_deliveries_outside"] == 1
 
     # 3. Class 3 Marshmallow Gate: 0 pain on gate bump, forced choice vanishes other side, 2x delayed win
     c3_only = (
@@ -186,8 +218,8 @@ def verify_demo04_invariants() -> None:
     assert not ws.in_delay and ws.current_class == "c1" and len(ws.items) == 1
 
 
-def _run_py_seg(seed: int, schedule: Any, n_ticks: int) -> dict:
-    w = ManipulationLabWorld(ManipulationLabConfig(seed=seed, schedule=schedule))
+def _run_py_seg(seed: int, schedule: Any, n_ticks: int, lab_version: str = "4.1") -> dict:
+    w = ManipulationLabWorld(ManipulationLabConfig(seed=seed, schedule=schedule, lab_version=lab_version))
     org = MVPFullOrganism(
         PortConfig(num_actuators=4, num_sensors=7, num_proprio=4, dt=1.0 / 60.0, seed=seed),
         version="1.1",
@@ -197,6 +229,7 @@ def _run_py_seg(seed: int, schedule: Any, n_ticks: int) -> dict:
     for _ in range(n_ticks):
         tel = w.step(bb)
     return {
+        "lab_version": tel["curriculum"]["lab_version"],
         "day": tel["day"],
         "pose": list(tel["pose"]),
         "actuators": tel["actuators"],
@@ -206,6 +239,8 @@ def _run_py_seg(seed: int, schedule: Any, n_ticks: int) -> dict:
         "food_eaten": tel["food_eaten"],
         "potato_grabs": tel["potato_grabs"],
         "burrow_deliveries": tel["burrow_deliveries"],
+        "burrow_deliveries_inside": tel["burrow_deliveries_inside"],
+        "burrow_deliveries_outside": tel["burrow_deliveries_outside"],
         "c3_delayed_choices": tel["c3_delayed_choices"],
         "c3_immediate_choices": tel["c3_immediate_choices"],
         "current_class": tel["curriculum"]["current_class"],
@@ -232,9 +267,10 @@ def run_python_parity() -> dict:
         {"id": "c2", "enabled": False, "delay_after_sec": 0.0},
     )
     return {
-        "c1": _run_py_seg(101, s_default, 480),
-        "c2": _run_py_seg(202, s_c2, 480),
-        "c3": _run_py_seg(303, s_c3, 480),
+        "c1": _run_py_seg(101, s_default, 480, "4.1"),
+        "c2_v41": _run_py_seg(202, s_c2, 600, "4.1"),
+        "c2_v40": _run_py_seg(202, s_c2, 480, "4.0"),
+        "c3": _run_py_seg(303, s_c3, 480, "4.1"),
     }
 
 
@@ -244,8 +280,8 @@ import { createPortConfig, BlackBoxAgent } from './organism/js/interface.js';
 import { MVPFullOrganism } from './organism/js/mvp_full.js';
 import { ManipulationLabWorld, createManipulationLabConfig } from './worlds/manipulation_lab/js/world.js';
 
-function runSeg(seed, schedule, nTicks) {
-  const w = new ManipulationLabWorld(createManipulationLabConfig({ seed, schedule }));
+function runSeg(seed, schedule, nTicks, labVersion = '4.1') {
+  const w = new ManipulationLabWorld(createManipulationLabConfig({ seed, schedule, lab_version: labVersion }));
   const org = new MVPFullOrganism(
     createPortConfig({ num_actuators: 4, num_sensors: 7, num_proprio: 4, dt: 1.0 / 60.0, seed }),
     '1.1',
@@ -254,6 +290,7 @@ function runSeg(seed, schedule, nTicks) {
   let tel = null;
   for (let i = 0; i < nTicks; i++) tel = w.step(bb);
   return {
+    lab_version: tel.curriculum.lab_version,
     day: tel.day,
     pose: tel.pose,
     actuators: tel.actuators,
@@ -263,6 +300,8 @@ function runSeg(seed, schedule, nTicks) {
     food_eaten: tel.food_eaten,
     potato_grabs: tel.potato_grabs,
     burrow_deliveries: tel.burrow_deliveries,
+    burrow_deliveries_inside: tel.burrow_deliveries_inside,
+    burrow_deliveries_outside: tel.burrow_deliveries_outside,
     c3_delayed_choices: tel.c3_delayed_choices,
     c3_immediate_choices: tel.c3_immediate_choices,
     current_class: tel.curriculum.current_class,
@@ -289,9 +328,10 @@ const sC3 = [
 ];
 
 console.log(JSON.stringify({
-  c1: runSeg(101, sDefault, 480),
-  c2: runSeg(202, sC2, 480),
-  c3: runSeg(303, sC3, 480),
+  c1: runSeg(101, sDefault, 480, '4.1'),
+  c2_v41: runSeg(202, sC2, 600, '4.1'),
+  c2_v40: runSeg(202, sC2, 480, '4.0'),
+  c3: runSeg(303, sC3, 480, '4.1'),
 }));
 """
     proc = subprocess.run(

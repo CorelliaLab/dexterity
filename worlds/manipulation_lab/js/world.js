@@ -43,15 +43,29 @@ export const DEFAULT_SCHEDULE = Object.freeze([
   Object.freeze({ id: 'c3', enabled: true, delay_after_sec: 0.0 }),
 ]);
 
-export const C2_LADDER = Object.freeze([
-  Object.freeze({ w: 510.0, h: 420.0, hold_sec: 0.30, hold_snack: 0.14, edge_d: 24.0 }),
-  Object.freeze({ w: 440.0, h: 380.0, hold_sec: 0.75, hold_snack: 0.11, edge_d: 36.0 }),
-  Object.freeze({ w: 360.0, h: 330.0, hold_sec: 1.25, hold_snack: 0.08, edge_d: 54.0 }),
-  Object.freeze({ w: 280.0, h: 270.0, hold_sec: 1.80, hold_snack: 0.05, edge_d: 76.0 }),
-  Object.freeze({ w: 200.0, h: 200.0, hold_sec: 2.30, hold_snack: 0.02, edge_d: 102.0 }),
-  Object.freeze({ w: 120.0, h: 120.0, hold_sec: 2.60, hold_snack: 0.00, edge_d: 132.0 }),
-  Object.freeze({ w: 60.0, h: 60.0, hold_sec: 2.80, hold_snack: 0.00, edge_d: 162.0 }),
+export const C2_LADDER_V40 = Object.freeze([
+  Object.freeze({ w: 510.0, h: 420.0, hold_sec: 0.30, hold_snack: 0.14, edge_d: 24.0, stage: 'Outside (85%)' }),
+  Object.freeze({ w: 440.0, h: 380.0, hold_sec: 0.75, hold_snack: 0.11, edge_d: 36.0, stage: 'Outside (66%)' }),
+  Object.freeze({ w: 360.0, h: 330.0, hold_sec: 1.25, hold_snack: 0.08, edge_d: 54.0, stage: 'Shrink + Carry' }),
+  Object.freeze({ w: 280.0, h: 270.0, hold_sec: 1.80, hold_snack: 0.05, edge_d: 76.0, stage: 'Shrink + Carry' }),
+  Object.freeze({ w: 200.0, h: 200.0, hold_sec: 2.30, hold_snack: 0.02, edge_d: 102.0, stage: 'Shrink + Carry' }),
+  Object.freeze({ w: 120.0, h: 120.0, hold_sec: 2.60, hold_snack: 0.00, edge_d: 132.0, stage: '2x2 (No Snack)' }),
+  Object.freeze({ w: 60.0, h: 60.0, hold_sec: 2.80, hold_snack: 0.00, edge_d: 162.0, stage: '1x1 (No Snack)' }),
 ]);
+
+export const C2_LADDER_V41 = Object.freeze([
+  Object.freeze({ w: 600.0, h: 420.0, hold_sec: 0.00, hold_snack: 0.00, edge_d: -150.0, stage: 'Full-World Burrow' }),
+  Object.freeze({ w: 520.0, h: 420.0, hold_sec: 0.00, hold_snack: 0.00, edge_d: -70.0, stage: 'Inside -> Edge' }),
+  Object.freeze({ w: 460.0, h: 390.0, hold_sec: 0.00, hold_snack: 0.00, edge_d: -22.0, stage: 'Inside Rim' }),
+  Object.freeze({ w: 440.0, h: 380.0, hold_sec: 0.35, hold_snack: 0.10, edge_d: 20.0, stage: 'Just Outside' }),
+  Object.freeze({ w: 390.0, h: 350.0, hold_sec: 0.80, hold_snack: 0.08, edge_d: 44.0, stage: 'Outside (Large)' }),
+  Object.freeze({ w: 300.0, h: 280.0, hold_sec: 1.30, hold_snack: 0.05, edge_d: 72.0, stage: 'Shrink + Carry' }),
+  Object.freeze({ w: 200.0, h: 200.0, hold_sec: 1.80, hold_snack: 0.02, edge_d: 102.0, stage: 'Shrink + Carry' }),
+  Object.freeze({ w: 120.0, h: 120.0, hold_sec: 2.30, hold_snack: 0.00, edge_d: 132.0, stage: '2x2 (No Snack)' }),
+  Object.freeze({ w: 60.0, h: 60.0, hold_sec: 2.60, hold_snack: 0.00, edge_d: 162.0, stage: '1x1 (No Snack)' }),
+]);
+
+export const C2_LADDER = C2_LADDER_V41;
 
 export const C3_LADDER = Object.freeze([
   Object.freeze({ delay_sec: 0.0, delayed_count: 2 }),
@@ -111,8 +125,13 @@ export function createManipulationLabConfig(overrides = {}) {
     zinger_prob: 0.10,
 
     schedule: DEFAULT_SCHEDULE.map((e) => ({ ...e })),
+    lab_version: '4.1',
     ...overrides,
   });
+}
+
+function getC2Ladder(labVersion) {
+  return String(labVersion) === '4.0' ? C2_LADDER_V40 : C2_LADDER_V41;
 }
 
 function normalizeSchedule(raw) {
@@ -155,12 +174,13 @@ function buildC1Curve(c) {
 }
 
 function buildC2Curve(c) {
-  const n = C2_LADDER.length;
+  const ladder = getC2Ladder(c.lab_version);
+  const n = ladder.length;
   const xEnd = c.x_max * c.knee_stop_frac;
   const arenaArea = c.width * c.height;
   const pts = [];
   for (let idx = 0; idx < n; idx++) {
-    const step = C2_LADDER[idx];
+    const step = ladder[idx];
     const frac = idx / (n - 1);
     const xVal = xEnd * Math.pow(frac, 1.35);
     const areaPct = (100.0 * (step.w * step.h)) / arenaArea;
@@ -174,6 +194,7 @@ function buildC2Curve(c) {
       hold_sec: step.hold_sec,
       hold_snack: step.hold_snack,
       edge_d: step.edge_d,
+      stage: step.stage,
     });
   }
   return pts;
@@ -204,6 +225,8 @@ export class ManipulationLabWorld {
 
   constructor(config = null) {
     this.config = config || createManipulationLabConfig();
+    this.lab_version = String(this.config.lab_version) === '4.0' ? '4.0' : '4.1';
+    this._c2Ladder = getC2Ladder(this.lab_version);
     this._rng = new Mulberry32(this.config.seed);
     this._c1Curve = buildC1Curve(this.config);
     this._c2Curve = buildC2Curve(this.config);
@@ -293,7 +316,10 @@ export class ManipulationLabWorld {
     this.potato_drops = 0;
     this.hold_milestones_paid = 0;
     this.burrow_deliveries = 0;
+    this.burrow_deliveries_inside = 0;
+    this.burrow_deliveries_outside = 0;
     this.burrow_deliveries_no_snack = 0;
+    this._c2TrialInside = false;
     this.c3_delayed_choices = 0;
     this.c3_immediate_choices = 0;
     this.total_passes = 0;
@@ -458,7 +484,8 @@ export class ManipulationLabWorld {
     this.held_item_id = null;
     this.gate_active = false;
 
-    const idx = Math.min(this.lesson_idx, C2_LADDER.length - 1);
+    const ladder = this._c2Ladder;
+    const idx = Math.min(this.lesson_idx, ladder.length - 1);
     const u = this._rng.nextFloat();
     let effIdx = idx;
     let ttype = 'standard';
@@ -467,15 +494,15 @@ export class ManipulationLabWorld {
       ttype = 'curveball';
     } else if (
       idx > 0 &&
-      idx < C2_LADDER.length - 1 &&
+      idx < ladder.length - 1 &&
       u >= c.curveball_prob &&
       u < c.curveball_prob + c.zinger_prob
     ) {
-      effIdx = Math.min(C2_LADDER.length - 1, idx + 1);
+      effIdx = Math.min(ladder.length - 1, idx + 1);
       ttype = 'zinger';
     }
 
-    const eff = C2_LADDER[effIdx];
+    const eff = ladder[effIdx];
     this.zone_active = true;
     this.zone_w = eff.w;
     this.zone_h = eff.h;
@@ -484,20 +511,54 @@ export class ManipulationLabWorld {
 
     const margin = 34.0;
     const targetEdgeD = eff.edge_d;
+    this._c2TrialInside = targetEdgeD < 0.0;
     let px;
     let py;
-    if (effIdx === 0) {
+
+    if (targetEdgeD < 0.0) {
+      if (effIdx === 0 && this.zone_w >= c.width - 1.0 && this.zone_h >= c.height - 1.0) {
+        [px, py] = this._spawnAtDistance(this.x, this.y, this._rng.uniform(55.0, 165.0));
+      } else {
+        const inset = Math.abs(targetEdgeD);
+        const minX = this.zone_x + 16.0;
+        const maxX = c.width - margin;
+        const minY = margin;
+        const maxY = Math.min(c.height - margin, this.zone_y + this.zone_h - 16.0);
+        let bestX = Math.max(minX, Math.min(maxX, this.zone_x + inset));
+        let bestY = Math.max(minY, Math.min(maxY, this.zone_y + this.zone_h * 0.5));
+        let bestErr = 1e9;
+        for (let k = 0; k < 90; k++) {
+          const candX = this._rng.uniform(minX, Math.max(minX + 1.0, maxX));
+          const candY = this._rng.uniform(minY, Math.max(minY + 1.0, maxY));
+          const dLeft = candX - this.zone_x;
+          const dBot =
+            this.zone_y + this.zone_h < c.height - 1.0
+              ? this.zone_y + this.zone_h - candY
+              : 1e9;
+          const dBorder = Math.min(dLeft, dBot);
+          const err = Math.abs(dBorder - inset);
+          if (err < bestErr) {
+            bestErr = err;
+            bestX = candX;
+            bestY = candY;
+          }
+        }
+        px = bestX;
+        py = bestY;
+      }
+    } else if (this.lab_version === '4.0' && effIdx === 0) {
       px = this._rng.uniform(36.0, Math.max(38.0, this.zone_x - 20.0));
       py = this._rng.uniform(70.0, c.height - 70.0);
     } else {
       let bestX = Math.max(margin, this.zone_x - targetEdgeD);
       let bestY = Math.min(c.height - margin, this.zone_y + this.zone_h * 0.55);
       let bestErr = 1e9;
+      const minOutside = this.lab_version === '4.0' ? 18.0 : 14.0;
       for (let k = 0; k < 90; k++) {
         const candX = this._rng.uniform(margin, c.width - margin);
         const candY = this._rng.uniform(margin, c.height - margin);
         const de = this._distToZoneRect(candX, candY);
-        if (de >= 18.0) {
+        if (de >= minOutside) {
           const err = Math.abs(de - targetEdgeD);
           if (err < bestErr) {
             bestErr = err;
@@ -519,10 +580,10 @@ export class ManipulationLabWorld {
 
     const areaPct = (100.0 * (this.zone_w * this.zone_h)) / (c.width * c.height);
     this.trial_type = ttype;
-    this.trial_subtype = 'deliver';
+    this.trial_subtype = this._c2TrialInside ? 'deliver_in' : 'deliver';
     this.trial_target_val = areaPct;
     this.trial_active_time = 0.0;
-    this.trial_time_limit = 55.0 + eff.edge_d / 4.5;
+    this.trial_time_limit = 55.0 + Math.max(0.0, targetEdgeD) / 4.5;
     this.trial_paused = false;
     this._stillStreak = 0.0;
   }
@@ -1028,8 +1089,10 @@ export class ManipulationLabWorld {
         if (inZ && this.current_class === 'c2') {
           absorbed = c.c2_drop_energy;
           this.burrow_deliveries += 1;
-          const stepCfg = C2_LADDER[Math.min(this.lesson_idx, C2_LADDER.length - 1)];
-          if (stepCfg.hold_snack <= 0.0) this.burrow_deliveries_no_snack += 1;
+          if (this._c2TrialInside) this.burrow_deliveries_inside += 1;
+          else this.burrow_deliveries_outside += 1;
+          const stepCfg = this._c2Ladder[Math.min(this.lesson_idx, this._c2Ladder.length - 1)];
+          if (stepCfg.hold_snack <= 0.0 && !this._c2TrialInside) this.burrow_deliveries_no_snack += 1;
           this.last_event = 'delivered_burrow';
           this.last_banner_fx = [dropX, dropY, this.time, '+BURROW!'];
           this.items = [];
@@ -1054,7 +1117,7 @@ export class ManipulationLabWorld {
     ) {
       heldItem.hold_time += dt;
       heldItem.heat = Math.max(0.0, 1.0 - heldItem.hold_time / c.potato_cool_sec);
-      const stepCfg = C2_LADDER[Math.min(this.lesson_idx, C2_LADDER.length - 1)];
+      const stepCfg = this._c2Ladder[Math.min(this.lesson_idx, this._c2Ladder.length - 1)];
       if (
         !heldItem.milestone_paid &&
         stepCfg.hold_snack > 0.0 &&
@@ -1134,7 +1197,10 @@ export class ManipulationLabWorld {
     const [kneeXTilde, kneeY] = normalizedLogKnee(c.log_k, c.x_max);
     const c3Total = this.c3_delayed_choices + this.c3_immediate_choices;
     const c3DelayedRate = c3Total > 0 ? this.c3_delayed_choices / c3Total : 0.0;
-    const c2Step = this.current_class === 'c2' ? C2_LADDER[Math.min(this.lesson_idx, C2_LADDER.length - 1)] : null;
+    const c2Step =
+      this.current_class === 'c2'
+        ? this._c2Ladder[Math.min(this.lesson_idx, this._c2Ladder.length - 1)]
+        : null;
     const c3Step = this.current_class === 'c3' ? C3_LADDER[Math.min(this.lesson_idx, C3_LADDER.length - 1)] : null;
 
     return {
@@ -1185,6 +1251,8 @@ export class ManipulationLabWorld {
       potato_drops: this.potato_drops,
       hold_milestones_paid: this.hold_milestones_paid,
       burrow_deliveries: this.burrow_deliveries,
+      burrow_deliveries_inside: this.burrow_deliveries_inside,
+      burrow_deliveries_outside: this.burrow_deliveries_outside,
       burrow_deliveries_no_snack: this.burrow_deliveries_no_snack,
       c3_delayed_choices: this.c3_delayed_choices,
       c3_immediate_choices: this.c3_immediate_choices,
@@ -1192,6 +1260,7 @@ export class ManipulationLabWorld {
       wall_bumps: this.wall_bumps,
       total_distance: this.total_distance,
       curriculum: {
+        lab_version: this.lab_version,
         schedule: this.schedule.map((e) => ({ ...e })),
         enabled_sequence: this.enabled_sequence.map((e) => ({ ...e })),
         seq_idx: this.seq_idx,

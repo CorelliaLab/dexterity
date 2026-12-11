@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demo 04: Manipulation &amp; Delayed-Gratification Lab (MVP-Full) — V. Simmons with Gemini | CorelliaLab</title>
-  <meta name="description" content="Live 60 FPS zero-cheat curriculum workbench with reorderable, toggleable classes and post-class delays: Class 1 Eat vs. Grab, Class 2 Cooling Hot Potato & Shrinking Burrow (85% -> 1x1), and Class 3 Marshmallow Gate delayed gratification." />
+  <title>Demo 04.1: Manipulation &amp; Delayed-Gratification Lab (MVP-Full) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Live 60 FPS zero-cheat curriculum workbench with reorderable, toggleable classes and post-class delays: Class 1 Eat vs. Grab, Class 2 Full-World Burrow backward-chaining (100% -> inner rim -> outside large -> 1x1), and Class 3 Marshmallow Gate delayed gratification." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%23c084fc'%3EDx%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -158,10 +158,9 @@
 
     .panel-bar {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
       padding: 10px 14px;
       border-bottom: 1px solid var(--border);
       background: var(--surface-2);
@@ -171,26 +170,37 @@
     .panel-bar-title {
       font-weight: 700;
       color: var(--text);
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 7px;
+      min-height: 24px;
+      white-space: nowrap;
+      overflow: hidden;
     }
 
     .panel-bar-tag {
       font-family: var(--font-mono);
       font-size: 0.72rem;
+      line-height: 1.3;
+      min-height: 16px;
       color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .day-pill {
       display: inline-flex;
       align-items: center;
+      flex-shrink: 0;
       padding: 2px 8px;
       border-radius: 999px;
       font-family: var(--font-mono);
       font-size: 0.7rem;
       font-weight: 700;
+      font-variant-numeric: tabular-nums;
       background: rgba(56, 189, 248, 0.14);
       color: var(--accent);
       border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
@@ -199,11 +209,13 @@
     .carry-pill {
       display: inline-flex;
       align-items: center;
+      flex-shrink: 0;
       padding: 2px 8px;
       border-radius: 999px;
       font-family: var(--font-mono);
       font-size: 0.68rem;
       font-weight: 700;
+      font-variant-numeric: tabular-nums;
       background: rgba(249, 115, 22, 0.16);
       color: #fb923c;
       border: 1px solid rgba(249, 115, 22, 0.48);
@@ -456,26 +468,31 @@
 
     .curr-head {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
     }
 
     .curr-title {
       font-size: 0.82rem;
       font-weight: 700;
       color: var(--text);
-      display: inline-flex;
+      display: flex;
       align-items: center;
       gap: 7px;
+      min-height: 20px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .curr-pills {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 6px;
       align-items: center;
+      min-height: 24px;
+      overflow: hidden;
     }
 
     .curr-pill {
@@ -604,7 +621,7 @@
         <span class="brand-mark">Dx</span>
         <span>V. Simmons with Gemini</span>
         <span class="brand-divider">/</span>
-        <span class="brand-sub">CorelliaLab · Demo 04</span>
+        <span class="brand-sub">CorelliaLab · Demo 04.1</span>
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a class="nav-link" href="../../research/">Research TOC</a>
@@ -622,11 +639,11 @@
         <div class="sim-badges">
           <span class="badge-mvp">&#9679; Untouched MVP-Full v1.1 Architecture</span>
           <span class="badge-contract">Zero-Cheat BlackBoxAgent · 3 Separate Scent Channels</span>
-          <span class="badge-lab">Reorderable Sequencer · Shrinking Burrow · Marshmallow Gate</span>
+          <span class="badge-lab">Demo 04.1 · Full-World Burrow Backward-Chain · Sequencer</span>
         </div>
-        <h1>Demo 04 — Manipulation &amp; Delayed-Gratification Lab</h1>
+        <h1>Demo 04.1 — Manipulation &amp; Delayed-Gratification Lab</h1>
         <p class="sim-sub">
-          Modular coaching workbench isolating <strong>Class 1</strong> (Eat Food vs. Grab Hot Potato), <strong>Class 2</strong> (Cooling Hot-Potato hold milestones + Burrow shrinking from <code>85% → 1×1</code>), and <strong>Class 3</strong> (Marshmallow Gate delayed gratification). Reorder classes, toggle any on/off, or insert post-class rest delays below.
+          Modular coaching workbench isolating <strong>Class 1</strong> (Eat Food vs. Grab Hot Potato), <strong>Class 2</strong> (Errorless backward-chaining: <code>100%</code> full-world burrow → inner rim → outside large burrow → <code>1×1</code>), and <strong>Class 3</strong> (Marshmallow Gate delayed gratification). Switch between <code>v4.1</code> and <code>v4.0</code>, reorder classes, toggle any on/off, or insert post-class rest delays below.
         </p>
       </div>
 
@@ -639,6 +656,10 @@
           <button type="button" data-speed="20">20×</button>
           <button type="button" data-speed="60">60×</button>
         </div>
+        <select id="version-select" class="ctrl-select" aria-label="Lab revision">
+          <option value="4.1" selected>v4.1 · Full-World Burrow</option>
+          <option value="4.0">v4.0 · Original (85% Out)</option>
+        </select>
         <select id="seed-select" class="ctrl-select" aria-label="Seed">
           <option value="101" selected>Seed 101</option>
           <option value="202">Seed 202</option>
@@ -657,9 +678,9 @@
       <div class="panel">
         <div class="panel-bar">
           <span class="panel-bar-title">
-            Blind Test-Bench World 04 (Manipulation &amp; Patience Lab)
+            <span id="world-bar-name">Blind Test-Bench World 04.1 (Manipulation &amp; Patience Lab)</span>
             <span id="world-day-pill" class="day-pill">Day 0</span>
-            <span id="world-carry-pill" class="carry-pill" style="display:none">HOLDING POTATO · 0.7×</span>
+            <span id="world-carry-pill" class="carry-pill" style="visibility:hidden">HOLDING POTATO · HEAT 100%</span>
           </span>
           <span id="world-clock" class="panel-bar-tag">Day 0 · t = 0.0s · Daylight (0.15)</span>
         </div>
@@ -678,7 +699,7 @@
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Burrow Deliveries</div>
-              <div id="kpi-del" class="kpi-val">0<span class="kpi-sub">0 no-snack</span></div>
+              <div id="kpi-del" class="kpi-val">0<span class="kpi-sub">0 out · 0 0-snk</span></div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Marshmallow Delayed</div>
@@ -719,7 +740,7 @@
               <div class="curr-pills">
                 <span id="curr-cls-pill" class="curr-pill c1-active">C1 · L0 · 30px</span>
                 <span id="curr-type-pill" class="curr-pill trial-standard">STANDARD</span>
-                <span id="curr-pause-pill" class="curr-pill trial-paused" style="display:none">PAUSED</span>
+                <span id="curr-pause-pill" class="curr-pill trial-paused" style="visibility:hidden">PAUSED</span>
               </div>
             </div>
 
@@ -1042,6 +1063,7 @@
     let speedMult = 1;
     let observerVisible = true;
     let currentSeed = 101;
+    let currentLabVersion = '4.1';
     let draftSchedule = DEFAULT_SCHEDULE.map((e) => ({ ...e }));
     let activeSchedule = DEFAULT_SCHEDULE.map((e) => ({ ...e }));
     let scheduleDirty = false;
@@ -1168,8 +1190,9 @@
 
     let lastSeqSig = '';
 
-    function initRun(seed, schedule = activeSchedule) {
+    function initRun(seed, schedule = activeSchedule, labVersion = currentLabVersion) {
       currentSeed = seed;
+      currentLabVersion = labVersion;
       activeSchedule = schedule.map((e) => ({ ...e }));
       draftSchedule = schedule.map((e) => ({ ...e }));
       scheduleDirty = false;
@@ -1178,7 +1201,12 @@
       c3HungryDelayed = 0;
       c3HungryTotal = 0;
 
-      world = new ManipulationLabWorld(createManipulationLabConfig({ seed, schedule: activeSchedule }));
+      document.getElementById('world-bar-name').textContent =
+        `Blind Test-Bench World 0${currentLabVersion} (Manipulation & Patience Lab)`;
+
+      world = new ManipulationLabWorld(
+        createManipulationLabConfig({ seed, schedule: activeSchedule, lab_version: currentLabVersion }),
+      );
       organism = new MVPFullOrganism(
         createPortConfig({ num_actuators: 4, num_sensors: 7, num_proprio: 4, dt: 1.0 / 60.0, seed }),
         '1.1',
@@ -1252,9 +1280,11 @@
         titleTxt = 'C1 (Eat Food vs. Grab Potato): Knee-Stopped Distance Ramp (30 → 318px)';
         ticks = [{ v: 100, l: '100' }, { v: 200, l: '200' }, { v: 300, l: '300' }, { v: 400, l: '400' }];
       } else if (cid === 'c2') {
-        yMax = 100.0; unitLbl = '%'; primaryColor = '#10b981';
-        titleTxt = 'C2 (Shrinking Burrow): Area Shrinks 85% → 1.4% (1×1) · Hold Snack Fades → 0';
-        ticks = [{ v: 20, l: '20%' }, { v: 40, l: '40%' }, { v: 60, l: '60%' }, { v: 85, l: '85%' }];
+        yMax = 105.0; unitLbl = '%'; primaryColor = '#10b981';
+        titleTxt = cur.lab_version === '4.1'
+          ? 'C2 v4.1: 100% Full-World Burrow (L0–L2 Inside) → Outside Large → 1×1 (1.4%)'
+          : 'C2 v4.0: Shrinking Burrow 85% → 1.4% (1×1) · Hold Snack Fades → 0';
+        ticks = [{ v: 25, l: '25%' }, { v: 50, l: '50%' }, { v: 75, l: '75%' }, { v: 100, l: '100%' }];
       } else {
         yMax = 24.0; unitLbl = 's'; primaryColor = '#a855f7';
         titleTxt = 'C3 (Marshmallow Gate): Gate Delay 0s → 16s (2× → 3× Delayed Payoff)';
@@ -1280,6 +1310,26 @@
       currCtx.beginPath();
       currCtx.moveTo(padL, padT); currCtx.lineTo(padL, padT + plotH); currCtx.lineTo(w - padR, padT + plotH);
       currCtx.stroke();
+
+      // v4.1 Inside-Burrow (L0..L2) vs Outside-Carry (L3..L8) divider on C2 chart
+      if (cid === 'c2' && cur.lab_version === '4.1' && pts.length >= 4) {
+        const xDiv = mapX((pts[2].x + pts[3].x) * 0.5);
+        currCtx.save();
+        currCtx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        currCtx.lineWidth = 1.2;
+        currCtx.setLineDash([4, 3]);
+        currCtx.beginPath();
+        currCtx.moveTo(xDiv, padT);
+        currCtx.lineTo(xDiv, padT + plotH);
+        currCtx.stroke();
+        currCtx.setLineDash([]);
+        currCtx.fillStyle = isLight ? '#b45309' : '#fbbf24';
+        currCtx.font = '700 8.5px "JetBrains Mono", monospace';
+        currCtx.textAlign = 'left';
+        currCtx.textBaseline = 'top';
+        currCtx.fillText('OUTSIDE →', xDiv + 4, padT + 2);
+        currCtx.restore();
+      }
 
       currCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
       currCtx.textAlign = 'left'; currCtx.textBaseline = 'top';
@@ -1400,11 +1450,20 @@
         ctx.font = '700 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
-        const lbl = zw <= 62 ? '1×1 BURROW' : `BURROW · ${Math.round(areaPct)}%`;
+        const isFullWorld = areaPct >= 99.5;
+        const isInsideTrial = tel.curriculum.trial_subtype === 'deliver_in';
+        const lbl = isFullWorld
+          ? 'FULL-WORLD BURROW · 100%'
+          : (zw <= 62 ? '1×1 BURROW' : `BURROW · ${Math.round(areaPct)}%`);
         ctx.fillText(lbl, zx + zw * 0.5, zy + 7);
         if (zw >= 110) {
           ctx.font = '500 8.5px "JetBrains Mono", monospace';
-          ctx.fillText(`${Math.round(zw)}×${Math.round(zh)}px · DROP POTATO HERE`, zx + zw * 0.5, zy + 20);
+          const subLbl = isFullWorld
+            ? 'DROP POTATO ANYWHERE = +0.36 MEAL'
+            : (isInsideTrial
+              ? `${Math.round(zw)}×${Math.round(zh)}px · POTATO INSIDE · DROP HERE`
+              : `${Math.round(zw)}×${Math.round(zh)}px · CARRY IN & DROP`);
+          ctx.fillText(subLbl, zx + zw * 0.5, zy + 20);
         }
         ctx.restore();
       }
@@ -1635,11 +1694,11 @@
       const dayLabel = ph < 0.5 ? 'Daylight' : 'Night';
       document.getElementById('world-day-pill').textContent = `Day ${tel.day}`;
       const carryEl = document.getElementById('world-carry-pill');
-      carryEl.style.display = tel.carrying ? '' : 'none';
+      carryEl.style.visibility = tel.carrying ? 'visible' : 'hidden';
       if (tel.carrying) {
         const held = tel.items.find((it) => it.held);
         const hPct = held ? Math.round(held.heat * 100) : 0;
-        carryEl.textContent = `HOLDING POTATO · HEAT ${hPct}%`;
+        carryEl.textContent = `HOLDING POTATO · HEAT ${String(hPct).padStart(3, ' ')}%`;
       }
       document.getElementById('world-clock').textContent =
         `Day ${tel.day} · t = ${tel.time.toFixed(1)}s · ${dayLabel} (${ph.toFixed(2)})`;
@@ -1649,7 +1708,7 @@
       document.getElementById('kpi-grab').innerHTML =
         `${tel.potato_grabs}<span class="kpi-sub">${tel.hold_milestones_paid} hold snacks</span>`;
       document.getElementById('kpi-del').innerHTML =
-        `${tel.burrow_deliveries}<span class="kpi-sub">${tel.burrow_deliveries_no_snack} no-snack</span>`;
+        `${tel.burrow_deliveries}<span class="kpi-sub">${tel.burrow_deliveries_outside} out · ${tel.burrow_deliveries_no_snack} 0-snk</span>`;
       const c3Tot = tel.c3_delayed_choices + tel.c3_immediate_choices;
       document.getElementById('kpi-c3').innerHTML = c3Tot > 0
         ? `${Math.round(tel.c3_delayed_rate * 100)}%<span class="kpi-sub">${tel.c3_delayed_choices}/${c3Tot} waited</span>`
@@ -1681,8 +1740,9 @@
         currDot.style.background = '#10b981';
         clsPill.className = 'curr-pill c2-active';
         const areaPct = Math.round(tel.zone.area_pct);
+        const stageLbl = cur.c2_step && cur.c2_step.stage ? cur.c2_step.stage : 'Burrow';
         const hSnk = cur.c2_step ? cur.c2_step.hold_snack.toFixed(2) : '0.00';
-        clsPill.textContent = `C2 · L${cur.lesson_idx} · Burrow ${areaPct}% (Hold +${hSnk})`;
+        clsPill.textContent = `C2 · L${cur.lesson_idx} · ${areaPct}% · ${stageLbl} (+${hSnk})`;
       } else {
         currDot.style.background = '#a855f7';
         clsPill.className = 'curr-pill c3-active';
@@ -1691,7 +1751,7 @@
 
       typePill.textContent = cur.in_delay ? 'REST DELAY' : cur.trial_type.toUpperCase();
       typePill.className = cur.in_delay ? 'curr-pill trial-paused' : `curr-pill trial-${cur.trial_type}`;
-      pausePill.style.display = cur.trial_paused && !cur.in_delay ? '' : 'none';
+      pausePill.style.visibility = cur.trial_paused && !cur.in_delay ? 'visible' : 'hidden';
 
       const pctPass = Math.round(cur.pass_rate * 100);
       document.getElementById('curr-pass-txt').textContent = `${cur.window_passes} / ${cur.window_len} (${pctPass}%)`;
@@ -1813,10 +1873,12 @@
       });
     });
 
+    const versionSelect = document.getElementById('version-select');
+    versionSelect.addEventListener('change', () => initRun(currentSeed, activeSchedule, versionSelect.value));
     const seedSelect = document.getElementById('seed-select');
-    seedSelect.addEventListener('change', () => initRun(Number(seedSelect.value), activeSchedule));
-    document.getElementById('btn-reset').addEventListener('click', () => initRun(currentSeed, activeSchedule));
-    btnApplySeq.addEventListener('click', () => initRun(currentSeed, draftSchedule));
+    seedSelect.addEventListener('change', () => initRun(Number(seedSelect.value), activeSchedule, currentLabVersion));
+    document.getElementById('btn-reset').addEventListener('click', () => initRun(currentSeed, activeSchedule, currentLabVersion));
+    btnApplySeq.addEventListener('click', () => initRun(currentSeed, draftSchedule, currentLabVersion));
 
     document.querySelectorAll('.preset-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

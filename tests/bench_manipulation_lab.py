@@ -1,10 +1,13 @@
-"""Multi-seed Modular Curriculum Benchmark for Demo 04 (Manipulation & Delayed-Gratification Lab).
+"""Multi-seed Modular Curriculum Benchmark for Demo 04.1 (Manipulation & Delayed-Gratification Lab).
 
-Evaluates the unmodified `MVP-Full v1.1` organism across four modular sequencer configurations:
-  1. Default Sequence (`C1 -> C2 -> C3`, 0s delay): Ascending Eat/Grab -> Shrinking Burrow -> Marshmallow
-  2. Solo Class 2 (`C2` only): Isolates Cooling Hot-Potato hold milestones + Shrinking Burrow (85% -> 1x1)
-  3. Solo Class 3 (`C3` only): Isolates Marshmallow Gate delayed choice + observer-only Sated vs. Hungry split
-  4. Rest-Delayed Sequence (`C1 -> 1.0d Rest -> C2 -> 1.0d Rest -> C3`): Tests configurable post-class rest periods
+Evaluates the unmodified `MVP-Full v1.1` organism across five modular configurations,
+including a head-to-head A/B comparison of `v4.1` (full-world burrow backward chaining)
+versus `v4.0` (original 85% outside burrow):
+  1. v4.1 Default Ascending (`C1 -> C2 -> C3`, 0s delay)
+  2. v4.1 Solo Class 2 (100% Full-World -> Inside Rim -> Outside Large -> 1x1)
+  3. v4.0 Solo Class 2 (Original 85% Outside -> 1x1, A/B control)
+  4. v4.1 Solo Class 3 (Marshmallow Gate · Sated vs. Hungry observer split)
+  5. v4.1 Rest-Delayed Ascending (`C1 -> 1.0d Rest -> C2 -> 1.0d Rest -> C3`)
 
 Defaults to the parity-verified ES Module JS engine (`max_rel_diff = 2.3e-13`) for fast multi-decade
 simulation, with `--engine python` available for pure-Python execution.
@@ -29,7 +32,8 @@ from worlds.manipulation_lab.python import ManipulationLabConfig, ManipulationLa
 
 PRESETS = [
     (
-        "1. Default Ascending (C1 -> C2 -> C3, 0s delay)",
+        "1. v4.1 Default Ascending (C1 -> C2 -> C3, 0s delay)",
+        "4.1",
         [
             {"id": "c1", "enabled": True, "delay_after_sec": 0.0},
             {"id": "c2", "enabled": True, "delay_after_sec": 0.0},
@@ -37,7 +41,8 @@ PRESETS = [
         ],
     ),
     (
-        "2. Solo Class 2 (Cooling Potato & Shrinking Burrow)",
+        "2. v4.1 Solo Class 2 (100% Full-World -> Inside Rim -> Outside -> 1x1)",
+        "4.1",
         [
             {"id": "c1", "enabled": False, "delay_after_sec": 0.0},
             {"id": "c2", "enabled": True, "delay_after_sec": 0.0},
@@ -45,7 +50,17 @@ PRESETS = [
         ],
     ),
     (
-        "3. Solo Class 3 (Marshmallow Gate · Sated vs. Hungry)",
+        "3. v4.0 Solo Class 2 (Legacy 85% Outside -> 1x1 A/B Control)",
+        "4.0",
+        [
+            {"id": "c1", "enabled": False, "delay_after_sec": 0.0},
+            {"id": "c2", "enabled": True, "delay_after_sec": 0.0},
+            {"id": "c3", "enabled": False, "delay_after_sec": 0.0},
+        ],
+    ),
+    (
+        "4. v4.1 Solo Class 3 (Marshmallow Gate · Sated vs. Hungry)",
+        "4.1",
         [
             {"id": "c1", "enabled": False, "delay_after_sec": 0.0},
             {"id": "c2", "enabled": False, "delay_after_sec": 0.0},
@@ -53,7 +68,8 @@ PRESETS = [
         ],
     ),
     (
-        "4. Rest-Delayed Ascending (C1 -> 1.0d -> C2 -> 1.0d -> C3)",
+        "5. v4.1 Rest-Delayed Ascending (C1 -> 1.0d -> C2 -> 1.0d -> C3)",
+        "4.1",
         [
             {"id": "c1", "enabled": True, "delay_after_sec": 150.0},
             {"id": "c2", "enabled": True, "delay_after_sec": 150.0},
@@ -63,7 +79,7 @@ PRESETS = [
 ]
 
 
-def run_js_preset(schedule: List[Dict[str, Any]], seeds: List[int], days: float) -> List[Dict[str, Any]]:
+def run_js_preset(lab_version: str, schedule: List[Dict[str, Any]], seeds: List[int], days: float) -> List[Dict[str, Any]]:
     js_code = f"""
 import {{ createPortConfig, BlackBoxAgent }} from './organism/js/interface.js';
 import {{ MVPFullOrganism }} from './organism/js/mvp_full.js';
@@ -71,10 +87,11 @@ import {{ ManipulationLabWorld, createManipulationLabConfig }} from './worlds/ma
 
 const seeds = {json.dumps(seeds)};
 const schedule = {json.dumps(schedule)};
+const labVersion = {json.dumps(lab_version)};
 const ticks = Math.round({days} * 150 * 60);
 const out = [];
 for (const seed of seeds) {{
-  const world = new ManipulationLabWorld(createManipulationLabConfig({{ seed, schedule }}));
+  const world = new ManipulationLabWorld(createManipulationLabConfig({{ seed, schedule, lab_version: labVersion }}));
   const org = new MVPFullOrganism(
     createPortConfig({{ num_actuators: 4, num_sensors: 7, num_proprio: 4, dt: 1.0 / 60.0, seed }}),
     '1.1',
@@ -82,11 +99,12 @@ for (const seed of seeds) {{
   const bb = new BlackBoxAgent(org);
   let t = null;
   let c3SatDel = 0, c3SatTot = 0, c3HunDel = 0, c3HunTot = 0;
-  let maxC2L = -1, maxC3L = -1;
+  let minAreaPct = 100.0;
   for (let i = 0; i < ticks; i++) {{
     t = world.step(bb);
-    if (t.curriculum.current_class === 'c2' && t.curriculum.lesson_idx > maxC2L) maxC2L = t.curriculum.lesson_idx;
-    if (t.curriculum.current_class === 'c3' && t.curriculum.lesson_idx > maxC3L) maxC3L = t.curriculum.lesson_idx;
+    if (t.curriculum.current_class === 'c2' && t.zone.active && t.zone.area_pct < minAreaPct) {{
+      minAreaPct = t.zone.area_pct;
+    }}
     if (t.last_event === 'chose_delayed' || t.last_event === 'chose_immediate') {{
       const satedBefore = org.inspect().b0a.e_fast >= 0.65;
       const isDel = t.last_event === 'chose_delayed';
@@ -95,12 +113,15 @@ for (const seed of seeds) {{
     }}
   }}
   const ins = org.inspect();
+  const c2Step = t.curriculum.c2_step;
+  const lessonAreaPct = c2Step ? (100.0 * c2Step.w * c2Step.h) / (600.0 * 420.0) : 0.0;
   out.push({{
     seed,
+    lab_version: labVersion,
     current_class: t.curriculum.current_class,
     lesson_idx: t.curriculum.lesson_idx,
-    max_c2_l: maxC2L,
-    max_c3_l: maxC3L,
+    lesson_area_pct: lessonAreaPct,
+    min_area_pct: minAreaPct,
     graduated: t.curriculum.graduated,
     graduated_day: t.curriculum.graduated_day,
     class_completed_days: t.curriculum.class_completed_days,
@@ -108,6 +129,8 @@ for (const seed of seeds) {{
     potato_grabs: t.potato_grabs,
     hold_milestones_paid: t.hold_milestones_paid,
     burrow_deliveries: t.burrow_deliveries,
+    burrow_deliveries_inside: t.burrow_deliveries_inside,
+    burrow_deliveries_outside: t.burrow_deliveries_outside,
     burrow_deliveries_no_snack: t.burrow_deliveries_no_snack,
     c3_delayed_choices: t.c3_delayed_choices,
     c3_immediate_choices: t.c3_immediate_choices,
@@ -132,11 +155,13 @@ console.log(JSON.stringify(out));
     return json.loads(proc.stdout)
 
 
-def run_py_preset(schedule: List[Dict[str, Any]], seeds: List[int], days: float) -> List[Dict[str, Any]]:
+def run_py_preset(lab_version: str, schedule: List[Dict[str, Any]], seeds: List[int], days: float) -> List[Dict[str, Any]]:
     ticks = round(days * 150.0 * 60.0)
     out = []
     for seed in seeds:
-        world = ManipulationLabWorld(ManipulationLabConfig(seed=seed, schedule=tuple(schedule)))
+        world = ManipulationLabWorld(
+            ManipulationLabConfig(seed=seed, schedule=tuple(schedule), lab_version=lab_version)
+        )
         org = MVPFullOrganism(
             PortConfig(num_actuators=4, num_sensors=7, num_proprio=4, dt=1.0 / 60.0, seed=seed),
             version="1.1",
@@ -144,13 +169,11 @@ def run_py_preset(schedule: List[Dict[str, Any]], seeds: List[int], days: float)
         bb = BlackBoxAgent(org)
         t = None
         c3_sat_del = c3_sat_tot = c3_hun_del = c3_hun_tot = 0
-        max_c2_l = max_c3_l = -1
+        min_area_pct = 100.0
         for _ in range(ticks):
             t = world.step(bb)
-            if t["curriculum"]["current_class"] == "c2" and t["curriculum"]["lesson_idx"] > max_c2_l:
-                max_c2_l = t["curriculum"]["lesson_idx"]
-            if t["curriculum"]["current_class"] == "c3" and t["curriculum"]["lesson_idx"] > max_c3_l:
-                max_c3_l = t["curriculum"]["lesson_idx"]
+            if t["curriculum"]["current_class"] == "c2" and t["zone"]["active"] and t["zone"]["area_pct"] < min_area_pct:
+                min_area_pct = t["zone"]["area_pct"]
             if t["last_event"] in ("chose_delayed", "chose_immediate"):
                 sated_before = org.inspect()["b0a"]["e_fast"] >= 0.65
                 is_del = t["last_event"] == "chose_delayed"
@@ -163,13 +186,16 @@ def run_py_preset(schedule: List[Dict[str, Any]], seeds: List[int], days: float)
                     if is_del:
                         c3_hun_del += 1
         ins = org.inspect()
+        c2_step = t["curriculum"]["c2_step"]
+        lesson_area_pct = (100.0 * c2_step["w"] * c2_step["h"]) / (600.0 * 420.0) if c2_step else 0.0
         out.append(
             {
                 "seed": seed,
+                "lab_version": lab_version,
                 "current_class": t["curriculum"]["current_class"],
                 "lesson_idx": t["curriculum"]["lesson_idx"],
-                "max_c2_l": max_c2_l,
-                "max_c3_l": max_c3_l,
+                "lesson_area_pct": lesson_area_pct,
+                "min_area_pct": min_area_pct,
                 "graduated": t["curriculum"]["graduated"],
                 "graduated_day": t["curriculum"]["graduated_day"],
                 "class_completed_days": t["curriculum"]["class_completed_days"],
@@ -177,6 +203,8 @@ def run_py_preset(schedule: List[Dict[str, Any]], seeds: List[int], days: float)
                 "potato_grabs": t["potato_grabs"],
                 "hold_milestones_paid": t["hold_milestones_paid"],
                 "burrow_deliveries": t["burrow_deliveries"],
+                "burrow_deliveries_inside": t["burrow_deliveries_inside"],
+                "burrow_deliveries_outside": t["burrow_deliveries_outside"],
                 "burrow_deliveries_no_snack": t["burrow_deliveries_no_snack"],
                 "c3_delayed_choices": t["c3_delayed_choices"],
                 "c3_immediate_choices": t["c3_immediate_choices"],
@@ -193,7 +221,7 @@ def run_py_preset(schedule: List[Dict[str, Any]], seeds: List[int], days: float)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Demo 04 Modular Manipulation & Delayed-Gratification Benchmark")
+    parser = argparse.ArgumentParser(description="Demo 04.1 vs 04.0 Modular Manipulation & Patience Benchmark")
     parser.add_argument("--days", type=float, default=45.0, help="Simulated days per seed (1 day = 150s)")
     parser.add_argument("--engine", choices=("js", "python"), default="js")
     parser.add_argument("--seeds", type=int, nargs="+", default=[101, 202, 303, 404, 505, 606])
@@ -201,28 +229,26 @@ def main() -> int:
 
     runner = run_js_preset if args.engine == "js" else run_py_preset
     print(
-        f"=== Demo 04 · Manipulation & Delayed-Gratification Lab Benchmark "
+        f"=== Demo 04.1 vs 04.0 · Manipulation & Delayed-Gratification Lab Benchmark "
         f"({args.days:.1f} sim days, {len(args.seeds)} seeds, engine={args.engine}, unmodified MVP-Full v1.1) ===",
         flush=True,
     )
     with ThreadPoolExecutor(max_workers=len(PRESETS)) as pool:
-        futs = [pool.submit(runner, sched, args.seeds, args.days) for _, sched in PRESETS]
+        futs = [pool.submit(runner, ver, sched, args.seeds, args.days) for _, ver, sched in PRESETS]
         preset_results = [f.result() for f in futs]
 
-    for (label, _), rows in zip(PRESETS, preset_results):
+    for (label, _, _), rows in zip(PRESETS, preset_results):
         print(f"\n{label}:", flush=True)
         for r in rows:
             done = r["class_completed_days"]
             c3_tot = r["c3_delayed_choices"] + r["c3_immediate_choices"]
             c3_pct = (100.0 * r["c3_delayed_choices"] / c3_tot) if c3_tot > 0 else 0.0
-            sat_str = f"{r['c3_sat_del']}/{r['c3_sat_tot']}" if r["c3_sat_tot"] > 0 else "-"
-            hun_str = f"{r['c3_hun_del']}/{r['c3_hun_tot']}" if r["c3_hun_tot"] > 0 else "-"
+            area_tag = f"@{r['lesson_area_pct']:4.1f}%" if r["current_class"] == "c2" else ""
             print(
-                f"  seed {r['seed']}: {r['current_class'].upper()}L{r['lesson_idx']} "
-                f"(C1={done['c1']}, C2={done['c2']}, C3={done['c3']}) | "
-                f"eat={r['food_eaten']:3d} grab={r['potato_grabs']:3d} holdM={r['hold_milestones_paid']:2d} "
-                f"burrow={r['burrow_deliveries']:2d}(0sn={r['burrow_deliveries_no_snack']:2d}) | "
-                f"C3={r['c3_delayed_choices']:3d}/{c3_tot:<3d} ({c3_pct:4.1f}% · sat={sat_str} hun={hun_str}) | "
+                f"  seed {r['seed']}: {r['current_class'].upper()}L{r['lesson_idx']}{area_tag:7s} "
+                f"(C1={str(done['c1']):4s}, C2={str(done['c2']):4s}, C3={str(done['c3']):4s}) | "
+                f"burrow={r['burrow_deliveries']:3d} (in={r['burrow_deliveries_inside']:2d} out={r['burrow_deliveries_outside']:2d} 0sn={r['burrow_deliveries_no_snack']:2d}) | "
+                f"C3={r['c3_delayed_choices']:3d}/{c3_tot:<3d} ({c3_pct:4.1f}%) | "
                 f"E_f={r['e_fast']:.2f} E_s={r['e_slow']:.2f}",
                 flush=True,
             )
@@ -231,7 +257,11 @@ def main() -> int:
         c2_done = sum(1 for r in rows if r["class_completed_days"]["c2"] is not None)
         c3_done = sum(1 for r in rows if r["class_completed_days"]["c3"] is not None)
         mean_del = sum(r["burrow_deliveries"] for r in rows) / n
+        mean_in = sum(r["burrow_deliveries_inside"] for r in rows) / n
+        mean_out = sum(r["burrow_deliveries_outside"] for r in rows) / n
         mean_ns = sum(r["burrow_deliveries_no_snack"] for r in rows) / n
+        c2_rows = [r for r in rows if r["current_class"] == "c2"]
+        mean_area = (sum(r["lesson_area_pct"] for r in c2_rows) / len(c2_rows)) if c2_rows else 0.0
         tot_c3_del = sum(r["c3_delayed_choices"] for r in rows)
         tot_c3_all = sum(r["c3_delayed_choices"] + r["c3_immediate_choices"] for r in rows)
         tot_sat_del = sum(r["c3_sat_del"] for r in rows)
@@ -242,9 +272,9 @@ def main() -> int:
         sat_rate_str = f"{100.0 * tot_sat_del / tot_sat_all:.1f}%" if tot_sat_all > 0 else "n/a"
         hun_rate_str = f"{100.0 * tot_hun_del / tot_hun_all:.1f}%" if tot_hun_all > 0 else "n/a"
         print(
-            f"  -> SUMMARY: C1_grad={c1_done}/{n} C2_grad={c2_done}/{n} C3_grad={c3_done}/{n} | "
-            f"mean burrow_del={mean_del:.1f} (noSnack={mean_ns:.1f}) | "
-            f"C3 delayed={c3_rate_str} (sated={sat_rate_str}, hungry={hun_rate_str})",
+            f"  -> SUMMARY: C1={c1_done}/{n} C2={c2_done}/{n} C3={c3_done}/{n} | "
+            f"mean burrow={mean_del:.1f} (in={mean_in:.1f}, out={mean_out:.1f}, 0sn={mean_ns:.1f}) | "
+            f"end C2 area={mean_area:.1f}% | C3={c3_rate_str} (sat={sat_rate_str}, hun={hun_rate_str})",
             flush=True,
         )
     return 0
