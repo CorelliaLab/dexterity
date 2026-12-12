@@ -1,30 +1,37 @@
 """Blind Manipulation & Delayed-Gratification Lab World (Demo 04 — Canonical Python).
 
 Strictly adheres to the zero-cheat `BlackBoxAgent` boundary (`PortConfig(M=4, K=7, P=4)`)
-with zero changes to the organism core. Every sensory channel keeps a single consistent
-physical meaning across all 3 classes regardless of user-configured class order:
+with zero changes to the organism core.
 
-  Actuators (M=4): [wheel_L, wheel_R, u_grip (>+0.35 grab, <-0.35 drop), u_eat (>+0.35 eat)]
-  Proprio   (P=4): [v_fwd / max_speed, omega / max_turn, jaw_grip_pos, bite_jaw_pos]
-  Sensors   (K=7):
-    s[0], s[1] : Edible Food stereo odor (Left, Right) — distinct amber modality
-    s[2], s[3] : Hot-Potato stereo odor (Left, Right) — distinct violet modality (non-edible)
-    s[4]       : Burrow earth/nest odor (0.55 * exp(-d_edge / 195) outside -> 1.0 inside)
+Actuators (M=4): [wheel_L, wheel_R, u_grip (>+0.35 grab, <-0.35 drop), u_eat (>+0.35 eat)]
+Proprio   (P=4): [v_fwd / max_speed, omega / max_turn, jaw_grip_pos, bite_jaw_pos]
+
+Sensors (K=7):
+  v4.2 (Default — Option B Stereo Burrow Port, aligned with MVP-Full v1.1 12-pair cap):
+    s[0], s[1] : Unheld Item stereo odor (Left, Right) — pair (0,1)
+    s[2], s[3] : Burrow / Waypoint doorway stereo odor (Left, Right) — pair (2,3);
+                 min(0.92, exp(-d_doorway / 195)) outside -> (1.0, 1.0) inside
+    s[4]       : Edible-Food snout contact (1.0 within interact_radius -> u_eat)
+    s[5]       : Carry-Object snout contact (1.0 within interact_radius -> u_grip)
+    s[6]       : Jaw load (1.0 carrying object, 0.0 empty) — pairs (2,6), (3,6)
+  v4.1 / v4.0 (Legacy):
+    s[0], s[1] : Edible Food stereo odor (Left, Right)
+    s[2], s[3] : Hot-Potato stereo odor (Left, Right)
+    s[4]       : Scalar Burrow odor (0.55 * exp(-d_edge / 195) outside -> 1.0 inside)
     s[5]       : Jaw load (1.0 carrying potato, 0.0 empty)
-    s[6]       : Snout contact (1.0 within interact_radius of any unheld food or potato)
+    s[6]       : Generic snout contact (1.0 within interact_radius of any unheld item)
 
-Three Modular, Reorderable, Toggleable Classes with Configurable Post-Class Delays:
-  - `c1` (Class 1 — Eat vs. Grab): Anchored Food (u_eat feeds 0.36) + Non-edible Hot Potato
-         (u_grip picks up & holds) interleaved across a knee-stopped distance curve.
-  - `c2` (Class 2 — Cooling Hot Potato & Shrinking Burrow): Hold-duration caloric milestones
-         (0.3s -> 2.5s, fading to 0.0 once burrow reaches 2x2) + cooling cutoff + errorless
-         spatial shaping where the burrow shrinks from ~84% of the arena down to 1x1 (60x60).
-  - `c3` (Class 3 — The Marshmallow Gate): Forced-choice delayed gratification comparing
-         1x immediate ungated food vs. 2x/3x food behind a transparent non-painful timed gate
-         (0.0s -> 16.0s; randomized Left/Right; eating one side removes the other).
+Demo 04.2 Five-Grade Primary-School Decomposition (reorderable, toggleable, post-grade delays):
+  - `g1` (Grade 1 — Eat vs. Grab): Item stereo chemotaxis + Food touch (u_eat) vs Object touch (u_grip).
+  - `g2` (Grade 2 — Hold Still): Pure grip endurance (0.35s -> 4.0s) with Trainer Take-Away (no hot-potato).
+  - `g3` (Grade 3 — Carry to Waypoint): Stereo Waypoint carrying down to 2x2 (1x1 zingers), Trainer Take-Away,
+         and clean Start-Line Reset to prevent empty-burrow Conditioned Place Preference (CPP).
+  - `g4` (Grade 4 — Drop at Burrow & Relay): Contextual release inside burrow (zero hold snacks), shrinking
+         from inside-drop -> 2x2 Free-Drop (no reset) -> 2x2 & 1x1 2-Object Relay.
+  - `g5` (Grade 5 — The Marshmallow Gate): Forced-choice delayed gratification (1x now vs 2x/3x behind 0->16s gate).
 
-Ethical Invariant (LIMA): `Observation.pain` is reserved EXCLUSIVELY for outer wall impacts
-(never coaching failures, never drops, never bumping the transparent Marshmallow Gate).
+Legacy v4.1 / v4.0 preserve the original 3-class (`c1`, `c2`, `c3`) lab identically.
+Ethical Invariant (LIMA): `Observation.pain` is reserved EXCLUSIVELY for outer wall impacts.
 """
 
 from __future__ import annotations
@@ -37,6 +44,7 @@ from organism.python.interface import BlackBoxAgent, Observation, PortConfig
 from organism.python.prng import Mulberry32
 
 CLASS_META: Dict[str, Dict[str, str]] = {
+    # Legacy v4.0 / v4.1 3-class IDs
     "c1": {
         "code": "C1",
         "name": "Eat vs. Grab",
@@ -47,7 +55,7 @@ CLASS_META: Dict[str, Dict[str, str]] = {
         "code": "C2",
         "name": "Potato & Shrinking Burrow",
         "short": "Shrinking Burrow",
-        "summary": "Cooling hot-potato hold milestones + burrow shrinks 84% -> 1x1",
+        "summary": "Cooling hot-potato hold milestones + burrow shrinks 100%/85% -> 1x1",
     },
     "c3": {
         "code": "C3",
@@ -55,19 +63,56 @@ CLASS_META: Dict[str, Dict[str, str]] = {
         "short": "Marshmallow Gate",
         "summary": "Forced-choice 1x now vs. 2x/3x behind non-painful timed gate",
     },
+    # Demo 04.2 5-Grade Primary-School Decomposition IDs
+    "g1": {
+        "code": "G1",
+        "name": "Eat vs. Grab",
+        "short": "Eat / Grab",
+        "summary": "Stereo item chemotaxis + Food touch (u_eat) vs. Object touch (u_grip)",
+    },
+    "g2": {
+        "code": "G2",
+        "name": "Hold Still (Endurance)",
+        "short": "Pure Hold",
+        "summary": "Pure grip inhibition 0.35s -> 4.0s with Trainer Take-Away (no hot-potato)",
+    },
+    "g3": {
+        "code": "G3",
+        "name": "Carry to Waypoint",
+        "short": "Stereo Carry",
+        "summary": "Carry along stereo Waypoint scent (s[2..3]) to 2x2 with Trainer Take-Away",
+    },
+    "g4": {
+        "code": "G4",
+        "name": "Drop at Burrow & Relay",
+        "short": "Drop & Relay",
+        "summary": "Contextual release inside Burrow (0 snacks) shrinking to 2x2/1x1 + 2x Relay",
+    },
+    "g5": {
+        "code": "G5",
+        "name": "Marshmallow Gate",
+        "short": "Marshmallow Gate",
+        "summary": "Forced-choice 1x now vs. 2x/3x behind non-painful timed gate (0 -> 16s)",
+    },
 }
 
-DEFAULT_SCHEDULE: Tuple[Dict[str, Any], ...] = (
+DEFAULT_SCHEDULE_V40: Tuple[Dict[str, Any], ...] = (
     {"id": "c1", "enabled": True, "delay_after_sec": 0.0},
     {"id": "c2", "enabled": True, "delay_after_sec": 0.0},
     {"id": "c3", "enabled": True, "delay_after_sec": 0.0},
 )
 
-# Class 2 shrinking burrow ladders (anchored at top-right corner x=600, y=0):
-# Signed `edge_d`: negative = potato spawns INSIDE burrow (|edge_d| px from inner edge);
-#                  positive = potato spawns OUTSIDE burrow (edge_d px outside border).
+DEFAULT_SCHEDULE_V42: Tuple[Dict[str, Any], ...] = (
+    {"id": "g1", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g2", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g3", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g4", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g5", "enabled": True, "delay_after_sec": 0.0},
+)
 
-# v4.0 (original): 7 lessons starting outside an 85% burrow
+DEFAULT_SCHEDULE: Tuple[Dict[str, Any], ...] = DEFAULT_SCHEDULE_V42
+
+# Legacy v4.0 / v4.1 Class 2 shrinking burrow ladders (anchored at top-right corner x=600, y=0)
 C2_LADDER_V40: Tuple[Dict[str, Any], ...] = (
     {"w": 510.0, "h": 420.0, "hold_sec": 0.30, "hold_snack": 0.14, "edge_d": 24.0, "stage": "Outside (85%)"},
     {"w": 440.0, "h": 380.0, "hold_sec": 0.75, "hold_snack": 0.11, "edge_d": 36.0, "stage": "Outside (66%)"},
@@ -78,11 +123,6 @@ C2_LADDER_V40: Tuple[Dict[str, Any], ...] = (
     {"w": 60.0, "h": 60.0, "hold_sec": 2.80, "hold_snack": 0.00, "edge_d": 162.0, "stage": "1x1 (No Snack)"},
 )
 
-# v4.1 (default): 9-lesson errorless backward-chaining progression:
-#   L0:      100% full-world burrow (can't miss; pure Grab -> Drop-in-Burrow = +0.36 meal)
-#   L1..L2:  Shrink burrow while shifting potato toward the inner burrow edge (0 hold snack)
-#   L3..L4:  Move potato OUTSIDE while keeping the burrow large (66% -> 54%)
-#   L5..L8:  Shrink burrow toward 1x1 (60x60) while moving potato farther away & fading hold snack to 0
 C2_LADDER_V41: Tuple[Dict[str, Any], ...] = (
     {"w": 600.0, "h": 420.0, "hold_sec": 0.00, "hold_snack": 0.00, "edge_d": -150.0, "stage": "Full-World Burrow"},
     {"w": 520.0, "h": 420.0, "hold_sec": 0.00, "hold_snack": 0.00, "edge_d": -70.0, "stage": "Inside -> Edge"},
@@ -97,7 +137,34 @@ C2_LADDER_V41: Tuple[Dict[str, Any], ...] = (
 
 C2_LADDER: Tuple[Dict[str, Any], ...] = C2_LADDER_V41
 
-# Class 3 Marshmallow Gate ladder (delay in seconds, delayed quantity 2x -> 3x)
+# Demo 04.2 Primary-School Decomposition Ladders
+G2_LADDER: Tuple[Dict[str, Any], ...] = (
+    {"hold_sec": 0.35, "stage": "Quick Hold"},
+    {"hold_sec": 0.85, "stage": "Short Hold"},
+    {"hold_sec": 1.60, "stage": "Steady Hold"},
+    {"hold_sec": 2.70, "stage": "Long Hold"},
+    {"hold_sec": 4.00, "stage": "Fluent Hold"},
+)
+
+G3_LADDER: Tuple[Dict[str, Any], ...] = (
+    {"w": 380.0, "h": 340.0, "edge_d": 18.0, "stage": "Wide Waypoint"},
+    {"w": 260.0, "h": 240.0, "edge_d": 40.0, "stage": "Medium Waypoint"},
+    {"w": 180.0, "h": 180.0, "edge_d": 66.0, "stage": "Compact Waypoint"},
+    {"w": 120.0, "h": 120.0, "edge_d": 96.0, "stage": "2x2 Waypoint"},
+)
+G3_ZINGER_1X1: Dict[str, Any] = {"w": 60.0, "h": 60.0, "edge_d": 124.0, "stage": "1x1 Zinger"}
+
+G4_LADDER: Tuple[Dict[str, Any], ...] = (
+    {"w": 500.0, "h": 400.0, "edge_d": -60.0, "relay": 1, "start_reset": True, "stage": "Inside Drop"},
+    {"w": 360.0, "h": 320.0, "edge_d": 18.0, "relay": 1, "start_reset": True, "stage": "Just Outside"},
+    {"w": 240.0, "h": 220.0, "edge_d": 42.0, "relay": 1, "start_reset": True, "stage": "Medium Carry"},
+    {"w": 160.0, "h": 160.0, "edge_d": 68.0, "relay": 1, "start_reset": True, "stage": "Small Carry"},
+    {"w": 120.0, "h": 120.0, "edge_d": 96.0, "relay": 1, "start_reset": False, "stage": "2x2 Free-Drop"},
+    {"w": 120.0, "h": 120.0, "edge_d": 96.0, "relay": 2, "start_reset": False, "stage": "2x2 Relay (2x)"},
+    {"w": 60.0, "h": 60.0, "edge_d": 120.0, "relay": 2, "start_reset": False, "stage": "1x1 Relay (2x)"},
+)
+
+# Marshmallow Gate ladder (shared by C3 in v4.0/4.1 and G5 in v4.2)
 C3_LADDER: Tuple[Dict[str, float], ...] = (
     {"delay_sec": 0.0, "delayed_count": 2},
     {"delay_sec": 1.5, "delayed_count": 2},
@@ -124,9 +191,9 @@ class WorldItem:
     y: float
     anchored: bool = False
     held: bool = False
-    side: str = ""  # "", "immediate", "delayed" (Class 3)
+    side: str = ""  # "", "immediate", "delayed" (Marshmallow Gate)
     hold_time: float = 0.0
-    heat: float = 1.0  # 1.0 hot -> 0.0 cooled (Class 2 potato)
+    heat: float = 1.0  # 1.0 hot -> 0.0 cooled (v4.0/v4.1 C2 potato)
     milestone_paid: bool = False
     release_cd: float = 0.0
 
@@ -149,6 +216,7 @@ class ManipulationLabConfig:
     food_energy: float = 0.36
     c1_grab_snack: float = 0.30
     c2_drop_energy: float = 0.36
+    relay_first_energy: float = 0.16
     potato_cool_sec: float = 4.5
     day_period_sec: float = 150.0
     grab_threshold: float = 0.35
@@ -157,7 +225,7 @@ class ManipulationLabConfig:
     dt: float = 1.0 / 60.0
     seed: int = 101
 
-    # Knee-stopped log progression for Class 1 distance & lesson mastery gates
+    # Knee-stopped log progression for distance & lesson mastery gates
     x_max: float = 100.0
     log_k: float = 0.08
     spacing_power: float = 1.85
@@ -172,14 +240,26 @@ class ManipulationLabConfig:
     curveball_prob: float = 0.15
     zinger_prob: float = 0.10
 
-    # Flexible ordered curriculum schedule: list of {"id": "c1"|"c2"|"c3", "enabled": bool, "delay_after_sec": float}
-    schedule: Tuple[Dict[str, Any], ...] = field(default_factory=lambda: DEFAULT_SCHEDULE)
-    # World revision: "4.1" (default: full-world burrow backward chaining) | "4.0" (original 85% outside)
-    lab_version: str = "4.1"
+    # Flexible ordered curriculum schedule (None -> auto-selects default for lab_version)
+    schedule: Optional[Tuple[Dict[str, Any], ...]] = None
+    # World revision: "4.2" (5-Grade Primary-School + Stereo Burrow) | "4.1" | "4.0"
+    lab_version: str = "4.2"
 
 
-def _normalize_schedule(raw: Any) -> List[Dict[str, Any]]:
-    valid_ids = {"c1", "c2", "c3"}
+def _resolve_lab_version(raw: Any) -> str:
+    s = str(raw)
+    if s in ("4.0", "4.1", "4.2"):
+        return s
+    return "4.2"
+
+
+def _default_schedule_for(lab_version: str) -> Tuple[Dict[str, Any], ...]:
+    return DEFAULT_SCHEDULE_V42 if lab_version == "4.2" else DEFAULT_SCHEDULE_V40
+
+
+def _normalize_schedule(raw: Any, lab_version: str = "4.2") -> List[Dict[str, Any]]:
+    defaults = _default_schedule_for(lab_version)
+    valid_ids = {d["id"] for d in defaults}
     out: List[Dict[str, Any]] = []
     seen = set()
     if raw:
@@ -194,7 +274,7 @@ def _normalize_schedule(raw: Any) -> List[Dict[str, Any]]:
                         "delay_after_sec": max(0.0, float(entry.get("delay_after_sec", 0.0))),
                     }
                 )
-    for d in DEFAULT_SCHEDULE:
+    for d in defaults:
         if d["id"] not in seen:
             out.append(dict(d))
     if not any(e["enabled"] for e in out):
@@ -203,7 +283,7 @@ def _normalize_schedule(raw: Any) -> List[Dict[str, Any]]:
 
 
 def _get_c2_ladder(lab_version: str) -> Tuple[Dict[str, Any], ...]:
-    return C2_LADDER_V40 if str(lab_version) == "4.0" else C2_LADDER_V41
+    return C2_LADDER_V40 if lab_version == "4.0" else C2_LADDER_V41
 
 
 def _build_c1_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
@@ -220,8 +300,8 @@ def _build_c1_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
     return pts
 
 
-def _build_c2_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
-    ladder = _get_c2_ladder(c.lab_version)
+def _build_c2_curve(c: ManipulationLabConfig, lab_version: str) -> List[Dict[str, Any]]:
+    ladder = _get_c2_ladder(lab_version)
     n = len(ladder)
     x_end = c.x_max * c.knee_stop_frac
     arena_area = c.width * c.height
@@ -241,6 +321,52 @@ def _build_c2_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
                 "hold_sec": step["hold_sec"],
                 "hold_snack": step["hold_snack"],
                 "edge_d": step["edge_d"],
+                "stage": step["stage"],
+            }
+        )
+    return pts
+
+
+def _build_g2_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
+    n = len(G2_LADDER)
+    x_end = c.x_max * c.knee_stop_frac
+    max_h = max(1.0, G2_LADDER[-1]["hold_sec"])
+    pts: List[Dict[str, Any]] = []
+    for idx, step in enumerate(G2_LADDER):
+        frac = float(idx) / float(n - 1)
+        x_val = x_end * (frac ** 1.35)
+        pts.append(
+            {
+                "lesson_idx": idx,
+                "x": x_val,
+                "y_frac": step["hold_sec"] / max_h,
+                "value": step["hold_sec"],
+                "hold_sec": step["hold_sec"],
+                "stage": step["stage"],
+            }
+        )
+    return pts
+
+
+def _build_zone_ladder_curve(c: ManipulationLabConfig, ladder: Tuple[Dict[str, Any], ...]) -> List[Dict[str, Any]]:
+    n = len(ladder)
+    x_end = c.x_max * c.knee_stop_frac
+    arena_area = c.width * c.height
+    pts: List[Dict[str, Any]] = []
+    for idx, step in enumerate(ladder):
+        frac = float(idx) / float(n - 1)
+        x_val = x_end * (frac ** 1.30)
+        area_pct = 100.0 * (step["w"] * step["h"]) / arena_area
+        pts.append(
+            {
+                "lesson_idx": idx,
+                "x": x_val,
+                "y_frac": 1.0 - area_pct / 100.0,
+                "value": area_pct,
+                "w": step["w"],
+                "h": step["h"],
+                "edge_d": step["edge_d"],
+                "relay": step.get("relay", 1),
                 "stage": step["stage"],
             }
         )
@@ -268,18 +394,21 @@ def _build_c3_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
 
 
 class ManipulationLabWorld:
-    """Demo 04 Blind World: Reorderable 3-Class Manipulation & Delayed-Gratification Lab."""
+    """Demo 04 Blind World: Reorderable Manipulation & Delayed-Gratification Lab (v4.2 / v4.1 / v4.0)."""
 
     PORT_SPEC = PortConfig(num_actuators=4, num_sensors=7, num_proprio=4)
 
     def __init__(self, config: ManipulationLabConfig | None = None) -> None:
         self.config = config or ManipulationLabConfig()
-        self.lab_version: str = "4.0" if str(self.config.lab_version) == "4.0" else "4.1"
+        self.lab_version: str = _resolve_lab_version(self.config.lab_version)
         self._c2_ladder: Tuple[Dict[str, Any], ...] = _get_c2_ladder(self.lab_version)
         self._rng = Mulberry32(self.config.seed)
         self._c1_curve = _build_c1_curve(self.config)
-        self._c2_curve = _build_c2_curve(self.config)
+        self._c2_curve = _build_c2_curve(self.config, self.lab_version)
         self._c3_curve = _build_c3_curve(self.config)
+        self._g2_curve = _build_g2_curve(self.config)
+        self._g3_curve = _build_zone_ladder_curve(self.config, G3_LADDER)
+        self._g4_curve = _build_zone_ladder_curve(self.config, G4_LADDER)
         self.reset()
 
     def reset(self, seed: int | None = None, schedule: Any = None) -> None:
@@ -290,7 +419,7 @@ class ManipulationLabWorld:
 
         c = self.config
         raw_sched = schedule if schedule is not None else c.schedule
-        self.schedule: List[Dict[str, Any]] = _normalize_schedule(raw_sched)
+        self.schedule: List[Dict[str, Any]] = _normalize_schedule(raw_sched, self.lab_version)
         self.enabled_sequence: List[Dict[str, Any]] = [e for e in self.schedule if e["enabled"]]
 
         self.tick: int = 0
@@ -332,7 +461,7 @@ class ManipulationLabWorld:
         self.current_class: str = self.enabled_sequence[0]["id"]
         self.graduated: bool = False
         self.graduated_day: Optional[int] = None
-        self.class_completed_days: Dict[str, Optional[int]] = {"c1": None, "c2": None, "c3": None}
+        self.class_completed_days: Dict[str, Optional[int]] = {e["id"]: None for e in self.schedule}
         self.in_delay: bool = False
         self.delay_remaining: float = 0.0
         self.delay_total: float = 0.0
@@ -346,13 +475,16 @@ class ManipulationLabWorld:
         self.recent_trials: List[Dict[str, Any]] = []
         self.promotion_history: List[Dict[str, Any]] = []
         self.trial_type: str = "standard"
-        self.trial_subtype: str = "food"  # c1: "food"|"potato", c2: "deliver", c3: "choice"
+        self.trial_subtype: str = "food"
         self.trial_target_val: float = 30.0
         self.trial_active_time: float = 0.0
         self.trial_time_limit: float = 15.0
         self.trial_paused: bool = False
         self._still_streak: float = 0.0
         self._c1_trial_counter: int = 0
+        self._g2_target_hold: float = 0.35
+        self._relay_remaining: int = 1
+        self._g4_active_step: Optional[Dict[str, Any]] = None
 
         # Wire observables
         self.last_actuators: List[float] = [0.0, 0.0, 0.0, 0.0]
@@ -369,10 +501,15 @@ class ManipulationLabWorld:
         self.potato_grabs: int = 0
         self.potato_drops: int = 0
         self.hold_milestones_paid: int = 0
+        self.hold_completions: int = 0
+        self.max_hold_sec: float = 0.0
+        self.waypoint_carries: int = 0
         self.burrow_deliveries: int = 0
         self.burrow_deliveries_inside: int = 0
         self.burrow_deliveries_outside: int = 0
         self.burrow_deliveries_no_snack: int = 0
+        self.burrow_deliveries_2x2: int = 0
+        self.burrow_deliveries_1x1: int = 0
         self._c2_trial_inside: bool = False
         self.c3_delayed_choices: int = 0
         self.c3_immediate_choices: int = 0
@@ -388,12 +525,18 @@ class ManipulationLabWorld:
     # ------------------------------------------------------------------
     # Geometry & Helper Utilities
     # ------------------------------------------------------------------
-    def _active_curve(self, cls_id: Optional[str] = None) -> List[Dict[str, float]]:
+    def _active_curve(self, cls_id: Optional[str] = None) -> List[Dict[str, Any]]:
         cid = cls_id or self.current_class
-        if cid == "c1":
+        if cid in ("c1", "g1"):
             return self._c1_curve
         if cid == "c2":
             return self._c2_curve
+        if cid == "g2":
+            return self._g2_curve
+        if cid == "g3":
+            return self._g3_curve
+        if cid == "g4":
+            return self._g4_curve
         return self._c3_curve
 
     def _is_in_zone(self, px: float, py: float, pad: float = 0.0) -> bool:
@@ -468,6 +611,74 @@ class ManipulationLabWorld:
                 best_x, best_y = cx, cy
         return best_x, best_y
 
+    def _place_zone_item(self, edge_d: float) -> Tuple[float, float]:
+        c = self.config
+        margin = 34.0
+        if edge_d < 0.0:
+            inset = abs(edge_d)
+            min_x = self.zone_x + 16.0
+            max_x = c.width - margin
+            min_y = margin
+            max_y = min(c.height - margin, self.zone_y + self.zone_h - 16.0)
+            best_x = max(min_x, min(max_x, self.zone_x + inset))
+            best_y = max(min_y, min(max_y, self.zone_y + self.zone_h * 0.5))
+            best_err = 1e9
+            for _ in range(90):
+                cand_x = self._rng.uniform(min_x, max(min_x + 1.0, max_x))
+                cand_y = self._rng.uniform(min_y, max(min_y + 1.0, max_y))
+                d_left = cand_x - self.zone_x
+                d_bot = (
+                    (self.zone_y + self.zone_h - cand_y)
+                    if (self.zone_y + self.zone_h) < c.height - 1.0
+                    else 1e9
+                )
+                d_border = min(d_left, d_bot)
+                err = abs(d_border - inset)
+                if err < best_err:
+                    best_err = err
+                    best_x, best_y = cand_x, cand_y
+            return best_x, best_y
+
+        best_x = max(margin, self.zone_x - edge_d)
+        best_y = min(c.height - margin, self.zone_y + self.zone_h * 0.55)
+        best_err = 1e9
+        for _ in range(90):
+            cand_x = self._rng.uniform(margin, c.width - margin)
+            cand_y = self._rng.uniform(margin, c.height - margin)
+            de = self._dist_to_zone_rect(cand_x, cand_y)
+            if de >= 14.0:
+                err = abs(de - edge_d)
+                if err < best_err:
+                    best_err = err
+                    best_x, best_y = cand_x, cand_y
+        return best_x, best_y
+
+    def _apply_start_line_reset(self, px: float, py: float, is_outside: bool) -> None:
+        c = self.config
+        margin = 24.0
+        placed = False
+        for _ in range(48):
+            ang = self._rng.uniform(-math.pi, math.pi)
+            dist = self._rng.uniform(30.0, 50.0)
+            mx = px + math.cos(ang) * dist
+            my = py + math.sin(ang) * dist
+            if not (margin <= mx <= c.width - margin and margin <= my <= c.height - margin):
+                continue
+            if is_outside and self._is_in_zone(mx, my, pad=10.0):
+                continue
+            self.x = mx
+            self.y = my
+            placed = True
+            break
+        if not placed:
+            self.x = max(margin, min(c.width - margin, px + (28.0 if px < 100.0 else -34.0)))
+            self.y = max(margin, min(c.height - margin, py + 24.0))
+        self.theta = math.atan2(py - self.y, px - self.x) + self._rng.uniform(-0.45, 0.45)
+        self.theta = (self.theta + math.pi) % (2.0 * math.pi) - math.pi
+        self.v_fwd = 0.0
+        self.omega = 0.0
+        self.trail = [(self.x, self.y)]
+
     # ------------------------------------------------------------------
     # Class Entry & Trial Spawning
     # ------------------------------------------------------------------
@@ -481,13 +692,138 @@ class ManipulationLabWorld:
 
         if self.in_delay:
             return
-        if self.current_class == "c1":
+        if self.current_class in ("c1", "g1"):
             self._c1_trial_counter = 0
+        self._spawn_current_trial(initial_entry=True)
+
+    def _spawn_current_trial(self, initial_entry: bool = False) -> None:
+        if self.current_class in ("c1", "g1"):
             self._spawn_c1_trial()
         elif self.current_class == "c2":
-            self._spawn_c2_trial(reposition_near_potato=True)
+            self._spawn_c2_trial(reposition_near_potato=initial_entry)
+        elif self.current_class == "g2":
+            self._spawn_g2_trial()
+        elif self.current_class == "g3":
+            self._spawn_g3_trial()
+        elif self.current_class == "g4":
+            self._spawn_g4_trial(initial_entry=initial_entry)
         else:
             self._spawn_c3_trial()
+
+    def _spawn_g2_trial(self) -> None:
+        c = self.config
+        self.items = []
+        self.held_item_id = None
+        self.zone_active = False
+        self.gate_active = False
+
+        idx = min(self.lesson_idx, len(G2_LADDER) - 1)
+        u = self._rng.next_float()
+        ttype = "standard"
+        if idx > 0 and u < c.curveball_prob:
+            target_hold = G2_LADDER[idx - 1]["hold_sec"]
+            ttype = "curveball"
+        elif idx > 0 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
+            if idx < len(G2_LADDER) - 1:
+                target_hold = G2_LADDER[idx + 1]["hold_sec"]
+            else:
+                target_hold = G2_LADDER[idx]["hold_sec"] + 0.80
+            ttype = "zinger"
+        else:
+            target_hold = G2_LADDER[idx]["hold_sec"]
+
+        px, py = self._spawn_at_distance(self.x, self.y, self._rng.uniform(38.0, 105.0))
+        self._add_item("potato", px, py, anchored=False)
+
+        self._g2_target_hold = target_hold
+        self.trial_type = ttype
+        self.trial_subtype = "hold"
+        self.trial_target_val = target_hold
+        self.trial_active_time = 0.0
+        self.trial_time_limit = 22.0 + target_hold * 2.5
+        self.trial_paused = False
+        self._still_streak = 0.0
+
+    def _spawn_g3_trial(self) -> None:
+        c = self.config
+        self.items = []
+        self.held_item_id = None
+        self.gate_active = False
+
+        idx = min(self.lesson_idx, len(G3_LADDER) - 1)
+        u = self._rng.next_float()
+        ttype = "standard"
+        if idx > 0 and u < c.curveball_prob:
+            eff = G3_LADDER[idx - 1]
+            ttype = "curveball"
+        elif idx > 0 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
+            eff = G3_LADDER[idx + 1] if idx < len(G3_LADDER) - 1 else G3_ZINGER_1X1
+            ttype = "zinger"
+        else:
+            eff = G3_LADDER[idx]
+
+        self.zone_active = True
+        self.zone_w = eff["w"]
+        self.zone_h = eff["h"]
+        self.zone_x = c.width - self.zone_w
+        self.zone_y = 0.0
+
+        px, py = self._place_zone_item(eff["edge_d"])
+        self._add_item("potato", px, py, anchored=False)
+        # Clean Start-Line Reset on every G3 trial eliminates empty-burrow CPP camping!
+        self._apply_start_line_reset(px, py, is_outside=True)
+
+        area_pct = 100.0 * (self.zone_w * self.zone_h) / (c.width * c.height)
+        self.trial_type = ttype
+        self.trial_subtype = "carry_waypoint"
+        self.trial_target_val = area_pct
+        self.trial_active_time = 0.0
+        self.trial_time_limit = 42.0 + max(0.0, eff["edge_d"]) / 4.0
+        self.trial_paused = False
+        self._still_streak = 0.0
+
+    def _spawn_g4_trial(self, initial_entry: bool = False) -> None:
+        c = self.config
+        self.items = []
+        self.held_item_id = None
+        self.gate_active = False
+
+        idx = min(self.lesson_idx, len(G4_LADDER) - 1)
+        u = self._rng.next_float()
+        eff_idx = idx
+        ttype = "standard"
+        if idx > 0 and u < c.curveball_prob:
+            eff_idx = max(0, idx - 1)
+            ttype = "curveball"
+        elif idx > 0 and idx < len(G4_LADDER) - 1 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
+            eff_idx = min(len(G4_LADDER) - 1, idx + 1)
+            ttype = "zinger"
+
+        eff = G4_LADDER[eff_idx]
+        self._g4_active_step = eff
+        self.zone_active = True
+        self.zone_w = eff["w"]
+        self.zone_h = eff["h"]
+        self.zone_x = c.width - self.zone_w
+        self.zone_y = 0.0
+
+        is_inside = eff["edge_d"] < 0.0
+        self._c2_trial_inside = is_inside
+        px, py = self._place_zone_item(eff["edge_d"])
+        self._add_item("potato", px, py, anchored=False)
+
+        if eff["start_reset"] or initial_entry:
+            self._apply_start_line_reset(px, py, is_outside=(not is_inside))
+
+        self._relay_remaining = int(eff["relay"])
+        area_pct = 100.0 * (self.zone_w * self.zone_h) / (c.width * c.height)
+        self.trial_type = ttype
+        self.trial_subtype = "relay" if self._relay_remaining > 1 else ("drop_in" if is_inside else "drop_out")
+        self.trial_target_val = area_pct
+        self.trial_active_time = 0.0
+        self.trial_time_limit = (50.0 + max(0.0, eff["edge_d"]) / 4.0) * float(self._relay_remaining)
+        self.trial_paused = False
+        self._still_streak = 0.0
 
     def _spawn_c1_trial(self) -> None:
         c = self.config
@@ -834,6 +1170,49 @@ class ManipulationLabWorld:
         c = self.config
         (lx, ly), (rx, ry) = self._nose_positions()
 
+        if self.lab_version == "4.2":
+            inv_il, inv_ir = 1.0, 1.0
+            food_touch = 0.0
+            obj_touch = 0.0
+            for it in self.items:
+                if it.held:
+                    continue
+                dl = math.hypot(lx - it.x, ly - it.y)
+                dr = math.hypot(rx - it.x, ry - it.y)
+                cl = min(0.995, math.exp(-dl / c.scent_lambda))
+                cr = min(0.995, math.exp(-dr / c.scent_lambda))
+                inv_il *= 1.0 - cl
+                inv_ir *= 1.0 - cr
+                if math.hypot(self.x - it.x, self.y - it.y) <= c.interact_radius:
+                    if it.kind == "food":
+                        food_touch = 1.0
+                    else:
+                        obj_touch = 1.0
+
+            item_l = 1.0 - inv_il
+            item_r = 1.0 - inv_ir
+
+            if self.zone_active:
+                if self._is_in_zone(self.x, self.y):
+                    zone_l = 1.0
+                    zone_r = 1.0
+                else:
+                    inset_x = min(24.0, self.zone_w * 0.5)
+                    inset_y = min(24.0, self.zone_h * 0.5)
+                    tx = max(self.zone_x + inset_x, min(self.zone_x + self.zone_w - inset_x, self.x))
+                    ty = max(self.zone_y + inset_y, min(self.zone_y + self.zone_h - inset_y, self.y))
+                    dzl = math.hypot(lx - tx, ly - ty)
+                    dzr = math.hypot(rx - tx, ry - ty)
+                    zone_l = min(0.92, math.exp(-dzl / c.zone_scent_lambda))
+                    zone_r = min(0.92, math.exp(-dzr / c.zone_scent_lambda))
+            else:
+                zone_l = 0.0
+                zone_r = 0.0
+
+            jaw_load = 1.0 if self.held_item_id is not None else 0.0
+            return [item_l, item_r, zone_l, zone_r, food_touch, obj_touch, jaw_load]
+
+        # Legacy v4.0 / v4.1 sensor layout (preserved bit-for-bit)
         inv_fl, inv_fr = 1.0, 1.0
         inv_pl, inv_pr = 1.0, 1.0
         contact = 0.0
@@ -936,13 +1315,12 @@ class ManipulationLabWorld:
             ny = c.height - r
             bumped = True
 
-        # Class 3 transparent non-painful Marshmallow Gate barrier (pain = 0.0!)
+        # Transparent non-painful Marshmallow Gate barrier (pain = 0.0!)
         if self.gate_active and not self.gate_open:
             gx, gy, gw, gh = self.gate_rect
             pad = r + 2.0
             in_gate_box = (gx - pad) <= nx <= (gx + gw + pad) and (gy - pad) <= ny <= (gy + gh + pad)
             if in_gate_box:
-                # Push cleanly back outside the closed gate perimeter without emitting pain
                 dists = [
                     (abs(nx - (gx - pad)), gx - pad, ny),
                     (abs(nx - (gx + gw + pad)), gx + gw + pad, ny),
@@ -1000,14 +1378,14 @@ class ManipulationLabWorld:
             if it.release_cd > 0.0:
                 it.release_cd = max(0.0, it.release_cd - dt)
 
-        # 3a. Class 3 Gate Timer
-        if self.current_class == "c3" and self.gate_active and not self.gate_open:
+        # 3a. Marshmallow Gate Timer (C3 / G5)
+        if self.current_class in ("c3", "g5") and self.gate_active and not self.gate_open:
             self.gate_delay_remaining = max(0.0, self.gate_delay_remaining - dt)
             if self.gate_delay_remaining <= 0.0:
                 self.gate_open = True
                 self.last_event = "gate_opened"
 
-        # 3b. EAT Action (only works on "food" items, never on non-edible "potato")
+        # 3b. EAT Action (only works on "food" items, never on non-edible carry objects)
         if u_eat > c.eat_threshold:
             target_food: Optional[WorldItem] = None
             best_d = 1e9
@@ -1024,7 +1402,7 @@ class ManipulationLabWorld:
                 self.food_eaten += 1
                 self.items = [it for it in self.items if it.id != target_food.id]
 
-                if self.current_class == "c1":
+                if self.current_class in ("c1", "g1"):
                     self.last_event = "ate_food"
                     passed = self.trial_active_time <= self.trial_time_limit
                     self._record_outcome(passed)
@@ -1035,7 +1413,7 @@ class ManipulationLabWorld:
                         and self.seq_idx == seq_before
                     ):
                         need_respawn = True
-                elif self.current_class == "c3":
+                elif self.current_class in ("c3", "g5"):
                     if target_food.side == "immediate":
                         self.c3_immediate_choices += 1
                         self.last_event = "chose_immediate"
@@ -1055,11 +1433,9 @@ class ManipulationLabWorld:
                             self.c3_delayed_choices += 1
                             self.last_event = "chose_delayed"
                             self.last_banner_fx = (target_food.x, target_food.y, self.time, "DELAYED WIN!")
-                            # Remove immediate option once delayed food is claimed
                             self.items = [it for it in self.items if it.side == "delayed"]
                         else:
                             self.last_event = "ate_delayed_extra"
-                        # Trial completes once all clustered delayed foods are eaten!
                         if not any(it.side == "delayed" for it in self.items):
                             self._record_outcome(True)
                             if (
@@ -1070,7 +1446,34 @@ class ManipulationLabWorld:
                             ):
                                 need_respawn = True
 
-        # 3c. GRAB / HOLD / DROP (Potato manipulation in C1 & C2; anchored food cannot be lifted)
+        # 3b-ii. G3 Carry-to-Waypoint Arrival (Trainer Take-Away checked cleanly before jaw drop)
+        if (
+            self.current_class == "g3"
+            and held_item is not None
+            and absorbed == 0.0
+            and not self.in_delay
+            and self.current_class == cls_before
+            and self.seq_idx == seq_before
+            and self._is_in_zone(self.x, self.y)
+        ):
+            absorbed = c.c2_drop_energy
+            self.waypoint_carries += 1
+            self.held_item_id = None
+            held_item = None
+            self.items = []
+            self.last_event = "waypoint_carry"
+            self.last_banner_fx = (self.x, self.y, self.time, "+WAYPOINT!")
+            passed = self.trial_active_time <= self.trial_time_limit
+            self._record_outcome(passed)
+            if (
+                not self.in_delay
+                and not self.graduated
+                and self.current_class == cls_before
+                and self.seq_idx == seq_before
+            ):
+                need_respawn = True
+
+        # 3c. GRAB / DROP (Carry-object manipulation; anchored food cannot be lifted)
         if absorbed == 0.0 and not self.in_delay and self.current_class == cls_before and self.seq_idx == seq_before:
             if held_item is None and u_grip > c.grab_threshold:
                 best_d = 1e9
@@ -1088,8 +1491,7 @@ class ManipulationLabWorld:
                     held_item = target_grab
                     self.potato_grabs += 1
                     self.last_event = "grabbed_potato"
-                    # In Class 1 potato trials, grabbing & holding briefly completes the grab task!
-                    if self.current_class == "c1" and target_grab.kind == "potato":
+                    if self.current_class in ("c1", "g1") and target_grab.kind == "potato":
                         absorbed = c.c1_grab_snack
                         self.last_banner_fx = (self.x, self.y, self.time, "+GRAB!")
                         self.held_item_id = None
@@ -1115,6 +1517,8 @@ class ManipulationLabWorld:
                 held_item.y = drop_y
                 held_item.held = False
                 held_item.release_cd = 0.50
+                if self.current_class in ("g2", "g3", "g4"):
+                    held_item.hold_time = 0.0
                 self.held_item_id = None
                 held_item = None
                 self.potato_drops += 1
@@ -1141,57 +1545,113 @@ class ManipulationLabWorld:
                         and self.seq_idx == seq_before
                     ):
                         need_respawn = True
+                elif in_z and self.current_class == "g4":
+                    self.burrow_deliveries += 1
+                    if self._c2_trial_inside:
+                        self.burrow_deliveries_inside += 1
+                    else:
+                        self.burrow_deliveries_outside += 1
+                        self.burrow_deliveries_no_snack += 1
+                        if self.zone_w <= 122.0:
+                            self.burrow_deliveries_2x2 += 1
+                        if self.zone_w <= 62.0:
+                            self.burrow_deliveries_1x1 += 1
+                    self._relay_remaining -= 1
+                    if self._relay_remaining > 0:
+                        absorbed = c.relay_first_energy
+                        self.last_event = "relay_first_drop"
+                        self.last_banner_fx = (drop_x, drop_y, self.time, "+1/2 RELAY!")
+                        self.items = []
+                        edge_d = (
+                            self._g4_active_step["edge_d"]
+                            if self._g4_active_step is not None
+                            else 96.0
+                        )
+                        nx_item, ny_item = self._place_zone_item(edge_d)
+                        self._add_item("potato", nx_item, ny_item, anchored=False)
+                    else:
+                        absorbed = c.c2_drop_energy
+                        self.last_event = "delivered_burrow"
+                        is_relay = (
+                            self._g4_active_step is not None
+                            and int(self._g4_active_step["relay"]) > 1
+                        )
+                        banner = "+2/2 RELAY!" if is_relay else "+BURROW!"
+                        self.last_banner_fx = (drop_x, drop_y, self.time, banner)
+                        self.items = []
+                        passed = self.trial_active_time <= self.trial_time_limit
+                        self._record_outcome(passed)
+                        if (
+                            not self.in_delay
+                            and not self.graduated
+                            and self.current_class == cls_before
+                            and self.seq_idx == seq_before
+                        ):
+                            need_respawn = True
                 else:
                     self.last_event = "dropped_outside"
 
-        # 3d. Class 2 Cooling Hot-Potato Hold-Duration Milestone (single crisp snack, then cools off!)
-        if (
-            self.current_class == "c2"
-            and held_item is not None
-            and absorbed == 0.0
-            and not self.in_delay
-            and self.seq_idx == seq_before
-        ):
-            held_item.hold_time += dt
-            held_item.heat = max(0.0, 1.0 - held_item.hold_time / c.potato_cool_sec)
-            step_cfg = self._c2_ladder[min(self.lesson_idx, len(self._c2_ladder) - 1)]
-            if (
-                not held_item.milestone_paid
-                and step_cfg["hold_snack"] > 0.0
-                and held_item.heat > 0.0
-                and held_item.hold_time >= step_cfg["hold_sec"]
-            ):
-                absorbed = step_cfg["hold_snack"]
-                held_item.milestone_paid = True
-                self.hold_milestones_paid += 1
-                self.last_event = "hold_milestone"
-                self.last_banner_fx = (self.x, self.y, self.time, f"+HOLD {step_cfg['hold_sec']:.1f}s")
+        # 3d. Hold Timers (Legacy C2 Hot-Potato vs v4.2 G2 Pure Hold & G3/G4 hold tracking)
+        if held_item is not None and absorbed == 0.0 and not self.in_delay and self.seq_idx == seq_before:
+            if self.current_class == "c2":
+                held_item.hold_time += dt
+                if held_item.hold_time > self.max_hold_sec:
+                    self.max_hold_sec = held_item.hold_time
+                held_item.heat = max(0.0, 1.0 - held_item.hold_time / c.potato_cool_sec)
+                step_cfg = self._c2_ladder[min(self.lesson_idx, len(self._c2_ladder) - 1)]
+                if (
+                    not held_item.milestone_paid
+                    and step_cfg["hold_snack"] > 0.0
+                    and held_item.heat > 0.0
+                    and held_item.hold_time >= step_cfg["hold_sec"]
+                ):
+                    absorbed = step_cfg["hold_snack"]
+                    held_item.milestone_paid = True
+                    self.hold_milestones_paid += 1
+                    self.last_event = "hold_milestone"
+                    self.last_banner_fx = (self.x, self.y, self.time, f"+HOLD {step_cfg['hold_sec']:.1f}s")
+            elif self.current_class == "g2":
+                held_item.hold_time += dt
+                if held_item.hold_time > self.max_hold_sec:
+                    self.max_hold_sec = held_item.hold_time
+                if held_item.hold_time >= self._g2_target_hold:
+                    # Pure Hold complete -> Trainer Take-Away (no drop needed yet!)
+                    absorbed = c.food_energy
+                    self.hold_completions += 1
+                    self.held_item_id = None
+                    held_item = None
+                    self.items = []
+                    self.last_event = "hold_complete"
+                    self.last_banner_fx = (self.x, self.y, self.time, f"+HOLD {self._g2_target_hold:.1f}s!")
+                    passed = self.trial_active_time <= self.trial_time_limit
+                    self._record_outcome(passed)
+                    if (
+                        not self.in_delay
+                        and not self.graduated
+                        and self.current_class == cls_before
+                        and self.seq_idx == seq_before
+                    ):
+                        need_respawn = True
+            elif self.current_class in ("g3", "g4"):
+                held_item.hold_time += dt
+                if held_item.hold_time > self.max_hold_sec:
+                    self.max_hold_sec = held_item.hold_time
 
         # 4. Trial Timers & Soft Resets (LIMA: zero pain on timeout)
         if not self.in_delay and self.current_class == cls_before and self.seq_idx == seq_before:
             if need_respawn or (self.lesson_idx != lesson_before):
-                if self.current_class == "c1":
-                    self._spawn_c1_trial()
-                elif self.current_class == "c2":
-                    self._spawn_c2_trial(reposition_near_potato=False)
-                else:
-                    self._spawn_c3_trial()
+                self._spawn_current_trial(initial_entry=False)
             else:
-                if self._still_streak >= 0.45 and self.current_class != "c3":
+                if self._still_streak >= 0.45 and self.current_class not in ("c3", "g5"):
                     self.trial_paused = True
                 else:
                     self.trial_paused = False
                     self.trial_active_time += dt
-                    timeout_mult = 2.2 if self.current_class == "c1" else 1.6
+                    timeout_mult = 2.2 if self.current_class in ("c1", "g1") else 1.6
                     if self.trial_active_time > self.trial_time_limit * timeout_mult:
                         self._record_outcome(False)
                         if not self.in_delay and self.current_class == cls_before and self.seq_idx == seq_before:
-                            if self.current_class == "c1":
-                                self._spawn_c1_trial()
-                            elif self.current_class == "c2":
-                                self._spawn_c2_trial(reposition_near_potato=False)
-                            else:
-                                self._spawn_c3_trial()
+                            self._spawn_current_trial(initial_entry=False)
 
         return self._finish_step(dt, pain, absorbed, u0, u1, u_grip, u_eat, bumped)
 
@@ -1245,7 +1705,26 @@ class ManipulationLabWorld:
             if self.current_class == "c2"
             else None
         )
-        c3_step = C3_LADDER[min(self.lesson_idx, len(C3_LADDER) - 1)] if self.current_class == "c3" else None
+        g2_step = (
+            G2_LADDER[min(self.lesson_idx, len(G2_LADDER) - 1)]
+            if self.current_class == "g2"
+            else None
+        )
+        g3_step = (
+            G3_LADDER[min(self.lesson_idx, len(G3_LADDER) - 1)]
+            if self.current_class == "g3"
+            else None
+        )
+        g4_step = (
+            G4_LADDER[min(self.lesson_idx, len(G4_LADDER) - 1)]
+            if self.current_class == "g4"
+            else None
+        )
+        c3_step = (
+            C3_LADDER[min(self.lesson_idx, len(C3_LADDER) - 1)]
+            if self.current_class in ("c3", "g5")
+            else None
+        )
 
         return {
             "tick": self.tick,
@@ -1299,10 +1778,17 @@ class ManipulationLabWorld:
             "potato_grabs": self.potato_grabs,
             "potato_drops": self.potato_drops,
             "hold_milestones_paid": self.hold_milestones_paid,
+            "hold_completions": self.hold_completions,
+            "max_hold_sec": self.max_hold_sec,
+            "waypoint_carries": self.waypoint_carries,
             "burrow_deliveries": self.burrow_deliveries,
             "burrow_deliveries_inside": self.burrow_deliveries_inside,
             "burrow_deliveries_outside": self.burrow_deliveries_outside,
             "burrow_deliveries_no_snack": self.burrow_deliveries_no_snack,
+            "burrow_deliveries_2x2": self.burrow_deliveries_2x2,
+            "burrow_deliveries_1x1": self.burrow_deliveries_1x1,
+            "relay_remaining": self._relay_remaining,
+            "g2_target_hold": self._g2_target_hold,
             "c3_delayed_choices": self.c3_delayed_choices,
             "c3_immediate_choices": self.c3_immediate_choices,
             "c3_delayed_rate": c3_delayed_rate,
@@ -1310,6 +1796,7 @@ class ManipulationLabWorld:
             "total_distance": self.total_distance,
             "curriculum": {
                 "lab_version": self.lab_version,
+                "sensor_layout": "v4.2_stereo_burrow" if self.lab_version == "4.2" else "v4.0_separate_scents",
                 "schedule": [dict(e) for e in self.schedule],
                 "enabled_sequence": [dict(e) for e in self.enabled_sequence],
                 "seq_idx": self.seq_idx,
@@ -1331,6 +1818,9 @@ class ManipulationLabWorld:
                 "trial_time_limit": self.trial_time_limit,
                 "trial_paused": self.trial_paused,
                 "c2_step": dict(c2_step) if c2_step else None,
+                "g2_step": dict(g2_step) if g2_step else None,
+                "g3_step": dict(g3_step) if g3_step else None,
+                "g4_step": dict(g4_step) if g4_step else None,
                 "c3_step": dict(c3_step) if c3_step else None,
                 "knee_x": knee_x_tilde * c.x_max,
                 "knee_y": knee_y,

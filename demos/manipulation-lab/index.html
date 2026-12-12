@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demo 04.1: Manipulation &amp; Delayed-Gratification Lab (MVP-Full) — V. Simmons with Gemini | CorelliaLab</title>
-  <meta name="description" content="Live 60 FPS zero-cheat curriculum workbench with reorderable, toggleable classes and post-class delays: Class 1 Eat vs. Grab, Class 2 Full-World Burrow backward-chaining (100% -> inner rim -> outside large -> 1x1), and Class 3 Marshmallow Gate delayed gratification." />
+  <title>Demo 04.2: Manipulation &amp; Delayed-Gratification Lab (MVP-Full) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Live 60 FPS zero-cheat curriculum workbench with Primary-School 5-Grade decomposition (G1 Eat vs. Grab, G2 Pure Hold, G3 Stereo Carry to Waypoint, G4 Contextual Drop & 2-Object Relay, G5 Marshmallow Gate), Option B Stereo Burrow port (K=7), reorderable sequencer, and legacy v4.1/v4.0 controls." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%23c084fc'%3EDx%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -86,7 +86,7 @@
       margin: 4px 0 0;
       font-size: 0.85rem;
       color: var(--muted);
-      max-width: 84ch;
+      max-width: 86ch;
     }
 
     .sim-controls {
@@ -156,6 +156,7 @@
       box-shadow: var(--shadow-sm);
     }
 
+    /* Fixed 2-line zero-jitter headers */
     .panel-bar {
       display: flex;
       flex-direction: column;
@@ -269,10 +270,11 @@
       font-size: 0.96rem;
       font-weight: 700;
       color: var(--text);
+      font-variant-numeric: tabular-nums;
     }
 
     .kpi-sub {
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       font-weight: 500;
       color: var(--muted);
       margin-left: 4px;
@@ -338,7 +340,7 @@
 
     .seq-row {
       display: grid;
-      grid-template-columns: 24px 28px 54px minmax(0, 1fr) auto auto;
+      grid-template-columns: 24px 28px 54px minmax(0, 1fr) auto;
       align-items: center;
       gap: 8px;
       padding: 7px 9px;
@@ -455,7 +457,7 @@
       color: #fbbf24;
     }
 
-    /* Curriculum Curve & Mastery Card */
+    /* Curriculum Curve & Mastery Card (Fixed 2-line header) */
     .curr-card {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -504,11 +506,14 @@
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
+      flex-shrink: 0;
     }
 
-    .curr-pill.c1-active { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.45); color: #38bdf8; }
-    .curr-pill.c2-active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.48); color: #34d399; }
-    .curr-pill.c3-active { background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.48); color: #c084fc; }
+    .curr-pill.c1-active, .curr-pill.g1-active { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.45); color: #38bdf8; }
+    .curr-pill.g2-active { background: rgba(6, 182, 212, 0.16); border-color: rgba(6, 182, 212, 0.48); color: #22d3ee; }
+    .curr-pill.g3-active { background: rgba(20, 184, 166, 0.16); border-color: rgba(20, 184, 166, 0.48); color: #2dd4bf; }
+    .curr-pill.c2-active, .curr-pill.g4-active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.48); color: #34d399; }
+    .curr-pill.c3-active, .curr-pill.g5-active { background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.48); color: #c084fc; }
     .curr-pill.cls-grad { background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.45); color: #4ade80; }
     .curr-pill.trial-standard { border-color: rgba(56, 189, 248, 0.4); color: var(--accent); }
     .curr-pill.trial-curveball { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
@@ -540,7 +545,7 @@
       display: flex; justify-content: space-between; align-items: baseline;
       font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted);
     }
-    .curr-bar-top strong { color: var(--text); }
+    .curr-bar-top strong { color: var(--text); font-variant-numeric: tabular-nums; }
     .curr-track {
       height: 8px; border-radius: 999px; background: var(--surface-2);
       border: 1px solid var(--border); position: relative; overflow: hidden;
@@ -574,7 +579,7 @@
     }
     .meter-row:last-child { margin-bottom: 0; }
     .meter-lbl { color: var(--muted); }
-    .meter-num { text-align: right; color: var(--text); font-weight: 600; }
+    .meter-num { text-align: right; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
     .meter-track { height: 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; position: relative; }
     .meter-fill { height: 100%; border-radius: 999px; transition: width 0.08s linear; }
     .bi-track { height: 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); position: relative; overflow: hidden; }
@@ -603,7 +608,7 @@
     .slot-chip .slot-id { display: block; font-size: 0.66rem; }
 
     .mini-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-family: var(--font-mono); font-size: 0.71rem; color: var(--muted); }
-    .mini-stats strong { color: var(--text); }
+    .mini-stats strong { color: var(--text); font-variant-numeric: tabular-nums; }
 
     .spec-footer {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
@@ -621,7 +626,7 @@
         <span class="brand-mark">Dx</span>
         <span>V. Simmons with Gemini</span>
         <span class="brand-divider">/</span>
-        <span class="brand-sub">CorelliaLab · Demo 04.1</span>
+        <span class="brand-sub">CorelliaLab · Demo 04.2</span>
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a class="nav-link" href="../../research/">Research TOC</a>
@@ -638,12 +643,12 @@
       <div>
         <div class="sim-badges">
           <span class="badge-mvp">&#9679; Untouched MVP-Full v1.1 Architecture</span>
-          <span class="badge-contract">Zero-Cheat BlackBoxAgent · 3 Separate Scent Channels</span>
-          <span class="badge-lab">Demo 04.1 · Full-World Burrow Backward-Chain · Sequencer</span>
+          <span id="badge-port" class="badge-contract">Zero-Cheat BlackBoxAgent · Option B Stereo Burrow (K=7)</span>
+          <span class="badge-lab">Demo 04.2 · 5-Grade Primary-School Decomposition</span>
         </div>
-        <h1>Demo 04.1 — Manipulation &amp; Delayed-Gratification Lab</h1>
+        <h1>Demo 04.2 — Manipulation &amp; Delayed-Gratification Lab</h1>
         <p class="sim-sub">
-          Modular coaching workbench isolating <strong>Class 1</strong> (Eat Food vs. Grab Hot Potato), <strong>Class 2</strong> (Errorless backward-chaining: <code>100%</code> full-world burrow → inner rim → outside large burrow → <code>1×1</code>), and <strong>Class 3</strong> (Marshmallow Gate delayed gratification). Switch between <code>v4.1</code> and <code>v4.0</code>, reorder classes, toggle any on/off, or insert post-class rest delays below.
+          Montessori &amp; force-free retrieve decomposition isolating one primitive per grade without modifying <code>MVP-Full v1.1</code>: <strong>G1</strong> Eat vs. Grab → <strong>G2</strong> Pure Hold (<code>0.35 → 4.0 s</code> + Trainer Take-Away) → <strong>G3</strong> Stereo Carry to Waypoint (<code>s[2..3]</code> + Start-Line Reset) → <strong>G4</strong> Contextual Burrow Drop &amp; <code>2×</code> Relay (<code>0</code> hold snacks) → <strong>G5</strong> Marshmallow Gate. Switch <code>v4.2 / v4.1 / v4.0</code> or read the <a href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/manipulation_lab/CURRICULUM_04_2.md" target="_blank" rel="noopener">04.2 Curriculum Reference</a>.
         </p>
       </div>
 
@@ -657,7 +662,8 @@
           <button type="button" data-speed="60">60×</button>
         </div>
         <select id="version-select" class="ctrl-select" aria-label="Lab revision">
-          <option value="4.1" selected>v4.1 · Full-World Burrow</option>
+          <option value="4.2" selected>v4.2 · 5-Grade Primary School</option>
+          <option value="4.1">v4.1 · Full-World Burrow</option>
           <option value="4.0">v4.0 · Original (85% Out)</option>
         </select>
         <select id="seed-select" class="ctrl-select" aria-label="Seed">
@@ -678,9 +684,9 @@
       <div class="panel">
         <div class="panel-bar">
           <span class="panel-bar-title">
-            <span id="world-bar-name">Blind Test-Bench World 04.1 (Manipulation &amp; Patience Lab)</span>
+            <span id="world-bar-name">Blind Test-Bench World 04.2 (Primary-School Manipulation Lab)</span>
             <span id="world-day-pill" class="day-pill">Day 0</span>
-            <span id="world-carry-pill" class="carry-pill" style="visibility:hidden">HOLDING POTATO · HEAT 100%</span>
+            <span id="world-carry-pill" class="carry-pill" style="visibility:hidden">CARRYING OBJECT · 0.0s</span>
           </span>
           <span id="world-clock" class="panel-bar-tag">Day 0 · t = 0.0s · Daylight (0.15)</span>
         </div>
@@ -690,19 +696,19 @@
 
           <div class="kpi-strip">
             <div class="kpi-card">
-              <div class="kpi-label">Food Eaten (u_eat)</div>
-              <div id="kpi-eat" class="kpi-val">0<span class="kpi-sub">amber scent</span></div>
+              <div id="kpi-eat-lbl" class="kpi-label">Food Eaten (u_eat)</div>
+              <div id="kpi-eat" class="kpi-val">0<span class="kpi-sub">amber food</span></div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Potato Grabs / Holds</div>
-              <div id="kpi-grab" class="kpi-val">0<span class="kpi-sub">0 milestones</span></div>
+              <div id="kpi-grab-lbl" class="kpi-label">Holds · Waypoints</div>
+              <div id="kpi-grab" class="kpi-val">0 · 0<span class="kpi-sub">max 0.0s hold</span></div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Burrow Deliveries</div>
-              <div id="kpi-del" class="kpi-val">0<span class="kpi-sub">0 out · 0 0-snk</span></div>
+              <div id="kpi-del-lbl" class="kpi-label">Burrow Drops (0-snk)</div>
+              <div id="kpi-del" class="kpi-val">0<span class="kpi-sub">0 out · 0 2×2 · 0 1×1</span></div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Marshmallow Delayed</div>
+              <div id="kpi-c3-lbl" class="kpi-label">Marshmallow Delayed</div>
               <div id="kpi-c3" class="kpi-val">—<span class="kpi-sub">0/0 trials</span></div>
             </div>
           </div>
@@ -713,32 +719,25 @@
               <span class="seq-title">
                 <span class="dot" style="background:#c084fc"></span>
                 Curriculum Sequencer
-                <span class="obs-sub" style="font-weight:500">· Reorder, Toggle &amp; Schedule Post-Class Delays</span>
+                <span class="obs-sub" style="font-weight:500">· Reorder, Toggle &amp; Schedule Post-Grade Delays</span>
               </span>
               <button id="btn-apply-seq" class="seq-apply-btn" type="button">Apply &amp; Restart</button>
             </div>
 
-            <div class="preset-strip">
-              <button type="button" class="preset-btn" data-preset="default">Default (C1 → C2 → C3)</button>
-              <button type="button" class="preset-btn" data-preset="rest">C1→C2→C3 (+0.5d Rest)</button>
-              <button type="button" class="preset-btn" data-preset="solo_c2">Solo C2 (Shrinking Burrow)</button>
-              <button type="button" class="preset-btn" data-preset="solo_c3">Solo C3 (Marshmallow Gate)</button>
-              <button type="button" class="preset-btn" data-preset="reverse">Reverse (C3 → C2 → C1)</button>
-            </div>
-
+            <div id="preset-strip" class="preset-strip"></div>
             <div id="seq-rows" class="seq-rows"></div>
           </div>
 
-          <!-- Active Class Curve & Mastery Card -->
+          <!-- Active Grade/Class Curve & Mastery Card -->
           <div class="curr-card">
             <div class="curr-head">
               <span class="curr-title">
                 <span id="curr-dot" class="dot" style="background:#38bdf8"></span>
-                <span id="curr-heading">Class 1 · Eat vs. Grab</span>
+                <span id="curr-heading">G1 · Eat vs. Grab</span>
                 <span class="obs-sub" style="font-weight:500">· LIMA 0-Pain</span>
               </span>
               <div class="curr-pills">
-                <span id="curr-cls-pill" class="curr-pill c1-active">C1 · L0 · 30px</span>
+                <span id="curr-cls-pill" class="curr-pill g1-active">G1 · L0 · FOOD (30px)</span>
                 <span id="curr-type-pill" class="curr-pill trial-standard">STANDARD</span>
                 <span id="curr-pause-pill" class="curr-pill trial-paused" style="visibility:hidden">PAUSED</span>
               </div>
@@ -769,12 +768,7 @@
             </div>
 
             <div class="curr-legend">
-              <div class="curr-legend-items">
-                <span class="curr-legend-item"><span class="dot" style="background:#f59e0b"></span>Food (s[0..1])</span>
-                <span class="curr-legend-item"><span class="dot" style="background:#a855f7"></span>Hot Potato (s[2..3])</span>
-                <span class="curr-legend-item"><span class="dot" style="background:#10b981"></span>Burrow (s[4])</span>
-                <span class="curr-legend-item"><span class="dot" style="background:#f43f5e"></span>Zinger</span>
-              </div>
+              <div id="curr-legend-items" class="curr-legend-items"></div>
               <span id="curr-wl-txt">Record: 0P – 0F</span>
             </div>
           </div>
@@ -806,44 +800,44 @@
             </div>
 
             <div class="io-card">
-              <div class="io-card-title">Distinct Scents (sensors[0..3])</div>
+              <div id="io-card2-title" class="io-card-title">Stereo Scents (sensors[0..3])</div>
               <div class="meter-row">
-                <span class="meter-lbl">s[0] Food L</span>
+                <span id="lbl-s0" class="meter-lbl">s[0] Item L</span>
                 <div class="meter-track"><div id="bar-s0" class="meter-fill" style="width:0%;background:#f59e0b"></div></div>
                 <span id="val-s0" class="meter-num">0.00</span>
               </div>
               <div class="meter-row">
-                <span class="meter-lbl">s[1] Food R</span>
+                <span id="lbl-s1" class="meter-lbl">s[1] Item R</span>
                 <div class="meter-track"><div id="bar-s1" class="meter-fill" style="width:0%;background:#f59e0b"></div></div>
                 <span id="val-s1" class="meter-num">0.00</span>
               </div>
               <div class="meter-row">
-                <span class="meter-lbl">s[2] Pot L</span>
-                <div class="meter-track"><div id="bar-s2" class="meter-fill" style="width:0%;background:#a855f7"></div></div>
+                <span id="lbl-s2" class="meter-lbl">s[2] Zone L</span>
+                <div class="meter-track"><div id="bar-s2" class="meter-fill" style="width:0%;background:#10b981"></div></div>
                 <span id="val-s2" class="meter-num">0.00</span>
               </div>
               <div class="meter-row">
-                <span class="meter-lbl">s[3] Pot R</span>
-                <div class="meter-track"><div id="bar-s3" class="meter-fill" style="width:0%;background:#a855f7"></div></div>
+                <span id="lbl-s3" class="meter-lbl">s[3] Zone R</span>
+                <div class="meter-track"><div id="bar-s3" class="meter-fill" style="width:0%;background:#10b981"></div></div>
                 <span id="val-s3" class="meter-num">0.00</span>
               </div>
             </div>
 
             <div class="io-card">
-              <div class="io-card-title">Burrow, Jaw &amp; Contact (s[4..6])</div>
+              <div id="io-card3-title" class="io-card-title">Touch &amp; Jaw Load (s[4..6])</div>
               <div class="meter-row">
-                <span class="meter-lbl">s[4] Burrow</span>
-                <div class="meter-track"><div id="bar-s4" class="meter-fill" style="width:0%;background:#10b981"></div></div>
+                <span id="lbl-s4" class="meter-lbl">s[4] FoodTch</span>
+                <div class="meter-track"><div id="bar-s4" class="meter-fill" style="width:0%;background:#f59e0b"></div></div>
                 <span id="val-s4" class="meter-num">0.00</span>
               </div>
               <div class="meter-row">
-                <span class="meter-lbl">s[5] JawLoad</span>
-                <div class="meter-track"><div id="bar-s5" class="meter-fill" style="width:0%;background:#fb923c"></div></div>
+                <span id="lbl-s5" class="meter-lbl">s[5] ObjTch</span>
+                <div class="meter-track"><div id="bar-s5" class="meter-fill" style="width:0%;background:#a855f7"></div></div>
                 <span id="val-s5" class="meter-num">0.00</span>
               </div>
               <div class="meter-row">
-                <span class="meter-lbl">s[6] Contact</span>
-                <div class="meter-track"><div id="bar-s6" class="meter-fill" style="width:0%;background:#fbbf24"></div></div>
+                <span id="lbl-s6" class="meter-lbl">s[6] JawLoad</span>
+                <div class="meter-track"><div id="bar-s6" class="meter-fill" style="width:0%;background:#fb923c"></div></div>
                 <span id="val-s6" class="meter-num">0.00</span>
               </div>
               <div class="meter-row">
@@ -894,7 +888,7 @@
           <!-- Observer-Only Marshmallow Hunger vs. Patience Correlator -->
           <div class="obs-section">
             <div class="obs-head">
-              <span class="obs-title"><span class="dot" style="background:#a855f7"></span>Class 3 Observer · Hunger vs. Patience</span>
+              <span class="obs-title"><span class="dot" style="background:#a855f7"></span>Marshmallow Observer · Hunger vs. Patience</span>
               <span class="obs-sub">Observer-Only (Blind to World)</span>
             </div>
             <div class="mini-stats" style="margin-top:0">
@@ -988,9 +982,10 @@
 
     <footer class="spec-footer">
       <div>
-        <strong>Zero-Cheat Boundary:</strong> <code>ManipulationLabWorld</code> runs the <strong>untouched <code>MVPFullOrganism v1.1</code></strong> strictly behind <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Verified Python ↔ JS parity &lt; 10<sup>&minus;9</sup> via <code>tests/verify_demo04.py</code>.
+        <strong>Zero-Cheat Boundary:</strong> <code>ManipulationLabWorld</code> runs the <strong>untouched <code>MVPFullOrganism v1.1</code></strong> strictly behind <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Verified Python ↔ JS parity &lt; 10<sup>&minus;9</sup> across <code>v4.2 / v4.1 / v4.0</code> via <code>tests/verify_demo04.py</code>.
       </div>
       <div class="spec-footer-links">
+        <a href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/manipulation_lab/CURRICULUM_04_2.md" target="_blank" rel="noopener">04.2 Curriculum Reference</a>
         <a href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/manipulation_lab/README.md" target="_blank" rel="noopener">World 04 Spec</a>
         <a href="../coached-caching/">Demo 03</a>
         <a href="../foraging-cache/">Demo 02</a>
@@ -1005,7 +1000,8 @@
     import { MVPFullOrganism } from '../../organism/js/mvp_full.js';
     import {
       CLASS_META,
-      DEFAULT_SCHEDULE,
+      DEFAULT_SCHEDULE_V40,
+      DEFAULT_SCHEDULE_V42,
       ManipulationLabWorld,
       createManipulationLabConfig,
     } from '../../worlds/manipulation_lab/js/world.js';
@@ -1031,41 +1027,130 @@
       { val: 300, lbl: '300s (2.0d)' },
     ];
 
-    const PRESETS = {
-      default: [
-        { id: 'c1', enabled: true, delay_after_sec: 0 },
-        { id: 'c2', enabled: true, delay_after_sec: 0 },
-        { id: 'c3', enabled: true, delay_after_sec: 0 },
-      ],
-      rest: [
-        { id: 'c1', enabled: true, delay_after_sec: 75 },
-        { id: 'c2', enabled: true, delay_after_sec: 75 },
-        { id: 'c3', enabled: true, delay_after_sec: 0 },
-      ],
-      solo_c2: [
-        { id: 'c1', enabled: false, delay_after_sec: 0 },
-        { id: 'c2', enabled: true, delay_after_sec: 0 },
-        { id: 'c3', enabled: false, delay_after_sec: 0 },
-      ],
-      solo_c3: [
-        { id: 'c1', enabled: false, delay_after_sec: 0 },
-        { id: 'c2', enabled: false, delay_after_sec: 0 },
-        { id: 'c3', enabled: true, delay_after_sec: 0 },
-      ],
-      reverse: [
-        { id: 'c3', enabled: true, delay_after_sec: 0 },
-        { id: 'c2', enabled: true, delay_after_sec: 0 },
-        { id: 'c1', enabled: true, delay_after_sec: 0 },
-      ],
-    };
+    const PRESETS_V42 = [
+      {
+        key: 'full_5',
+        label: 'Full 5-Grade (G1 → G5)',
+        schedule: [
+          { id: 'g1', enabled: true, delay_after_sec: 0 },
+          { id: 'g2', enabled: true, delay_after_sec: 0 },
+          { id: 'g3', enabled: true, delay_after_sec: 0 },
+          { id: 'g4', enabled: true, delay_after_sec: 0 },
+          { id: 'g5', enabled: true, delay_after_sec: 0 },
+        ],
+      },
+      {
+        key: 'manip_track',
+        label: 'Manipulation (G2 → G3 → G4)',
+        schedule: [
+          { id: 'g1', enabled: false, delay_after_sec: 0 },
+          { id: 'g2', enabled: true, delay_after_sec: 0 },
+          { id: 'g3', enabled: true, delay_after_sec: 0 },
+          { id: 'g4', enabled: true, delay_after_sec: 0 },
+          { id: 'g5', enabled: false, delay_after_sec: 0 },
+        ],
+      },
+      {
+        key: 'solo_g2',
+        label: 'Solo G2 (Pure Hold)',
+        schedule: [
+          { id: 'g1', enabled: false, delay_after_sec: 0 },
+          { id: 'g2', enabled: true, delay_after_sec: 0 },
+          { id: 'g3', enabled: false, delay_after_sec: 0 },
+          { id: 'g4', enabled: false, delay_after_sec: 0 },
+          { id: 'g5', enabled: false, delay_after_sec: 0 },
+        ],
+      },
+      {
+        key: 'solo_g3',
+        label: 'Solo G3 (Stereo Carry)',
+        schedule: [
+          { id: 'g1', enabled: false, delay_after_sec: 0 },
+          { id: 'g2', enabled: false, delay_after_sec: 0 },
+          { id: 'g3', enabled: true, delay_after_sec: 0 },
+          { id: 'g4', enabled: false, delay_after_sec: 0 },
+          { id: 'g5', enabled: false, delay_after_sec: 0 },
+        ],
+      },
+      {
+        key: 'solo_g4',
+        label: 'Solo G4 (Drop & Relay)',
+        schedule: [
+          { id: 'g1', enabled: false, delay_after_sec: 0 },
+          { id: 'g2', enabled: false, delay_after_sec: 0 },
+          { id: 'g3', enabled: false, delay_after_sec: 0 },
+          { id: 'g4', enabled: true, delay_after_sec: 0 },
+          { id: 'g5', enabled: false, delay_after_sec: 0 },
+        ],
+      },
+      {
+        key: 'solo_g5',
+        label: 'Solo G5 (Marshmallow)',
+        schedule: [
+          { id: 'g1', enabled: false, delay_after_sec: 0 },
+          { id: 'g2', enabled: false, delay_after_sec: 0 },
+          { id: 'g3', enabled: false, delay_after_sec: 0 },
+          { id: 'g4', enabled: false, delay_after_sec: 0 },
+          { id: 'g5', enabled: true, delay_after_sec: 0 },
+        ],
+      },
+    ];
+
+    const PRESETS_V40 = [
+      {
+        key: 'default',
+        label: 'Default (C1 → C2 → C3)',
+        schedule: [
+          { id: 'c1', enabled: true, delay_after_sec: 0 },
+          { id: 'c2', enabled: true, delay_after_sec: 0 },
+          { id: 'c3', enabled: true, delay_after_sec: 0 },
+        ],
+      },
+      {
+        key: 'rest',
+        label: 'C1→C2→C3 (+0.5d Rest)',
+        schedule: [
+          { id: 'c1', enabled: true, delay_after_sec: 75 },
+          { id: 'c2', enabled: true, delay_after_sec: 75 },
+          { id: 'c3', enabled: true, delay_after_sec: 0 },
+        ],
+      },
+      {
+        key: 'solo_c2',
+        label: 'Solo C2 (Shrinking Burrow)',
+        schedule: [
+          { id: 'c1', enabled: false, delay_after_sec: 0 },
+          { id: 'c2', enabled: true, delay_after_sec: 0 },
+          { id: 'c3', enabled: false, delay_after_sec: 0 },
+        ],
+      },
+      {
+        key: 'solo_c3',
+        label: 'Solo C3 (Marshmallow Gate)',
+        schedule: [
+          { id: 'c1', enabled: false, delay_after_sec: 0 },
+          { id: 'c2', enabled: false, delay_after_sec: 0 },
+          { id: 'c3', enabled: true, delay_after_sec: 0 },
+        ],
+      },
+      {
+        key: 'reverse',
+        label: 'Reverse (C3 → C2 → C1)',
+        schedule: [
+          { id: 'c3', enabled: true, delay_after_sec: 0 },
+          { id: 'c2', enabled: true, delay_after_sec: 0 },
+          { id: 'c1', enabled: true, delay_after_sec: 0 },
+        ],
+      },
+    ];
 
     let running = true;
     let speedMult = 1;
     let observerVisible = true;
     let currentSeed = 101;
-    let currentLabVersion = '4.1';
-    let draftSchedule = DEFAULT_SCHEDULE.map((e) => ({ ...e }));
-    let activeSchedule = DEFAULT_SCHEDULE.map((e) => ({ ...e }));
+    let currentLabVersion = '4.2';
+    let draftSchedule = DEFAULT_SCHEDULE_V42.map((e) => ({ ...e }));
+    let activeSchedule = DEFAULT_SCHEDULE_V42.map((e) => ({ ...e }));
     let scheduleDirty = false;
 
     let world = null;
@@ -1073,7 +1158,7 @@
     let blackbox = null;
     let lastTel = null;
 
-    // Observer-only Class 3 Hunger vs. Patience split
+    // Observer-only Marshmallow Hunger vs. Patience split
     let c3SatedDelayed = 0;
     let c3SatedTotal = 0;
     let c3HungryDelayed = 0;
@@ -1091,13 +1176,73 @@
     }
 
     const seqRowsEl = document.getElementById('seq-rows');
+    const presetStripEl = document.getElementById('preset-strip');
     const btnApplySeq = document.getElementById('btn-apply-seq');
+
+    function syncVersionChrome(labVer) {
+      const is42 = labVer === '4.2';
+      document.getElementById('badge-port').textContent = is42
+        ? 'Zero-Cheat BlackBoxAgent · Option B Stereo Burrow (K=7)'
+        : 'Zero-Cheat BlackBoxAgent · Legacy 3-Scent Port (K=7)';
+      document.getElementById('world-bar-name').textContent = is42
+        ? 'Blind Test-Bench World 04.2 (Primary-School Manipulation Lab)'
+        : `Blind Test-Bench World 0${labVer} (Manipulation & Patience Lab)`;
+
+      document.getElementById('kpi-grab-lbl').textContent = is42 ? 'Holds · Waypoints' : 'Potato Grabs / Holds';
+      document.getElementById('kpi-del-lbl').textContent = is42 ? 'Burrow Drops (0-snk)' : 'Burrow Deliveries';
+
+      // Wire sensor labels & colors
+      document.getElementById('io-card2-title').textContent = is42
+        ? 'Stereo Scents (sensors[0..3])'
+        : 'Distinct Scents (sensors[0..3])';
+      document.getElementById('io-card3-title').textContent = is42
+        ? 'Touch & Jaw Load (s[4..6])'
+        : 'Burrow, Jaw & Contact (s[4..6])';
+
+      document.getElementById('lbl-s0').textContent = is42 ? 's[0] Item L' : 's[0] Food L';
+      document.getElementById('lbl-s1').textContent = is42 ? 's[1] Item R' : 's[1] Food R';
+      document.getElementById('lbl-s2').textContent = is42 ? 's[2] Zone L' : 's[2] Pot L';
+      document.getElementById('lbl-s3').textContent = is42 ? 's[3] Zone R' : 's[3] Pot R';
+      document.getElementById('lbl-s4').textContent = is42 ? 's[4] FoodTch' : 's[4] Burrow';
+      document.getElementById('lbl-s5').textContent = is42 ? 's[5] ObjTch' : 's[5] JawLoad';
+      document.getElementById('lbl-s6').textContent = is42 ? 's[6] JawLoad' : 's[6] Contact';
+
+      document.getElementById('bar-s2').style.background = is42 ? '#10b981' : '#a855f7';
+      document.getElementById('bar-s3').style.background = is42 ? '#10b981' : '#a855f7';
+      document.getElementById('bar-s4').style.background = is42 ? '#f59e0b' : '#10b981';
+      document.getElementById('bar-s5').style.background = is42 ? '#a855f7' : '#fb923c';
+      document.getElementById('bar-s6').style.background = is42 ? '#fb923c' : '#fbbf24';
+
+      const legendEl = document.getElementById('curr-legend-items');
+      legendEl.innerHTML = is42
+        ? `<span class="curr-legend-item"><span class="dot" style="background:#f59e0b"></span>Item Stereo (s[0..1])</span>
+           <span class="curr-legend-item"><span class="dot" style="background:#10b981"></span>Zone Stereo (s[2..3])</span>
+           <span class="curr-legend-item"><span class="dot" style="background:#a855f7"></span>Obj/Food Touch (s[4..5])</span>
+           <span class="curr-legend-item"><span class="dot" style="background:#f43f5e"></span>Zinger</span>`
+        : `<span class="curr-legend-item"><span class="dot" style="background:#f59e0b"></span>Food (s[0..1])</span>
+           <span class="curr-legend-item"><span class="dot" style="background:#a855f7"></span>Hot Potato (s[2..3])</span>
+           <span class="curr-legend-item"><span class="dot" style="background:#10b981"></span>Burrow (s[4])</span>
+           <span class="curr-legend-item"><span class="dot" style="background:#f43f5e"></span>Zinger</span>`;
+
+      // Render version-appropriate presets
+      const presets = is42 ? PRESETS_V42 : PRESETS_V40;
+      presetStripEl.innerHTML = '';
+      for (const p of presets) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'preset-btn';
+        b.textContent = p.label;
+        b.addEventListener('click', () => initRun(currentSeed, p.schedule, currentLabVersion));
+        presetStripEl.appendChild(b);
+      }
+    }
 
     function renderSequencerUI() {
       const cur = lastTel ? lastTel.curriculum : null;
       seqRowsEl.innerHTML = '';
       draftSchedule.forEach((entry, idx) => {
         const meta = CLASS_META[entry.id];
+        if (!meta) return;
         const row = document.createElement('div');
         const isCurrent = cur && !cur.in_delay && cur.current_class === entry.id && entry.enabled;
         row.className = 'seq-row' + (!entry.enabled ? ' disabled' : '') + (isCurrent ? ' active-row' : '');
@@ -1190,19 +1335,27 @@
 
     let lastSeqSig = '';
 
+    function scheduleMatchesVersion(sched, labVer) {
+      if (!Array.isArray(sched) || sched.length === 0) return false;
+      const is42 = labVer === '4.2';
+      return sched.every((e) => (is42 ? e.id.startsWith('g') : e.id.startsWith('c')));
+    }
+
     function initRun(seed, schedule = activeSchedule, labVersion = currentLabVersion) {
       currentSeed = seed;
       currentLabVersion = labVersion;
-      activeSchedule = schedule.map((e) => ({ ...e }));
-      draftSchedule = schedule.map((e) => ({ ...e }));
+      const targetSched = scheduleMatchesVersion(schedule, currentLabVersion)
+        ? schedule
+        : (currentLabVersion === '4.2' ? DEFAULT_SCHEDULE_V42 : DEFAULT_SCHEDULE_V40);
+      activeSchedule = targetSched.map((e) => ({ ...e }));
+      draftSchedule = targetSched.map((e) => ({ ...e }));
       scheduleDirty = false;
       c3SatedDelayed = 0;
       c3SatedTotal = 0;
       c3HungryDelayed = 0;
       c3HungryTotal = 0;
 
-      document.getElementById('world-bar-name').textContent =
-        `Blind Test-Bench World 0${currentLabVersion} (Manipulation & Patience Lab)`;
+      syncVersionChrome(currentLabVersion);
 
       world = new ManipulationLabWorld(
         createManipulationLabConfig({ seed, schedule: activeSchedule, lab_version: currentLabVersion }),
@@ -1255,7 +1408,7 @@
         currCtx.textBaseline = 'middle';
         const fromLbl = CLASS_META[cur.delay_from_class]?.code || cur.delay_from_class;
         const toLbl = cur.delay_to_class === 'review' ? 'REVIEW' : (CLASS_META[cur.delay_to_class]?.code || cur.delay_to_class);
-        currCtx.fillText(`INTER-CLASS REST DELAY (${fromLbl} → ${toLbl})`, w * 0.5, 48);
+        currCtx.fillText(`INTER-GRADE REST DELAY (${fromLbl} → ${toLbl})`, w * 0.5, 48);
         currCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
         currCtx.font = '600 11px "JetBrains Mono", monospace';
         currCtx.fillText(`${cur.delay_remaining.toFixed(1)}s remaining (Empty-arena consolidation / fasting)`, w * 0.5, 72);
@@ -1275,10 +1428,24 @@
       const pts = cur.curve_points;
       const xMax = world.config.x_max * world.config.knee_stop_frac;
       let yMax, unitLbl, primaryColor, titleTxt, ticks;
-      if (cid === 'c1') {
+      if (cid === 'c1' || cid === 'g1') {
         yMax = 450.0; unitLbl = 'px'; primaryColor = '#38bdf8';
-        titleTxt = 'C1 (Eat Food vs. Grab Potato): Knee-Stopped Distance Ramp (30 → 318px)';
+        titleTxt = cid === 'g1'
+          ? 'G1 (Eat vs. Grab): Item Stereo + Food Touch (u_eat) vs. Object Touch (u_grip)'
+          : 'C1 (Eat Food vs. Grab Potato): Knee-Stopped Distance Ramp (30 → 318px)';
         ticks = [{ v: 100, l: '100' }, { v: 200, l: '200' }, { v: 300, l: '300' }, { v: 400, l: '400' }];
+      } else if (cid === 'g2') {
+        yMax = 5.2; unitLbl = 's'; primaryColor = '#06b6d4';
+        titleTxt = 'G2 (Hold Still): Pure Grip Inhibition 0.35s → 4.0s · Trainer Take-Away (No Cooling)';
+        ticks = [{ v: 1, l: '1s' }, { v: 2, l: '2s' }, { v: 3, l: '3s' }, { v: 4, l: '4s' }];
+      } else if (cid === 'g3') {
+        yMax = 65.0; unitLbl = '%'; primaryColor = '#14b8a6';
+        titleTxt = 'G3 (Carry to Waypoint): Stereo Waypoint 51% → 5.7% (2×2) + 1×1 Zingers · Take-Away';
+        ticks = [{ v: 15, l: '15%' }, { v: 30, l: '30%' }, { v: 45, l: '45%' }, { v: 60, l: '60%' }];
+      } else if (cid === 'g4') {
+        yMax = 90.0; unitLbl = '%'; primaryColor = '#10b981';
+        titleTxt = 'G4 (Drop & Relay): L0 Inside → L1–L3 Start-Reset → L4 2×2 Free-Drop → L5–L6 2× Relay';
+        ticks = [{ v: 20, l: '20%' }, { v: 40, l: '40%' }, { v: 60, l: '60%' }, { v: 80, l: '80%' }];
       } else if (cid === 'c2') {
         yMax = 105.0; unitLbl = '%'; primaryColor = '#10b981';
         titleTxt = cur.lab_version === '4.1'
@@ -1287,7 +1454,7 @@
         ticks = [{ v: 25, l: '25%' }, { v: 50, l: '50%' }, { v: 75, l: '75%' }, { v: 100, l: '100%' }];
       } else {
         yMax = 24.0; unitLbl = 's'; primaryColor = '#a855f7';
-        titleTxt = 'C3 (Marshmallow Gate): Gate Delay 0s → 16s (2× → 3× Delayed Payoff)';
+        titleTxt = `${cid.toUpperCase()} (Marshmallow Gate): Gate Delay 0s → 16s (2× → 3× Delayed Payoff)`;
         ticks = [{ v: 5, l: '5s' }, { v: 10, l: '10s' }, { v: 15, l: '15s' }, { v: 20, l: '20s' }];
       }
 
@@ -1311,9 +1478,11 @@
       currCtx.moveTo(padL, padT); currCtx.lineTo(padL, padT + plotH); currCtx.lineTo(w - padR, padT + plotH);
       currCtx.stroke();
 
-      // v4.1 Inside-Burrow (L0..L2) vs Outside-Carry (L3..L8) divider on C2 chart
-      if (cid === 'c2' && cur.lab_version === '4.1' && pts.length >= 4) {
-        const xDiv = mapX((pts[2].x + pts[3].x) * 0.5);
+      // Phase transition markers on C2 v4.1 and G4
+      if ((cid === 'c2' && cur.lab_version === '4.1' && pts.length >= 4) || (cid === 'g4' && pts.length >= 5)) {
+        const divIdx = cid === 'g4' ? 3 : 2;
+        const divLabel = cid === 'g4' ? 'FREE / RELAY →' : 'OUTSIDE →';
+        const xDiv = mapX((pts[divIdx].x + pts[divIdx + 1].x) * 0.5);
         currCtx.save();
         currCtx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
         currCtx.lineWidth = 1.2;
@@ -1327,7 +1496,7 @@
         currCtx.font = '700 8.5px "JetBrains Mono", monospace';
         currCtx.textAlign = 'left';
         currCtx.textBaseline = 'top';
-        currCtx.fillText('OUTSIDE →', xDiv + 4, padT + 2);
+        currCtx.fillText(divLabel, xDiv + 4, padT + 2);
         currCtx.restore();
       }
 
@@ -1357,7 +1526,9 @@
         const jitterX = (((i * 7) % 5) - 2) * 1.6;
         const px = Math.min(w - padR - 3, Math.max(padL + 3, mapX(tr.x) + jitterX));
         const py = mapY(tr.value);
-        const col = cid === 'c1' && tr.subtype === 'potato' ? '#a855f7' : (typeColor[tr.trial_type] || primaryColor);
+        const col = (cid === 'c1' || cid === 'g1') && tr.subtype === 'potato'
+          ? '#a855f7'
+          : (typeColor[tr.trial_type] || primaryColor);
         currCtx.save();
         currCtx.globalAlpha = alpha;
         if (tr.passed) {
@@ -1374,6 +1545,7 @@
       }
 
       // Lesson nodes
+      const isDescending = cid === 'c2' || cid === 'g3' || cid === 'g4';
       for (const pt of pts) {
         const px = mapX(pt.x);
         const py = mapY(pt.value);
@@ -1395,8 +1567,9 @@
         currCtx.fillStyle = isCurr ? primaryColor : (isDone ? '#22c55e' : (isLight ? '#64748b' : '#94a3b8'));
         currCtx.font = isCurr ? '700 9px "JetBrains Mono", monospace' : '8.5px "JetBrains Mono", monospace';
         currCtx.textAlign = 'center';
-        currCtx.textBaseline = cid === 'c2' && pt.lesson_idx === 0 ? 'top' : 'bottom';
-        currCtx.fillText(`L${pt.lesson_idx}`, px, cid === 'c2' && pt.lesson_idx === 0 ? py + 7 : py - 7);
+        const labelBelow = isDescending && pt.lesson_idx === 0;
+        currCtx.textBaseline = labelBelow ? 'top' : 'bottom';
+        currCtx.fillText(`L${pt.lesson_idx}`, px, labelBelow ? py + 7 : py - 7);
       }
     }
 
@@ -1406,6 +1579,8 @@
       const h = c.height;
       const isLight = document.documentElement.getAttribute('data-theme') === 'light';
       const tel = lastTel;
+      const cid = tel.curriculum.current_class;
+      const is42 = tel.curriculum.lab_version === '4.2';
       const phase = world.circadian_phase;
       const nightFactor = 0.5 * (1 - Math.sin(2 * Math.PI * phase));
 
@@ -1429,46 +1604,84 @@
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
       }
 
-      // Class 2 Shrinking Burrow
+      // Waypoint / Burrow Zone (G3, G4, or legacy C2)
       if (world.zone_active) {
         const zx = world.zone_x;
         const zy = world.zone_y;
         const zw = world.zone_w;
         const zh = world.zone_h;
         const areaPct = tel.zone.area_pct;
+        const isWaypoint = cid === 'g3';
 
         ctx.save();
-        ctx.fillStyle = isLight ? 'rgba(16, 185, 129, 0.13)' : 'rgba(16, 185, 129, 0.12)';
+        ctx.fillStyle = isWaypoint
+          ? (isLight ? 'rgba(20, 184, 166, 0.14)' : 'rgba(20, 184, 166, 0.13)')
+          : (isLight ? 'rgba(16, 185, 129, 0.13)' : 'rgba(16, 185, 129, 0.12)');
         ctx.fillRect(zx, zy, zw, zh);
-        ctx.strokeStyle = isLight ? 'rgba(5, 150, 105, 0.80)' : 'rgba(52, 211, 153, 0.78)';
+        ctx.strokeStyle = isWaypoint
+          ? (isLight ? 'rgba(13, 148, 136, 0.85)' : 'rgba(45, 212, 191, 0.82)')
+          : (isLight ? 'rgba(5, 150, 105, 0.80)' : 'rgba(52, 211, 153, 0.78)');
         ctx.lineWidth = 2.2;
         ctx.setLineDash([7, 4]);
         ctx.strokeRect(zx + 1, zy + 1, zw - 2, zh - 2);
         ctx.setLineDash([]);
 
-        ctx.fillStyle = isLight ? '#047857' : '#6ee7b7';
+        // In v4.2, visualize the nearest-interior doorway scent beacon subtly while outside & carrying
+        if (is42 && world.held_item_id !== null && !world._isInZone(world.x, world.y)) {
+          const insetX = Math.min(24.0, zw * 0.5);
+          const insetY = Math.min(24.0, zh * 0.5);
+          const tx = Math.max(zx + insetX, Math.min(zx + zw - insetX, world.x));
+          const ty = Math.max(zy + insetY, Math.min(zy + zh - insetY, world.y));
+          const zGrad = ctx.createRadialGradient(tx, ty, 4, tx, ty, 78);
+          zGrad.addColorStop(0.0, 'rgba(45, 212, 191, 0.34)');
+          zGrad.addColorStop(1.0, 'rgba(45, 212, 191, 0.0)');
+          ctx.fillStyle = zGrad;
+          ctx.beginPath(); ctx.arc(tx, ty, 78, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.fillStyle = isWaypoint
+          ? (isLight ? '#0f766e' : '#5eead4')
+          : (isLight ? '#047857' : '#6ee7b7');
         ctx.font = '700 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         const isFullWorld = areaPct >= 99.5;
-        const isInsideTrial = tel.curriculum.trial_subtype === 'deliver_in';
-        const lbl = isFullWorld
-          ? 'FULL-WORLD BURROW · 100%'
-          : (zw <= 62 ? '1×1 BURROW' : `BURROW · ${Math.round(areaPct)}%`);
+        let lbl;
+        if (isWaypoint) {
+          lbl = zw <= 62 ? '1×1 WAYPT' : (zw <= 122 ? '2×2 WAYPOINT' : `WAYPOINT · ${Math.round(areaPct)}%`);
+        } else {
+          lbl = isFullWorld
+            ? 'FULL-WORLD BURROW · 100%'
+            : (zw <= 62 ? '1×1 BURROW' : (zw <= 122 ? '2×2 BURROW' : `BURROW · ${Math.round(areaPct)}%`));
+        }
         ctx.fillText(lbl, zx + zw * 0.5, zy + 7);
+
         if (zw >= 110) {
           ctx.font = '500 8.5px "JetBrains Mono", monospace';
-          const subLbl = isFullWorld
-            ? 'DROP POTATO ANYWHERE = +0.36 MEAL'
-            : (isInsideTrial
-              ? `${Math.round(zw)}×${Math.round(zh)}px · POTATO INSIDE · DROP HERE`
-              : `${Math.round(zw)}×${Math.round(zh)}px · CARRY IN & DROP`);
+          let subLbl;
+          if (isWaypoint) {
+            subLbl = 'CARRY IN → TRAINER TAKE-AWAY (+0.36)';
+          } else if (cid === 'g4') {
+            if (tel.curriculum.trial_subtype === 'drop_in') {
+              subLbl = 'OBJECT INSIDE · DROP HERE (+0.36)';
+            } else if (tel.curriculum.trial_subtype === 'relay') {
+              subLbl = `2× RELAY · ${tel.relay_remaining} LEFT · 0 SNACKS`;
+            } else {
+              subLbl = 'CARRY IN & DROP · 0 HOLD SNACKS';
+            }
+          } else if (isFullWorld) {
+            subLbl = 'DROP POTATO ANYWHERE = +0.36 MEAL';
+          } else if (tel.curriculum.trial_subtype === 'deliver_in') {
+            subLbl = `${Math.round(zw)}×${Math.round(zh)}px · POTATO INSIDE · DROP HERE`;
+          } else {
+            subLbl = `${Math.round(zw)}×${Math.round(zh)}px · CARRY IN & DROP`;
+          }
           ctx.fillText(subLbl, zx + zw * 0.5, zy + 20);
         }
         ctx.restore();
       }
 
-      // Class 3 Marshmallow Gate Alcove
+      // Marshmallow Gate Alcove (G5 / C3)
       if (world.gate_active) {
         const [gx, gy, gw, gh] = world.gate_rect;
         const isOpen = world.gate_open;
@@ -1492,14 +1705,13 @@
           : `TIMED GATE · ${world.gate_delay_remaining.toFixed(1)}s (0 PAIN)`;
         ctx.fillText(gTxt, gx + gw * 0.5, gy + 6);
 
-        // Label immediate side cleanly
         const immX = world.gate_side === 'left' ? 470 : 130;
         ctx.fillStyle = isLight ? '#b45309' : '#fbbf24';
         ctx.fillText('IMMEDIATE · 1× NOW', immX, gy + 6);
         ctx.restore();
       }
 
-      // Distinct radial scent plumes (Amber for Food, Violet for Hot Potato)
+      // Radial scent plumes for unheld items
       for (const it of world.items) {
         if (it.held) continue;
         const grad = ctx.createRadialGradient(it.x, it.y, 8, it.x, it.y, 200);
@@ -1509,7 +1721,7 @@
           grad.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
         } else {
           grad.addColorStop(0.0, 'rgba(168, 85, 247, 0.32)');
-          grad.addColorStop(0.40, 'rgba(249, 115, 22, 0.12)');
+          grad.addColorStop(0.40, is42 ? 'rgba(6, 182, 212, 0.10)' : 'rgba(249, 115, 22, 0.12)');
           grad.addColorStop(1.0, 'rgba(168, 85, 247, 0.0)');
         }
         ctx.fillStyle = grad;
@@ -1523,7 +1735,7 @@
         if (age >= 0 && age < 1.8) {
           const frac = age / 1.8;
           ctx.save();
-          ctx.fillStyle = lbl.includes('BURROW') || lbl.includes('DELAYED')
+          ctx.fillStyle = (lbl.includes('BURROW') || lbl.includes('WAYPOINT') || lbl.includes('RELAY') || lbl.includes('DELAYED'))
             ? `rgba(52, 211, 153, ${(1.0 - frac) * 0.96})`
             : `rgba(251, 191, 36, ${(1.0 - frac) * 0.95})`;
           ctx.font = '800 10px "JetBrains Mono", monospace';
@@ -1550,13 +1762,13 @@
         }
       }
 
-      // Render unheld items (Amber Food vs. Violet-Orange Hot Potato)
+      // Render unheld items (Amber Food vs. Violet Carry Object / Legacy Hot Potato)
       for (const it of world.items) {
         if (it.held) continue;
         ctx.save();
         ctx.translate(it.x, it.y);
         if (it.kind === 'food') {
-          if (it.anchored && world.current_class === 'c1') {
+          if (it.anchored && (cid === 'c1' || cid === 'g1')) {
             ctx.strokeStyle = isLight ? '#475569' : '#94a3b8';
             ctx.fillStyle = isLight ? 'rgba(71, 85, 105, 0.16)' : 'rgba(148, 163, 184, 0.18)';
             ctx.lineWidth = 2;
@@ -1573,8 +1785,22 @@
           ctx.fillStyle = '#b45309';
           ctx.beginPath(); ctx.arc(-3, -2, 2.2, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(4, 2, 1.8, 0, Math.PI * 2); ctx.fill();
+        } else if (is42) {
+          // Clean v4.2 Carry Object (no cooling heat ring)
+          ctx.fillStyle = '#a855f7';
+          ctx.strokeStyle = '#e9d5ff';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.ellipse(0, 0, c.item_radius + 1, c.item_radius - 2, 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 7.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('OBJ', 0, 0.5);
+          ctx.fillStyle = isLight ? '#6b21a8' : '#d8b4fe';
+          ctx.font = '700 8px "JetBrains Mono", monospace';
+          ctx.textBaseline = 'top';
+          ctx.fillText(cid === 'g2' ? 'HOLD OBJ' : 'CARRY OBJ', 0, c.item_radius + 7);
         } else {
-          // Hot Potato (violet + glowing orange heat ring!)
+          // Legacy v4.0 / v4.1 Hot Potato
           if (it.heat > 0.01) {
             ctx.strokeStyle = `rgba(249, 115, 22, ${(0.25 + 0.70 * it.heat).toFixed(2)})`;
             ctx.lineWidth = 2.6;
@@ -1598,11 +1824,11 @@
         ctx.restore();
       }
 
-      // Inter-Class Delay Banner
+      // Inter-Grade Delay Banner
       if (world.in_delay) {
         const fromCode = CLASS_META[world.delay_from_class]?.code || '';
         const toCode = world.delay_to_class === 'review' ? 'REVIEW' : (CLASS_META[world.delay_to_class]?.code || '');
-        const txt = `INTER-CLASS REST (${fromCode} → ${toCode}) · NEXT CLASS IN ${world.delay_remaining.toFixed(1)}s`;
+        const txt = `INTER-GRADE REST (${fromCode} → ${toCode}) · NEXT IN ${world.delay_remaining.toFixed(1)}s`;
         ctx.save();
         ctx.font = '700 10.5px "JetBrains Mono", monospace';
         const tw = ctx.measureText(txt).width + 26;
@@ -1622,6 +1848,28 @@
       const ay = world.y;
       const th = world.theta;
       const r = c.body_radius;
+      const held = world.items.find((it) => it.held);
+
+      // G2 Pure Hold radial progress arc around mouse
+      if (cid === 'g2' && held) {
+        const tgt = Math.max(0.1, tel.g2_target_hold);
+        const hFrac = Math.min(1.0, held.hold_time / tgt);
+        ctx.save();
+        ctx.strokeStyle = isLight ? 'rgba(6, 182, 212, 0.25)' : 'rgba(34, 211, 238, 0.22)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(ax, ay, r + 11, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(ax, ay, r + 11, -Math.PI / 2, -Math.PI / 2 + hFrac * Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = isLight ? '#0e7490' : '#67e8f9';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`HOLD ${held.hold_time.toFixed(1)}/${tgt.toFixed(1)}s`, ax, ay - r - 14);
+        ctx.restore();
+      }
 
       if (world.last_pain > 0.05) {
         ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
@@ -1655,10 +1903,9 @@
         ctx.beginPath(); ctx.moveTo(r, sgn * 4); ctx.lineTo(r + 8, sgn * (4 + jawSpread * 12)); ctx.stroke();
       }
 
-      const held = world.items.find((it) => it.held);
       if (held) {
-        ctx.fillStyle = held.heat > 0.05 ? '#a855f7' : '#64748b';
-        ctx.strokeStyle = held.heat > 0.05 ? '#fb923c' : '#94a3b8';
+        ctx.fillStyle = is42 ? '#a855f7' : (held.heat > 0.05 ? '#a855f7' : '#64748b');
+        ctx.strokeStyle = is42 ? '#e9d5ff' : (held.heat > 0.05 ? '#fb923c' : '#94a3b8');
         ctx.lineWidth = 2.0;
         ctx.beginPath(); ctx.arc(r + 8, 0, c.item_radius * 0.78, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
@@ -1677,8 +1924,9 @@
 
       const sL = Math.max(world.last_sensors[0], world.last_sensors[2]);
       const sR = Math.max(world.last_sensors[1], world.last_sensors[3]);
-      const colL = world.last_sensors[2] > world.last_sensors[0] ? '168, 85, 247' : '245, 158, 11';
-      const colR = world.last_sensors[3] > world.last_sensors[1] ? '168, 85, 247' : '245, 158, 11';
+      const secondaryRgb = is42 ? '16, 185, 129' : '168, 85, 247';
+      const colL = world.last_sensors[2] > world.last_sensors[0] ? secondaryRgb : '245, 158, 11';
+      const colR = world.last_sensors[3] > world.last_sensors[1] ? secondaryRgb : '245, 158, 11';
       ctx.fillStyle = `rgba(${colL}, ${(0.35 + 0.65 * sL).toFixed(2)})`;
       ctx.beginPath(); ctx.arc(lx, ly, 3.4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = `rgba(${colR}, ${(0.35 + 0.65 * sR).toFixed(2)})`;
@@ -1690,6 +1938,8 @@
     function renderReadouts() {
       const tel = lastTel;
       const cur = tel.curriculum;
+      const cid = cur.current_class;
+      const is42 = cur.lab_version === '4.2';
       const ph = tel.circadian_phase;
       const dayLabel = ph < 0.5 ? 'Daylight' : 'Night';
       document.getElementById('world-day-pill').textContent = `Day ${tel.day}`;
@@ -1697,31 +1947,43 @@
       carryEl.style.visibility = tel.carrying ? 'visible' : 'hidden';
       if (tel.carrying) {
         const held = tel.items.find((it) => it.held);
-        const hPct = held ? Math.round(held.heat * 100) : 0;
-        carryEl.textContent = `HOLDING POTATO · HEAT ${String(hPct).padStart(3, ' ')}%`;
+        if (is42) {
+          const ht = held ? held.hold_time.toFixed(1) : '0.0';
+          carryEl.textContent = cid === 'g2'
+            ? `HOLDING · ${ht}s / ${tel.g2_target_hold.toFixed(1)}s`
+            : `CARRYING OBJECT · ${ht}s`;
+        } else {
+          const hPct = held ? Math.round(held.heat * 100) : 0;
+          carryEl.textContent = `HOLDING POTATO · HEAT ${String(hPct).padStart(3, ' ')}%`;
+        }
       }
       document.getElementById('world-clock').textContent =
         `Day ${tel.day} · t = ${tel.time.toFixed(1)}s · ${dayLabel} (${ph.toFixed(2)})`;
 
       document.getElementById('kpi-eat').innerHTML =
         `${tel.food_eaten}<span class="kpi-sub">amber food</span>`;
-      document.getElementById('kpi-grab').innerHTML =
-        `${tel.potato_grabs}<span class="kpi-sub">${tel.hold_milestones_paid} hold snacks</span>`;
-      document.getElementById('kpi-del').innerHTML =
-        `${tel.burrow_deliveries}<span class="kpi-sub">${tel.burrow_deliveries_outside} out · ${tel.burrow_deliveries_no_snack} 0-snk</span>`;
+      if (is42) {
+        document.getElementById('kpi-grab').innerHTML =
+          `${tel.hold_completions} · ${tel.waypoint_carries}<span class="kpi-sub">max ${tel.max_hold_sec.toFixed(1)}s</span>`;
+        document.getElementById('kpi-del').innerHTML =
+          `${tel.burrow_deliveries}<span class="kpi-sub">${tel.burrow_deliveries_outside} out · ${tel.burrow_deliveries_2x2} 2×2 · ${tel.burrow_deliveries_1x1} 1×1</span>`;
+      } else {
+        document.getElementById('kpi-grab').innerHTML =
+          `${tel.potato_grabs}<span class="kpi-sub">${tel.hold_milestones_paid} hold snacks</span>`;
+        document.getElementById('kpi-del').innerHTML =
+          `${tel.burrow_deliveries}<span class="kpi-sub">${tel.burrow_deliveries_outside} out · ${tel.burrow_deliveries_no_snack} 0-snk</span>`;
+      }
       const c3Tot = tel.c3_delayed_choices + tel.c3_immediate_choices;
       document.getElementById('kpi-c3').innerHTML = c3Tot > 0
         ? `${Math.round(tel.c3_delayed_rate * 100)}%<span class="kpi-sub">${tel.c3_delayed_choices}/${c3Tot} waited</span>`
         : `—<span class="kpi-sub">0/0 trials</span>`;
 
-      // Update sequencer live status badges only when class/lesson/delay/done state changes (and user isn't editing)
       const seqSig = `${cur.current_class}:${cur.lesson_idx}:${cur.in_delay}:${Math.floor(cur.delay_remaining)}:${JSON.stringify(cur.class_completed_days)}`;
       if (!scheduleDirty && seqSig !== lastSeqSig) {
         lastSeqSig = seqSig;
         renderSequencerUI();
       }
 
-      const cid = cur.current_class;
       const meta = CLASS_META[cid];
       const currDot = document.getElementById('curr-dot');
       const clsPill = document.getElementById('curr-cls-pill');
@@ -1732,10 +1994,27 @@
         ? `GRADUATED (D${cur.graduated_day}) · Mixed Review (${meta.code})`
         : `${meta.code} · ${meta.name}`;
 
-      if (cid === 'c1') {
+      if (cid === 'c1' || cid === 'g1') {
         currDot.style.background = '#38bdf8';
-        clsPill.className = 'curr-pill c1-active';
-        clsPill.textContent = `C1 · L${cur.lesson_idx} · ${cur.trial_subtype.toUpperCase()} (${Math.round(cur.trial_target_val)}px)`;
+        clsPill.className = `curr-pill ${cid}-active`;
+        clsPill.textContent = `${meta.code} · L${cur.lesson_idx} · ${cur.trial_subtype.toUpperCase()} (${Math.round(cur.trial_target_val)}px)`;
+      } else if (cid === 'g2') {
+        currDot.style.background = '#06b6d4';
+        clsPill.className = 'curr-pill g2-active';
+        const stg = cur.g2_step ? cur.g2_step.stage : 'Hold';
+        clsPill.textContent = `G2 · L${cur.lesson_idx} · Hold ${tel.g2_target_hold.toFixed(2)}s · ${stg}`;
+      } else if (cid === 'g3') {
+        currDot.style.background = '#14b8a6';
+        clsPill.className = 'curr-pill g3-active';
+        const areaPct = Math.round(tel.zone.area_pct);
+        const stg = cur.g3_step ? cur.g3_step.stage : 'Waypoint';
+        clsPill.textContent = `G3 · L${cur.lesson_idx} · ${areaPct}% · ${stg} (Take-Away)`;
+      } else if (cid === 'g4') {
+        currDot.style.background = '#10b981';
+        clsPill.className = 'curr-pill g4-active';
+        const areaPct = Math.round(tel.zone.area_pct);
+        const stg = cur.g4_step ? cur.g4_step.stage : 'Burrow';
+        clsPill.textContent = `G4 · L${cur.lesson_idx} · ${areaPct}% · ${stg}`;
       } else if (cid === 'c2') {
         currDot.style.background = '#10b981';
         clsPill.className = 'curr-pill c2-active';
@@ -1745,8 +2024,8 @@
         clsPill.textContent = `C2 · L${cur.lesson_idx} · ${areaPct}% · ${stageLbl} (+${hSnk})`;
       } else {
         currDot.style.background = '#a855f7';
-        clsPill.className = 'curr-pill c3-active';
-        clsPill.textContent = `C3 · L${cur.lesson_idx} · Gate ${cur.trial_target_val.toFixed(1)}s`;
+        clsPill.className = `curr-pill ${cid}-active`;
+        clsPill.textContent = `${meta.code} · L${cur.lesson_idx} · Gate ${cur.trial_target_val.toFixed(1)}s`;
       }
 
       typePill.textContent = cur.in_delay ? 'REST DELAY' : cur.trial_type.toUpperCase();
@@ -1762,16 +2041,24 @@
       const timerBar = document.getElementById('curr-timer-bar');
       if (cur.in_delay) {
         const donePct = Math.min(100, ((cur.delay_total - cur.delay_remaining) / Math.max(0.1, cur.delay_total)) * 100);
-        document.getElementById('curr-timer-lbl').textContent = 'Post-Class Rest Countdown';
+        document.getElementById('curr-timer-lbl').textContent = 'Post-Grade Rest Countdown';
         document.getElementById('curr-timer-txt').textContent = `${cur.delay_remaining.toFixed(1)}s left`;
         timerBar.style.width = `${donePct.toFixed(1)}%`;
         timerBar.style.background = '#14b8a6';
-      } else if (cid === 'c3' && !tel.gate.open) {
+      } else if ((cid === 'c3' || cid === 'g5') && !tel.gate.open) {
         const gPct = Math.min(100, ((tel.gate.delay_total - tel.gate.delay_remaining) / Math.max(0.1, tel.gate.delay_total)) * 100);
         document.getElementById('curr-timer-lbl').textContent = 'Marshmallow Gate Unlock Timer';
         document.getElementById('curr-timer-txt').textContent = `${tel.gate.delay_remaining.toFixed(1)} / ${tel.gate.delay_total.toFixed(1)}s`;
         timerBar.style.width = `${gPct.toFixed(1)}%`;
         timerBar.style.background = '#a855f7';
+      } else if (cid === 'g2' && tel.carrying) {
+        const held = tel.items.find((it) => it.held);
+        const ht = held ? held.hold_time : 0.0;
+        const hPct = Math.min(100, (ht / Math.max(0.1, tel.g2_target_hold)) * 100);
+        document.getElementById('curr-timer-lbl').textContent = 'Grip Hold Progress (Take-Away)';
+        document.getElementById('curr-timer-txt').textContent = `${ht.toFixed(2)} / ${tel.g2_target_hold.toFixed(2)}s`;
+        timerBar.style.width = `${hPct.toFixed(1)}%`;
+        timerBar.style.background = '#06b6d4';
       } else {
         const tPct = Math.min(100, (cur.trial_active_time / Math.max(0.1, cur.trial_time_limit)) * 100);
         document.getElementById('curr-timer-lbl').textContent = 'Active Lesson Window';
@@ -1874,18 +2161,11 @@
     });
 
     const versionSelect = document.getElementById('version-select');
-    versionSelect.addEventListener('change', () => initRun(currentSeed, activeSchedule, versionSelect.value));
+    versionSelect.addEventListener('change', () => initRun(currentSeed, null, versionSelect.value));
     const seedSelect = document.getElementById('seed-select');
     seedSelect.addEventListener('change', () => initRun(Number(seedSelect.value), activeSchedule, currentLabVersion));
     document.getElementById('btn-reset').addEventListener('click', () => initRun(currentSeed, activeSchedule, currentLabVersion));
     btnApplySeq.addEventListener('click', () => initRun(currentSeed, draftSchedule, currentLabVersion));
-
-    document.querySelectorAll('.preset-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const preset = PRESETS[btn.dataset.preset];
-        if (preset) initRun(currentSeed, preset);
-      });
-    });
 
     const btnObs = document.getElementById('btn-observer');
     const obsPanel = document.getElementById('observer-panel');
@@ -1920,7 +2200,7 @@
       requestAnimationFrame(loop);
     }
 
-    initRun(currentSeed, activeSchedule);
+    initRun(currentSeed, activeSchedule, currentLabVersion);
     requestAnimationFrame(loop);
   </script>
 </body>

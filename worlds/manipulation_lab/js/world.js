@@ -2,13 +2,21 @@
  * Blind Manipulation & Delayed-Gratification Lab World (Demo 04 — Exact 1-to-1 JS Mirror).
  *
  * Strictly adheres to the zero-cheat `BlackBoxAgent` boundary (`PortConfig(M=4, K=7, P=4)`)
- * with zero changes to the organism core. Every sensory channel keeps one invariant
- * physical meaning across all 3 reorderable, toggleable classes:
- *   s[0], s[1] : Edible Food stereo odor (Left, Right)
- *   s[2], s[3] : Hot-Potato stereo odor (Left, Right) — non-edible carry object
- *   s[4]       : Burrow earth/nest odor (0.55 * exp(-d_edge / 195) outside -> 1.0 inside)
- *   s[5]       : Jaw load (1.0 carrying potato, 0.0 empty)
- *   s[6]       : Snout contact (1.0 within interact_radius of any unheld item)
+ * with zero changes to the organism core.
+ *
+ * Sensors (K=7):
+ *   v4.2 (Default — Option B Stereo Burrow Port):
+ *     s[0], s[1] : Unheld Item stereo odor (Left, Right)
+ *     s[2], s[3] : Burrow / Waypoint doorway stereo odor (Left, Right)
+ *     s[4]       : Edible-Food snout contact (-> u_eat)
+ *     s[5]       : Carry-Object snout contact (-> u_grip)
+ *     s[6]       : Jaw load (1.0 carrying object, 0.0 empty)
+ *   v4.1 / v4.0 (Legacy):
+ *     s[0], s[1] : Edible Food stereo odor (Left, Right)
+ *     s[2], s[3] : Hot-Potato stereo odor (Left, Right)
+ *     s[4]       : Scalar Burrow odor (0.55 * exp(-d_edge / 195) outside -> 1.0 inside)
+ *     s[5]       : Jaw load (1.0 carrying potato, 0.0 empty)
+ *     s[6]       : Generic snout contact
  *
  * LIMA Invariant: `Observation.pain` is reserved EXCLUSIVELY for outer wall impacts.
  */
@@ -27,7 +35,7 @@ export const CLASS_META = Object.freeze({
     code: 'C2',
     name: 'Potato & Shrinking Burrow',
     short: 'Shrinking Burrow',
-    summary: 'Cooling hot-potato hold milestones + burrow shrinks 84% -> 1x1',
+    summary: 'Cooling hot-potato hold milestones + burrow shrinks 100%/85% -> 1x1',
   }),
   c3: Object.freeze({
     code: 'C3',
@@ -35,13 +43,53 @@ export const CLASS_META = Object.freeze({
     short: 'Marshmallow Gate',
     summary: 'Forced-choice 1x now vs. 2x/3x behind non-painful timed gate',
   }),
+  g1: Object.freeze({
+    code: 'G1',
+    name: 'Eat vs. Grab',
+    short: 'Eat / Grab',
+    summary: 'Stereo item chemotaxis + Food touch (u_eat) vs. Object touch (u_grip)',
+  }),
+  g2: Object.freeze({
+    code: 'G2',
+    name: 'Hold Still (Endurance)',
+    short: 'Pure Hold',
+    summary: 'Pure grip inhibition 0.35s -> 4.0s with Trainer Take-Away (no hot-potato)',
+  }),
+  g3: Object.freeze({
+    code: 'G3',
+    name: 'Carry to Waypoint',
+    short: 'Stereo Carry',
+    summary: 'Carry along stereo Waypoint scent (s[2..3]) to 2x2 with Trainer Take-Away',
+  }),
+  g4: Object.freeze({
+    code: 'G4',
+    name: 'Drop at Burrow & Relay',
+    short: 'Drop & Relay',
+    summary: 'Contextual release inside Burrow (0 snacks) shrinking to 2x2/1x1 + 2x Relay',
+  }),
+  g5: Object.freeze({
+    code: 'G5',
+    name: 'Marshmallow Gate',
+    short: 'Marshmallow Gate',
+    summary: 'Forced-choice 1x now vs. 2x/3x behind non-painful timed gate (0 -> 16s)',
+  }),
 });
 
-export const DEFAULT_SCHEDULE = Object.freeze([
+export const DEFAULT_SCHEDULE_V40 = Object.freeze([
   Object.freeze({ id: 'c1', enabled: true, delay_after_sec: 0.0 }),
   Object.freeze({ id: 'c2', enabled: true, delay_after_sec: 0.0 }),
   Object.freeze({ id: 'c3', enabled: true, delay_after_sec: 0.0 }),
 ]);
+
+export const DEFAULT_SCHEDULE_V42 = Object.freeze([
+  Object.freeze({ id: 'g1', enabled: true, delay_after_sec: 0.0 }),
+  Object.freeze({ id: 'g2', enabled: true, delay_after_sec: 0.0 }),
+  Object.freeze({ id: 'g3', enabled: true, delay_after_sec: 0.0 }),
+  Object.freeze({ id: 'g4', enabled: true, delay_after_sec: 0.0 }),
+  Object.freeze({ id: 'g5', enabled: true, delay_after_sec: 0.0 }),
+]);
+
+export const DEFAULT_SCHEDULE = DEFAULT_SCHEDULE_V42;
 
 export const C2_LADDER_V40 = Object.freeze([
   Object.freeze({ w: 510.0, h: 420.0, hold_sec: 0.30, hold_snack: 0.14, edge_d: 24.0, stage: 'Outside (85%)' }),
@@ -66,6 +114,33 @@ export const C2_LADDER_V41 = Object.freeze([
 ]);
 
 export const C2_LADDER = C2_LADDER_V41;
+
+export const G2_LADDER = Object.freeze([
+  Object.freeze({ hold_sec: 0.35, stage: 'Quick Hold' }),
+  Object.freeze({ hold_sec: 0.85, stage: 'Short Hold' }),
+  Object.freeze({ hold_sec: 1.60, stage: 'Steady Hold' }),
+  Object.freeze({ hold_sec: 2.70, stage: 'Long Hold' }),
+  Object.freeze({ hold_sec: 4.00, stage: 'Fluent Hold' }),
+]);
+
+export const G3_LADDER = Object.freeze([
+  Object.freeze({ w: 380.0, h: 340.0, edge_d: 18.0, stage: 'Wide Waypoint' }),
+  Object.freeze({ w: 260.0, h: 240.0, edge_d: 40.0, stage: 'Medium Waypoint' }),
+  Object.freeze({ w: 180.0, h: 180.0, edge_d: 66.0, stage: 'Compact Waypoint' }),
+  Object.freeze({ w: 120.0, h: 120.0, edge_d: 96.0, stage: '2x2 Waypoint' }),
+]);
+
+export const G3_ZINGER_1X1 = Object.freeze({ w: 60.0, h: 60.0, edge_d: 124.0, stage: '1x1 Zinger' });
+
+export const G4_LADDER = Object.freeze([
+  Object.freeze({ w: 500.0, h: 400.0, edge_d: -60.0, relay: 1, start_reset: true, stage: 'Inside Drop' }),
+  Object.freeze({ w: 360.0, h: 320.0, edge_d: 18.0, relay: 1, start_reset: true, stage: 'Just Outside' }),
+  Object.freeze({ w: 240.0, h: 220.0, edge_d: 42.0, relay: 1, start_reset: true, stage: 'Medium Carry' }),
+  Object.freeze({ w: 160.0, h: 160.0, edge_d: 68.0, relay: 1, start_reset: true, stage: 'Small Carry' }),
+  Object.freeze({ w: 120.0, h: 120.0, edge_d: 96.0, relay: 1, start_reset: false, stage: '2x2 Free-Drop' }),
+  Object.freeze({ w: 120.0, h: 120.0, edge_d: 96.0, relay: 2, start_reset: false, stage: '2x2 Relay (2x)' }),
+  Object.freeze({ w: 60.0, h: 60.0, edge_d: 120.0, relay: 2, start_reset: false, stage: '1x1 Relay (2x)' }),
+]);
 
 export const C3_LADDER = Object.freeze([
   Object.freeze({ delay_sec: 0.0, delayed_count: 2 }),
@@ -102,6 +177,7 @@ export function createManipulationLabConfig(overrides = {}) {
     food_energy: 0.36,
     c1_grab_snack: 0.30,
     c2_drop_energy: 0.36,
+    relay_first_energy: 0.16,
     potato_cool_sec: 4.5,
     day_period_sec: 150.0,
     grab_threshold: 0.35,
@@ -124,18 +200,29 @@ export function createManipulationLabConfig(overrides = {}) {
     curveball_prob: 0.15,
     zinger_prob: 0.10,
 
-    schedule: DEFAULT_SCHEDULE.map((e) => ({ ...e })),
-    lab_version: '4.1',
+    schedule: null,
+    lab_version: '4.2',
     ...overrides,
   });
 }
 
-function getC2Ladder(labVersion) {
-  return String(labVersion) === '4.0' ? C2_LADDER_V40 : C2_LADDER_V41;
+function resolveLabVersion(raw) {
+  const s = String(raw);
+  if (s === '4.0' || s === '4.1' || s === '4.2') return s;
+  return '4.2';
 }
 
-function normalizeSchedule(raw) {
-  const validIds = new Set(['c1', 'c2', 'c3']);
+function defaultScheduleFor(labVersion) {
+  return labVersion === '4.2' ? DEFAULT_SCHEDULE_V42 : DEFAULT_SCHEDULE_V40;
+}
+
+function getC2Ladder(labVersion) {
+  return labVersion === '4.0' ? C2_LADDER_V40 : C2_LADDER_V41;
+}
+
+function normalizeSchedule(raw, labVersion = '4.2') {
+  const defaults = defaultScheduleFor(labVersion);
+  const validIds = new Set(defaults.map((d) => d.id));
   const out = [];
   const seen = new Set();
   if (Array.isArray(raw)) {
@@ -151,7 +238,7 @@ function normalizeSchedule(raw) {
       }
     }
   }
-  for (const d of DEFAULT_SCHEDULE) {
+  for (const d of defaults) {
     if (!seen.has(d.id)) out.push({ ...d });
   }
   if (!out.some((e) => e.enabled)) out[0].enabled = true;
@@ -173,8 +260,8 @@ function buildC1Curve(c) {
   return pts;
 }
 
-function buildC2Curve(c) {
-  const ladder = getC2Ladder(c.lab_version);
+function buildC2Curve(c, labVersion) {
+  const ladder = getC2Ladder(labVersion);
   const n = ladder.length;
   const xEnd = c.x_max * c.knee_stop_frac;
   const arenaArea = c.width * c.height;
@@ -194,6 +281,52 @@ function buildC2Curve(c) {
       hold_sec: step.hold_sec,
       hold_snack: step.hold_snack,
       edge_d: step.edge_d,
+      stage: step.stage,
+    });
+  }
+  return pts;
+}
+
+function buildG2Curve(c) {
+  const n = G2_LADDER.length;
+  const xEnd = c.x_max * c.knee_stop_frac;
+  const maxH = Math.max(1.0, G2_LADDER[n - 1].hold_sec);
+  const pts = [];
+  for (let idx = 0; idx < n; idx++) {
+    const step = G2_LADDER[idx];
+    const frac = idx / (n - 1);
+    const xVal = xEnd * Math.pow(frac, 1.35);
+    pts.push({
+      lesson_idx: idx,
+      x: xVal,
+      y_frac: step.hold_sec / maxH,
+      value: step.hold_sec,
+      hold_sec: step.hold_sec,
+      stage: step.stage,
+    });
+  }
+  return pts;
+}
+
+function buildZoneLadderCurve(c, ladder) {
+  const n = ladder.length;
+  const xEnd = c.x_max * c.knee_stop_frac;
+  const arenaArea = c.width * c.height;
+  const pts = [];
+  for (let idx = 0; idx < n; idx++) {
+    const step = ladder[idx];
+    const frac = idx / (n - 1);
+    const xVal = xEnd * Math.pow(frac, 1.30);
+    const areaPct = (100.0 * (step.w * step.h)) / arenaArea;
+    pts.push({
+      lesson_idx: idx,
+      x: xVal,
+      y_frac: 1.0 - areaPct / 100.0,
+      value: areaPct,
+      w: step.w,
+      h: step.h,
+      edge_d: step.edge_d,
+      relay: step.relay ?? 1,
       stage: step.stage,
     });
   }
@@ -225,12 +358,15 @@ export class ManipulationLabWorld {
 
   constructor(config = null) {
     this.config = config || createManipulationLabConfig();
-    this.lab_version = String(this.config.lab_version) === '4.0' ? '4.0' : '4.1';
+    this.lab_version = resolveLabVersion(this.config.lab_version);
     this._c2Ladder = getC2Ladder(this.lab_version);
     this._rng = new Mulberry32(this.config.seed);
     this._c1Curve = buildC1Curve(this.config);
-    this._c2Curve = buildC2Curve(this.config);
+    this._c2Curve = buildC2Curve(this.config, this.lab_version);
     this._c3Curve = buildC3Curve(this.config);
+    this._g2Curve = buildG2Curve(this.config);
+    this._g3Curve = buildZoneLadderCurve(this.config, G3_LADDER);
+    this._g4Curve = buildZoneLadderCurve(this.config, G4_LADDER);
     this.reset();
   }
 
@@ -243,7 +379,7 @@ export class ManipulationLabWorld {
 
     const c = this.config;
     const rawSched = schedule !== null && schedule !== undefined ? schedule : c.schedule;
-    this.schedule = normalizeSchedule(rawSched);
+    this.schedule = normalizeSchedule(rawSched, this.lab_version);
     this.enabled_sequence = this.schedule.filter((e) => e.enabled);
 
     this.tick = 0;
@@ -281,7 +417,10 @@ export class ManipulationLabWorld {
     this.current_class = this.enabled_sequence[0].id;
     this.graduated = false;
     this.graduated_day = null;
-    this.class_completed_days = { c1: null, c2: null, c3: null };
+    this.class_completed_days = {};
+    for (const e of this.schedule) {
+      this.class_completed_days[e.id] = null;
+    }
     this.in_delay = false;
     this.delay_remaining = 0.0;
     this.delay_total = 0.0;
@@ -301,6 +440,9 @@ export class ManipulationLabWorld {
     this.trial_paused = false;
     this._stillStreak = 0.0;
     this._c1TrialCounter = 0;
+    this._g2TargetHold = 0.35;
+    this._relayRemaining = 1;
+    this._g4ActiveStep = null;
 
     this.last_actuators = [0.0, 0.0, 0.0, 0.0];
     this.last_sensors = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
@@ -315,10 +457,15 @@ export class ManipulationLabWorld {
     this.potato_grabs = 0;
     this.potato_drops = 0;
     this.hold_milestones_paid = 0;
+    this.hold_completions = 0;
+    this.max_hold_sec = 0.0;
+    this.waypoint_carries = 0;
     this.burrow_deliveries = 0;
     this.burrow_deliveries_inside = 0;
     this.burrow_deliveries_outside = 0;
     this.burrow_deliveries_no_snack = 0;
+    this.burrow_deliveries_2x2 = 0;
+    this.burrow_deliveries_1x1 = 0;
     this._c2TrialInside = false;
     this.c3_delayed_choices = 0;
     this.c3_immediate_choices = 0;
@@ -334,8 +481,11 @@ export class ManipulationLabWorld {
 
   _activeCurve(clsId = null) {
     const cid = clsId || this.current_class;
-    if (cid === 'c1') return this._c1Curve;
+    if (cid === 'c1' || cid === 'g1') return this._c1Curve;
     if (cid === 'c2') return this._c2Curve;
+    if (cid === 'g2') return this._g2Curve;
+    if (cid === 'g3') return this._g3Curve;
+    if (cid === 'g4') return this._g4Curve;
     return this._c3Curve;
   }
 
@@ -408,6 +558,88 @@ export class ManipulationLabWorld {
     return [bestX, bestY];
   }
 
+  _placeZoneItem(edgeD) {
+    const c = this.config;
+    const margin = 34.0;
+    if (edgeD < 0.0) {
+      const inset = Math.abs(edgeD);
+      const minX = this.zone_x + 16.0;
+      const maxX = c.width - margin;
+      const minY = margin;
+      const maxY = Math.min(c.height - margin, this.zone_y + this.zone_h - 16.0);
+      let bestX = Math.max(minX, Math.min(maxX, this.zone_x + inset));
+      let bestY = Math.max(minY, Math.min(maxY, this.zone_y + this.zone_h * 0.5));
+      let bestErr = 1e9;
+      for (let k = 0; k < 90; k++) {
+        const candX = this._rng.uniform(minX, Math.max(minX + 1.0, maxX));
+        const candY = this._rng.uniform(minY, Math.max(minY + 1.0, maxY));
+        const dLeft = candX - this.zone_x;
+        const dBot =
+          this.zone_y + this.zone_h < c.height - 1.0
+            ? this.zone_y + this.zone_h - candY
+            : 1e9;
+        const dBorder = Math.min(dLeft, dBot);
+        const err = Math.abs(dBorder - inset);
+        if (err < bestErr) {
+          bestErr = err;
+          bestX = candX;
+          bestY = candY;
+        }
+      }
+      return [bestX, bestY];
+    }
+
+    let bestX = Math.max(margin, this.zone_x - edgeD);
+    let bestY = Math.min(c.height - margin, this.zone_y + this.zone_h * 0.55);
+    let bestErr = 1e9;
+    for (let k = 0; k < 90; k++) {
+      const candX = this._rng.uniform(margin, c.width - margin);
+      const candY = this._rng.uniform(margin, c.height - margin);
+      const de = this._distToZoneRect(candX, candY);
+      if (de >= 14.0) {
+        const err = Math.abs(de - edgeD);
+        if (err < bestErr) {
+          bestErr = err;
+          bestX = candX;
+          bestY = candY;
+        }
+      }
+    }
+    return [bestX, bestY];
+  }
+
+  _applyStartLineReset(px, py, isOutside) {
+    const c = this.config;
+    const margin = 24.0;
+    let placed = false;
+    for (let k = 0; k < 48; k++) {
+      const ang = this._rng.uniform(-Math.PI, Math.PI);
+      const dist = this._rng.uniform(30.0, 50.0);
+      const mx = px + Math.cos(ang) * dist;
+      const my = py + Math.sin(ang) * dist;
+      if (!(mx >= margin && mx <= c.width - margin && my >= margin && my <= c.height - margin)) {
+        continue;
+      }
+      if (isOutside && this._isInZone(mx, my, 10.0)) {
+        continue;
+      }
+      this.x = mx;
+      this.y = my;
+      placed = true;
+      break;
+    }
+    if (!placed) {
+      this.x = Math.max(margin, Math.min(c.width - margin, px + (px < 100.0 ? 28.0 : -34.0)));
+      this.y = Math.max(margin, Math.min(c.height - margin, py + 24.0));
+    }
+    const twoPi = 2.0 * Math.PI;
+    const rawTheta = Math.atan2(py - this.y, px - this.x) + this._rng.uniform(-0.45, 0.45);
+    this.theta = ((((rawTheta + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
+    this.v_fwd = 0.0;
+    this.omega = 0.0;
+    this.trail = [[this.x, this.y]];
+  }
+
   _enterActiveClassSetup() {
     this.items = [];
     this.held_item_id = null;
@@ -417,14 +649,155 @@ export class ManipulationLabWorld {
     this.c3_choice_locked = '';
 
     if (this.in_delay) return;
-    if (this.current_class === 'c1') {
+    if (this.current_class === 'c1' || this.current_class === 'g1') {
       this._c1TrialCounter = 0;
+    }
+    this._spawnCurrentTrial(true);
+  }
+
+  _spawnCurrentTrial(initialEntry = false) {
+    if (this.current_class === 'c1' || this.current_class === 'g1') {
       this._spawnC1Trial();
     } else if (this.current_class === 'c2') {
-      this._spawnC2Trial(true);
+      this._spawnC2Trial(initialEntry);
+    } else if (this.current_class === 'g2') {
+      this._spawnG2Trial();
+    } else if (this.current_class === 'g3') {
+      this._spawnG3Trial();
+    } else if (this.current_class === 'g4') {
+      this._spawnG4Trial(initialEntry);
     } else {
       this._spawnC3Trial();
     }
+  }
+
+  _spawnG2Trial() {
+    const c = this.config;
+    this.items = [];
+    this.held_item_id = null;
+    this.zone_active = false;
+    this.gate_active = false;
+
+    const idx = Math.min(this.lesson_idx, G2_LADDER.length - 1);
+    const u = this._rng.nextFloat();
+    let targetHold;
+    let ttype = 'standard';
+    if (idx > 0 && u < c.curveball_prob) {
+      targetHold = G2_LADDER[idx - 1].hold_sec;
+      ttype = 'curveball';
+    } else if (idx > 0 && u >= c.curveball_prob && u < c.curveball_prob + c.zinger_prob) {
+      if (idx < G2_LADDER.length - 1) {
+        targetHold = G2_LADDER[idx + 1].hold_sec;
+      } else {
+        targetHold = G2_LADDER[idx].hold_sec + 0.80;
+      }
+      ttype = 'zinger';
+    } else {
+      targetHold = G2_LADDER[idx].hold_sec;
+    }
+
+    const [px, py] = this._spawnAtDistance(this.x, this.y, this._rng.uniform(38.0, 105.0));
+    this._addItem('potato', px, py, false);
+
+    this._g2TargetHold = targetHold;
+    this.trial_type = ttype;
+    this.trial_subtype = 'hold';
+    this.trial_target_val = targetHold;
+    this.trial_active_time = 0.0;
+    this.trial_time_limit = 22.0 + targetHold * 2.5;
+    this.trial_paused = false;
+    this._stillStreak = 0.0;
+  }
+
+  _spawnG3Trial() {
+    const c = this.config;
+    this.items = [];
+    this.held_item_id = null;
+    this.gate_active = false;
+
+    const idx = Math.min(this.lesson_idx, G3_LADDER.length - 1);
+    const u = this._rng.nextFloat();
+    let eff;
+    let ttype = 'standard';
+    if (idx > 0 && u < c.curveball_prob) {
+      eff = G3_LADDER[idx - 1];
+      ttype = 'curveball';
+    } else if (idx > 0 && u >= c.curveball_prob && u < c.curveball_prob + c.zinger_prob) {
+      eff = idx < G3_LADDER.length - 1 ? G3_LADDER[idx + 1] : G3_ZINGER_1X1;
+      ttype = 'zinger';
+    } else {
+      eff = G3_LADDER[idx];
+    }
+
+    this.zone_active = true;
+    this.zone_w = eff.w;
+    this.zone_h = eff.h;
+    this.zone_x = c.width - this.zone_w;
+    this.zone_y = 0.0;
+
+    const [px, py] = this._placeZoneItem(eff.edge_d);
+    this._addItem('potato', px, py, false);
+    this._applyStartLineReset(px, py, true);
+
+    const areaPct = (100.0 * (this.zone_w * this.zone_h)) / (c.width * c.height);
+    this.trial_type = ttype;
+    this.trial_subtype = 'carry_waypoint';
+    this.trial_target_val = areaPct;
+    this.trial_active_time = 0.0;
+    this.trial_time_limit = 42.0 + Math.max(0.0, eff.edge_d) / 4.0;
+    this.trial_paused = false;
+    this._stillStreak = 0.0;
+  }
+
+  _spawnG4Trial(initialEntry = false) {
+    const c = this.config;
+    this.items = [];
+    this.held_item_id = null;
+    this.gate_active = false;
+
+    const idx = Math.min(this.lesson_idx, G4_LADDER.length - 1);
+    const u = this._rng.nextFloat();
+    let effIdx = idx;
+    let ttype = 'standard';
+    if (idx > 0 && u < c.curveball_prob) {
+      effIdx = Math.max(0, idx - 1);
+      ttype = 'curveball';
+    } else if (
+      idx > 0 &&
+      idx < G4_LADDER.length - 1 &&
+      u >= c.curveball_prob &&
+      u < c.curveball_prob + c.zinger_prob
+    ) {
+      effIdx = Math.min(G4_LADDER.length - 1, idx + 1);
+      ttype = 'zinger';
+    }
+
+    const eff = G4_LADDER[effIdx];
+    this._g4ActiveStep = eff;
+    this.zone_active = true;
+    this.zone_w = eff.w;
+    this.zone_h = eff.h;
+    this.zone_x = c.width - this.zone_w;
+    this.zone_y = 0.0;
+
+    const isInside = eff.edge_d < 0.0;
+    this._c2TrialInside = isInside;
+    const [px, py] = this._placeZoneItem(eff.edge_d);
+    this._addItem('potato', px, py, false);
+
+    if (eff.start_reset || initialEntry) {
+      this._applyStartLineReset(px, py, !isInside);
+    }
+
+    this._relayRemaining = Math.trunc(eff.relay);
+    const areaPct = (100.0 * (this.zone_w * this.zone_h)) / (c.width * c.height);
+    this.trial_type = ttype;
+    this.trial_subtype = this._relayRemaining > 1 ? 'relay' : isInside ? 'drop_in' : 'drop_out';
+    this.trial_target_val = areaPct;
+    this.trial_active_time = 0.0;
+    this.trial_time_limit = (50.0 + Math.max(0.0, eff.edge_d) / 4.0) * this._relayRemaining;
+    this.trial_paused = false;
+    this._stillStreak = 0.0;
   }
 
   _spawnC1Trial() {
@@ -798,6 +1171,52 @@ export class ManipulationLabWorld {
     const c = this.config;
     const [[lx, ly], [rx, ry]] = this._nosePositions();
 
+    if (this.lab_version === '4.2') {
+      let invIl = 1.0;
+      let invIr = 1.0;
+      let foodTouch = 0.0;
+      let objTouch = 0.0;
+      for (let i = 0; i < this.items.length; i++) {
+        const it = this.items[i];
+        if (it.held) continue;
+        const dl = Math.hypot(lx - it.x, ly - it.y);
+        const dr = Math.hypot(rx - it.x, ry - it.y);
+        const cl = Math.min(0.995, Math.exp(-dl / c.scent_lambda));
+        const cr = Math.min(0.995, Math.exp(-dr / c.scent_lambda));
+        invIl *= 1.0 - cl;
+        invIr *= 1.0 - cr;
+        if (Math.hypot(this.x - it.x, this.y - it.y) <= c.interact_radius) {
+          if (it.kind === 'food') foodTouch = 1.0;
+          else objTouch = 1.0;
+        }
+      }
+
+      const itemL = 1.0 - invIl;
+      const itemR = 1.0 - invIr;
+
+      let zoneL = 0.0;
+      let zoneR = 0.0;
+      if (this.zone_active) {
+        if (this._isInZone(this.x, this.y)) {
+          zoneL = 1.0;
+          zoneR = 1.0;
+        } else {
+          const insetX = Math.min(24.0, this.zone_w * 0.5);
+          const insetY = Math.min(24.0, this.zone_h * 0.5);
+          const tx = Math.max(this.zone_x + insetX, Math.min(this.zone_x + this.zone_w - insetX, this.x));
+          const ty = Math.max(this.zone_y + insetY, Math.min(this.zone_y + this.zone_h - insetY, this.y));
+          const dzl = Math.hypot(lx - tx, ly - ty);
+          const dzr = Math.hypot(rx - tx, ry - ty);
+          zoneL = Math.min(0.92, Math.exp(-dzl / c.zone_scent_lambda));
+          zoneR = Math.min(0.92, Math.exp(-dzr / c.zone_scent_lambda));
+        }
+      }
+
+      const jawLoad = this.held_item_id !== null ? 1.0 : 0.0;
+      return [itemL, itemR, zoneL, zoneR, foodTouch, objTouch, jawLoad];
+    }
+
+    // Legacy v4.0 / v4.1 sensor layout (preserved bit-for-bit)
     let invFl = 1.0;
     let invFr = 1.0;
     let invPl = 1.0;
@@ -972,7 +1391,7 @@ export class ManipulationLabWorld {
       }
     }
 
-    if (this.current_class === 'c3' && this.gate_active && !this.gate_open) {
+    if ((this.current_class === 'c3' || this.current_class === 'g5') && this.gate_active && !this.gate_open) {
       this.gate_delay_remaining = Math.max(0.0, this.gate_delay_remaining - dt);
       if (this.gate_delay_remaining <= 0.0) {
         this.gate_open = true;
@@ -999,14 +1418,14 @@ export class ManipulationLabWorld {
         this.food_eaten += 1;
         this.items = this.items.filter((it) => it.id !== targetFood.id);
 
-        if (this.current_class === 'c1') {
+        if (this.current_class === 'c1' || this.current_class === 'g1') {
           this.last_event = 'ate_food';
           const passed = this.trial_active_time <= this.trial_time_limit;
           this._recordOutcome(passed);
           if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
             needRespawn = true;
           }
-        } else if (this.current_class === 'c3') {
+        } else if (this.current_class === 'c3' || this.current_class === 'g5') {
           if (targetFood.side === 'immediate') {
             this.c3_immediate_choices += 1;
             this.last_event = 'chose_immediate';
@@ -1037,6 +1456,30 @@ export class ManipulationLabWorld {
       }
     }
 
+    // G3 Carry-to-Waypoint Arrival (Trainer Take-Away checked cleanly before jaw drop)
+    if (
+      this.current_class === 'g3' &&
+      heldItem !== null &&
+      absorbed === 0.0 &&
+      !this.in_delay &&
+      this.current_class === clsBefore &&
+      this.seq_idx === seqBefore &&
+      this._isInZone(this.x, this.y)
+    ) {
+      absorbed = c.c2_drop_energy;
+      this.waypoint_carries += 1;
+      this.held_item_id = null;
+      heldItem = null;
+      this.items = [];
+      this.last_event = 'waypoint_carry';
+      this.last_banner_fx = [this.x, this.y, this.time, '+WAYPOINT!'];
+      const passed = this.trial_active_time <= this.trial_time_limit;
+      this._recordOutcome(passed);
+      if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+        needRespawn = true;
+      }
+    }
+
     // GRAB / DROP
     if (absorbed === 0.0 && !this.in_delay && this.current_class === clsBefore && this.seq_idx === seqBefore) {
       if (heldItem === null && uGrip > c.grab_threshold) {
@@ -1057,7 +1500,7 @@ export class ManipulationLabWorld {
           heldItem = targetGrab;
           this.potato_grabs += 1;
           this.last_event = 'grabbed_potato';
-          if (this.current_class === 'c1' && targetGrab.kind === 'potato') {
+          if ((this.current_class === 'c1' || this.current_class === 'g1') && targetGrab.kind === 'potato') {
             absorbed = c.c1_grab_snack;
             this.last_banner_fx = [this.x, this.y, this.time, '+GRAB!'];
             this.held_item_id = null;
@@ -1082,6 +1525,9 @@ export class ManipulationLabWorld {
         heldItem.y = dropY;
         heldItem.held = false;
         heldItem.release_cd = 0.50;
+        if (this.current_class === 'g2' || this.current_class === 'g3' || this.current_class === 'g4') {
+          heldItem.hold_time = 0.0;
+        }
         this.held_item_id = null;
         heldItem = null;
         this.potato_drops += 1;
@@ -1101,56 +1547,100 @@ export class ManipulationLabWorld {
           if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
             needRespawn = true;
           }
+        } else if (inZ && this.current_class === 'g4') {
+          this.burrow_deliveries += 1;
+          if (this._c2TrialInside) {
+            this.burrow_deliveries_inside += 1;
+          } else {
+            this.burrow_deliveries_outside += 1;
+            this.burrow_deliveries_no_snack += 1;
+            if (this.zone_w <= 122.0) this.burrow_deliveries_2x2 += 1;
+            if (this.zone_w <= 62.0) this.burrow_deliveries_1x1 += 1;
+          }
+          this._relayRemaining -= 1;
+          if (this._relayRemaining > 0) {
+            absorbed = c.relay_first_energy;
+            this.last_event = 'relay_first_drop';
+            this.last_banner_fx = [dropX, dropY, this.time, '+1/2 RELAY!'];
+            this.items = [];
+            const edgeD = this._g4ActiveStep !== null ? this._g4ActiveStep.edge_d : 96.0;
+            const [nxItem, nyItem] = this._placeZoneItem(edgeD);
+            this._addItem('potato', nxItem, nyItem, false);
+          } else {
+            absorbed = c.c2_drop_energy;
+            this.last_event = 'delivered_burrow';
+            const isRelay = this._g4ActiveStep !== null && Math.trunc(this._g4ActiveStep.relay) > 1;
+            this.last_banner_fx = [dropX, dropY, this.time, isRelay ? '+2/2 RELAY!' : '+BURROW!'];
+            this.items = [];
+            const passed = this.trial_active_time <= this.trial_time_limit;
+            this._recordOutcome(passed);
+            if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+              needRespawn = true;
+            }
+          }
         } else {
           this.last_event = 'dropped_outside';
         }
       }
     }
 
-    // Class 2 Cooling Hot-Potato Hold Milestone
-    if (
-      this.current_class === 'c2' &&
-      heldItem !== null &&
-      absorbed === 0.0 &&
-      !this.in_delay &&
-      this.seq_idx === seqBefore
-    ) {
-      heldItem.hold_time += dt;
-      heldItem.heat = Math.max(0.0, 1.0 - heldItem.hold_time / c.potato_cool_sec);
-      const stepCfg = this._c2Ladder[Math.min(this.lesson_idx, this._c2Ladder.length - 1)];
-      if (
-        !heldItem.milestone_paid &&
-        stepCfg.hold_snack > 0.0 &&
-        heldItem.heat > 0.0 &&
-        heldItem.hold_time >= stepCfg.hold_sec
-      ) {
-        absorbed = stepCfg.hold_snack;
-        heldItem.milestone_paid = true;
-        this.hold_milestones_paid += 1;
-        this.last_event = 'hold_milestone';
-        this.last_banner_fx = [this.x, this.y, this.time, `+HOLD ${stepCfg.hold_sec.toFixed(1)}s`];
+    // Hold Timers (Legacy C2 Hot-Potato vs v4.2 G2 Pure Hold & G3/G4 hold tracking)
+    if (heldItem !== null && absorbed === 0.0 && !this.in_delay && this.seq_idx === seqBefore) {
+      if (this.current_class === 'c2') {
+        heldItem.hold_time += dt;
+        if (heldItem.hold_time > this.max_hold_sec) this.max_hold_sec = heldItem.hold_time;
+        heldItem.heat = Math.max(0.0, 1.0 - heldItem.hold_time / c.potato_cool_sec);
+        const stepCfg = this._c2Ladder[Math.min(this.lesson_idx, this._c2Ladder.length - 1)];
+        if (
+          !heldItem.milestone_paid &&
+          stepCfg.hold_snack > 0.0 &&
+          heldItem.heat > 0.0 &&
+          heldItem.hold_time >= stepCfg.hold_sec
+        ) {
+          absorbed = stepCfg.hold_snack;
+          heldItem.milestone_paid = true;
+          this.hold_milestones_paid += 1;
+          this.last_event = 'hold_milestone';
+          this.last_banner_fx = [this.x, this.y, this.time, `+HOLD ${stepCfg.hold_sec.toFixed(1)}s`];
+        }
+      } else if (this.current_class === 'g2') {
+        heldItem.hold_time += dt;
+        if (heldItem.hold_time > this.max_hold_sec) this.max_hold_sec = heldItem.hold_time;
+        if (heldItem.hold_time >= this._g2TargetHold) {
+          absorbed = c.food_energy;
+          this.hold_completions += 1;
+          this.held_item_id = null;
+          heldItem = null;
+          this.items = [];
+          this.last_event = 'hold_complete';
+          this.last_banner_fx = [this.x, this.y, this.time, `+HOLD ${this._g2TargetHold.toFixed(1)}s!`];
+          const passed = this.trial_active_time <= this.trial_time_limit;
+          this._recordOutcome(passed);
+          if (!this.in_delay && !this.graduated && this.current_class === clsBefore && this.seq_idx === seqBefore) {
+            needRespawn = true;
+          }
+        }
+      } else if (this.current_class === 'g3' || this.current_class === 'g4') {
+        heldItem.hold_time += dt;
+        if (heldItem.hold_time > this.max_hold_sec) this.max_hold_sec = heldItem.hold_time;
       }
     }
 
     // Trial Timers & Soft Resets
     if (!this.in_delay && this.current_class === clsBefore && this.seq_idx === seqBefore) {
       if (needRespawn || this.lesson_idx !== lessonBefore) {
-        if (this.current_class === 'c1') this._spawnC1Trial();
-        else if (this.current_class === 'c2') this._spawnC2Trial(false);
-        else this._spawnC3Trial();
+        this._spawnCurrentTrial(false);
       } else {
-        if (this._stillStreak >= 0.45 && this.current_class !== 'c3') {
+        if (this._stillStreak >= 0.45 && this.current_class !== 'c3' && this.current_class !== 'g5') {
           this.trial_paused = true;
         } else {
           this.trial_paused = false;
           this.trial_active_time += dt;
-          const timeoutMult = this.current_class === 'c1' ? 2.2 : 1.6;
+          const timeoutMult = this.current_class === 'c1' || this.current_class === 'g1' ? 2.2 : 1.6;
           if (this.trial_active_time > this.trial_time_limit * timeoutMult) {
             this._recordOutcome(false);
             if (!this.in_delay && this.current_class === clsBefore && this.seq_idx === seqBefore) {
-              if (this.current_class === 'c1') this._spawnC1Trial();
-              else if (this.current_class === 'c2') this._spawnC2Trial(false);
-              else this._spawnC3Trial();
+              this._spawnCurrentTrial(false);
             }
           }
         }
@@ -1201,7 +1691,22 @@ export class ManipulationLabWorld {
       this.current_class === 'c2'
         ? this._c2Ladder[Math.min(this.lesson_idx, this._c2Ladder.length - 1)]
         : null;
-    const c3Step = this.current_class === 'c3' ? C3_LADDER[Math.min(this.lesson_idx, C3_LADDER.length - 1)] : null;
+    const g2Step =
+      this.current_class === 'g2'
+        ? G2_LADDER[Math.min(this.lesson_idx, G2_LADDER.length - 1)]
+        : null;
+    const g3Step =
+      this.current_class === 'g3'
+        ? G3_LADDER[Math.min(this.lesson_idx, G3_LADDER.length - 1)]
+        : null;
+    const g4Step =
+      this.current_class === 'g4'
+        ? G4_LADDER[Math.min(this.lesson_idx, G4_LADDER.length - 1)]
+        : null;
+    const c3Step =
+      this.current_class === 'c3' || this.current_class === 'g5'
+        ? C3_LADDER[Math.min(this.lesson_idx, C3_LADDER.length - 1)]
+        : null;
 
     return {
       tick: this.tick,
@@ -1250,10 +1755,17 @@ export class ManipulationLabWorld {
       potato_grabs: this.potato_grabs,
       potato_drops: this.potato_drops,
       hold_milestones_paid: this.hold_milestones_paid,
+      hold_completions: this.hold_completions,
+      max_hold_sec: this.max_hold_sec,
+      waypoint_carries: this.waypoint_carries,
       burrow_deliveries: this.burrow_deliveries,
       burrow_deliveries_inside: this.burrow_deliveries_inside,
       burrow_deliveries_outside: this.burrow_deliveries_outside,
       burrow_deliveries_no_snack: this.burrow_deliveries_no_snack,
+      burrow_deliveries_2x2: this.burrow_deliveries_2x2,
+      burrow_deliveries_1x1: this.burrow_deliveries_1x1,
+      relay_remaining: this._relayRemaining,
+      g2_target_hold: this._g2TargetHold,
       c3_delayed_choices: this.c3_delayed_choices,
       c3_immediate_choices: this.c3_immediate_choices,
       c3_delayed_rate: c3DelayedRate,
@@ -1261,6 +1773,7 @@ export class ManipulationLabWorld {
       total_distance: this.total_distance,
       curriculum: {
         lab_version: this.lab_version,
+        sensor_layout: this.lab_version === '4.2' ? 'v4.2_stereo_burrow' : 'v4.0_separate_scents',
         schedule: this.schedule.map((e) => ({ ...e })),
         enabled_sequence: this.enabled_sequence.map((e) => ({ ...e })),
         seq_idx: this.seq_idx,
@@ -1282,6 +1795,9 @@ export class ManipulationLabWorld {
         trial_time_limit: this.trial_time_limit,
         trial_paused: this.trial_paused,
         c2_step: c2Step ? { ...c2Step } : null,
+        g2_step: g2Step ? { ...g2Step } : null,
+        g3_step: g3Step ? { ...g3Step } : null,
+        g4_step: g4Step ? { ...g4Step } : null,
         c3_step: c3Step ? { ...c3Step } : null,
         knee_x: kneeXTilde * c.x_max,
         knee_y: kneeY,
