@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mathematical System Diagram (Implemented MVP-Full) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Interactive mathematical system diagram showing the exact equations, dimensions, constants, and v1.1/v1.0 update rules implemented in organism/python/mvp_full.py and organism/js/mvp_full.js." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="../research/site.css" />
+  <style>
+    .arch-page {
+      max-width: 1660px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .arch-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .arch-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .arch-header h1 {
+      margin: 0;
+      font-size: clamp(1.22rem, 2.2vw, 1.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .arch-sub {
+      margin: 6px 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+      max-width: 92ch;
+    }
+
+    .arch-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ver-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .ver-group button {
+      border: none;
+      background: transparent;
+      padding: 6px 10px;
+      cursor: pointer;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 600;
+    }
+
+    .ver-group button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+      font-size: 0.82rem;
+    }
+
+    .zoom-group button {
+      border: none;
+      background: transparent;
+      padding: 6px 10px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .zoom-group button:hover {
+      background: var(--surface-elev);
+    }
+
+    .zoom-val {
+      padding: 6px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .zoom-fit {
+      border-left: 1px solid var(--border) !important;
+    }
+
+    /* 8-Circuit Filter Bar */
+    .circuit-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+
+    .circuit-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 1120px) {
+      .circuit-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .circuit-bar { grid-template-columns: 1fr; }
+    }
+
+    .circuit-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .circuit-btn:hover {
+      background: var(--surface-elev);
+    }
+
+    .circuit-btn.selected {
+      background: var(--bg);
+      border-width: 2px;
+      padding: 7px 10px;
+    }
+
+    .circuit-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .circuit-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .circuit-name {
+      font-size: 0.81rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .circuit-scale {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 1360px) {
+      .circuit-scale { display: none; }
+    }
+
+    /* SVG Canvas Frame */
+    .canvas-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .canvas-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .canvas-banner {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .canvas-hint {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .diagram-scroll {
+      width: 100%;
+      overflow: auto;
+      padding: 12px;
+    }
+
+    #svg-stage {
+      margin: 0 auto;
+      width: 100%;
+      min-width: 1020px;
+    }
+
+    /* SVG interactive classes */
+    .circuit-edge {
+      transition: opacity 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease;
+      cursor: pointer;
+    }
+    .circuit-label {
+      transition: opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .sys-node {
+      transition: opacity 0.2s ease, filter 0.2s ease;
+      cursor: pointer;
+    }
+    .sys-node:hover rect.node-box {
+      stroke-width: 2.5;
+    }
+    .dimmed {
+      opacity: 0.11 !important;
+    }
+    .dimmed-node {
+      opacity: 0.24 !important;
+    }
+    .highlighted-edge {
+      stroke-width: 3.4 !important;
+      filter: drop-shadow(0 0 4px currentColor);
+    }
+    .selected-node rect.node-box {
+      stroke-width: 3 !important;
+      filter: drop-shadow(0 0 8px currentColor);
+    }
+
+    @keyframes flowDash {
+      from { stroke-dashoffset: 36; }
+      to   { stroke-dashoffset: 0; }
+    }
+    .flow-anim {
+      stroke-dasharray: 8 10;
+      animation: flowDash 1.15s linear infinite;
+      pointer-events: none;
+    }
+    .flow-paused .flow-anim {
+      animation-play-state: paused;
+      opacity: 0 !important;
+    }
+
+    /* Live KaTeX Mathematical Inspector Panel */
+    .inspector-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.48fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+      .inspector-card { grid-template-columns: 1fr; }
+    }
+
+    .insp-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .insp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .insp-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .insp-timescale {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .insp-title {
+      margin: 0 0 8px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .insp-desc {
+      margin: 0 0 12px;
+      font-size: 0.86rem;
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+
+    .insp-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .insp-math-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 760px) {
+      .insp-math-grid { grid-template-columns: 1fr; }
+    }
+
+    .insp-box {
+      padding: 13px 14px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      overflow-x: auto;
+    }
+
+    .insp-box-title {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .eq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .eq-item {
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .eq-item.v11-highlight {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+      background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+    }
+
+    .eq-lbl {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .param-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .param-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .param-list li:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .param-k {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .param-v {
+      color: var(--muted);
+      text-align: right;
+    }
+
+    /* Complete Step-by-Step Equation Sheet */
+    .math-sheet {
+      margin-top: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px 26px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .math-sheet-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .math-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .math-sheet h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.12rem, 2vw, 1.36rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .math-sheet-lead {
+      margin: 0 0 18px;
+      font-size: 0.89rem;
+      line-height: 1.64;
+      color: var(--text-secondary);
+      max-width: 96ch;
+    }
+
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .math-sheet { padding: 18px 16px; }
+      .sheet-grid { grid-template-columns: 1fr; }
+    }
+
+    .sheet-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 15px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-x: auto;
+    }
+
+    .sheet-card h3 {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .sheet-card-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sheet-code-ref {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .sheet-eq {
+      font-size: 0.86rem;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+
+    .sheet-note {
+      margin: 0;
+      font-size: 0.79rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .diff-banner {
+      margin-top: 16px;
+      padding: 15px 18px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      font-size: 0.83rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 820px) {
+      .diff-banner { grid-template-columns: 1fr; }
+    }
+
+    .diff-banner h4 {
+      margin: 0 0 6px;
+      font-size: 0.85rem;
+      color: var(--text);
+      font-family: var(--font-mono);
+    }
+
+    .diff-banner ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .diff-banner li {
+      margin-bottom: 4px;
+    }
+
+    .katex {
+      font-size: 0.96em;
+    }
+  </style>
+</head>
+<body>
+  <!-- Shared Top Navigation -->
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../research/">
+        <span class="brand-mark">Dx</span>
+        <span>V. Simmons with Gemini</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">CorelliaLab · Mathematical Diagram</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../research/">Research TOC</a>
+        <a class="nav-link active" href="./">System Diagram</a>
+        <a class="nav-link" href="../demos/">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="arch-page">
+    <!-- Header & Controls -->
+    <section class="arch-header">
+      <div>
+        <div class="arch-title-row">
+          <h1>Implemented Mathematical System Diagram (MVP-Full)</h1>
+          <span id="impl-chip" class="meta-chip">organism/python/mvp_full.py · v1.1 (Parity &lt; 10⁻¹⁰ with JS)</span>
+        </div>
+        <p class="arch-sub">
+          Exact equations, vector dimensions, learning rules, and constants actually running inside <code>MVPFullOrganism</code>. Click any circuit or block to inspect its full KaTeX derivation, state variables, and source lines, or toggle between <code>v1.1</code> and <code>v1.0</code>.
+        </p>
+      </div>
+
+      <div class="arch-toolbar">
+        <a class="nav-btn" href="./" title="Switch to conceptual biological system diagram">&larr; Conceptual Diagram</a>
+        <div class="ver-group" role="group" aria-label="Implementation version">
+          <button id="btn-v11" type="button" class="active">v1.1 (Current)</button>
+          <button id="btn-v10" type="button">v1.0 (Baseline)</button>
+        </div>
+        <button id="btn-all" class="nav-btn primary" type="button">Show All Circuits</button>
+        <button id="btn-flow" class="nav-btn" type="button">Flow Pulse: ON</button>
+        <div class="zoom-group" aria-label="Diagram zoom controls">
+          <button id="zoom-out" type="button" title="Zoom out">&minus;</button>
+          <span id="zoom-val" class="zoom-val">100%</span>
+          <button id="zoom-in" type="button" title="Zoom in">+</button>
+          <button id="zoom-fit" class="zoom-fit" type="button" title="Fit width">Fit</button>
+        </div>
+        <button id="btn-export" class="nav-btn" type="button">Download SVG</button>
+      </div>
+    </section>
+
+    <!-- 8 Color-Coded Circuit Filter Pills -->
+    <section class="circuit-panel" aria-label="Filter architectural circuits">
+      <div id="circuit-bar" class="circuit-bar"></div>
+    </section>
+
+    <!-- Interactive Mathematical SVG Canvas -->
+    <section class="canvas-card" aria-label="Implemented mathematical system diagram">
+      <div class="canvas-bar">
+        <span id="active-banner" class="canvas-banner">Viewing all 8 coupled mathematical circuits (MVP-Full v1.1)</span>
+        <span class="canvas-hint">Solid = Implemented in mvp_full.py · Dashed = Optional / Reserved (B6 = None)</span>
+      </div>
+      <div id="svg-wrapper" class="diagram-scroll">
+        <div id="svg-stage"></div>
+      </div>
+    </section>
+
+    <!-- Live KaTeX Mathematical Inspector Panel -->
+    <section id="inspector" class="inspector-card" aria-live="polite">
+      <div>
+        <div class="insp-meta">
+          <span class="insp-badge">
+            <span id="insp-dot" class="insp-dot" style="background:#06b6d4"></span>
+            <span id="insp-tag">Full-Organism Overview</span>
+          </span>
+          <span id="insp-timescale" class="insp-timescale">60 Hz Physics · 8.3 Hz Selection · Sleep Cycles</span>
+        </div>
+        <h2 id="insp-title" class="insp-title">MVPFullOrganism(M, K, P) — Mathematical Architecture</h2>
+        <p id="insp-desc" class="insp-desc"></p>
+        <div class="insp-links">
+          <a id="insp-code-link" href="https://github.com/CorelliaLab/dexterity/blob/main/organism/python/mvp_full.py" target="_blank" rel="noopener">View Python Source (mvp_full.py) &rarr;</a>
+          <a id="insp-js-link" href="https://github.com/CorelliaLab/dexterity/blob/main/organism/js/mvp_full.js" target="_blank" rel="noopener">JS Mirror (mvp_full.js) &rarr;</a>
+        </div>
+      </div>
+
+      <div class="insp-math-grid">
+        <div class="insp-box">
+          <div class="insp-box-title">
+            <span>Exact Implemented Equations</span>
+            <span id="insp-ver-tag" style="color:var(--accent)">v1.1</span>
+          </div>
+          <div id="insp-eqs" class="eq-list"></div>
+        </div>
+        <div class="insp-box">
+          <div class="insp-box-title">
+            <span>State, Dimensions &amp; Constants</span>
+          </div>
+          <ul id="insp-params" class="param-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Complete Tick Execution Order & Implementation Audit -->
+    <section class="math-sheet" aria-labelledby="sheet-heading">
+      <div class="math-sheet-inner">
+        <div class="math-kicker">Canonical Tick Pipeline · organism/python/mvp_full.py::step(obs)</div>
+        <h2 id="sheet-heading">Exact Execution Order (Steps 1 &rarr; 9 per Tick) &amp; Spec Audit</h2>
+        <p class="math-sheet-lead">
+          Every simulation tick runs in strict deterministic order on arbitrary <code>PortConfig(M, K, P)</code> behind <code>BlackBoxAgent</code>. Below is the complete, unvarnished equation sheet matching the running code (<code>dt = 1/60 s</code>), followed by an honest audit of what is implemented vs. what remains open for the next architecture iteration.
+        </p>
+
+        <div id="sheet-grid" class="sheet-grid"></div>
+
+        <div class="diff-banner">
+          <div>
+            <h4>Concrete Tensor Dimensions (Current Demos)</h4>
+            <ul>
+              <li><strong>Demo 01 (<code>M=2, K=2, P=2, v1.0</code>):</strong> <code>|Π_c| = 1</code>, <code>d_z = 8</code>, <code>d_φ = 56</code>, <code>N = 12</code> slots, <code>d_val = 2</code>.</li>
+              <li><strong>Demo 02 (<code>M=4, K=7, P=4, v1.0</code>):</strong> <code>|Π_c| = 12</code>, <code>d_z = 31</code>, <code>d_φ = 79</code>, <code>N = 16</code> slots, <code>d_val = 7</code>.</li>
+              <li><strong>Demos 03 &amp; 04.x (<code>M=4, K=7, P=4, v1.1</code>):</strong> <code>|Π_c| = 12</code>, <code>d_z = 34</code> (<code>+3</code> interoceptive), <code>d_φ = 82</code>, <code>N = 32</code> slots (cardinal + pairwise diagonals), <code>d_val = 28</code> (<code>7</code> linear + <code>21</code> pairwise <code>s_i s_j</code>).</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Honest Audit: Implemented vs. Architectural Diagram</h4>
+            <ul>
+              <li><strong><code>B6</code> Async Cortex:</strong> Explicitly <code>None</code> in <code>MVPFullOrganism v1.0/v1.1</code> — Blocks <code>0–5 + THAL</code> run 100% standalone.</li>
+              <li><strong><code>B1</code> Forward Models:</strong> Linear RLS (<code>W_mot ∈ ℝ^{M×P}</code>, <code>W_sens ∈ ℝ^{M×K}</code>) rather than nonlinear cerebellar basis functions.</li>
+              <li><strong><code>B4</code> Temporal Persistence:</strong> Reactive <code>8.3 Hz</code> slot competition (<code>t_dwell ∈ [0.12, 1.20 s]</code>) with no explicit persistent working-memory / hierarchical option latch yet.</li>
+              <li><strong><code>B5</code> Replay Direction:</strong> Awake reverse-order SWR credit only (no forward counterfactual planning rollouts or relational place-map graph yet).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="../research/papers.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      window.DexteritySite.initTheme();
+
+      const REPO_PY = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/python/mvp_full.py';
+      const REPO_JS = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/js/mvp_full.js';
+
+      function renderTex(tex, displayMode = false) {
+        if (window.katex) {
+          try {
+            return window.katex.renderToString(tex, { displayMode, throwOnError: false, strict: false });
+          } catch (_) {}
+        }
+        return `<code>${tex.replace(/</g, '&lt;')}</code>`;
+      }
+
+      // =========================================================================
+      // 1. CIRCUIT DEFINITIONS (Matched to Conceptual Diagram + Exact Math)
+      // =========================================================================
+      const CIRCUITS = [
+        {
+          id: 'c1',
+          num: '1',
+          name: 'Fast Sensorimotor RLS & Actuation Synthesis',
+          short: '1. Sensorimotor RLS',
+          color: '#06b6d4',
+          timescale: '60 Hz (dt = 1/60 s)',
+          nodes: ['WORLD', 'B1_ACT', 'B1_SENS', 'B1_FRAME'],
+          pyLine: '#L726-L843',
+          summary: 'Exponential sensory filtering + CheR/CheB baseline subtraction feed online PSD-regularized Recursive Least Squares (RLS) forward models W_mot (M×P) and W_sens (M×K). B1_ACT realizes B4 latent setpoints g_WTM via Tikhonov damped pseudoinverse blended with incommensurate CPG oscillators.',
+          eqs: (v11) => [
+            { lbl: 'Sensory Filter & Integral Baseline (B1_SENS)', tex: 's_{\\text{fast}} \\leftarrow s_{\\text{fast}} + (s_t - s_{\\text{fast}})(1 - e^{-dt/0.07}), \\quad ds_k = \\tanh\\!\\big(8(s_{\\text{fast},k} - s_{\\text{base},k})\\big)' },
+            { lbl: 'PSD-Regularized RLS Gain & Update (W_mot λ=0.988, W_sens λ=0.992)', tex: 'k_t = \\frac{P u_{t-1}}{\\lambda + u_{t-1}^\\top P u_{t-1}}, \\quad W \\leftarrow \\text{clip}(W + k_t e_t^\\top, -4, 4), \\quad P \\leftarrow \\frac{P - k_t (P u_{t-1})^\\top}{\\lambda}' },
+            ...(v11 ? [{ lbl: 'v1.1 Recoil Block + Post-Calibration Windup Guard', tex: 'W_{\\text{mot}} \\leftarrow 0.98\\,W_{\\text{saved}} + 0.02\\,W_{\\text{RLS}} \\quad \\text{if } c_{\\text{mot}} > 0.95 \\land e_m < 0.22', v11: true }] : []),
+            { lbl: 'Tikhonov Damped Inverse + CPG Exploration Blend (B1_ACT)', tex: 'u_{\\text{goal}} = (W_{\\text{mot}} W_{\\text{mot}}^\\top + 0.07 I_M)^{-1} W_{\\text{mot}} g_{\\text{WTM}}, \\quad u_t = \\text{clip}\\!\\big((c_{\\text{mot}} u_{\\text{goal}} + a_{\\text{cpg}} u_{\\text{cpg}}) P_{\\text{cap}}, -1, 1\\big)' }
+          ],
+          params: (v11) => [
+            ['τ_fast / τ_base', '0.07 s / 2.20 s'],
+            ['λ_mot / λ_sens', '0.988 / 0.992'],
+            ['P trace cap', '24·M (diag ≥ 1.1e-3)'],
+            ['Tikhonov ρ', '0.07'],
+            ['CPG ω_i', '0.52 + 0.31·i rad/s'],
+            ['v1.1 RLS guard', v11 ? 'ON (98/2 blend + recoil block)' : 'OFF (v1.0)']
+          ]
+        },
+        {
+          id: 'c2',
+          num: '2',
+          name: 'Thalamic Feature Expansion, Critic & D1/D2 Selection',
+          short: '2. THAL & B4 Selection',
+          color: '#22c55e',
+          timescale: '8.3 Hz (Δt_sel = 0.12 s)',
+          nodes: ['B1_ACT', 'B1_SENS', 'B1_FRAME', 'THAL', 'B4', 'B2'],
+          pyLine: '#L844-L909',
+          summary: 'THAL projects sensors, derivatives, bilateral contrasts (up to 12 pairs), proprioception, and pain (plus 3 interoceptive channels in v1.1) into z_t. B4 builds dual direct + TopK-10 sparse features φ_t, evaluates sensory critic V(ψ_t), updates D1/D2 weights with 0.14 s eligibility traces, and outputs a top-3 softmax WTM target g_WTM.',
+          eqs: (v11) => [
+            { lbl: 'Dual Feature Expansion φ_t ∈ ℝ^{d_z + 48}', tex: '\\phi_t = \\big[0.55\\,z_t \\;;\\; 0.62\\,\\tanh(\\|z_t\\|)\\,\\widehat{\\text{TopK}}_{10}(\\text{ReLU}(R[z_t; 0.2]))\\big]' },
+            { lbl: v11 ? 'v1.1 Pairwise Conjunctive Critic V(ψ_t)' : 'v1.0 Linear Sensory Critic V(ψ_t)', tex: v11 ? 'V(\\psi_t) = \\text{clip}(w_{\\text{val}}^\\top \\psi_t, -2.5, 2.5), \\quad \\psi_t = [\\tanh(2.4 s_k),\\; \\psi_i\\psi_j]_{|i<j|\\le 24}' : 'V(\\psi_t) = \\text{clip}(w_{\\text{val}}^\\top \\psi_t, -2.5, 2.5), \\quad \\psi_k = \\tanh(2.4\\,s_{\\text{fast},k})', v11 },
+            { lbl: 'D1/D2 Opponency + Benna-Fusi Consolidation (η = 0.16·c_BF·ACh)', tex: 'w_{D1,j} \\mathrel{+}= \\eta\\,DA\\,e_j\\; (DA>0), \\quad w_{D2,j} \\mathrel{+}= 0.85\\,\\eta |DA|\\,e_j\\; (DA<0)' },
+            { lbl: 'Divisive Normalization & Top-3 WTM Target Setpoint', tex: '\\tilde{Q}_j = \\frac{Q_j - \\bar{Q}}{\\sqrt{\\text{Var}(Q) + 0.09}} - 0.85\\,f_j, \\quad g_{\\text{WTM}} = \\sum_{r=1}^{3} \\text{softmax}(\\beta\\,\\text{score}_r)\\,g_{j_r}' }
+          ],
+          params: (v11) => [
+            ['Δt_sel / τ_e', '0.12 s (~8.3 Hz) / 0.14 s'],
+            ['d_sparse / TopK', '48 / 10 active units'],
+            ['N_slots (P=4)', v11 ? '32 (cardinal + 24 diag)' : '16 (4·P)'],
+            ['d_val (K=7)', v11 ? '28 (7 + 21 pairs)' : '7 (linear)'],
+            ['τ_ext (cue-gated)', v11 ? '240 s' : '900 s'],
+            ['Norm caps', '‖w_val‖≤2.2, ‖D1/2‖≤2.4']
+          ]
+        },
+        {
+          id: 'c3',
+          num: '3',
+          name: 'Homeostatic Drive, CBF Recoil & Tobler/Niv TD Error',
+          short: '3. Drive, CBF & RPE',
+          color: '#ef4444',
+          timescale: '60 Hz Recoil · 8.3 Hz TD',
+          nodes: ['WORLD', 'B1_ACT', 'B1_SENS', 'B1_FRAME', 'B2', 'B3'],
+          pyLine: '#L910-L942',
+          summary: 'B2 computes quadratic homeostatic drive D(h) with AgRP→PBN starvation override on sickness, triggers a 0.36 s hardwired CBF recoil on acute pain > 0.08, accumulates verified Neuropod caloric rewards (4.8·a_t), and computes adaptive-gain Tobler/Niv advantage δ_TD.',
+          eqs: () => [
+            { lbl: 'Homeostatic Drive D(h) with Starvation Override', tex: 'D(h) = (h^* - E_f)_+^2 + 0.5(h^* - E_s)_+^2 + w_{\\text{imm}}\\cdot 0.35\\,\\text{sick} + 0.6\\,\\bar{\\text{pain}}, \\quad w_{\\text{imm}} = \\begin{cases}0.3 & E_f < 0.22\\\\ 1.0 & \\text{else}\\end{cases}' },
+            { lbl: 'Acute-Pain CBF Emergency Recoil (pain > 0.08, duration 0.36 s)', tex: 'u_{\\text{recoil},i} = \\text{clip}\\!\\big(-0.80\\,\\bar{u}_i + 0.55\\sin(\\theta_i + 1.45\\,i),\\; -1,\\; 1\\big)' },
+            { lbl: 'Tobler/Niv Adaptive-Gain Advantage & Signed TD Error δ_TD', tex: '\\text{adv} = \\text{clip}\\!\\left(\\frac{\\Delta V - \\bar{v}}{\\max(0.025,\\; 1.8\\,\\bar{v})}, -2, 2\\right), \\quad \\delta_{TD} = \\text{clip}(0.85\\,\\text{adv} + \\text{lc} - c_{\\text{pain}}\\,\\text{pain}_{\\text{sel}}, -2.5, 2.5)' }
+          ],
+          params: () => [
+            ['Caloric gain R_sel', '4.8 · absorbed_energy'],
+            ['Refractory window', '0.42 s post-absorption'],
+            ['Recoil threshold', 'pain > 0.08 (0.36 s)'],
+            ['v̄ EMA time const', '1.6 s (0.40·ΔV_+)'],
+            ['c_pain penalty', '0.55 if pain̄>0.16 else 0.10'],
+            ['LC novelty weight', '0.14·(1-0.85m)·anti_spin']
+          ]
+        },
+        {
+          id: 'c4',
+          num: '4',
+          name: '4-Rail Plastic Neuromodulatory Bus (S / Inv-U / U / W)',
+          short: '4. 4-Rail Modulators',
+          color: '#f59e0b',
+          timescale: '60 Hz + Slow Meta-Plasticity',
+          nodes: ['B3', 'B4', 'B5', 'THAL', 'B1_ACT', 'B1_SENS', 'B1_FRAME', 'B6'],
+          pyLine: '#L944-L993',
+          summary: 'Transforms surprise, hunger H=(h*-E_f)_+, stagnation time, and endocrine gland masses through 4 nonlinear response curves into global scalar rails DA, NE, ACh, and 5-HT, with slow Hebbian meta-plasticity on S-gain and W-dip during DA breakthroughs.',
+          eqs: () => [
+            { lbl: 'Rail 1 · DA (S-Curve Urgency × Ultradian Carrier)', tex: '\\text{urg} = 0.45 + \\frac{0.55}{1 + e^{-6(H\\,M_{\\text{scarc}}\\,g_S - 0.18)}}, \\quad DA = \\text{clip}\\!\\big(\\delta_{TD}(0.85 + 0.45\\,\\text{urg})\\,u_{\\text{ult}}, -2.5, 2.5\\big)' },
+            { lbl: 'Rail 2 · NE (U-Curve: Boredom + Frustration + Volatility)', tex: 'NE = \\text{clip}\\!\\big((0.12 + \\text{bore} + \\text{frust} + 1.15(\\bar{\\text{surp}}-0.28)_+ + 0.25\\,\\text{pain})\\,m_{\\text{safe}}(0.85 + 0.20 M_{\\text{stress}}), 0.05, 1\\big)' },
+            { lbl: 'Rail 3 · ACh (Inverted-U Precision Gate)', tex: 'ACh = \\text{clip}\\!\\big((0.32 + 0.68\\,e^{-(\\bar{\\text{surp}} - 0.30)^2 / 0.16})\\,u_{\\text{ult}},\\; 0.20,\\; 1.0\\big)' },
+            { lbl: 'Rail 4 · 5-HT (W-Curve Horizon) + Meta-Plasticity (DA > 0.30)', tex: '5\\text{-}HT = \\text{clip}\\!\\big(0.62 - d_W e^{-(H-0.35)^2/0.04} + 0.20(1-\\text{sick}), 0.20, 0.95\\big), \\quad d_W \\mathrel{+}= 0.006,\\; g_S \\mathrel{+}= 0.002' }
+          ],
+          params: () => [
+            ['surp input', '0.55·e_m + 0.45·e_s + 0.8·pain'],
+            ['u_ult carrier', '0.90 + 0.10·sin(2π φ_ult)'],
+            ['g_S bounds', 'init 1.0 ∈ [0.80, 1.40]'],
+            ['d_W bounds', 'init 0.25 ∈ [0.15, 0.55]'],
+            ['m_safe (sick)', '0.55 if safe-mode else 1.0'],
+            ['t_stag frust', 'clip((t_stag - 1.4)/4, 0, 0.68)']
+          ]
+        },
+        {
+          id: 'c5',
+          num: '5',
+          name: 'Silent-Tag Buffer & Awake Reverse SWR Replay',
+          short: '5. Silent-Tag & SWR',
+          color: '#a855f7',
+          timescale: 'τ_tag = 24 s · Instant Burst',
+          nodes: ['B4', 'B5'],
+          pyLine: '#L1018-L1049',
+          summary: 'B5 records compact (φ, ψ, j*, tag, bnd) tuples at 8.3 Hz with silent exponential decay τ_tag = 24 s. Verified caloric absorption a_t > 0.02 triggers an immediate reverse-order Schultz-RPE replay sweep (up to 56 steps) discounted by γ_SWR = 0.91 + 0.05·5-HT.',
+          eqs: () => [
+            { lbl: 'Silent Tag Exponential Decay (Capacity = 120 entries)', tex: '\\text{tag}_i \\leftarrow \\text{tag}_i \\cdot e^{-dt / 24.0} \\quad (\\text{drop entry if } \\text{tag}_i \\le 0.03)' },
+            { lbl: 'Reverse SWR Credit Propagation (up to 56 steps backwards)', tex: '\\gamma_{\\text{SWR}} = 0.91 + 0.05\\cdot 5\\text{-}HT, \\quad T_0 = \\text{clip}(4.2\\,a_t, 0.65, 2.0), \\quad T_{n+1} = \\gamma_{\\text{SWR}}\\,T_n\\cdot (0.25\\text{ if bnd})' },
+            { lbl: 'Schultz-RPE Critic & Population-Coded Actor Updates', tex: 'v_{\\text{err}} = \\text{clip}(T_n\\,\\text{tag}_n - V(\\psi_n), -1, 1.6), \\quad \\Delta w_{\\text{val}} = 0.14\\min(1, \\text{eff})\\,v_{\\text{err}}\\,\\psi_n' },
+            { lbl: 'Positive-RPE D1 Capture + Event Boundary Flush', tex: '\\Delta w_{D1,j} = 0.07\\,(v_{\\text{err}})_+\\,K(j, j_n)\\,\\phi_n, \\quad w_{D2,j} \\leftarrow 0.97\\,w_{D2,j} \\quad \\text{(then clear buffer \\& traces)}' }
+          ],
+          params: () => [
+            ['Buffer / Archive', '120 steps / 8 episodes (≤16)'],
+            ['τ_tag decay', '24.0 s (prune ≤ 0.03)'],
+            ['SWR trigger', 'a_t > 0.02, cooldown 0.20 s'],
+            ['γ_SWR range', '0.920 – 0.958 (via 5-HT)'],
+            ['Boundary attenuation', '× 0.25 on pain > 0.08'],
+            ['Kernel K(j, j_n)', 'exp(-‖g_j - g_jn‖² / 0.34)']
+          ]
+        },
+        {
+          id: 'c6',
+          num: '6',
+          name: 'Two-Tier Energy Vault, Gland Mass & Rheostasis',
+          short: '6. B0A Energy & Glands',
+          color: '#ec4899',
+          timescale: 'ms Neuropod → 60 s h* → Days',
+          nodes: ['WORLD', 'B0A', 'B2', 'B3', 'B4', 'B1_FRAME', 'B1_ACT'],
+          pyLine: '#L530-L600',
+          summary: 'Models blood glucose E_f + 6× adipose vault E_s with thyroid T3 fasting downregulation, Neuropod verified caloric intake, Alon multiplicative integral gland masses (M_scarcity, M_stress), slow rheostatic setpoint drift h*, and metabolic power ceiling P_cap.',
+          eqs: () => [
+            { lbl: 'Thyroid T3 Downregulated Metabolic Burn (WAKE vs SLEEP)', tex: '\\text{burn} = \\begin{cases}(0.0018 + 0.0028\\,\\frac{1}{M}\\|u_{t-1}\\|^2)(0.50 + 0.50 E_f)\\,dt & \\text{WAKE} \\\\ 0.0004\\,dt & \\text{SLEEP}\\end{cases}' },
+            { lbl: '6× Adipose Vault Mobilization (E_f < 0.52) & Storage (E_f > 0.78)', tex: '\\Delta_{\\text{mob}} = \\min(0.014\\,dt,\\; 0.90 E_s dt,\\; 0.52 - E_f), \\quad E_s \\leftarrow E_s - \\tfrac{1}{6}\\Delta_{\\text{mob}}, \\quad E_f \\leftarrow E_f + \\Delta_{\\text{mob}}' },
+            { lbl: 'Alon Multiplicative Gland Masses & Rheostatic Setpoint h*', tex: 'M_{\\text{scarc}} \\leftarrow \\text{clip}\\!\\big(M_{\\text{scarc}}(1 + 0.004(L_{\\text{scarc}}-0.20)dt), 0.65, 2.2\\big), \\quad h^*_{\\text{tgt}} = \\text{clip}(0.74 + 0.09(M_{\\text{scarc}}-1), 0.70, 0.90)' },
+            { lbl: 'Metabolic Power Ceiling P_cap ∈ [0.32, 1.0]', tex: 'P_{\\text{cap}} = \\text{clip}\\!\\left(\\big(0.46 + 0.54\\,\\text{clip}(\\tfrac{E_f + 0.45 E_s}{0.85}, 0, 1)\\big)\\cdot m_{\\text{safe/barren}},\\; 0.32,\\; 1.0\\right)' }
+          ],
+          params: () => [
+            ['Init E_f / E_s / h*', '0.72 / 0.78 / 0.78'],
+            ['Storage ratio', '1/4 into E_s, 1/6 out of E_s'],
+            ['h* time constant', 'τ_h* = 60.0 s'],
+            ['M_stress rate', '+0.005·(L_stress - 0.18)·dt'],
+            ['Ultradian freq', '0.05 Hz (20 s cycle)'],
+            ['Safe-mode cap', 'P_cap × 0.62 when sick']
+          ]
+        },
+        {
+          id: 'c7',
+          num: '7',
+          name: 'Immune Safe-Mode, Process S×C Sleep, SHY & C1q Pruning',
+          short: '7. Immune & Sleep SHY',
+          color: '#14b8a6',
+          timescale: '0.5 s EMA · 150 s Day · 7 s Sleep',
+          nodes: ['WORLD', 'B0B_IMM', 'B0B_SLEEP', 'B2', 'B4', 'B5'],
+          pyLine: '#L516-L725',
+          summary: 'B0B_IMM integrates physical damage and excess actuator strain into a hysteretic sickness latch. B0B_SLEEP tracks Process S (plasticity debt + cytokine fatigue) × circadian Process C, entering 5 s NREM (archive replay + activity-dependent SHY + C1q slot pruning) and 2 s zero-NE REM recombination with motor atonia u_t = 0.',
+          eqs: () => [
+            { lbl: 'Immune Sickness & Hysteretic Safe-Mode (B0B_IMM)', tex: '\\text{sick}^* = \\text{clip}\\!\\big(2.2\\,\\bar{d} + 1.5(\\bar{\\sigma} - \\sigma_{\\text{base}} - 0.18)_+, 0, 1\\big), \\quad \\text{ON} > 0.45,\\; \\text{OFF} < 0.20' },
+            { lbl: 'Two-Process Sleep Pressure (Process S × Circadian C)', tex: 'C = \\tfrac{1}{2}(1 - \\sin(2\\pi\\phi_{\\text{circ}})), \\quad \\Delta S = (0.0052 + 0.012\\,\\text{sick})dt + 0.020\\,\\text{burn}_t, \\quad S + 0.24\\,C \\ge 0.95' },
+            { lbl: 'Activity-Dependent SHY Downscaling (NREM)', tex: 'f_{\\text{SHY}} = \\text{clip}\\!\\left(\\frac{\\Sigma\\,\\text{burn}_{\\text{wake}}}{12}, 0, 1\\right), \\quad \\alpha_{\\text{SHY}} = 1 - 0.035\\,f_{\\text{SHY}}, \\quad w \\leftarrow \\alpha_{\\text{SHY}}\\,w' },
+            { lbl: 'Microglial C1q Pruning (NREM) & Zero-NE REM Recombination', tex: '\\text{Prune } j_{\\min}\\text{ if } U_j < 0.13 \\land \\text{uses}_j < 20; \\quad g_{\\text{weak}}^{\\text{REM}} = \\text{norm}\\!\\left(\\tfrac{g_1 + g_2}{2} + \\mathcal{U}[-0.18,0.18]^P\\right)' }
+          ],
+          params: () => [
+            ['NREM / REM dur.', '5.0 s / 2.0 s (u_t = 0)'],
+            ['S clearance rate', '-0.15/s NREM, -0.05/s REM'],
+            ['Sentry wake rule', '(V>0.10 ∧ E_f<0.72) ∨ pain>0.10'],
+            ['Util decay (SHY)', '1 - 0.08 · f_SHY'],
+            ['REM amines', 'NE = 0.0, ACh = 0.85'],
+            ['Default day cycle', '150.0 s (external override)']
+          ]
+        },
+        {
+          id: 'c8',
+          num: '8',
+          name: 'Optional Async Cortex Slot (Reserved · B6 = None)',
+          short: '8. Optional Cortex (None)',
+          color: '#3b82f6',
+          timescale: 'Unimplemented (INV-06)',
+          nodes: ['B6', 'THAL', 'B4', 'B5'],
+          pyLine: '#L14-L16',
+          summary: 'Per Invariant INV-06, Block 6 is strictly optional and currently unimplemented (B6 = None) in MVPFullOrganism v1.0 & v1.1. Blocks 0–5 + THAL execute 100% standalone. Shown dashed so its future mathematical hooks (top-down goal bias into B4, covert rollouts via THAL, sleep prior distillation with B5) remain explicit.',
+          eqs: () => [
+            { lbl: 'Current Implementation Status (MVP-Full v1.0 & v1.1)', tex: '\\mathcal{B}_6 \\equiv \\varnothing \\quad (\\text{zero cortex parameters; Blocks } 0\\text{--}5 + \\text{THAL standalone})' },
+            { lbl: 'Reserved Future Interface Hooks (Not Active in Code)', tex: '\\text{Wake trigger: } NE > \\theta_{\\text{wake}}, \\quad \\tilde{Q}_j \\mathrel{+}= b^{\\text{cortex}}_j(z_t), \\quad \\mathcal{M}_{\\text{B5}} \\leftrightarrow \\mathcal{P}_{\\text{B6}}' }
+          ],
+          params: () => [
+            ['Status in code', 'B6 = None (INV-06)'],
+            ['Standalone viability', '100% (Blocks 0–5 + THAL)'],
+            ['Next-step target', 'Working-memory / relational map']
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 2. MATHEMATICAL SYSTEM BLOCKS (Exact Equations inside 1680x1152 Grid)
+      // =========================================================================
+      function getNodes(v11) {
+        return {
+          B0B_SLEEP: {
+            x: 44, y: 56, w: 400, h: 122,
+            accent: '#14b8a6', dashed: false,
+            tag: 'BLOCK 0B-2 · SLEEP FLIP-FLOP & SHY',
+            title: 'Process S×C · NREM (5 s) → REM (2 s)',
+            lines: [
+              'S += (0.0052 + 0.012·sick)dt + 0.02·burn; C=½(1-sin2πφ)',
+              'Trigger: S + 0.24·C ≥ 0.95 → u_t=0 (sentry wakes)',
+              'SHY: w *= 1-0.035·f_SHY; C1q prune U<0.13; REM mid(g1,g2)'
+            ],
+            timescale: '150 s Day · 5 s NREM / 2 s REM',
+            circuits: ['c7'],
+            pyLine: '#L602-L725',
+            desc: 'Hysteretic two-process sleep switch with motor atonia (u_t = 0), passive sensory sentry, archived SWR replay, activity-dependent synaptic downscaling (SHY), C1q/C3 weak-slot recycling, and zero-NE REM target recombination.',
+            eqs: CIRCUITS[6].eqs(v11).slice(1),
+            params: CIRCUITS[6].params(v11)
+          },
+          B6: {
+            x: 544, y: 56, w: 548, h: 122,
+            accent: '#3b82f6', dashed: true,
+            tag: 'BLOCK 6 · OPTIONAL ASYNC CORTEX (INV-06)',
+            title: 'B6 = None in MVP-Full v1.0 / v1.1 (Reserved Slot)',
+            lines: [
+              'Currently unimplemented — Blocks 0–5 + THAL run 100% standalone',
+              'Reserved hooks: NE wake-on-surprise, top-down Q_j bias, covert MPC',
+              'Open bridge: relational cognitive map + persistent option latch'
+            ],
+            timescale: 'Optional / Unimplemented',
+            circuits: ['c8', 'c4'],
+            pyLine: '#L14-L16',
+            desc: 'Reserved architectural slot for an asynchronous semantic advisor / world model (JEPA, VLM, or relational planner). Zero lines of Block 6 code run inside MVPFullOrganism v1.0 or v1.1.',
+            eqs: CIRCUITS[7].eqs(v11),
+            params: CIRCUITS[7].params(v11)
+          },
+          B5: {
+            x: 1214, y: 56, w: 400, h: 122,
+            accent: '#a855f7', dashed: false,
+            tag: 'BLOCK 5 · SILENT-TAG & REVERSE SWR',
+            title: 'Episodic Buffer (cap 120) & Schultz-RPE Replay',
+            lines: [
+              'tag ← tag·exp(-dt/24) [drop ≤0.03]; γ_SWR = 0.91+0.05·5HT',
+              'a_t>0.02 → rev. walk (≤56): T_0=clip(4.2a_t,0.65,2)',
+              'Δw_val=0.14·eff·v_err·ψ; Δw_D1=0.07·(v_err)+·K·φ'
+            ],
+            timescale: 'τ_tag = 24 s · Instant Burst',
+            circuits: ['c5', 'c4', 'c7', 'c8'],
+            pyLine: '#L1296-L1358',
+            desc: 'Cheaply stores silent-tagged trajectory tuples at 8.3 Hz without modifying LTM. On verified Neuropod caloric absorption (a_t > 0.02), fires an immediate reverse-order SWR sweep updating both w_val and population-coded w_D1, archives up to 16 steps for NREM, and flushes short traces.',
+            eqs: CIRCUITS[4].eqs(v11),
+            params: CIRCUITS[4].params(v11)
+          },
+          B0B_IMM: {
+            x: 44, y: 296, w: 400, h: 136,
+            accent: '#14b8a6', dashed: false,
+            tag: 'BLOCK 0B-1 · IMMUNE & EFFORT RISK',
+            title: 'Damage/Strain EMA & Sickness Safe-Mode',
+            lines: [
+              'd̄ ← EMA(dmg, τ=0.8s); σ̄ ← EMA(str, τ=0.5s)',
+              'σ_base ← EMA(σ̄, τ=25s); σ_exc = (σ̄ - σ_base - 0.18)+',
+              'sick* = clip(2.2·d̄ + 1.5·σ_exc, 0, 1) [τ=1.5s]',
+              'Safe-Mode latch: ON > 0.45, OFF < 0.20 (P_cap×0.62)'
+            ],
+            timescale: '60 Hz · τ = 0.5–25 s',
+            circuits: ['c7'],
+            pyLine: '#L516-L528',
+            desc: 'Monitors physical body damage and sustained actuator strain above a slow 25 s baseline. Crossing sick > 0.45 engages a hysteretic safe-mode that throttles power ceiling (×0.62) and exploration NE (×0.55) until recovery below 0.20.',
+            eqs: [CIRCUITS[6].eqs(v11)[0]],
+            params: [
+              ['τ_damage / τ_strain', '0.8 s / 0.5 s'],
+              ['τ_strain_base', '25.0 s (init 0.08)'],
+              ['σ_exc threshold', '0.18 above baseline'],
+              ['τ_sickness', '1.5 s'],
+              ['Hysteresis', 'ON > 0.45 / OFF < 0.20']
+            ]
+          },
+          THAL: {
+            x: 544, y: 296, w: 320, h: 136,
+            accent: '#3b82f6', dashed: false,
+            tag: v11 ? 'THALAMUS · v1.1 (d_z = 2K+|Π|+P+4)' : 'THALAMUS · v1.0 (d_z = 2K+|Π|+P+1)',
+            title: 'TRN Precision Gate & Contrast z_t',
+            lines: v11 ? [
+              'g_TRN = 0.78 + 0.32·ACh; |Π_c| ≤ 12 pairs',
+              'z = [0.32tanh(2.2s), 0.85ds, 1.25c_ij·coact]·g',
+              'coact = 4|s_i||s_j| / (|s_i|+|s_j|+0.02)²',
+              '+ [0.18tanh(1.2p), tanh(3pain̄), 3×intero(B0A)]'
+            ] : [
+              'g_TRN = 0.78 + 0.32·ACh; |Π_c| ≤ 12 pairs',
+              'c_ij = tanh(18(s_i-s_j) / (|s_i|+|s_j|+0.012))',
+              'z = [0.32tanh(2.2s), 0.85ds, 1.25c_ij]·g_TRN',
+              '+ [0.18tanh(1.2p), tanh(3pain̄)]  (no intero)'
+            ],
+            timescale: '60 Hz Precision Routing',
+            circuits: ['c2', 'c4', 'c8'],
+            pyLine: '#L844-L872',
+            desc: v11
+              ? 'Constructs the TRN-precision-gated state vector z_t combining fast sensors, CheR/CheB derivatives, co-activity-gated bilateral contrasts (first 12 lexicographic pairs), proprioception, pain EMA, and 3 interoceptive energy/scarcity signals from B0A.'
+              : 'Constructs the TRN-precision-gated state vector z_t combining fast sensors, CheR/CheB derivatives, bilateral contrasts (first 12 pairs, ungated), proprioception, and pain EMA.',
+            eqs: [
+              { lbl: 'TRN ACh Precision Gain & Sensory Channels', tex: 'g_{\\text{TRN}} = 0.78 + 0.32\\,ACh, \\quad z^{(s)} = [0.32\\tanh(2.2 s_{\\text{fast}}),\\; 0.85\\,ds]\\cdot g_{\\text{TRN}}' },
+              { lbl: v11 ? 'v1.1 Co-Activity-Gated Pairwise Contrast (≤ 12 pairs)' : 'v1.0 Bilateral Pairwise Contrast (≤ 12 pairs)', tex: v11 ? 'c_{ij} = \\tanh\\!\\left(\\frac{18(s_i - s_j)}{|s_i|+|s_j|+0.012}\\right) \\cdot \\frac{4|s_i||s_j|}{(|s_i|+|s_j|+0.02)^2}' : 'c_{ij} = \\tanh\\!\\left(\\frac{18(s_i - s_j)}{|s_i|+|s_j|+0.012}\\right)', v11 },
+              ...(v11 ? [{ lbl: 'v1.1 Interoceptive Projection (Paper 13 §5.1)', tex: 'z^{\\text{int}} = \\big[0.55\\tanh(3(h^*-E_f)),\\; 0.35\\tanh(2(E_s-0.5)),\\; 0.35\\tanh(1.5(M_{\\text{scarc}}-1))\\big]', v11: true }] : [])
+            ],
+            params: [
+              ['Contrast pair cap', 'first 12 pairs (i < j)'],
+              ['K=7 pair #1 / #12', '(0,1) / (2,3) — Option B!'],
+              ['d_z (M=4,K=7,P=4)', v11 ? '34' : '31'],
+              ['d_z (M=2,K=2,P=2)', v11 ? '11' : '8'],
+              ['Proprio / Pain', '0.18·tanh(1.2p), tanh(3pain̄)']
+            ]
+          },
+          B4: {
+            x: 984, y: 296, w: 630, h: 136,
+            accent: '#22c55e', dashed: false,
+            tag: v11 ? 'BLOCK 4 · SPARSE EXPANSION, CRITIC & D1/D2 (v1.1 · N≤32)' : 'BLOCK 4 · SPARSE EXPANSION, CRITIC & D1/D2 (v1.0 · N=4P)',
+            title: 'φ_t ∈ ℝ^{d_z+48} · V(ψ_t) · 3-Factor Opponency · WTM',
+            lines: v11 ? [
+              'φ_t = [0.55z_t; 0.62tanh(‖z‖)·TopK10(ReLU(R[z;0.2]))]; V = w_val^⊤[ψ_k, ψ_iψ_j] (≤28d)',
+              'e_j ← e^{-Δt/0.14}e_j + K(j,j*)φ; c_BF = 1-0.58·clip(SWR/65); η = 0.16·c_BF·ACh',
+              'DA>0: w_D1+=η·DA·e, w_D2*=0.992 | DA<0: w_D2+=0.85η|DA|e, w_D1*=0.994; w_val*=e^{-Δt|ψ|/240}',
+              'Q̃_j=(Q_j-Q̄)/√(Var+0.09)-0.85f_j; dwell∈[0.12,1.2s]; g_WTM = top-3 softmax(β·score)'
+            ] : [
+              'φ_t = [0.55z_t; 0.62tanh(‖z‖)·TopK10(ReLU(R[z;0.2]))]; V = w_val^⊤ tanh(2.4 s_fast)',
+              'e_j ← e^{-Δt/0.14}e_j + K(j,j*)φ; c_BF = 1-0.58·clip(SWR/65); η = 0.16·c_BF·ACh',
+              'DA>0: w_D1+=η·DA·e, w_D2*=0.992 | DA<0: w_D2+=0.85η|DA|e, w_D1*=0.994; w_val*=e^{-Δt|ψ|/900}',
+              'Q̃_j=(Q_j-Q̄)/√(Var+0.09)-0.85f_j; dwell∈[0.12,1.2s]; g_WTM = top-3 softmax(β·score)'
+            ],
+            timescale: '8.3 Hz (Δt_sel = 0.12 s)',
+            circuits: ['c2', 'c4', 'c5', 'c6', 'c7', 'c8'],
+            pyLine: '#L1050-L1295',
+            desc: 'Core habit & action-selection engine running at ~8.3 Hz (interrupted early by STN on pain or DA < -0.05). Combines direct + sparse TopK-10 state features, sensory-level potential critic V(ψ) with cue-gated Rescorla-Wagner extinction, Benna-Fusi metaplastic D1/D2 updates, Turrigiano norm caps, and top-3 softmax WTM motor chord blending.',
+            eqs: CIRCUITS[1].eqs(v11),
+            params: CIRCUITS[1].params(v11)
+          },
+          B0A: {
+            x: 44, y: 552, w: 416, h: 154,
+            accent: '#ec4899', dashed: false,
+            tag: 'BLOCK 0A · ENDOCRINE & ENERGY VAULT',
+            title: '2-Tier Reserves (E_f, E_s), Glands & h*',
+            lines: [
+              'burn = (0.0018 + 0.0028·ū²)(0.5 + 0.5·E_f)dt [WAKE]',
+              'E_s ↔ E_f (6× vault): mob<0.52 (÷6), store>0.78 (÷4)',
+              'M_scarc *= 1+0.004(L_sc-0.2)dt; M_str *= 1+0.005(L-0.18)dt',
+              'h* → 0.74+0.09(M_sc-1) [τ=60s]; P_cap∈[0.32, 1.0]'
+            ],
+            timescale: '60 Hz · τ_h* = 60 s · Multi-Day E_s',
+            circuits: ['c6'],
+            pyLine: '#L530-L600',
+            desc: 'Maintains fast glucose (E_f) and 6× slow adipose reserves (E_s), enforces Neuropod anti-reward-hack verification (INV-05), integrates slow ecological regimes into multiplicative gland masses (M_scarcity, M_stress), shifts rheostatic setpoint h*, and bounds actuator power via P_cap.',
+            eqs: CIRCUITS[5].eqs(v11),
+            params: CIRCUITS[5].params(v11)
+          },
+          B2: {
+            x: 572, y: 552, w: 448, h: 154,
+            accent: '#ef4444', dashed: false,
+            tag: 'BLOCK 2 · VIABILITY DRIVE, CBF & TD',
+            title: 'Drive D(h), Emergency Recoil & Signed δ_TD',
+            lines: [
+              'D(h) = (h*-E_f)+² + 0.5(h*-E_s)+² + w_imm·0.35·sick + 0.6pain̄',
+              'pain>0.08 → 0.36s CBF: u_rec = clip(-0.8ū + 0.55sin(θ+1.45i))',
+              'adv = clip((ΔV - v̄) / max(0.025, 1.8v̄), -2, 2); R += 4.8·a_t',
+              'δ_TD = clip(0.85·adv + lc_curiosity - c_pain·pain, -2.5, 2.5)'
+            ],
+            timescale: '60 Hz CBF · 8.3 Hz TD',
+            circuits: ['c3', 'c2', 'c6', 'c7'],
+            pyLine: '#L910-L942',
+            desc: 'Converts bodily deficits and verified Neuropod caloric intake into survival drive D(h), executes a hardwired 0.36 s recoil barrier on acute pain > 0.08, and computes the adaptive-gain Tobler/Niv advantage signal δ_TD plus anti-spin LC curiosity.',
+            eqs: CIRCUITS[2].eqs(v11),
+            params: CIRCUITS[2].params(v11)
+          },
+          B3: {
+            x: 1140, y: 552, w: 474, h: 154,
+            accent: '#f59e0b', dashed: false,
+            tag: 'BLOCK 3 · 4-RAIL PLASTIC MODULATORS',
+            title: 'DA (S) · NE (U) · ACh (Inv-U) · 5-HT (W)',
+            lines: [
+              'DA = clip(δ_TD·(0.85 + 0.45·σ_S(H·M_sc·g_S))·u_ult, -2.5, 2.5)',
+              'NE = clip((0.12 + bore + frust + vol + 0.25p)·m_s·(0.85+.2M_st))',
+              'ACh = clip((0.32 + 0.68·exp(-(surp̄-0.30)²/0.16))·u_ult, .2, 1)',
+              '5HT = clip(0.62 - d_W·exp(-(H-0.35)²/0.04) + 0.2(1-sick))'
+            ],
+            timescale: '60 Hz + Slow Meta-Plasticity',
+            circuits: ['c4', 'c3', 'c6'],
+            pyLine: '#L944-L993',
+            desc: 'Four global scalar broadcast rails shaped by nonlinear S, U, Inverted-U, and W curves modulated by gland masses and 0.05 Hz ultradian carrier u_ult. Breakthroughs (DA > 0.30) slowly shift curve parameters g_S (+0.002) and d_W (+0.006).',
+            eqs: CIRCUITS[3].eqs(v11),
+            params: CIRCUITS[3].params(v11)
+          },
+          B1_ACT: {
+            x: 204, y: 864, w: 604, h: 118,
+            accent: '#06b6d4', dashed: false,
+            tag: v11 ? 'BLOCK 1a · RLS MOTOR MODEL & CPG (v1.1 WINDUP GUARD)' : 'BLOCK 1a · RLS MOTOR MODEL & CPG (v1.0)',
+            title: 'W_mot ∈ ℝ^{M×P} · Tikhonov Inverse · CPG Blend',
+            lines: v11 ? [
+              'RLS(λ=0.988): p_t ≈ W_mot^⊤ u_{t-1} [98/2 guard if c_mot>0.95 & e_m<0.22]',
+              'u_goal = (W_mot W_mot^⊤ + 0.07·I_M)^{-1} W_mot g_WTM; c_mot = clip(‖W_mot‖_F/0.55)',
+              'u_t = clip((c_mot·u_goal + [(1-0.96c_mot)0.85 + (0.2-0.17c_pol)NE]·sinθ)·P_cap, -1, 1)'
+            ] : [
+              'RLS(λ=0.988): p_t ≈ W_mot^⊤ u_{t-1} [active if ‖u‖²>1e-4 & pain<0.05]',
+              'u_goal = (W_mot W_mot^⊤ + 0.07·I_M)^{-1} W_mot g_WTM; c_mot = clip(‖W_mot‖_F/0.55)',
+              'u_t = clip((c_mot·u_goal + [(1-0.96c_mot)0.85 + (0.2-0.17c_pol)NE]·sinθ)·P_cap, -1, 1)'
+            ],
+            timescale: '60 Hz Closed-Loop Control',
+            circuits: ['c1', 'c2', 'c3', 'c4', 'c6'],
+            pyLine: '#L1395-L1436',
+            desc: 'Learns an online linear mapping from raw actuator commands u_{t-1} to body-frame proprioception p_t with zero oracle knowledge, then solves a damped M×M linear system via Gaussian elimination to realize B4 target setpoints g_WTM.',
+            eqs: [CIRCUITS[0].eqs(v11)[1], ...(v11 ? [CIRCUITS[0].eqs(v11)[2]] : []), CIRCUITS[0].eqs(v11)[CIRCUITS[0].eqs(v11).length - 1]],
+            params: CIRCUITS[0].params(v11)
+          },
+          B1_SENS: {
+            x: 872, y: 864, w: 604, h: 118,
+            accent: '#06b6d4', dashed: false,
+            tag: 'BLOCK 1b · INTEGRAL ADAPTATION & SENSORY RLS',
+            title: 's_fast (0.07 s) · s_base (2.2 s) · W_sens ∈ ℝ^{M×K}',
+            lines: [
+              's_fast ← EMA(s_t, τ=0.07s); s_base ← EMA(s_fast, τ=2.20s)',
+              'ds_k = tanh(8·(s_fast,k - s_base,k)); Δs_k = clip((s_fast - s_prev)/dt, -3, 3)',
+              'RLS(λ=0.992): Δs_t ≈ W_sens^⊤ u_{t-1} → e_s = RMSE(Δs_t - W_sens^⊤ u_{t-1})'
+            ],
+            timescale: '60 Hz Transduction & System ID',
+            circuits: ['c1', 'c2', 'c3', 'c4'],
+            pyLine: '#L792-L843',
+            desc: 'Filters raw exteroceptors into fast state s_fast, subtracts a slow 2.2 s CheR/CheB ambient baseline to isolate temporal change ds, and predicts sensory consequences Δs from efference copy u_{t-1} via RLS to emit surprise e_s.',
+            eqs: [
+              CIRCUITS[0].eqs(v11)[0],
+              { lbl: 'Sensory Efference-Copy RLS Model (λ = 0.992)', tex: '\\Delta s_t \\approx W_{\\text{sens}}^\\top u_{t-1}, \\quad e_s = \\sqrt{\\frac{1}{K}\\|\\Delta s_t - W_{\\text{sens}}^\\top u_{t-1}\\|^2}' }
+            ],
+            params: [
+              ['τ_fast / τ_base', '0.07 s / 2.20 s'],
+              ['ds gain', 'tanh(8.0 · (s_fast - s_base))'],
+              ['Δs clamp', '[-3.0, +3.0] / s'],
+              ['W_sens dim / λ', 'M × K / λ = 0.992'],
+              ['Sleep sentry', 's_fast & V(ψ) run while asleep']
+            ]
+          },
+          WORLD: {
+            x: 180, y: 1054, w: 1320, h: 80,
+            accent: '#94a3b8', dashed: false,
+            tag: 'BLACKBOXAGENT BOUNDARY · ZERO ORACLE (INV-01 / INV-02)',
+            title: 'Observation(dt, s∈ℝ^K, p∈ℝ^P, a_t, pain, dmg, str, ϕ_c)  ↔  Action(u_t∈[-1,1]^M)',
+            lines: [
+              'Strict opaque wire contract: world never calls inspect(); organism never sees coordinates, targets, or channel semantics'
+            ],
+            timescale: 'Continuous Blind Physics (dt = 1/60 s)',
+            circuits: ['c1', 'c3', 'c6', 'c7'],
+            pyLine: '#L365-L443',
+            desc: 'All test-bench worlds (Demos 01–04.2) communicate exclusively through the opaque BlackBoxAgent proxy defined in organism/INTERFACE.md, enforcing zero-cheat isolation in both Python and JavaScript.',
+            eqs: [
+              { lbl: 'Black-Box Step Interface', tex: '\\text{obs}_t = (dt,\\; s_t \\in \\mathbb{R}^K,\\; p_t \\in \\mathbb{R}^P,\\; a_t \\ge 0,\\; \\text{pain}_t,\\; \\text{dmg}_t,\\; \\text{str}_t,\\; \\phi_c) \\;\\longmapsto\\; u_t \\in [-1, 1]^M' }
+            ],
+            params: [
+              ['Demo 01 Port', 'M=2, K=2, P=2 (v1.0)'],
+              ['Demo 02–04.2 Port', 'M=4, K=7, P=4 (v1.0 / v1.1)'],
+              ['Py ↔ JS Parity', '< 1e-9 (3.0e-13 on Demo 04.2)'],
+              ['Static Leak Audit', '0 organism / 0 world leaks']
+            ]
+          }
+        };
+      }
+
+      // =========================================================================
+      // 3. COLLISION-FREE ROUTED EDGES WITH EXACT MATHEMATICAL SIGNALS
+      // =========================================================================
+      const EDGES = [
+        // --- CIRCUIT 1: Fast Sensorimotor RLS (#06b6d4) ---
+        { c: 'c1', d: 'M 506 982 L 506 1054', bidir: true, label: 'u_t ∈ [-1,1]^M ↔ p_t ∈ ℝ^P', lx: 506, ly: 1020 },
+        { c: 'c1', d: 'M 1174 982 L 1174 1054', bidir: true, label: 's_t ∈ ℝ^K (Exteroception)', lx: 1174, ly: 1020 },
+        { c: 'c1', d: 'M 808 923 L 872 923', bidir: true, dashed: true },
+
+        // --- CIRCUIT 2: THAL & B4 Action Selection (#22c55e) ---
+        { c: 'c2', d: 'M 1476 914 L 1638 914 L 1638 364 L 1614 364', label: 's_fast → ψ_t', lx: 1584, ly: 760 },
+        { c: 'c2', d: 'M 560 864 L 560 432', label: 'p_t, s_fast, ds', lx: 632, ly: 454 },
+        { c: 'c2', d: 'M 910 864 L 910 746 L 560 746', noArrow: true },
+        { c: 'c2', d: 'M 864 364 L 984 364', label: 'z_t ∈ ℝ^{d_z}', lx: 924, ly: 344 },
+        { c: 'c2', d: 'M 1080 432 L 1080 770 L 430 770 L 430 864', label: 'WTM Target Setpoint g_WTM ∈ [-0.95, 0.95]^P', lx: 856, ly: 768 },
+        { c: 'c2', d: 'M 1018 432 L 1018 488 L 964 488 L 964 552', label: 'V(ψ_t) = w_val^⊤ ψ_t', lx: 954, ly: 486 },
+
+        // --- CIRCUIT 3: Drive, CBF Recoil & RPE (#ef4444) ---
+        { c: 'c3', d: 'M 840 1054 L 840 706', label: 'pain_t, a_t', lx: 840, ly: 798 },
+        { c: 'c3', d: 'M 730 864 L 730 706', label: 'e_m (Motor RMSE)', lx: 670, ly: 798 },
+        { c: 'c3', d: 'M 980 864 L 980 706', label: 'e_s (Sens RMSE)', lx: 1004, ly: 798 },
+        { c: 'c3', d: 'M 664 706 L 664 812 L 506 812 L 506 864', dashed: true, label: 'u_recoil (0.36s)', lx: 422, ly: 806 },
+        { c: 'c3', d: 'M 1020 628 L 1140 628', label: 'δ_TD, surp, H', lx: 1080, ly: 608 },
+
+        // --- CIRCUIT 4: 4-Rail Global Neuromodulatory Bus (#f59e0b) ---
+        { c: 'c4', d: 'M 1360 552 L 1360 432', label: 'DA, NE, ACh, 5-HT', lx: 1360, ly: 492 },
+        { c: 'c4', d: 'M 1570 552 L 1570 492 L 1658 492 L 1658 118 L 1614 118', label: '5-HT → γ_SWR', lx: 1598, ly: 214 },
+        { c: 'c4', d: 'M 1220 706 L 1220 798 L 340 798 L 340 864', label: 'NE → cpg_amp', lx: 1220, ly: 798 },
+        { c: 'c4', d: 'M 1196 552 L 1196 456 L 780 456 L 780 432', label: 'g_TRN = 0.78 + 0.32·ACh', lx: 1122, ly: 454 },
+        { c: 'c4', d: 'M 1160 552 L 1160 524 L 916 524 L 916 178', dashed: true, label: 'NE Wake (Reserved)', lx: 916, ly: 204 },
+
+        // --- CIRCUIT 5: Silent-Tag & Reverse SWR (#a855f7) ---
+        { c: 'c5', d: 'M 1290 296 L 1290 178', label: '(φ, ψ, j*, tag=1, bnd)', lx: 1290, ly: 230 },
+        { c: 'c5', d: 'M 1480 178 L 1480 296', label: 'Reverse SWR Δw_val, Δw_D1', lx: 1474, ly: 266 },
+
+        // --- CIRCUIT 6: Endocrine & Metabolic Vault (#ec4899) ---
+        { c: 'c6', d: 'M 250 1054 L 250 1018 L 106 1018 L 106 706', label: 'a_t, ‖u‖² burn', lx: 106, ly: 884 },
+        { c: 'c6', d: 'M 460 598 L 572 598', label: 'E_f, E_s, h*, a_t', lx: 516, ly: 580 },
+        { c: 'c6', d: 'M 572 664 L 460 664', label: 'pain̄, sick', lx: 516, ly: 682 },
+        { c: 'c6', d: 'M 370 706 L 370 726 L 1172 726 L 1172 706', label: 'M_scarcity, M_stress, h*, u_ult (0.05 Hz) [v1.1 → THAL]', lx: 820, ly: 726 },
+        { c: 'c6', d: 'M 252 706 L 252 864', label: 'P_cap ∈ [0.32, 1]', lx: 252, ly: 758 },
+
+        // --- CIRCUIT 7: Immune & Sleep Renewal (#14b8a6) ---
+        { c: 'c7', d: 'M 180 1094 L 18 1094 L 18 364 L 44 364', label: 'dmg_t, str_t', lx: 92, ly: 1048 },
+        { c: 'c7', d: 'M 444 390 L 496 390 L 496 566 L 572 566', label: 'sick, safe-mode', lx: 496, ly: 486 },
+        { c: 'c7', d: 'M 140 296 L 140 178', label: '+0.012·sick·dt', lx: 140, ly: 236 },
+        { c: 'c7', d: 'M 1054 296 L 1054 236 L 304 236 L 304 178', label: 'Σ|Δw| → +0.020·burn_t (Process S)', lx: 506, ly: 234 },
+        { c: 'c7', d: 'M 380 178 L 380 268 L 1018 268 L 1018 296', label: 'SHY w*=α_SHY · C1q Prune · REM g_weak', lx: 760, ly: 268 },
+        { c: 'c7', d: 'M 244 56 L 244 24 L 1414 24 L 1414 56', label: 'NREM Archive Replay (≤8 ep · η_v=0.04, η_a=0.035)', lx: 824, ly: 24 },
+
+        // --- CIRCUIT 8: Optional Async Cortex (#3b82f6 — Dashed / Reserved) ---
+        { c: 'c8', d: 'M 684 178 L 684 296', bidir: true, dashed: true, label: 'Reserved (B6=None)', lx: 684, ly: 204 },
+        { c: 'c8', d: 'M 1068 178 L 1068 200 L 1116 200 L 1116 296', dashed: true, label: 'b^cortex_j (None)', lx: 1116, ly: 200 },
+        { c: 'c8', d: 'M 1092 118 L 1214 118', bidir: true, dashed: true, label: 'Priors (None)', lx: 1153, ly: 98 }
+      ];
+
+      // =========================================================================
+      // 4. COMPLETE TICK EXECUTION SHEET (Steps 1 -> 9)
+      // =========================================================================
+      function buildEquationSheet(v11) {
+        const cards = [
+          {
+            step: 'Step 1 · Block 0B-1 (Immune & Effort Risk)',
+            color: '#14b8a6',
+            ref: 'L516–528',
+            tex: '\\bar{d} \\leftarrow \\text{EMA}(\\text{dmg}, 0.8),\\;\\; \\bar{\\sigma} \\leftarrow \\text{EMA}(\\text{str}, 0.5),\\;\\; \\text{sick}^* = \\text{clip}(2.2\\bar{d} + 1.5(\\bar{\\sigma}-\\sigma_{\\text{base}}-0.18)_+, 0, 1)',
+            note: 'Safe-mode latches ON when sick > 0.45 and clears below 0.20, throttling P_cap × 0.62 and NE × 0.55.'
+          },
+          {
+            step: 'Step 2 · Block 0A (Metabolic Vault & Gland Mass)',
+            color: '#ec4899',
+            ref: 'L530–600',
+            tex: '\\text{burn} = (0.0018 + 0.0028\\,\\bar{u}^2)(0.5 + 0.5 E_f)dt,\\quad M_{\\text{sc}} \\leftarrow M_{\\text{sc}}(1 + 0.004(L_{\\text{sc}} - 0.20)dt)',
+            note: '6× adipose vault E_s buffers multi-day droughts into E_f (<0.52) and absorbs surplus (>0.78). Positive caloric credit is gated solely on physical absorbed_energy (INV-05).'
+          },
+          {
+            step: 'Step 3 · Block 0B-2 (Two-Process Sleep & Atonia)',
+            color: '#14b8a6',
+            ref: 'L602–725',
+            tex: 'S + 0.24\\cdot\\tfrac{1}{2}(1-\\sin 2\\pi\\phi_c) \\ge 0.95 \\;\\Rightarrow\\; \\text{NREM (5 s: archive, SHY, C1q)} \\to \\text{REM (2 s: NE=0)}',
+            note: 'Outputs u_t = 0 during sleep while passively running s_fast and V(ψ) as a waking sentry for acute pain (>0.10) or hungry high-value cues (V > 0.10 ∧ E_f < 0.72).'
+          },
+          {
+            step: 'Step 4 · Block 1 (CheR/CheB Adaptation & Online RLS)',
+            color: '#06b6d4',
+            ref: 'L726–843',
+            tex: 'ds = \\tanh(8(s_{\\text{fast}}-s_{\\text{base}})),\\quad W_{\\text{mot}} \\xleftarrow{\\text{RLS }\\lambda=0.988} (u_{t-1}, p_t),\\quad W_{\\text{sens}} \\xleftarrow{\\text{RLS }\\lambda=0.992} (u_{t-1}, \\Delta s_t)',
+            note: v11
+              ? 'v1.1 blocks RLS during CBF recoil and blends 98% saved + 2% RLS once mot_conf > 0.95 ∧ e_m < 0.22 to prevent high-D covariance windup.'
+              : 'v1.0 updates both RLS models unconditionally whenever ‖u_{t-1}‖² > 1e-4 ∧ pain < 0.05.'
+          },
+          {
+            step: 'Step 5 · THAL + B4 Features & Critic V(ψ)',
+            color: '#22c55e',
+            ref: 'L844–909',
+            tex: v11
+              ? 'z_t = [0.32\\tanh(2.2s),\\; 0.85ds,\\; 1.25c_{ij}\\text{coact},\\; p,\\; \\text{pain},\\; z^{\\text{int}}],\\quad V = w_{\\text{val}}^\\top [\\psi_k, \\psi_i\\psi_j]'
+              : 'z_t = [0.32\\tanh(2.2s),\\; 0.85ds,\\; 1.25c_{ij},\\; p,\\; \\text{pain}],\\quad V = w_{\\text{val}}^\\top \\tanh(2.4 s_{\\text{fast}})',
+            note: 'φ_t concatenates direct 0.55·z_t with TopK-10 sparse ReLU projections (48 units) normalized to 0.62·tanh(‖z_t‖).'
+          },
+          {
+            step: 'Step 6 · Block 2 (Drive D(h) & Emergency CBF Recoil)',
+            color: '#ef4444',
+            ref: 'L910–942',
+            tex: 'D(h) = (h^*-E_f)_+^2 + 0.5(h^*-E_s)_+^2 + w_{\\text{imm}}0.35\\,\\text{sick} + 0.6\\bar{\\text{pain}},\\quad R_{\\text{sel}} \\mathrel{+}= 4.8\\,a_t',
+            note: 'Acute pain > 0.08 sets hard_boundary = True and triggers a 0.36 s recoil command overriding B4 setpoint tracking.'
+          },
+          {
+            step: 'Step 7 · Block 3 (4-Rail Nonlinear Broadcast)',
+            color: '#f59e0b',
+            ref: 'L944–993',
+            tex: 'DA = \\sigma_S(H M_{\\text{sc}} g_S)\\,\\delta_{TD}\\,u_{\\text{ult}},\\quad NE = U(\\text{bore, frust, surp}),\\quad ACh = \\text{InvU}(\\bar{\\text{surp}}),\\quad 5\\text{HT} = W(H)',
+            note: 'All 4 global rails update at 60 Hz; verified breakthroughs (DA > 0.30) slowly shift g_S (+0.002) and W-dip d_W (+0.006).'
+          },
+          {
+            step: 'Step 8 · Blocks 4 & 5 (8.3 Hz Selection & Awake SWR)',
+            color: '#a855f7',
+            ref: 'L1007–1394',
+            tex: '\\Delta w_{D1,j} = \\eta\\,DA\\,e_j,\\quad w_{\\text{val},k} \\leftarrow w_{\\text{val},k}\\,e^{-\\Delta t|\\psi_k|/\\tau_{\\text{ext}}},\\quad \\text{SWR: } T_{n+1} = (0.91 + 0.05\\cdot 5\\text{HT})\\,T_n',
+            note: v11
+              ? 'v1.1 uses N≤32 cardinal+pairwise diagonal chords (P>2) and τ_ext = 240 s cue-gated extinction (zero forgetting in barren voids).'
+              : 'v1.0 uses N = max(12, 4P) Halton chords and τ_ext = 900 s cue-gated extinction.'
+          },
+          {
+            step: 'Step 9 · Block 1a (Tikhonov Inverse + CPG Actuation)',
+            color: '#06b6d4',
+            ref: 'L1395–1436',
+            tex: 'u_{\\text{goal}} = (W_{\\text{mot}} W_{\\text{mot}}^\\top + 0.07 I_M)^{-1} W_{\\text{mot}} g_{\\text{WTM}},\\quad u_t = \\text{clip}((c_{\\text{mot}} u_{\\text{goal}} + a_{\\text{cpg}} \\sin\\theta) P_{\\text{cap}}, -1, 1)',
+            note: 'Solved cleanly in O(M³) via Gaussian elimination with partial pivoting; CPG amplitude fades smoothly as mot_conf → 1 and policy_conf → 1.'
+          }
+        ];
+
+        const grid = document.getElementById('sheet-grid');
+        grid.innerHTML = cards.map(c => `
+          <div class="sheet-card">
+            <h3>
+              <span class="sheet-card-title">
+                <span class="circuit-dot" style="background:${c.color}"></span>
+                ${c.step}
+              </span>
+              <a class="sheet-code-ref" href="${REPO_PY}#${c.ref.split('–')[0]}" target="_blank" rel="noopener">mvp_full.py:${c.ref}</a>
+            </h3>
+            <div class="sheet-eq">${renderTex(c.tex, false)}</div>
+            <p class="sheet-note">${c.note}</p>
+          </div>
+        `).join('');
+      }
+
+      // =========================================================================
+      // 5. INTERACTIVE STATE & RENDERING
+      // =========================================================================
+      let isV11 = true;
+      let activeCircuits = new Set();
+      let selectedNodeId = null;
+      let flowOn = true;
+      let zoomPct = 100;
+      let currentNodes = getNodes(isV11);
+
+      function buildCircuitBar() {
+        const bar = document.getElementById('circuit-bar');
+        bar.innerHTML = '';
+        CIRCUITS.forEach(c => {
+          const isSelected = activeCircuits.has(c.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'circuit-btn' + (isSelected ? ' selected' : '');
+          if (isSelected) btn.style.borderColor = c.color;
+          btn.innerHTML = `
+            <span class="circuit-btn-left">
+              <span class="circuit-dot" style="background:${c.color}"></span>
+              <span class="circuit-name">${c.short}</span>
+            </span>
+            <span class="circuit-scale">${c.timescale.split(' ')[0]} ${c.timescale.split(' ')[1] || ''}</span>
+          `;
+          btn.addEventListener('click', (e) => {
+            selectedNodeId = null;
+            if (e.shiftKey) {
+              if (activeCircuits.has(c.id)) activeCircuits.delete(c.id);
+              else activeCircuits.add(c.id);
+            } else {
+              if (activeCircuits.size === 1 && activeCircuits.has(c.id)) {
+                activeCircuits.clear();
+              } else {
+                activeCircuits = new Set([c.id]);
+              }
+            }
+            renderState();
+            refreshInspector();
+          });
+          bar.appendChild(btn);
+        });
+      }
+
+      function buildSVG() {
+        currentNodes = getNodes(isV11);
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('id', 'organism-svg');
+        svg.setAttribute('viewBox', '0 0 1680 1152');
+        svg.style.width = '100%';
+        svg.style.height = 'auto';
+        svg.style.display = 'block';
+        svg.style.fontFamily = 'Inter, ui-sans-serif, system-ui, sans-serif';
+
+        // Arrowheads
+        const defs = document.createElementNS(ns, 'defs');
+        CIRCUITS.forEach(c => {
+          ['end', 'start'].forEach(dir => {
+            const m = document.createElementNS(ns, 'marker');
+            m.setAttribute('id', `arrow-${c.id}-${dir}`);
+            m.setAttribute('viewBox', '0 0 10 10');
+            m.setAttribute('refX', dir === 'end' ? '8.5' : '1.5');
+            m.setAttribute('refY', '5');
+            m.setAttribute('markerWidth', '6.5');
+            m.setAttribute('markerHeight', '6.5');
+            m.setAttribute('orient', 'auto');
+            const p = document.createElementNS(ns, 'path');
+            p.setAttribute('d', dir === 'end' ? 'M 0 1.2 L 9 5 L 0 8.8 z' : 'M 10 1.2 L 1 5 L 10 8.8 z');
+            p.setAttribute('fill', c.color);
+            m.appendChild(p);
+            defs.appendChild(m);
+          });
+        });
+        svg.appendChild(defs);
+
+        // Swimlanes
+        const lanes = [
+          { y: 44,   h: 146 },
+          { y: 284,  h: 160 },
+          { y: 540,  h: 178 },
+          { y: 830,  h: 168 },
+          { y: 1046, h: 96 }
+        ];
+        lanes.forEach(l => {
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', '8');
+          rect.setAttribute('y', l.y);
+          rect.setAttribute('width', '1664');
+          rect.setAttribute('height', l.h);
+          rect.setAttribute('rx', '12');
+          rect.setAttribute('fill', 'var(--bg)');
+          rect.setAttribute('fill-opacity', '0.5');
+          rect.setAttribute('stroke', 'var(--border)');
+          rect.setAttribute('stroke-opacity', '0.5');
+          rect.setAttribute('stroke-width', '1');
+          svg.appendChild(rect);
+        });
+
+        // Block 1 outer grouping frame
+        const b1Frame = document.createElementNS(ns, 'g');
+        b1Frame.setAttribute('class', 'sys-node');
+        b1Frame.setAttribute('data-node', 'B1_FRAME');
+        const toggleC1 = () => {
+          selectedNodeId = null;
+          activeCircuits = (activeCircuits.size === 1 && activeCircuits.has('c1')) ? new Set() : new Set(['c1']);
+          renderState();
+          refreshInspector();
+        };
+        b1Frame.addEventListener('click', toggleC1);
+        const fRect = document.createElementNS(ns, 'rect');
+        fRect.setAttribute('x', '180');
+        fRect.setAttribute('y', '838');
+        fRect.setAttribute('width', '1320');
+        fRect.setAttribute('height', '152');
+        fRect.setAttribute('rx', '12');
+        fRect.setAttribute('fill', '#06b6d4');
+        fRect.setAttribute('fill-opacity', '0.05');
+        fRect.setAttribute('stroke', '#06b6d4');
+        fRect.setAttribute('stroke-opacity', '0.45');
+        fRect.setAttribute('stroke-width', '1.4');
+        fRect.setAttribute('stroke-dasharray', '6 4');
+        b1Frame.appendChild(fRect);
+        svg.appendChild(b1Frame);
+
+        // Edges & Labels
+        const edgeGroup = document.createElementNS(ns, 'g');
+        edgeGroup.setAttribute('id', 'edge-layer');
+        const labelGroup = document.createElementNS(ns, 'g');
+        labelGroup.setAttribute('id', 'label-layer');
+        const pillRefs = [];
+
+        EDGES.forEach((e) => {
+          const circ = CIRCUITS.find(x => x.id === e.c);
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', e.d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', circ.color);
+          path.setAttribute('stroke-width', '2.2');
+          path.setAttribute('stroke-linejoin', 'round');
+          path.setAttribute('stroke-linecap', 'round');
+          if (e.dashed) path.setAttribute('stroke-dasharray', '6 4');
+          if (!e.noArrow) path.setAttribute('marker-end', `url(#arrow-${e.c}-end)`);
+          if (e.bidir) path.setAttribute('marker-start', `url(#arrow-${e.c}-start)`);
+          path.setAttribute('class', 'circuit-edge');
+          path.setAttribute('data-circuit', e.c);
+          path.style.color = circ.color;
+          path.addEventListener('click', () => {
+            selectedNodeId = null;
+            activeCircuits = (activeCircuits.size === 1 && activeCircuits.has(e.c)) ? new Set() : new Set([e.c]);
+            renderState();
+            refreshInspector();
+          });
+          edgeGroup.appendChild(path);
+
+          const pulse = document.createElementNS(ns, 'path');
+          pulse.setAttribute('d', e.d);
+          pulse.setAttribute('fill', 'none');
+          pulse.setAttribute('stroke', circ.color);
+          pulse.setAttribute('stroke-width', '3.5');
+          pulse.setAttribute('stroke-opacity', '0.55');
+          pulse.setAttribute('stroke-linejoin', 'round');
+          pulse.setAttribute('class', 'flow-anim');
+          pulse.setAttribute('data-circuit-pulse', e.c);
+          edgeGroup.appendChild(pulse);
+
+          if (e.label) {
+            const g = document.createElementNS(ns, 'g');
+            g.setAttribute('class', 'circuit-label');
+            g.setAttribute('data-circuit', e.c);
+            g.addEventListener('click', () => {
+              selectedNodeId = null;
+              activeCircuits = (activeCircuits.size === 1 && activeCircuits.has(e.c)) ? new Set() : new Set([e.c]);
+              renderState();
+              refreshInspector();
+            });
+
+            const padX = 7;
+            const approxW = Math.max(56, e.label.length * 6.8 + padX * 2);
+            const pillH = 21;
+            const rx = e.lx - approxW / 2;
+            const ry = e.ly - pillH / 2;
+
+            const bg = document.createElementNS(ns, 'rect');
+            bg.setAttribute('x', rx);
+            bg.setAttribute('y', ry);
+            bg.setAttribute('width', approxW);
+            bg.setAttribute('height', pillH);
+            bg.setAttribute('rx', '6');
+            bg.setAttribute('fill', 'var(--surface)');
+            bg.setAttribute('stroke', circ.color);
+            bg.setAttribute('stroke-width', '1.1');
+            bg.setAttribute('stroke-opacity', '0.85');
+            g.appendChild(bg);
+
+            const t = document.createElementNS(ns, 'text');
+            t.setAttribute('x', e.lx);
+            t.setAttribute('y', e.ly + 4);
+            t.setAttribute('text-anchor', 'middle');
+            t.setAttribute('fill', 'var(--text)');
+            t.setAttribute('font-family', '"JetBrains Mono", ui-monospace, monospace');
+            t.setAttribute('font-size', '11');
+            t.setAttribute('font-weight', '600');
+            t.textContent = e.label;
+            g.appendChild(t);
+
+            labelGroup.appendChild(g);
+            pillRefs.push({ bg, t, lx: e.lx, padX });
+          }
+        });
+
+        svg.appendChild(edgeGroup);
+
+        // Nodes
+        const nodeGroup = document.createElementNS(ns, 'g');
+        nodeGroup.setAttribute('id', 'node-layer');
+
+        const b1Badge = document.createElementNS(ns, 'g');
+        b1Badge.setAttribute('class', 'sys-node');
+        b1Badge.setAttribute('data-node', 'B1_FRAME');
+        b1Badge.addEventListener('click', toggleC1);
+        const fBg = document.createElementNS(ns, 'rect');
+        fBg.setAttribute('x', '196');
+        fBg.setAttribute('y', '840');
+        fBg.setAttribute('width', '660');
+        fBg.setAttribute('height', '20');
+        fBg.setAttribute('rx', '5');
+        fBg.setAttribute('fill', 'var(--surface)');
+        fBg.setAttribute('stroke', '#06b6d4');
+        fBg.setAttribute('stroke-opacity', '0.4');
+        fBg.setAttribute('stroke-width', '1');
+        b1Badge.appendChild(fBg);
+        const fTxt = document.createElementNS(ns, 'text');
+        fTxt.setAttribute('x', '204');
+        fTxt.setAttribute('y', '854');
+        fTxt.setAttribute('fill', '#06b6d4');
+        fTxt.setAttribute('font-family', '"JetBrains Mono", ui-monospace, monospace');
+        fTxt.setAttribute('font-size', '11');
+        fTxt.setAttribute('font-weight', '700');
+        fTxt.textContent = `BLOCK 1 · ONLINE RLS SYSTEM ID & TIKHONOV ACTUATION (60 Hz · M ACTUATORS, K SENSORS, P PROPRIO)`;
+        b1Badge.appendChild(fTxt);
+        nodeGroup.appendChild(b1Badge);
+
+        const textRefs = [];
+
+        Object.entries(currentNodes).forEach(([id, n]) => {
+          const g = document.createElementNS(ns, 'g');
+          g.setAttribute('class', 'sys-node');
+          g.setAttribute('data-node', id);
+          g.style.color = n.accent;
+          g.addEventListener('click', () => {
+            selectedNodeId = (selectedNodeId === id) ? null : id;
+            renderState();
+            refreshInspector();
+          });
+
+          const box = document.createElementNS(ns, 'rect');
+          box.setAttribute('class', 'node-box');
+          box.setAttribute('x', n.x);
+          box.setAttribute('y', n.y);
+          box.setAttribute('width', n.w);
+          box.setAttribute('height', n.h);
+          box.setAttribute('rx', '11');
+          box.setAttribute('fill', 'var(--surface)');
+          box.setAttribute('stroke', n.accent);
+          box.setAttribute('stroke-width', n.dashed ? '2' : '1.8');
+          if (n.dashed) box.setAttribute('stroke-dasharray', '7 4');
+          g.appendChild(box);
+
+          const bar = document.createElementNS(ns, 'rect');
+          bar.setAttribute('x', n.x + 1);
+          bar.setAttribute('y', n.y + 1);
+          bar.setAttribute('width', n.w - 2);
+          bar.setAttribute('height', '24');
+          bar.setAttribute('rx', '10');
+          bar.setAttribute('fill', n.accent);
+          bar.setAttribute('fill-opacity', '0.15');
+          g.appendChild(bar);
+
+          const tag = document.createElementNS(ns, 'text');
+          tag.setAttribute('x', n.x + 11);
+          tag.setAttribute('y', n.y + 16.5);
+          tag.setAttribute('fill', n.accent);
+          tag.setAttribute('font-family', '"JetBrains Mono", ui-monospace, monospace');
+          tag.setAttribute('font-size', '10.5');
+          tag.setAttribute('font-weight', '700');
+          tag.setAttribute('letter-spacing', '0.02em');
+          tag.textContent = n.tag;
+          g.appendChild(tag);
+
+          const title = document.createElementNS(ns, 'text');
+          title.setAttribute('x', n.x + 11);
+          title.setAttribute('y', n.y + 42);
+          title.setAttribute('fill', 'var(--text)');
+          title.setAttribute('font-size', '13');
+          title.setAttribute('font-weight', '700');
+          title.textContent = n.title;
+          g.appendChild(title);
+          textRefs.push({ el: title, maxW: n.w - 22 });
+
+          const lineStep = n.lines.length >= 4 ? 18.5 : 19.5;
+          n.lines.forEach((line, i) => {
+            const lt = document.createElementNS(ns, 'text');
+            lt.setAttribute('x', n.x + 11);
+            lt.setAttribute('y', n.y + 63 + i * lineStep);
+            lt.setAttribute('fill', 'var(--text-secondary)');
+            lt.setAttribute('font-family', '"JetBrains Mono", ui-monospace, monospace');
+            lt.setAttribute('font-size', '10.6');
+            lt.textContent = line;
+            g.appendChild(lt);
+            textRefs.push({ el: lt, maxW: n.w - 22 });
+          });
+
+          const uniqueCircs = [...new Set(n.circuits)];
+          uniqueCircs.forEach((cid, i) => {
+            const co = CIRCUITS.find(x => x.id === cid);
+            if (!co) return;
+            const dot = document.createElementNS(ns, 'circle');
+            dot.setAttribute('cx', n.x + n.w - 14 - i * 12);
+            dot.setAttribute('cy', n.y + 13);
+            dot.setAttribute('r', '4');
+            dot.setAttribute('fill', co.color);
+            g.appendChild(dot);
+          });
+
+          nodeGroup.appendChild(g);
+        });
+
+        svg.appendChild(nodeGroup);
+        svg.appendChild(labelGroup);
+
+        const stage = document.getElementById('svg-stage');
+        stage.innerHTML = '';
+        stage.appendChild(svg);
+
+        // Fit pill boxes & guarantee zero text overflow inside node boxes
+        function fitMetrics() {
+          pillRefs.forEach(({ bg, t, lx, padX }) => {
+            try {
+              const bb = t.getBBox();
+              if (bb && bb.width > 0) {
+                const w = Math.ceil(bb.width + padX * 2);
+                bg.setAttribute('width', w);
+                bg.setAttribute('x', (lx - w / 2).toFixed(1));
+              }
+            } catch (_) {}
+          });
+          try {
+            const fbb = fTxt.getBBox();
+            if (fbb && fbb.width > 0) fBg.setAttribute('width', Math.ceil(fbb.width + 16));
+          } catch (_) {}
+          textRefs.forEach(({ el, maxW }) => {
+            try {
+              const bb = el.getBBox();
+              if (bb && bb.width > maxW) {
+                el.setAttribute('textLength', String(maxW));
+                el.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+              }
+            } catch (_) {}
+          });
+        }
+        fitMetrics();
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(fitMetrics);
+        }
+      }
+
+      function renderState() {
+        buildCircuitBar();
+        const svg = document.getElementById('organism-svg');
+        if (!svg) return;
+
+        svg.classList.toggle('flow-paused', !flowOn);
+
+        const showAll = activeCircuits.size === 0;
+        const activeNodes = new Set();
+        if (!showAll) {
+          CIRCUITS.forEach(c => {
+            if (activeCircuits.has(c.id)) c.nodes.forEach(n => activeNodes.add(n));
+          });
+        }
+
+        svg.querySelectorAll('.circuit-edge').forEach(el => {
+          const cid = el.getAttribute('data-circuit');
+          const on = showAll || activeCircuits.has(cid);
+          el.classList.toggle('dimmed', !on);
+          el.classList.toggle('highlighted-edge', !showAll && on);
+        });
+        svg.querySelectorAll('.flow-anim').forEach(el => {
+          const cid = el.getAttribute('data-circuit-pulse');
+          const on = showAll || activeCircuits.has(cid);
+          el.style.display = on ? 'inline' : 'none';
+        });
+        svg.querySelectorAll('.circuit-label').forEach(el => {
+          const cid = el.getAttribute('data-circuit');
+          const on = showAll || activeCircuits.has(cid);
+          el.classList.toggle('dimmed', !on);
+        });
+        svg.querySelectorAll('.sys-node').forEach(el => {
+          const nid = el.getAttribute('data-node');
+          const on = showAll || activeNodes.has(nid);
+          el.classList.toggle('dimmed-node', !on);
+          el.classList.toggle('selected-node', selectedNodeId === nid);
+        });
+
+        const vLbl = isV11 ? 'v1.1' : 'v1.0';
+        const banner = document.getElementById('active-banner');
+        if (showAll) {
+          banner.textContent = `Viewing all 8 coupled mathematical circuits (MVP-Full ${vLbl})`;
+        } else {
+          const names = CIRCUITS.filter(c => activeCircuits.has(c.id)).map(c => c.short).join(' + ');
+          banner.textContent = `Isolated Circuit${activeCircuits.size > 1 ? 's' : ''} (${vLbl}): ${names}`;
+        }
+      }
+
+      function setInspector(dot, tag, timescale, title, desc, eqs, params, pyLine) {
+        document.getElementById('insp-dot').style.background = dot;
+        document.getElementById('insp-tag').textContent = tag;
+        document.getElementById('insp-timescale').textContent = timescale;
+        document.getElementById('insp-title').textContent = title;
+        document.getElementById('insp-desc').textContent = desc;
+        document.getElementById('insp-ver-tag').textContent = isV11 ? 'v1.1' : 'v1.0';
+        document.getElementById('insp-code-link').href = REPO_PY + (pyLine || '');
+        document.getElementById('insp-js-link').href = REPO_JS;
+
+        const eqBox = document.getElementById('insp-eqs');
+        eqBox.innerHTML = eqs.map(item => `
+          <div class="eq-item${item.v11 ? ' v11-highlight' : ''}">
+            <div class="eq-lbl">${item.lbl}</div>
+            <div>${renderTex(item.tex, false)}</div>
+          </div>
+        `).join('');
+
+        const pBox = document.getElementById('insp-params');
+        pBox.innerHTML = params.map(([k, v]) => `
+          <li><span class="param-k">${k}</span><span class="param-v">${v}</span></li>
+        `).join('');
+      }
+
+      function refreshInspector() {
+        if (selectedNodeId && currentNodes[selectedNodeId]) {
+          const n = currentNodes[selectedNodeId];
+          setInspector(n.accent, n.tag, n.timescale, n.title, n.desc, n.eqs, n.params, n.pyLine);
+          return;
+        }
+        if (activeCircuits.size === 1) {
+          const c = CIRCUITS.find(x => activeCircuits.has(x.id));
+          setInspector(c.color, `Circuit ${c.num}`, c.timescale, c.name, c.summary, c.eqs(isV11), c.params(isV11), c.pyLine);
+          return;
+        }
+        if (activeCircuits.size > 1) {
+          const sel = CIRCUITS.filter(c => activeCircuits.has(c.id));
+          const mergedEqs = sel.flatMap(c => c.eqs(isV11).slice(0, 2));
+          const mergedParams = sel.flatMap(c => c.params(isV11).slice(0, 2));
+          setInspector(
+            sel[0].color,
+            `${sel.length} Circuits Overlaid`,
+            sel.map(x => x.timescale).join(' · '),
+            sel.map(x => x.short).join(' + '),
+            'Comparing mathematical coupling across the selected circuits. Click any individual block to focus on its full update rules and state variables.',
+            mergedEqs,
+            mergedParams,
+            ''
+          );
+          return;
+        }
+
+        // Default Overview
+        setInspector(
+          '#06b6d4',
+          `Full-Organism Overview (${isV11 ? 'v1.1' : 'v1.0'})`,
+          '60 Hz Physics · 8.3 Hz Selection · Sleep Cycles',
+          'MVPFullOrganism(M, K, P) — Canonical Implemented Equations',
+          'Every formula on this map matches organism/python/mvp_full.py and its parity-verified JS mirror organism/js/mvp_full.js (< 10⁻¹⁰ max diff). Click any circuit pill or block to inspect its full KaTeX equations, constants, and source lines.',
+          [
+            { lbl: 'Black-Box Step Mapping', tex: '\\text{obs}_t = (dt, s_t, p_t, a_t, \\text{pain}_t, \\text{dmg}_t, \\text{str}_t, \\phi_c) \\;\\longmapsto\\; u_t \\in [-1, 1]^M' },
+            { lbl: 'Closed-Loop Credit Hierarchy', tex: '\\underbrace{\\text{RLS } (W_{\\text{mot}}, W_{\\text{sens}})}_{60\\text{ Hz}} \\;\\to\\; \\underbrace{D_1/D_2 \\text{ 3-Factor } (\\tau_e=0.14\\text{s})}_{8.3\\text{ Hz}} \\;\\to\\; \\underbrace{\\text{SWR } (\\tau_{\\text{tag}}=24\\text{s})}_{\\text{breakthrough}} \\;\\to\\; \\underbrace{\\text{NREM SHY/C1q} + M_{\\text{gland}}}_{\\text{days}}' },
+            { lbl: 'Actuation Realization (Zero-Oracle Setpoint Control)', tex: 'u_t = \\text{clip}\\!\\Big(\\big(c_{\\text{mot}}(W_{\\text{mot}}W_{\\text{mot}}^\\top + 0.07 I)^{-1} W_{\\text{mot}} g_{\\text{WTM}} + a_{\\text{cpg}} u_{\\text{cpg}}\\big) P_{\\text{cap}},\\; -1,\\; 1\\Big)' }
+          ],
+          [
+            ['Active Version', isV11 ? 'v1.1 (Demos 03–04.2)' : 'v1.0 (Demos 01–02)'],
+            ['Default dt', '1/60 s (60 Hz)'],
+            ['Selection Δt_sel', '0.12 s (~8.3 Hz)'],
+            ['Block 6 (Cortex)', 'None (INV-06 standalone)'],
+            ['Demo 04.2 (4,7,4)', isV11 ? 'd_z=34, d_φ=82, N=32, d_val=28' : 'd_z=31, d_φ=79, N=16, d_val=7'],
+            ['Py ↔ JS Parity', 'max_rel_diff = 3.03e-13']
+          ],
+          '#L365-L443'
+        );
+      }
+
+      function setVersion(nextV11) {
+        isV11 = nextV11;
+        document.getElementById('btn-v11').classList.toggle('active', isV11);
+        document.getElementById('btn-v10').classList.toggle('active', !isV11);
+        document.getElementById('impl-chip').textContent =
+          `organism/python/mvp_full.py · ${isV11 ? 'v1.1' : 'v1.0'} (Parity < 10⁻¹⁰ with JS)`;
+        buildSVG();
+        renderState();
+        refreshInspector();
+        buildEquationSheet(isV11);
+      }
+
+      // Toolbar controls
+      document.getElementById('btn-v11').addEventListener('click', () => setVersion(true));
+      document.getElementById('btn-v10').addEventListener('click', () => setVersion(false));
+
+      document.getElementById('btn-all').addEventListener('click', () => {
+        activeCircuits.clear();
+        selectedNodeId = null;
+        renderState();
+        refreshInspector();
+      });
+
+      document.getElementById('btn-flow').addEventListener('click', (e) => {
+        flowOn = !flowOn;
+        e.target.textContent = `Flow Pulse: ${flowOn ? 'ON' : 'OFF'}`;
+        renderState();
+      });
+
+      function applyZoom() {
+        const stage = document.getElementById('svg-stage');
+        document.getElementById('zoom-val').textContent = `${zoomPct}%`;
+        if (zoomPct === 100) {
+          stage.style.width = '100%';
+          stage.style.minWidth = '1020px';
+        } else {
+          const px = Math.round(1680 * (zoomPct / 100));
+          stage.style.width = `${px}px`;
+          stage.style.minWidth = `${px}px`;
+        }
+      }
+      document.getElementById('zoom-in').addEventListener('click', () => { zoomPct = Math.min(180, zoomPct + 15); applyZoom(); });
+      document.getElementById('zoom-out').addEventListener('click', () => { zoomPct = Math.max(70, zoomPct - 15); applyZoom(); });
+      document.getElementById('zoom-fit').addEventListener('click', () => { zoomPct = 100; applyZoom(); });
+
+      // Standalone portable SVG download
+      document.getElementById('btn-export').addEventListener('click', () => {
+        const orig = document.getElementById('organism-svg');
+        const clone = orig.cloneNode(true);
+        clone.setAttribute('width', '1680');
+        clone.setAttribute('height', '1152');
+        clone.querySelectorAll('.flow-anim').forEach(el => el.remove());
+
+        const cs = getComputedStyle(document.documentElement);
+        const bg = cs.getPropertyValue('--bg').trim() || '#0b0f17';
+        const surface = cs.getPropertyValue('--surface').trim() || '#111726';
+        const border = cs.getPropertyValue('--border').trim() || '#243049';
+        const text = cs.getPropertyValue('--text').trim() || '#e7edf6';
+        const textSec = cs.getPropertyValue('--text-secondary').trim() || '#c7d2e4';
+        const muted = cs.getPropertyValue('--muted').trim() || '#8b9bb5';
+
+        const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        bgRect.setAttribute('width', '1680');
+        bgRect.setAttribute('height', '1152');
+        bgRect.setAttribute('fill', bg);
+        clone.insertBefore(bgRect, clone.firstChild);
+
+        let xml = new XMLSerializer().serializeToString(clone);
+        xml = xml
+          .replaceAll('var(--bg)', bg)
+          .replaceAll('var(--surface)', surface)
+          .replaceAll('var(--border)', border)
+          .replaceAll('var(--text-secondary)', textSec)
+          .replaceAll('var(--text)', text)
+          .replaceAll('var(--muted)', muted);
+
+        const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `full_organism_math_diagram_${isV11 ? 'v1_1' : 'v1_0'}.svg`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      // Init
+      buildSVG();
+      renderState();
+      refreshInspector();
+      buildEquationSheet(isV11);
+    })();
+  </script>
+</body>
+</html>

@@ -8,7 +8,7 @@
 - **Demo 02 — Foraging, Carrying & 2× Cache Maturation (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/foraging-cache/
 - **Demo 03 — Coached Caching & Accelerated Seasonal Ecology (`MVP-Full`, Paper 13):** https://corellialab.github.io/dexterity/demos/coached-caching/
 - **Demo 04.2 — Manipulation & Delayed-Gratification Lab (`MVP-Full v1.1`, 5-Grade Decomposition + v4.1/v4.0):** https://corellialab.github.io/dexterity/demos/manipulation-lab/ ([04.2 Curriculum Reference](./worlds/manipulation_lab/CURRICULUM_04_2.md))
-- **Interactive System Diagram (`MVP-Full`):** https://corellialab.github.io/dexterity/architecture/
+- **Interactive System Diagram (`MVP-Full`):** https://corellialab.github.io/dexterity/architecture/ ([Mathematical Implementation Diagram](./architecture/math.html) · https://corellialab.github.io/dexterity/architecture/math.html)
 - **Research Table of Contents & Monograph Reader (13 Papers):** https://corellialab.github.io/dexterity/research/
 - **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
 - **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)
@@ -155,6 +155,7 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 ├── tests/                                # verify_parity.py, verify_demo02..04.py, verify_blackbox_leak.py, bench_*
 ├── architecture/
 │   ├── index.html                        # Interactive 8-circuit MVP-Full diagram + design note
+│   ├── math.html                         # Interactive Mathematical System Diagram (exact mvp_full.py equations, v1.1/v1.0)
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note
 ├── research/                             # GitHub Pages Research TOC & interactive 13-paper reader
