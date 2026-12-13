@@ -80,9 +80,10 @@ class MVPFullOrganism:
     def __init__(self, config: PortConfig, version: str = "1.0") -> None:
         self.config = config
         self.version: str = version
-        self._is_v20: bool = version == "2.0"
-        self._is_v12: bool = version in ("1.2", "2.0")
-        self._is_v11: bool = version in ("1.1", "1.2", "2.0")
+        self._is_v30: bool = version == "3.0"
+        self._is_v20: bool = version in ("2.0", "3.0")
+        self._is_v12: bool = version in ("1.2", "2.0", "3.0")
+        self._is_v11: bool = version in ("1.1", "1.2", "2.0", "3.0")
         self._rng = Mulberry32(config.seed)
 
         self._m = config.num_actuators
@@ -352,6 +353,25 @@ class MVPFullOrganism:
         self._swr_bursts: int = 0
         self._last_swr_time: float = -999.0
 
+        # ------------------------------------------------------------------
+        # BLOCK 6 (Optional Removable Cortex — INV-06, active strictly in v3.0)
+        # ------------------------------------------------------------------
+        self._b6: Any = None
+        self._b6_active: bool = False
+        self._b6_accum: float = 0.0
+        self._b6_target: Optional[List[float]] = None
+        self._last_stored_gain: float = 0.0
+        if self._is_v30:
+            from .block6_cortex import Block6Cortex
+
+            self._b6 = Block6Cortex(
+                num_sensors=self._k,
+                num_proprio=self._p,
+                n_modes=self._n_slots,
+                pairs=self._pairs,
+                seed=config.seed,
+            )
+
     def _build_psi_val(self) -> List[float]:
         """Zero-phase-lag sensory potential basis (v1.0 linear; v1.1+ pairwise conjunctions)."""
         base = [math.tanh(2.4 * self._s_fast[k]) for k in range(self._k)]
@@ -557,9 +577,18 @@ class MVPFullOrganism:
                 self._event_cooldown = max(0.0, self._event_cooldown - dt)
             self._psi_ref_now = self._build_reflex_features(proprio)
 
-        z_t = self._build_thalamic_state(proprio)
-        self._phi_prev = self._phi_now
-        self._phi_now = self._build_b4_features(z_t)
+        if self._is_v30 and self._b6_active:
+            # Skip redundant B4 feature expansion when continuous Block 6 is leading
+            pass
+        elif self._is_v30:
+            if (self._selection_accum + dt) >= self._selection_dt or self._tick == 1:
+                z_t = self._build_thalamic_state(proprio)
+                self._phi_prev = self._phi_now
+                self._phi_now = self._build_b4_features(z_t)
+        else:
+            z_t = self._build_thalamic_state(proprio)
+            self._phi_prev = self._phi_now
+            self._phi_now = self._build_b4_features(z_t)
         self._psi_val_now = self._build_psi_val()
         self._v_prev = self._v_now
         self._v_now = self._predict_value(self._psi_val_now)
@@ -570,16 +599,67 @@ class MVPFullOrganism:
         # 7. Block 3: 4-Rail Neuromodulatory Broadcast (Plastic S / Inv-U / U / W)
         self._step_b3_neuromodulators(dt, pain)
 
-        # 8. Block 4 (5-15 Hz / v2.0 Option Latch) & Block 5 (Silent Tagging + SWR + LTM)
-        self._step_b4_b5_learning_and_selection(
-            dt, proprio, neuropod_credit, pain, hard_boundary
-        )
+        # 8. Block 4/5 (subcortical) + Optional Block 6 (corticospinal continuous planner, v3.0)
+        if self._b6 is not None:
+            self._b6.accumulate_tick(
+                dt=dt,
+                credit=neuropod_credit,
+                stored_gain=self._last_stored_gain,
+                drive_drop=max(0.0, self._drive_prev - self._drive_now),
+                pain=pain,
+            )
+            self._b6_accum += dt
+            if not self._b6_active:
+                self._step_b4_b5_learning_and_selection(
+                    dt, proprio, neuropod_credit, pain, hard_boundary
+                )
+                self._step_v20_b1_continuous_reflex(dt)
+            if (
+                self._b6_accum >= 0.18
+                or neuropod_credit > 0.02
+            ):
+                self._b6_accum = 0.0
+                g_ctx, is_active = self._b6.step_control(
+                    now_time=self._time,
+                    s_fast=self._s_fast,
+                    s_mem_med=self._s_mem_med,
+                    s_mem_slow=self._s_mem_slow,
+                    s_delta_mem=self._s_delta_mem,
+                    proprio=proprio,
+                    e_fast=self._e_fast,
+                    e_slow=self._e_slow,
+                    h_star=self._h_star,
+                    executed_setpoint=self._wtm_target,
+                )
+                self._b6_active = is_active
+                if is_active and g_ctx is not None:
+                    self._b6_target = g_ctx
+                    self._wtm_target = g_ctx[:]
+                    self._policy_conf = min(
+                        0.95, max(self._policy_conf, self._b6.total_updates / 300.0)
+                    )
+                    self._v_now = max(
+                        self._v_now, _clamp(0.15 * self._b6.last_v_est, 0.0, 1.0)
+                    )
+                    if neuropod_credit > 0.02:
+                        v_err = _clamp(neuropod_credit - self._predict_value(self._psi_val_now), -0.5, 1.5)
+                        for k in range(self._d_val):
+                            self._w_val[k] += 0.08 * v_err * self._psi_val_now[k]
+                    self._plasticity_burn_step += 0.008
+            elif self._b6_active and self._b6_target is not None:
+                self._wtm_target = self._b6_target[:]
+                self._v_now = max(
+                    self._v_now, _clamp(0.15 * self._b6.last_v_est, 0.0, 1.0)
+                )
+        else:
+            self._step_b4_b5_learning_and_selection(
+                dt, proprio, neuropod_credit, pain, hard_boundary
+            )
+            # 8b. v2.0 60 Hz Continuous B1 Reflex Gain-Field Execution + Smooth OU Exploration
+            if self._is_v20:
+                self._step_v20_b1_continuous_reflex(dt)
 
-        # 8b. v2.0 60 Hz Continuous B1 Reflex Gain-Field Execution + Smooth OU Exploration
-        if self._is_v20:
-            self._step_v20_b1_continuous_reflex(dt)
-
-        # 9. Block 1a Actuation Synthesis: Realize B4/B1 Latent Setpoint via W_mot
+        # 9. Block 1a Actuation Synthesis: Realize B4/B1/B6 Latent Setpoint via W_mot
         u_out = self._synthesize_actuation(dt)
 
         self._wake_plasticity_accum += self._plasticity_burn_step
@@ -704,6 +784,11 @@ class MVPFullOrganism:
                 "ltm_recall_hits": self._ltm_recall_hits,
                 "last_ltm_bonus": self._last_ltm_bonus,
             },
+            **(
+                {"b6": self._b6.inspect()}
+                if self._b6 is not None
+                else {}
+            ),
         }
 
     # ----------------------------------------------------------------------
@@ -735,6 +820,7 @@ class MVPFullOrganism:
         self._e_fast = _clamp(self._e_fast - burn, 0.0, 1.0)
 
         neuropod_credit = 0.0
+        self._last_stored_gain = 0.0
         if absorbed > 0.0:
             self._total_absorbed += absorbed
             self._neuropod_events += 1
@@ -744,8 +830,12 @@ class MVPFullOrganism:
             to_fast = min(room_fast, absorbed)
             self._e_fast += to_fast
             overflow = absorbed - to_fast
+            stored_slow = 0.0
             if overflow > 0.0:
+                prev_slow = self._e_slow
                 self._e_slow = _clamp(self._e_slow + 0.25 * overflow, 0.0, 1.0)
+                stored_slow = self._e_slow - prev_slow
+            self._last_stored_gain = to_fast + stored_slow
 
         # 6x slow adipose vault capacity (E_s buffers multi-day droughts into blood glucose E_f)
         if self._e_fast < 0.52 and self._e_slow > 0.02:
@@ -843,6 +933,8 @@ class MVPFullOrganism:
 
     def _run_nrem_maintenance(self) -> None:
         """Offline NREM maintenance (e34, e35): SWR archive replay, activity-dependent SHY, C1q pruning."""
+        if self._b6 is not None:
+            self._b6.on_nrem_sleep()
         for ep in self._b5_archive:
             for phi, psi_v, slot_idx, weight in ep:
                 v_est = self._predict_value(psi_v)

@@ -77,18 +77,18 @@ window.DexteritySite = (function () {
     {
       id: 'empirical',
       num: 'IV',
-      label: 'Coaching, Forensics & v2.0',
-      shortLabel: 'Coaching & v2.0 (13–15)',
-      range: 'Papers 13–15',
+      label: 'Coaching, Forensics & v2.0–v3.0',
+      shortLabel: 'Empirical & v3.0 (13–17)',
+      range: 'Papers 13–17',
       color: '#10b981',
-      desc: 'World-side LIMA coaching curricula (v1.1), 300-day motor hygiene forensics (v1.2), and continuous MOSAIC + LTM scaling to a 7-DoF hand (v2.0).'
+      desc: 'World-side LIMA coaching (v1.1), 300-day motor hygiene (v1.2), continuous MOSAIC + LTM (v2.0), chunking audit, and Block 6 cortex (v3.0).'
     },
     {
       id: 'companions',
       num: 'V',
       label: 'Design Notes, Consultations & Specs',
-      shortLabel: 'Notes & Specs (4)',
-      range: 'C01 · N01–N02 · S01',
+      shortLabel: 'Notes & Specs (5)',
+      range: 'C01 · N01–N03 · S01',
       color: '#14b8a6',
       desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, and implementation-exact specs.'
     }
@@ -98,8 +98,8 @@ window.DexteritySite = (function () {
   const READING_TRACKS = [
     {
       id: 'fast-v2',
-      title: 'Fast Track to MVP-Full v2.0',
-      desc: 'Skip straight from the survival chassis to motor hygiene, continuous reflexes, LTM, and emergent handedness.',
+      title: 'Fast Track to MVP-Full v3.0 (Block 6)',
+      desc: 'Skip straight from the survival chassis through motor hygiene, v2.0 MOSAIC/LTM, the Decorticate Wall audit, and the Block 6 cortex breakthrough.',
       slugs: [
         'immune-autonomic-sleep-mvp',
         'behavioral-forensics-negative-feedback-motor-hygiene',
@@ -107,7 +107,8 @@ window.DexteritySite = (function () {
         'continuous-reflexes-mode-latching-long-range-memory-v2',
         'design-note-02-emergent-motor-handedness',
         'hierarchical-skill-chunking-audit-red-team',
-        'design-note-03-architectural-wall-block6-horizon'
+        'design-note-03-architectural-wall-block6-horizon',
+        'block6-cortico-hippocampal-cortex-v3'
       ]
     },
     {
@@ -768,6 +769,36 @@ window.DexteritySite = (function () {
         { title: 'Part 5 — Does Mastering Sophisticated Skills Obliterate Simple Skills? (Doctors, Musicians, Chess Masters & Microglia)', slug: 'part-5-does-mastering-sophisticated-skills-obliterate-simple-skills-doctors-musicians-chess-masters-microglia' },
         { title: 'Part 6 — Adversarial Red-Team: Seven Hard Reasons Why Skill Chunking Will Fail Here', slug: 'part-6-adversarial-red-team-seven-hard-reasons-why-skill-chunking-will-fail-here' },
         { title: 'Part 7 — Decision Matrix, Architectural Alternatives & Go / No-Go Verdict', slug: 'part-7-decision-matrix-architectural-alternatives-go-no-go-verdict' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
+    },
+    {
+      num: '17',
+      slug: 'block6-cortico-hippocampal-cortex-v3',
+      file: 'Block6_Cortico_Hippocampal_Cortex_v3.md',
+      shortTitle: '17 · Block 6 Cortex (v3.0)',
+      pillar: 'Block 6 Cortico-Hippocampal World Model · Linear-Skip TD(λ) · TD-MPC2 · GCSL/HER · Benchmark B',
+      arc: 'empirical',
+      versions: ['v3.0'],
+      topics: ['Architecture', 'Motor Control', 'Memory & Replay', 'Manipulation'],
+      demos: ['demo-04', 'demo-03', 'demo-06', 'diagram-conceptual', 'diagram-math'],
+      dependsOn: ['design-note-03-architectural-wall-block6-horizon', 'continuous-reflexes-mode-latching-long-range-memory-v2'],
+      orderLatest: 22,
+      mapLabel: 'Block 6 v3.0',
+      title: 'Crossing the Decorticate Wall (MVP-Full v3.0): A Compact Cortico-Hippocampal World Model & Continuous Planner (Block 6) Atop the Autopoietic Survival Chassis',
+      summary: 'Implements opt-in removable Block 6 (INV-06, 36k–59k pure-NumPy params) atop the bit-exact frozen Blocks 0–5 chassis: THAL Weber–Fechner lateral contrast, linear-skip V(x) trained on fresh unbiased H=8 TD(λ), exact 1-step twin Q1/Q2 with zero entropy pedestal, 8×-scaled dynamics ensemble + TD-MPC2 H=2 lookahead + Plan2Explore, correlated OU sweep arcs, GCSL/HER over a 64-slot Frontier Archive, 600 s state-swap windfall linker, and NREM SHY + Dohare–Sutton dormant-neuron recycling. On 6-seed Benchmark B (60 d), v3.0 breaks Demo 04.2 (No G4.5) from 0/6 to 4/6 G4 graduations (1/6 full G5 graduation Day 27, 4.93× 2×2 deliveries, 89× 1×1 relays, 3.36× cleaner grasp hygiene), pushes Demo 03 coached_knee from 0/6 to 5/6 P2L5, and achieves 0/6 collapse (Es=0.952) in Demo 03 wild_baseline—while cleanly isolating two follow-up branches: 60 Hz B1 reflex stabilization under Block 6 for 7-DoF Demo 06, and the 150 s P2L5/wild-caching horizon.',
+      words: 5263,
+      readMin: 23,
+      tables: 7,
+      diagrams: 1,
+      highlights: ['47k-Param Block 6', 'Demo 04.2 No G4.5: 4/6 G4 (89× 1×1)', 'Zero Entropy Pedestal', 'TD-MPC2 + GCSL/HER', 'Demo 03: 5/6 P2L5 & 0/6 Wild Collapse'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: 'Part 1 — Motivation & Design Constraints (Operationalizing `INV-06`)', slug: 'part-1-motivation-design-constraints-operationalizing-inv-06' },
+        { title: 'Part 2 — Architecture & Exact Mathematical Specification of `Block 6`', slug: 'part-2-architecture-exact-mathematical-specification-of-block-6' },
+        { title: 'Part 3 — Engineering Forensics: Six Pathologies Diagnosed & Solved En Route to `v3.0`', slug: 'part-3-engineering-forensics-six-pathologies-diagnosed-solved-en-route-to-v30' },
+        { title: 'Part 4 — Verification & Benchmark B Head-to-Head Results (6 Seeds × 60 Days)', slug: 'part-4-verification-benchmark-b-head-to-head-results-6-seeds-60-days' },
+        { title: 'Part 5 — Synthesis & Two Parallel Research Branches Ahead', slug: 'part-5-synthesis-two-parallel-research-branches-ahead' },
         { title: 'Primary References', slug: 'primary-references' }
       ]
     }
