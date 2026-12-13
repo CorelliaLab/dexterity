@@ -86,6 +86,15 @@
       <div id="paper-list" class="paper-list"></div>
     </section>
 
+    <!-- External Consultations & Architecture Design Notes -->
+    <section class="companion-section" aria-labelledby="companion-heading">
+      <div class="toc-toolbar">
+        <h2 class="section-heading" id="companion-heading">External Consultations &amp; Architecture Design Notes</h2>
+        <span style="font-size:0.84rem;color:var(--muted);">Verbatim external reviews, prospective design playbooks &amp; implementation specs</span>
+      </div>
+      <div id="companion-list" class="paper-list"></div>
+    </section>
+
     <!-- Interactive Demos & Earlier Prototypes -->
     <section class="prototypes-section" aria-labelledby="prototypes-heading">
       <h2 class="section-heading" id="prototypes-heading">Interactive Demos &amp; Test-Bench Worlds</h2>
@@ -106,89 +115,124 @@
   <script>
     (function () {
       'use strict';
-      const { PAPERS, REPO_BLOB_BASE, initTheme } = window.DexteritySite;
+      const { PAPERS, COMPANION_DOCS, ALL_DOCS, getDocUrl, getGithubUrl, initTheme } = window.DexteritySite;
       initTheme();
 
       // Aggregate corpus stats
-      const totalWords = PAPERS.reduce((s, p) => s + p.words, 0);
-      const totalRead = PAPERS.reduce((s, p) => s + p.readMin, 0);
-      const totalTables = PAPERS.reduce((s, p) => s + p.tables, 0);
-      const totalDiagrams = PAPERS.reduce((s, p) => s + p.diagrams, 0);
+      const totalWords = ALL_DOCS.reduce((s, p) => s + p.words, 0);
+      const totalRead = ALL_DOCS.reduce((s, p) => s + p.readMin, 0);
+      const totalTables = ALL_DOCS.reduce((s, p) => s + p.tables, 0);
+      const totalDiagrams = ALL_DOCS.reduce((s, p) => s + p.diagrams, 0);
+      const consultCount = COMPANION_DOCS.filter(d => d.kind === 'consultation').length;
+      const noteSpecCount = COMPANION_DOCS.length - consultCount;
       document.getElementById('corpus-stats').innerHTML = `
         <span><strong>${PAPERS.length}</strong> Papers</span>
+        <span><strong>${consultCount}</strong> Consultation &middot; <strong>${noteSpecCount}</strong> Design Notes &amp; Specs</span>
         <span><strong>${totalWords.toLocaleString()}</strong> Words (~${totalRead} min total)</span>
-        <span><strong>${totalTables}</strong> Reference Tables</span>
-        <span><strong>${totalDiagrams}</strong> Embedded Diagrams + 1 Master Interactive Map</span>
+        <span><strong>${totalTables}</strong> Tables &middot; <strong>${totalDiagrams}</strong> Diagrams + 2 Interactive Maps</span>
       `;
 
       const listEl = document.getElementById('paper-list');
+      const companionEl = document.getElementById('companion-list');
       const searchEl = document.getElementById('toc-search');
+
+      function matchesQuery(p, q) {
+        if (!q) return true;
+        const hay = [
+          p.title,
+          p.badge || '',
+          p.attribution || '',
+          p.pillar,
+          p.summary,
+          ...(p.highlights || []),
+          ...p.sections.map(s => s.title)
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      }
+
+      function renderCard(p) {
+        const readerUrl = `./reader.html?paper=${encodeURIComponent(p.slug)}`;
+        const rawUrl = getDocUrl(p);
+        const ghUrl = getGithubUrl(p);
+
+        const assetParts = [];
+        if (p.tables > 0) assetParts.push(`${p.tables} ${p.tables === 1 ? 'table' : 'tables'}`);
+        if (p.diagrams > 0) assetParts.push(`${p.diagrams} ${p.diagrams === 1 ? 'diagram' : 'diagrams'}`);
+        const assetChip = assetParts.length
+          ? `<span class="meta-chip">${assetParts.join(' · ')}</span>`
+          : `<span class="meta-chip">${p.sections.length} sections</span>`;
+
+        const badgeClass = p.kind === 'consultation'
+          ? 'paper-num badge-consultation'
+          : p.kind === 'note'
+            ? 'paper-num badge-note'
+            : p.kind === 'spec'
+              ? 'paper-num badge-spec'
+              : 'paper-num';
+        const badgeLabel = p.badge || `Paper ${p.num}`;
+        const readCta = p.kind === 'consultation'
+          ? 'Read Consultation &rarr;'
+          : p.kind === 'note'
+            ? 'Read Design Note &rarr;'
+            : p.kind === 'spec'
+              ? 'Read Spec &rarr;'
+              : 'Read Monograph &rarr;';
+
+        const secHtml = p.sections.map(sec => `
+          <li>
+            <a href="${readerUrl}#${sec.slug}">${sec.title}</a>
+          </li>
+        `).join('');
+
+        return `
+          <article class="paper-entry">
+            <div class="paper-head">
+              <div class="paper-index-row">
+                <span class="${badgeClass}">${badgeLabel}</span>
+                <span class="paper-pillar">${p.pillar}</span>
+              </div>
+              <div class="paper-metrics">
+                <span class="meta-chip">${p.words.toLocaleString()} words · ~${p.readMin}m</span>
+                ${assetChip}
+              </div>
+            </div>
+            <h3 class="paper-title"><a href="${readerUrl}">${p.title}</a></h3>
+            <p class="paper-summary">${p.summary}</p>
+            <div class="paper-sections-label">Sections (click to jump directly)</div>
+            <ul class="section-toc-grid">${secHtml}</ul>
+            <div class="paper-actions">
+              <a class="btn btn-primary" href="${readerUrl}">${readCta}</a>
+              <a class="btn" href="${rawUrl}" target="_blank" rel="noopener">Raw Markdown (.md)</a>
+              <a class="btn" href="${ghUrl}" target="_blank" rel="noopener">View on GitHub</a>
+            </div>
+          </article>
+        `;
+      }
 
       function renderList(query) {
         const q = (query || '').trim().toLowerCase();
-        const filtered = PAPERS.filter(p => {
-          if (!q) return true;
-          const hay = [
-            p.title,
-            p.pillar,
-            p.summary,
-            ...p.highlights,
-            ...p.sections.map(s => s.title)
-          ].join(' ').toLowerCase();
-          return hay.includes(q);
-        });
+        const filteredPapers = PAPERS.filter(p => matchesQuery(p, q));
+        const filteredCompanions = COMPANION_DOCS.filter(p => matchesQuery(p, q));
 
-        if (filtered.length === 0) {
+        if (filteredPapers.length === 0) {
           listEl.innerHTML = `
             <div class="paper-entry" style="text-align:center;color:var(--muted);">
-              No papers or sections matched "<strong>${query.replace(/</g, '&lt;')}</strong>".
+              No numbered monographs matched "<strong>${query.replace(/</g, '&lt;')}</strong>".
             </div>
           `;
-          return;
+        } else {
+          listEl.innerHTML = filteredPapers.map(renderCard).join('');
         }
 
-        listEl.innerHTML = filtered.map(p => {
-          const readerUrl = `./reader.html?paper=${encodeURIComponent(p.slug)}`;
-          const rawUrl = `../paper/${p.file}`;
-          const ghUrl = `${REPO_BLOB_BASE}${p.file}`;
-
-          const assetParts = [];
-          if (p.tables > 0) assetParts.push(`${p.tables} ${p.tables === 1 ? 'table' : 'tables'}`);
-          if (p.diagrams > 0) assetParts.push(`${p.diagrams} ${p.diagrams === 1 ? 'diagram' : 'diagrams'}`);
-          const assetChip = assetParts.length
-            ? `<span class="meta-chip">${assetParts.join(' · ')}</span>`
-            : `<span class="meta-chip">${p.sections.length} sections</span>`;
-
-          const secHtml = p.sections.map(sec => `
-            <li>
-              <a href="${readerUrl}#${sec.slug}">${sec.title}</a>
-            </li>
-          `).join('');
-
-          return `
-            <article class="paper-entry">
-              <div class="paper-head">
-                <div class="paper-index-row">
-                  <span class="paper-num">Paper ${p.num}</span>
-                  <span class="paper-pillar">${p.pillar}</span>
-                </div>
-                <div class="paper-metrics">
-                  <span class="meta-chip">${p.words.toLocaleString()} words · ~${p.readMin}m</span>
-                  ${assetChip}
-                </div>
-              </div>
-              <h3 class="paper-title"><a href="${readerUrl}">${p.title}</a></h3>
-              <p class="paper-summary">${p.summary}</p>
-              <div class="paper-sections-label">Sections (click to jump directly)</div>
-              <ul class="section-toc-grid">${secHtml}</ul>
-              <div class="paper-actions">
-                <a class="btn btn-primary" href="${readerUrl}">Read Monograph &rarr;</a>
-                <a class="btn" href="${rawUrl}" target="_blank" rel="noopener">Raw Markdown (.md)</a>
-                <a class="btn" href="${ghUrl}" target="_blank" rel="noopener">View on GitHub</a>
-              </div>
-            </article>
+        if (filteredCompanions.length === 0) {
+          companionEl.innerHTML = `
+            <div class="paper-entry" style="text-align:center;color:var(--muted);">
+              No consultations or design notes matched "<strong>${query.replace(/</g, '&lt;')}</strong>".
+            </div>
           `;
-        }).join('');
+        } else {
+          companionEl.innerHTML = filteredCompanions.map(renderCard).join('');
+        }
       }
 
       renderList('');

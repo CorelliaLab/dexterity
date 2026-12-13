@@ -63,10 +63,11 @@
 
     <article class="article-wrap">
       <div id="article-meta" class="article-meta-banner"></div>
+      <div id="article-doc-title"></div>
       <div id="article-body" class="prose">
-        <p style="color:var(--muted);">Loading monograph…</p>
+        <p style="color:var(--muted);">Loading document…</p>
       </div>
-      <nav id="article-pager" class="article-pager" aria-label="Adjacent monographs"></nav>
+      <nav id="article-pager" class="article-pager" aria-label="Adjacent documents"></nav>
     </article>
   </main>
 
@@ -87,11 +88,27 @@
     (function () {
       'use strict';
 
-      const { PAPERS, REPO_BLOB_BASE, slugify, getPaperBySlug, getPaperByFile, initTheme } = window.DexteritySite;
+      const {
+        REPO_ROOT_BLOB,
+        PAPERS,
+        COMPANION_DOCS,
+        ALL_DOCS,
+        slugify,
+        getDocPath,
+        getDocUrl,
+        getGithubUrl,
+        getPaperBySlug,
+        getPaperByFile,
+        initTheme
+      } = window.DexteritySite;
 
       const params = new URLSearchParams(window.location.search);
       const paper = getPaperBySlug(params.get('paper'));
-      const paperIdx = PAPERS.findIndex(p => p.slug === paper.slug);
+      const docIdx = ALL_DOCS.findIndex(p => p.slug === paper.slug);
+      const docUrl = getDocUrl(paper);
+      const ghUrl = getGithubUrl(paper);
+      const docPath = getDocPath(paper);
+      const docDir = docPath.includes('/') ? docPath.slice(0, docPath.lastIndexOf('/')) : '';
 
       document.title = `${paper.title} — V. Simmons with Gemini | CorelliaLab`;
 
@@ -128,18 +145,22 @@
         applyTypography();
       });
 
-      // Top paper switcher tabs
+      // Top document switcher tabs (Papers + divider + Consultations & Design Notes)
       const tabsEl = document.getElementById('paper-tabs');
-      tabsEl.innerHTML = PAPERS.map(p => `
+      const tabHtml = (p) => `
         <a class="paper-tab ${p.slug === paper.slug ? 'active' : ''}" href="./reader.html?paper=${encodeURIComponent(p.slug)}">
           ${p.shortTitle}
         </a>
-      `).join('');
+      `;
+      tabsEl.innerHTML =
+        PAPERS.map(tabHtml).join('') +
+        `<span class="tab-divider" aria-hidden="true"></span>` +
+        COMPANION_DOCS.map(tabHtml).join('');
       const activeTabEl = tabsEl.querySelector('.paper-tab.active');
       if (activeTabEl) activeTabEl.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 
-      document.getElementById('link-raw').href = `../paper/${paper.file}`;
-      document.getElementById('link-gh').href = `${REPO_BLOB_BASE}${paper.file}`;
+      document.getElementById('link-raw').href = docUrl;
+      document.getElementById('link-gh').href = ghUrl;
 
       // Metadata banner
       const assetParts = [];
@@ -148,9 +169,17 @@
       const assetChip = assetParts.length
         ? `<span class="meta-chip">${assetParts.join(' · ')}</span>`
         : `<span class="meta-chip">${paper.sections.length} sections</span>`;
+      const badgeClass = paper.kind === 'consultation'
+        ? 'paper-num badge-consultation'
+        : paper.kind === 'note'
+          ? 'paper-num badge-note'
+          : paper.kind === 'spec'
+            ? 'paper-num badge-spec'
+            : 'paper-num';
+      const badgeText = paper.badge || `Paper ${paper.num} of ${PAPERS.length}`;
       document.getElementById('article-meta').innerHTML = `
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <span class="paper-num">Paper ${paper.num} of ${PAPERS.length}</span>
+          <span class="${badgeClass}">${badgeText}</span>
           <span class="paper-pillar">${paper.pillar}</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -159,14 +188,34 @@
         </div>
       `;
 
+      // Show a clean document title header for verbatim external consultations that omit a top # title
+      const titleBannerEl = document.getElementById('article-doc-title');
+      if (paper.kind === 'consultation') {
+        titleBannerEl.innerHTML = `
+          <div class="article-doc-title">
+            <h1>${paper.title}</h1>
+            <div class="article-doc-attribution">${paper.attribution || 'External Consultation'}</div>
+          </div>
+        `;
+      } else {
+        titleBannerEl.innerHTML = '';
+      }
+
       // Prev / Next pager
       const pagerEl = document.getElementById('article-pager');
-      const prevPaper = paperIdx > 0 ? PAPERS[paperIdx - 1] : null;
-      const nextPaper = paperIdx < PAPERS.length - 1 ? PAPERS[paperIdx + 1] : null;
+      const prevPaper = docIdx > 0 ? ALL_DOCS[docIdx - 1] : null;
+      const nextPaper = docIdx < ALL_DOCS.length - 1 ? ALL_DOCS[docIdx + 1] : null;
+      const dirLabel = (p, isNext) => {
+        const noun = p.kind === 'consultation' ? 'Consultation'
+          : p.kind === 'note' ? 'Design Note'
+          : p.kind === 'spec' ? 'Specification'
+          : 'Monograph';
+        return isNext ? `Next ${noun} &rarr;` : `&larr; Previous ${noun}`;
+      };
       pagerEl.innerHTML = `
         ${prevPaper
           ? `<a class="pager-card" href="./reader.html?paper=${encodeURIComponent(prevPaper.slug)}">
-               <div class="pager-dir">&larr; Previous Monograph</div>
+               <div class="pager-dir">${dirLabel(prevPaper, false)}</div>
                <div class="pager-title">${prevPaper.shortTitle}: ${prevPaper.pillar}</div>
              </a>`
           : `<a class="pager-card" href="./">
@@ -175,12 +224,12 @@
              </a>`}
         ${nextPaper
           ? `<a class="pager-card next" href="./reader.html?paper=${encodeURIComponent(nextPaper.slug)}">
-               <div class="pager-dir">Next Monograph &rarr;</div>
+               <div class="pager-dir">${dirLabel(nextPaper, true)}</div>
                <div class="pager-title">${nextPaper.shortTitle}: ${nextPaper.pillar}</div>
              </a>`
-          : `<a class="pager-card next" href="../architecture/">
-               <div class="pager-dir">Full-Organism Synthesis &rarr;</div>
-               <div class="pager-title">Open Interactive System Diagram</div>
+          : `<a class="pager-card next" href="../architecture/math.html">
+               <div class="pager-dir">Implementation Reference &rarr;</div>
+               <div class="pager-title">Open Mathematical System Diagram (&Sigma;)</div>
              </a>`}
       `;
 
@@ -232,6 +281,19 @@
         renderMermaids(nextTheme);
       });
 
+      // Resolve a relative markdown link against the document's repo directory
+      function resolveRepoPath(baseDir, relHref) {
+        const clean = relHref.split('#')[0];
+        const parts = (baseDir ? baseDir.split('/') : []).concat(clean.split('/'));
+        const stack = [];
+        for (const seg of parts) {
+          if (!seg || seg === '.') continue;
+          if (seg === '..') stack.pop();
+          else stack.push(seg);
+        }
+        return stack.join('/');
+      }
+
       // Protect code spans & math spans before Marked parses Markdown
       function renderMarkdownWithMath(rawMd) {
         const codeBlocks = [];
@@ -253,14 +315,22 @@
           return `@@INLINECODE_${id}@@`;
         });
 
-        // 3. Protect display math $$...$$
+        // 3. Protect display math $$...$$ and \[...\]
         txt = txt.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
           const id = displayMaths.push(tex.trim()) - 1;
           return `\n\n@@MATHDISPLAY_${id}@@\n\n`;
         });
+        txt = txt.replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => {
+          const id = displayMaths.push(tex.trim()) - 1;
+          return `\n\n@@MATHDISPLAY_${id}@@\n\n`;
+        });
 
-        // 4. Protect inline math $...$ (skipping escaped \$ and spaces adjacent to $)
+        // 4. Protect inline math $...$ and \(...\)
         txt = txt.replace(/(?<!\\)\$(?!\$|\s)([^$\n]+?)(?<!\s|\\)\$/g, (_, tex) => {
+          const id = inlineMaths.push(tex.trim()) - 1;
+          return `@@MATHINLINE_${id}@@`;
+        });
+        txt = txt.replace(/\\\(([^\n]+?)\\\)/g, (_, tex) => {
           const id = inlineMaths.push(tex.trim()) - 1;
           return `@@MATHINLINE_${id}@@`;
         });
@@ -320,26 +390,48 @@
           pre.parentNode.replaceChild(wrap, pre);
         });
 
-        // Rewrite relative .md links so cross-paper references stay inside the reader
+        // Rewrite relative links so cross-doc references stay inside the reader & repo links work from /research/
         bodyEl.querySelectorAll('a[href]').forEach(a => {
           const href = a.getAttribute('href') || '';
-          if (href.includes('.md') && !href.startsWith('http')) {
-            const target = getPaperByFile(href);
-            if (target) {
-              const hash = href.includes('#') ? '#' + href.split('#')[1] : '';
-              a.setAttribute('href', `./reader.html?paper=${encodeURIComponent(target.slug)}${hash}`);
-            }
-          } else if (href.startsWith('http')) {
+          if (!href || href.startsWith('#')) return;
+          if (href.startsWith('http://') || href.startsWith('https://')) {
             a.setAttribute('target', '_blank');
             a.setAttribute('rel', 'noopener');
+            return;
+          }
+          const hash = href.includes('#') ? '#' + href.split('#')[1] : '';
+          if (href.includes('.md')) {
+            const target = getPaperByFile(href);
+            if (target) {
+              a.setAttribute('href', `./reader.html?paper=${encodeURIComponent(target.slug)}${hash}`);
+            } else {
+              const resolved = resolveRepoPath(docDir, href);
+              a.setAttribute('href', `${REPO_ROOT_BLOB}${resolved}${hash}`);
+              a.setAttribute('target', '_blank');
+              a.setAttribute('rel', 'noopener');
+            }
+          } else {
+            const resolved = resolveRepoPath(docDir, href);
+            if (resolved.endsWith('.html') || resolved.endsWith('/')) {
+              a.setAttribute('href', `../${resolved}${hash}`);
+            } else {
+              a.setAttribute('href', `${REPO_ROOT_BLOB}${resolved}${hash}`);
+              a.setAttribute('target', '_blank');
+              a.setAttribute('rel', 'noopener');
+            }
           }
         });
 
         // Assign deterministic heading IDs and populate sidebar TOC
         const usedIds = new Map();
+        const h1Count = bodyEl.querySelectorAll('h1').length;
+        const multiH1 = h1Count > 1;
+        bodyEl.classList.toggle('multi-h1', multiH1);
+
         const h2Count = bodyEl.querySelectorAll('h2').length;
-        const includeH4InToc = h2Count <= 1;
-        const headings = Array.from(bodyEl.querySelectorAll(includeH4InToc ? 'h2, h3, h4' : 'h2, h3'));
+        const includeH4InToc = !multiH1 && h2Count <= 1;
+        const selector = multiH1 ? 'h1, h2' : (includeH4InToc ? 'h2, h3, h4' : 'h2, h3');
+        const headings = Array.from(bodyEl.querySelectorAll(selector));
         const tocEl = document.getElementById('sidebar-toc');
         tocEl.innerHTML = '';
 
@@ -351,7 +443,10 @@
           h.id = id;
 
           const li = document.createElement('li');
-          li.className = (h.tagName === 'H3' || h.tagName === 'H4') ? 'toc-h3' : 'toc-h2';
+          const isSub = multiH1
+            ? (h.tagName === 'H2')
+            : (h.tagName === 'H3' || h.tagName === 'H4');
+          li.className = isSub ? 'toc-h3' : 'toc-h2';
           const a = document.createElement('a');
           a.href = `#${id}`;
           a.textContent = h.textContent;
@@ -360,9 +455,10 @@
           tocEl.appendChild(li);
         });
 
-        // Also assign deterministic IDs to any remaining h4 headings for deep-link support
-        if (!includeH4InToc) {
-          bodyEl.querySelectorAll('h4').forEach(h => {
+        // Also assign deterministic IDs to any remaining lower headings for deep-link support
+        const extraSelector = multiH1 ? 'h3, h4' : (!includeH4InToc ? 'h4' : '');
+        if (extraSelector) {
+          bodyEl.querySelectorAll(extraSelector).forEach(h => {
             const base = slugify(h.textContent);
             const count = usedIds.get(base) || 0;
             usedIds.set(base, count + 1);
@@ -393,8 +489,8 @@
         onScroll();
       }
 
-      // Fetch and render paper markdown
-      fetch(`../paper/${paper.file}`)
+      // Fetch and render document markdown
+      fetch(docUrl)
         .then(res => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return res.text();
@@ -414,9 +510,9 @@
         .catch(err => {
           bodyEl.innerHTML = `
             <div style="padding:20px;border:1px solid var(--border);border-radius:10px;background:var(--surface);">
-              <h2 style="margin-top:0;">Unable to load monograph locally</h2>
+              <h2 style="margin-top:0;">Unable to load document locally</h2>
               <p>Error: <code>${String(err.message || err)}</code></p>
-              <p>You can still view the raw paper directly on <a href="${REPO_BLOB_BASE}${paper.file}" target="_blank" rel="noopener">GitHub</a> or <a href="../paper/${paper.file}">open the raw Markdown file</a>.</p>
+              <p>You can still view the raw document directly on <a href="${ghUrl}" target="_blank" rel="noopener">GitHub</a> or <a href="${docUrl}">open the raw Markdown file</a>.</p>
             </div>
           `;
         });

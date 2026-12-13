@@ -5,6 +5,7 @@ window.DexteritySite = (function () {
   'use strict';
 
   const REPO_BLOB_BASE = 'https://github.com/CorelliaLab/dexterity/blob/main/paper/';
+  const REPO_ROOT_BLOB = 'https://github.com/CorelliaLab/dexterity/blob/main/';
 
   function slugify(text) {
     return String(text || '')
@@ -325,13 +326,112 @@ window.DexteritySite = (function () {
     }
   ];
 
+  const COMPANION_DOCS = [
+    {
+      num: 'C01',
+      kind: 'consultation',
+      badge: 'Consultation 01',
+      attribution: 'External Consultation · GPT-6.3 Astra (Verbatim Response)',
+      slug: 'consultation-01-astra-caching-curriculum',
+      file: 'Consultation_01_GPT63_Astra_Caching_Curriculum.md',
+      repoPath: 'paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md',
+      shortTitle: 'Consult 01 · GPT-6.3 Astra',
+      pillar: 'External Consultation · Disengagement (Grade 4.5), Burrow Mechanics & Memory Diagnostics',
+      title: 'External Consultation 01 (GPT-6.3 Astra): Caching Curricula, Grade 4.5 Disengagement, Burrow Mechanics, and Memory Diagnostics',
+      summary: 'Verbatim external behavioral consultation from GPT-6.3 Astra reviewing our Demo 04.2 five-grade caching curriculum and post-delivery burrow linger. Identifies Start-Line Reset as a prosthetic skill, proposes Grade 4.5 (Disengagement & moving drop rewards outside the burrow), multi-axis relaxation against 0.75² mastery compounding, controlled Experiments A–F, Grades 6–9 (food preservation, retrieval before famine, Scrub-Jay two-burrow test), and generic leaky sensory traces if memory is eventually added.',
+      words: 4311,
+      readMin: 20,
+      tables: 15,
+      diagrams: 4,
+      highlights: ['External Consultation', 'Grade 4.5 Return Journey', 'Experiments A–F', '0.75² Compounding', 'Leaky Sensory Traces'],
+      sections: [
+        { title: "1. You've accidentally skipped a primitive skill", slug: '1-youve-accidentally-skipped-a-primitive-skill' },
+        { title: '2. Grade 4.5 — The Return Journey', slug: '2-grade-45-the-return-journey' },
+        { title: '3. I would change how the burrow works physically', slug: '3-i-would-change-how-the-burrow-works-physically' },
+        { title: '4. Determine whether working memory is actually necessary', slug: '4-determine-whether-working-memory-is-actually-necessary' },
+        { title: '5. Separate object caching from food caching', slug: '5-separate-object-caching-from-food-caching' },
+        { title: '6. Teach retrieval before teaching famine', slug: '6-teach-retrieval-before-teaching-famine' },
+        { title: '7. Teach delayed gratification through ecology', slug: '7-teach-delayed-gratification-through-ecology' },
+        { title: '8. Introduce artificial seasons', slug: '8-introduce-artificial-seasons' },
+        { title: '9. Your logarithmic curriculum could be extended', slug: '9-your-logarithmic-curriculum-could-be-extended' },
+        { title: '10. If you eventually introduce memory, start with something biologically modest', slug: '10-if-you-eventually-introduce-memory-start-with-something-biologically-modest' },
+        { title: '11. A note about your no-punishment philosophy', slug: '11-a-note-about-your-no-punishment-philosophy' },
+        { title: 'My proposed complete curriculum', slug: 'my-proposed-complete-curriculum' }
+      ]
+    },
+    {
+      num: 'N01',
+      kind: 'note',
+      badge: 'Design Note 01',
+      attribution: 'Architecture Working Note · Prospective Roadmap (Hold Until Grade 4.5 & Experiments A–F)',
+      slug: 'design-note-01-future-memory-horizons',
+      file: 'FUTURE_MEMORY_NOTES.md',
+      repoPath: 'architecture/FUTURE_MEMORY_NOTES.md',
+      shortTitle: 'Note 01 · Future Memory',
+      pillar: 'Prospective Memory Ladder · v1.2a Traces → v1.2b Latches → v1.3 Landmarks → v2.0 SR Maps',
+      title: 'Design Note 01: Future Memory & Temporal Credit Horizons for MVP-Full',
+      summary: 'Prospective engineering playbook mapping what memory MVP-Full v1.1 already contains, the exact 0.5–30 s working-state blind spot and 24 s meal-wiped B5 credit ceiling, falsifiable decision gates (hold until Grade 4.5 & Experiments A–F run), and a staged embodiment-agnostic upgrade ladder: v1.2a leaky sensory & caloric-recency traces, v1.2b NE-gated striatal option hysteresis, v1.3 sparse slow landmark B5 ring + larder cues, and v2.0 Successor Representation cognitive maps.',
+      words: 2666,
+      readMin: 12,
+      tables: 3,
+      diagrams: 1,
+      highlights: ['Decision Gate (Hold)', 'v1.2a Leaky Traces', 'v1.2b NE Option Latch', 'v1.3 Slow B5 Ring', 'v2.0 Successor Map'],
+      sections: [
+        { title: '1. Decision Gate: When to Open This Playbook', slug: '1-decision-gate-when-to-open-this-playbook' },
+        { title: '2. Baseline Audit: What Memory MVP-Full v1.1 Already Has (and Where the Gaps Live)', slug: '2-baseline-audit-what-memory-mvp-full-v11-already-has-and-where-the-gaps-live' },
+        { title: '3. Separating Three Distinct Memory Problems', slug: '3-separating-three-distinct-memory-problems' },
+        { title: '4. Staged Candidate Architecture Ladder (v1.2a → v2.0)', slug: '4-staged-candidate-architecture-ladder-v12a-v20' },
+        { title: '5. Summary Roadmap & Non-Negotiable Verification Guardrails', slug: '5-summary-roadmap-non-negotiable-verification-guardrails' }
+      ]
+    },
+    {
+      num: 'S01',
+      kind: 'spec',
+      badge: 'Curriculum Spec',
+      attribution: 'Engineering Specification · Active World-Side Coaching Protocol (Demos 01 → 04.2)',
+      slug: 'coaching-curriculum-spec',
+      file: 'CURRICULUM.md',
+      repoPath: 'CURRICULUM.md',
+      shortTitle: 'Spec · Curriculum',
+      pillar: 'Implementation-Exact Coaching Specification · Knee-Stopped Math & Demo 04.2 G1–G5',
+      title: 'CorelliaLab Coaching Curriculum Specification (Demos 01 → 04.2)',
+      summary: 'Complete implementation-exact reference for the world-side coaching curriculum: normalized knee-stopped logarithmic curves, anti-overfitting curveball/zinger sampling, rolling mastery gates, sleep-atonia pause rules, full Demo 04.2 G1–G5 lesson tables and Option B stereo burrow port, Demos 01–04.1 lineage, empirical anti-CPP lessons, and runnable Python/CLI schedules.',
+      words: 4305,
+      readMin: 20,
+      tables: 10,
+      diagrams: 0,
+      highlights: ['Knee-Stopped Math', 'Demo 04.2 G1–G5', 'Option B Stereo Port', 'Demos 01–04.1 Lineage', 'Anti-CPP Lessons'],
+      sections: [
+        { title: '1. Shared Curriculum Engine (Exact Mathematics)', slug: '1-shared-curriculum-engine-exact-mathematics' },
+        { title: '2. Active Flagship Curriculum: Demo 04.2 (Manipulation & Delayed-Gratification Lab)', slug: '2-active-flagship-curriculum-demo-042-manipulation-delayed-gratification-lab' },
+        { title: '3. Prior Curricula in the Evolution Lineage (Demos 01 → 04.1)', slug: '3-prior-curricula-in-the-evolution-lineage-demos-01-041' },
+        { title: '4. Empirical Status & Design Lessons (Do Not Repeat)', slug: '4-empirical-status-design-lessons-do-not-repeat' },
+        { title: '5. Quick Reference: Running & Customizing Curricula', slug: '5-quick-reference-running-customizing-curricula' }
+      ]
+    }
+  ];
+
+  const ALL_DOCS = [...PAPERS, ...COMPANION_DOCS];
+
+  function getDocPath(doc) {
+    return doc.repoPath || `paper/${doc.file}`;
+  }
+
+  function getDocUrl(doc) {
+    return `../${getDocPath(doc)}`;
+  }
+
+  function getGithubUrl(doc) {
+    return `${REPO_ROOT_BLOB}${getDocPath(doc)}`;
+  }
+
   function getPaperBySlug(slug) {
-    return PAPERS.find(p => p.slug === slug) || PAPERS[0];
+    return ALL_DOCS.find(p => p.slug === slug) || PAPERS[0];
   }
 
   function getPaperByFile(filename) {
     const clean = String(filename || '').split('/').pop().split('#')[0];
-    return PAPERS.find(p => p.file === clean) || null;
+    return ALL_DOCS.find(p => p.file === clean) || null;
   }
 
   function getTheme() {
@@ -365,8 +465,14 @@ window.DexteritySite = (function () {
 
   return {
     REPO_BLOB_BASE,
+    REPO_ROOT_BLOB,
     PAPERS,
+    COMPANION_DOCS,
+    ALL_DOCS,
     slugify,
+    getDocPath,
+    getDocUrl,
+    getGithubUrl,
     getPaperBySlug,
     getPaperByFile,
     getTheme,

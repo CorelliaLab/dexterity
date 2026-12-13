@@ -485,6 +485,75 @@ button {
   border-radius: 5px;
 }
 
+.paper-num.badge-consultation {
+  color: #c084fc;
+  background: rgba(168, 85, 247, 0.14);
+  border: 1px solid rgba(168, 85, 247, 0.32);
+}
+
+[data-theme="light"] .paper-num.badge-consultation {
+  color: #7e22ce;
+  background: rgba(126, 34, 206, 0.1);
+  border-color: rgba(126, 34, 206, 0.28);
+}
+
+.paper-num.badge-note {
+  color: #2dd4bf;
+  background: rgba(20, 184, 166, 0.14);
+  border: 1px solid rgba(20, 184, 166, 0.32);
+}
+
+[data-theme="light"] .paper-num.badge-note {
+  color: #0f766e;
+  background: rgba(15, 118, 110, 0.1);
+  border-color: rgba(15, 118, 110, 0.28);
+}
+
+.paper-num.badge-spec {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+}
+
+[data-theme="light"] .paper-num.badge-spec {
+  color: #047857;
+  background: rgba(4, 120, 87, 0.1);
+  border-color: rgba(4, 120, 87, 0.28);
+}
+
+.companion-section {
+  margin-top: 44px;
+}
+
+.tab-divider {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+
+.article-doc-title {
+  margin: 0 0 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.article-doc-title h1 {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.55rem, 2.8vw, 2.05rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.article-doc-attribution {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 .paper-pillar {
   font-family: var(--font-mono);
   font-size: 0.76rem;
@@ -814,6 +883,25 @@ button {
 .prose h4 {
   font-size: 0.98em;
   margin: 20px 0 8px;
+}
+
+.prose.multi-h1 h1 {
+  font-size: 1.42em;
+  margin: 40px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.prose.multi-h1 h2 {
+  font-size: 1.15em;
+  margin: 28px 0 10px;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.prose.multi-h1 h3 {
+  font-size: 1.02em;
+  margin: 22px 0 8px;
 }
 
 .prose p {

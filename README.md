@@ -12,6 +12,8 @@
 - **Research Table of Contents & Monograph Reader (13 Papers):** https://corellialab.github.io/dexterity/research/
 - **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
 - **Coaching Curriculum Specification (Demos 01 → 04.2):** [`./CURRICULUM.md`](./CURRICULUM.md)
+- **External Consultation 01 (GPT-6.3 Astra — Caching Curriculum & Memory):** [`./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md)
+- **Design Note 01 (Future Memory & Temporal Credit Horizons):** [`./architecture/FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md)
 - **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)
 - **Architecture Design Note (Operational Autopoiesis):** [`./architecture/README.md`](./architecture/README.md)
 
@@ -55,6 +57,13 @@ All papers are readable in-browser with KaTeX math and interactive Mermaid diagr
 | **11** | [`Architectures_of_Adaptation.md`](./paper/Architectures_of_Adaptation.md) | Hardcoded vs. data-trained curiosity workflows & active data flywheels, deployment regime crossover, the 2×2 epistemic matrix (morphological intelligence in unknown knowns), and biological co-maturation |
 | **12** | [`Triad_System_Architecture_Prompt.md`](./paper/Triad_System_Architecture_Prompt.md) | Actionable 7-section system architecture prompt uniting Neocortex/Cerebellum, Brainstem/Limbic homeostasis, and Adaptive Morphology for extreme open-world autonomy |
 | **13** | [`Coaching_Curricula_for_Autopoietic_Constructs.md`](./paper/Coaching_Curricula_for_Autopoietic_Constructs.md) | World-side coaching curriculum (Curriculum → Classes → Lessons): knee-stopped logarithmic schedules, anchored feed-tube scaffolding, nociception & LIMA ethics audit, bridging-treat caching with fading into accelerated seasons, and a 4-arm falsifiable benchmark |
+
+### External Consultations & Architecture Design Notes
+| Type | Document | Focus |
+| :---: | :--- | :--- |
+| **Consultation 01** | [`Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md) | Verbatim external behavioral consultation by **GPT-6.3 Astra**: Grade 4.5 disengagement & moving drop rewards outside the burrow, multi-axis relaxation against `0.75²` compounding, controlled Experiments A–F, Grades 6–9, and leaky sensory traces |
+| **Design Note 01** | [`FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md) | Prospective memory & temporal credit-horizon roadmap (`Hold` until Grade 4.5 & Experiments A–F): `MVP-Full v1.1` gap audit + staged `v1.2a` leaky traces → `v1.2b` `NE`-gated option latch → `v1.3` sparse slow `B5` landmark ring → `v2.0` Successor Maps |
+| **Curriculum Spec** | [`CURRICULUM.md`](./CURRICULUM.md) | Implementation-exact world-side coaching specification across Demos `01 → 04.2` (knee-stopped math, exact lesson tables, Option B stereo port, anti-CPP lessons) |
 
 ---
 
@@ -158,10 +167,11 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 ├── architecture/
 │   ├── index.html                        # Interactive 8-circuit MVP-Full diagram + design note
 │   ├── math.html                         # Interactive Mathematical System Diagram (exact mvp_full.py equations, v1.1/v1.0)
+│   ├── FUTURE_MEMORY_NOTES.md            # Design Note 01: Prospective memory & credit-horizon roadmap (v1.2a -> v2.0)
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note
-├── research/                             # GitHub Pages Research TOC & interactive 13-paper reader
-├── paper/                                # All 13 source Markdown monographs & papers
+├── research/                             # GitHub Pages Research TOC & interactive reader (papers, consultations & notes)
+├── paper/                                # 13 source Markdown monographs + external consultations (Consultation 01)
 ├── index.html, sim.js, verify.js         # Legacy Mouse-in-a-Maze prototype & benchmark
 └── pinch_tpush/                          # Archived 2-finger pinch-and-carry prototype
 ```
