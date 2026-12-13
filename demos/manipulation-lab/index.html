@@ -1794,37 +1794,42 @@
             ? 'FULL-WORLD BURROW · 100%'
             : (zw <= 62 ? '1×1 BURROW' : (zw <= 122 ? '2×2 BURROW' : `BURROW · ${Math.round(areaPct)}%`));
         }
-        ctx.fillText(lbl, zx + zw * 0.5, zy + 7);
+        ctx.fillText(lbl, zx + zw * 0.5, zy + 7, Math.max(44, zw - 8));
 
         if (zw >= 110) {
+          const compact = zw <= 145;
           ctx.font = '500 8.5px "JetBrains Mono", monospace';
           let subLbl;
           if (isWaypoint) {
-            subLbl = 'CARRY IN → TRAINER TAKE-AWAY (+0.36)';
+            subLbl = compact ? 'CARRY IN (+0.36)' : 'CARRY IN → TRAINER TAKE-AWAY (+0.36)';
           } else if (isReturn) {
             const ph45 = tel.g45_phase;
-            if (ph45 === 'eat_out') subLbl = 'EXIT BURROW → EAT OUTSIDE (+0.36)';
-            else if (ph45 === 'drop_for_out_food') subLbl = 'DROP (0) → FOOD OUTSIDE';
-            else if (ph45 === 'bridge_drop1') subLbl = '1/2 DROP (0) → EXIT FOR #2';
-            else subLbl = '2/2 DROP HERE (+0.36 BRIDGE)';
+            if (ph45 === 'eat_out') subLbl = 'EXIT → EAT (+0.36)';
+            else if (ph45 === 'drop_for_out_food') subLbl = 'DROP(0) → OUT FOOD';
+            else if (ph45 === 'bridge_drop1') subLbl = '1/2(0) → EXIT #2';
+            else subLbl = '2/2 DROP (+0.36)';
           } else if (isRelayGrade) {
-            subLbl = `2× RELAY · ${tel.relay_remaining} LEFT · 0 RESET`;
+            subLbl = compact
+              ? `2× · ${tel.relay_remaining} LEFT · 0 RST`
+              : `2× RELAY · ${tel.relay_remaining} LEFT · 0 RESET`;
           } else if (cid === 'g4') {
             if (tel.curriculum.trial_subtype === 'drop_in') {
-              subLbl = 'OBJECT INSIDE · DROP HERE (+0.36)';
+              subLbl = compact ? 'OBJ IN · DROP (+0.36)' : 'OBJECT INSIDE · DROP HERE (+0.36)';
             } else if (tel.curriculum.trial_subtype === 'relay') {
-              subLbl = `2× RELAY · ${tel.relay_remaining} LEFT · 0 SNACKS`;
+              subLbl = compact
+                ? `2× · ${tel.relay_remaining} LEFT · 0 SNK`
+                : `2× RELAY · ${tel.relay_remaining} LEFT · 0 SNACKS`;
             } else {
-              subLbl = 'CARRY IN & DROP · 0 HOLD SNACKS';
+              subLbl = compact ? 'CARRY IN & DROP' : 'CARRY IN & DROP · 0 HOLD SNACKS';
             }
           } else if (isFullWorld) {
             subLbl = 'DROP POTATO ANYWHERE = +0.36 MEAL';
           } else if (tel.curriculum.trial_subtype === 'deliver_in') {
-            subLbl = `${Math.round(zw)}×${Math.round(zh)}px · POTATO INSIDE · DROP HERE`;
+            subLbl = compact ? 'IN · DROP HERE' : `${Math.round(zw)}×${Math.round(zh)}px · POTATO INSIDE · DROP HERE`;
           } else {
-            subLbl = `${Math.round(zw)}×${Math.round(zh)}px · CARRY IN & DROP`;
+            subLbl = compact ? 'CARRY IN & DROP' : `${Math.round(zw)}×${Math.round(zh)}px · CARRY IN & DROP`;
           }
-          ctx.fillText(subLbl, zx + zw * 0.5, zy + 20);
+          ctx.fillText(subLbl, zx + zw * 0.5, zy + 20, Math.max(44, zw - 12));
         }
         ctx.restore();
       }
