@@ -15,6 +15,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Rebuild search index & stamp asset cache-busters
+        run: |
+          python3 research/build_search_index.py
+          python3 - <<'EOF'
+          import glob, os, re
+
+          sha = (os.environ.get("GITHUB_SHA") or "dev")[:8]
+          html_count = 0
+          for p in sorted(glob.glob("**/*.html", recursive=True)):
+              txt = open(p, encoding="utf-8").read()
+              new_txt = re.sub(r"(site\.css|papers\.js)(\?v=[^\"']*)?", rf"\1?v={sha}", txt)
+              if new_txt != txt:
+                  open(p, "w", encoding="utf-8").write(new_txt)
+                  html_count += 1
+
+          pj = "research/papers.js"
+          ptxt = open(pj, encoding="utf-8").read()
+          pnew = re.sub(r"(search-index\.json)(\?v=[^\"']*)?", rf"\1?v={sha}", ptxt)
+          if pnew != ptxt:
+              open(pj, "w", encoding="utf-8").write(pnew)
+
+          print(f"Stamped ?v={sha} across {html_count} HTML files and research/papers.js")
+          EOF
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

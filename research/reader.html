@@ -263,11 +263,17 @@
       }
 
       renderSidebarCorpus('');
+      const tabCorpusBtn = document.getElementById('tab-sb-corpus');
+      if (tabCorpusBtn) tabCorpusBtn.textContent = `All Docs (${ALL_DOCS.length})`;
+      const docSwitcherBtn = document.getElementById('btn-doc-switcher');
+      if (docSwitcherBtn) {
+        docSwitcherBtn.title = `Browse all ${ALL_DOCS.length} corpus documents or press ⌘K`;
+        docSwitcherBtn.addEventListener('click', () => openCommandPalette());
+      }
       document.querySelectorAll('.sidebar-mode-btn').forEach(btn => {
         btn.addEventListener('click', () => setSidebarMode(btn.dataset.sb));
       });
       sbCorpusFilter.addEventListener('input', () => renderSidebarCorpus(sbCorpusFilter.value));
-      document.getElementById('btn-doc-switcher').addEventListener('click', () => openCommandPalette());
 
       document.getElementById('link-raw').href = docUrl;
       document.getElementById('link-gh').href = ghUrl;

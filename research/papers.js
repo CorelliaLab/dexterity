@@ -151,35 +151,14 @@ window.DexteritySite = (function () {
   ];
 
   // Live interactive demos & architecture diagrams (cross-linked with papers & Evolution Map)
+  // Ordered left-to-right for the Evolution Map's Lane 3; new entries auto-layout with fallback labels.
   const INTERACTIVE_RESOURCES = [
-    {
-      id: 'diagram-conceptual',
-      kind: 'diagram',
-      badge: 'System Map',
-      shortTitle: 'Conceptual Diagram',
-      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v2.0)',
-      repoPath: 'architecture/index.html',
-      version: 'v2.0',
-      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v2.0), circuit soloing, biological homolog inspector, and SVG export.',
-      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2']
-    },
-    {
-      id: 'diagram-math',
-      kind: 'diagram',
-      badge: 'Math Σ',
-      shortTitle: 'Mathematical Diagram',
-      title: 'Interactive Mathematical System Diagram (Exact mvp_full.py Equations)',
-      repoPath: 'architecture/math.html',
-      version: 'v2.0',
-      summary: 'Implementation-exact KaTeX equations for every block (B0A–B5, THAL, MOSAIC G_m, option latch, B5_LTM) synced with the conceptual diagram.',
-      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'behavioral-forensics-negative-feedback-motor-hygiene', 'continuous-reflexes-mode-latching-long-range-memory-v2']
-    },
     {
       id: 'demo-01',
       kind: 'demo',
       badge: 'Demo 01',
+      mapCode: 'D01',
+      mapLabel: 'Olfactory',
       shortTitle: 'Demo 01 · Olfactory',
       title: 'Demo 01 — Blind Olfactory + 2-Wheel Survival Arena',
       repoPath: 'demos/olfactory-2wheel/index.html',
@@ -193,6 +172,8 @@ window.DexteritySite = (function () {
       id: 'demo-02',
       kind: 'demo',
       badge: 'Demo 02',
+      mapCode: 'D02',
+      mapLabel: 'Foraging 2×',
       shortTitle: 'Demo 02 · Foraging',
       title: 'Demo 02 — Foraging, Carrying & 2× Cache Maturation',
       repoPath: 'demos/foraging-cache/index.html',
@@ -203,9 +184,39 @@ window.DexteritySite = (function () {
       dependsOn: ['immune-autonomic-sleep-mvp']
     },
     {
+      id: 'diagram-conceptual',
+      kind: 'diagram',
+      badge: 'System Map',
+      mapCode: 'MAP',
+      mapLabel: 'System Map',
+      shortTitle: 'Conceptual Diagram',
+      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v2.0)',
+      repoPath: 'architecture/index.html',
+      version: 'v2.0',
+      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v2.0), circuit soloing, biological homolog inspector, and SVG export.',
+      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2']
+    },
+    {
+      id: 'diagram-math',
+      kind: 'diagram',
+      badge: 'Math Σ',
+      mapCode: 'Σ',
+      mapLabel: 'Math Diagram',
+      shortTitle: 'Mathematical Diagram',
+      title: 'Interactive Mathematical System Diagram (Exact mvp_full.py Equations)',
+      repoPath: 'architecture/math.html',
+      version: 'v2.0',
+      summary: 'Implementation-exact KaTeX equations for every block (B0A–B5, THAL, MOSAIC G_m, option latch, B5_LTM) synced with the conceptual diagram.',
+      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2']
+    },
+    {
       id: 'demo-03',
       kind: 'demo',
       badge: 'Demo 03',
+      mapCode: 'D03',
+      mapLabel: 'Seasons v1.1',
       shortTitle: 'Demo 03 · Coached Cache',
       title: 'Demo 03 — Coached Caching & Accelerated Seasonal Ecology',
       repoPath: 'demos/coached-caching/index.html',
@@ -219,6 +230,8 @@ window.DexteritySite = (function () {
       id: 'demo-04',
       kind: 'demo',
       badge: 'Demo 04.3',
+      mapCode: 'D04.3',
+      mapLabel: '2× Relay Lab',
       shortTitle: 'Demo 04.3 · 2× Relay',
       title: 'Demo 04.3 — Manipulation, Grade 4.5 Return Journey & 2× Relay Lab',
       repoPath: 'demos/manipulation-lab/index.html',
@@ -232,6 +245,8 @@ window.DexteritySite = (function () {
       id: 'demo-forensics',
       kind: 'demo',
       badge: 'Observatory',
+      mapCode: 'OBS',
+      mapLabel: '300d Forensics',
       shortTitle: '300-Day Observatory',
       title: '300-Day Behavioral & Skill Forensics Observatory (13.5M Ticks)',
       repoPath: 'demos/forensics-observatory/index.html',
@@ -244,6 +259,8 @@ window.DexteritySite = (function () {
       id: 'demo-05',
       kind: 'demo',
       badge: 'Demo 05',
+      mapCode: 'D05',
+      mapLabel: 'Precision Lab',
       shortTitle: 'Demo 05 · Precision Lab',
       title: 'Demo 05 — Primitive Precision & Motor Fluency Lab (C1/C2/C3)',
       repoPath: 'demos/precision-lab/index.html',
@@ -257,6 +274,8 @@ window.DexteritySite = (function () {
       id: 'demo-06',
       kind: 'demo',
       badge: 'Demo 06',
+      mapCode: 'D06',
+      mapLabel: '3-Finger 7-DoF',
       shortTitle: 'Demo 06 · 3-Finger Rig',
       title: 'Demo 06 — 2D/2.5D 3-Finger Manipulator & Screw-Turning Lab',
       repoPath: 'demos/tri-finger-rig/index.html',
@@ -804,6 +823,7 @@ window.DexteritySite = (function () {
       versions: ['v2.0'],
       topics: ['Forensics', 'Motor Control', 'Curriculum & LIMA'],
       demos: ['demo-05', 'demo-06'],
+      sourceDemos: ['demo-05'],
       dependsOn: ['continuous-reflexes-mode-latching-long-range-memory-v2', 'behavioral-forensics-negative-feedback-motor-hygiene'],
       orderLatest: 19,
       title: 'Design Note 02: Emergent Motor Handedness, Rail-Subsidized Symmetry Breaking, and Bilateral Plasticity in MVP-Full v2.0',
@@ -856,6 +876,130 @@ window.DexteritySite = (function () {
     }
   ];
 
+  // Compact Evolution Map node labels for existing docs (new docs auto-derive cleanly from shortTitle)
+  const CURATED_MAP_LABELS = {
+    'beyond-frozen-world-models': 'Frozen Models',
+    'systems-biology-atlas': 'Bio Atlas',
+    'brain-nuclei-mvp': '72 Nuclei',
+    'endocrine-digestive-mvp': 'Endocrine',
+    'immune-autonomic-sleep-mvp': 'MVP-Full',
+    'architectural-interrogation': 'Arch Audit',
+    'curiosity-planning-alife-vs-ai': 'ALife vs AI',
+    'metabolism-homeostasis-novelty-seeking': 'POLS',
+    'cultivating-curiosity': 'Shaping',
+    'engineered-vs-grown-curiosity': 'Dual Ctrl',
+    'architectures-of-adaptation': 'Adapt',
+    'triad-system-architecture-prompt': 'Triad',
+    'coaching-curricula-autopoietic-constructs': 'Coaching',
+    'behavioral-forensics-negative-feedback-motor-hygiene': 'Forensics v1.2',
+    'continuous-reflexes-mode-latching-long-range-memory-v2': 'MVP-Full v2.0',
+    'consultation-01-astra-caching-curriculum': 'Astra Review',
+    'coaching-curriculum-spec': 'Curriculum Spec',
+    'design-note-01-future-memory-horizons': 'Future Memory',
+    'design-note-02-emergent-motor-handedness': 'Handedness'
+  };
+
+  function deriveMapLabel(item) {
+    if (item.mapLabel) return item.mapLabel;
+    if (item.slug && CURATED_MAP_LABELS[item.slug]) return CURATED_MAP_LABELS[item.slug];
+    const raw = String(item.shortTitle || item.title || item.id || '').trim();
+    // Strip prefixes like "16 · ", "Note 03 · ", "Demo 07 · ", "Spec · "
+    const stripped = raw.replace(/^(?:\d+|(?:Note|Consult|Consultation|Demo|Spec)\s*\d*(?:\.\d+)?)\s*[·:\-—]\s*/i, '').trim() || raw;
+    return stripped.length > 16 ? stripped.slice(0, 15).trimEnd() + '…' : stripped;
+  }
+
+  function deriveMapCode(item) {
+    if (item.mapCode) return item.mapCode;
+    if (item.num) return String(item.num);
+    const badge = String(item.badge || item.id || '').trim();
+    const dm = badge.match(/^Demo\s+([\d.]+)/i);
+    if (dm) return 'D' + dm[1];
+    return badge.length <= 5 ? badge.toUpperCase() : badge.slice(0, 4).toUpperCase();
+  }
+
+  // Normalize all manifest entries so even minimal entries added by future contributors/agents
+  // automatically appear cleanly in the Workbench, Reader sidebar, ⌘K search, and Evolution Map.
+  const validArcIds = new Set(ARCS.map(a => a.id));
+  let maxOrderLatest = 0;
+  for (const d of [...PAPERS, ...COMPANION_DOCS]) {
+    if (typeof d.orderLatest === 'number' && d.orderLatest > maxOrderLatest) {
+      maxOrderLatest = d.orderLatest;
+    }
+  }
+
+  PAPERS.forEach((doc, idx) => {
+    if (!doc.num) doc.num = String(idx + 1).padStart(2, '0');
+    if (!doc.slug) doc.slug = slugify(doc.shortTitle || doc.title || doc.file);
+    if (!doc.shortTitle) doc.shortTitle = `${doc.num} · ${doc.title}`;
+    if (!doc.pillar) doc.pillar = doc.shortTitle;
+    if (!doc.summary) doc.summary = doc.title;
+    if (!doc.arc || !validArcIds.has(doc.arc)) doc.arc = 'empirical';
+    if (!Array.isArray(doc.versions)) doc.versions = [];
+    if (!Array.isArray(doc.topics)) doc.topics = [];
+    if (!Array.isArray(doc.demos)) doc.demos = [];
+    if (!Array.isArray(doc.sourceDemos)) doc.sourceDemos = [];
+    if (!Array.isArray(doc.highlights)) doc.highlights = [];
+    if (!Array.isArray(doc.sections)) doc.sections = [];
+    if (!Array.isArray(doc.dependsOn)) {
+      doc.dependsOn = idx > 0 ? [PAPERS[idx - 1].slug] : [];
+    }
+    if (typeof doc.words !== 'number') doc.words = 0;
+    if (typeof doc.readMin !== 'number') doc.readMin = Math.max(1, Math.round(doc.words / 225) || 5);
+    if (typeof doc.tables !== 'number') doc.tables = 0;
+    if (typeof doc.diagrams !== 'number') doc.diagrams = 0;
+    if (typeof doc.orderLatest !== 'number') doc.orderLatest = ++maxOrderLatest;
+    if (!doc.mapLabel) doc.mapLabel = deriveMapLabel(doc);
+  });
+
+  COMPANION_DOCS.forEach((doc, idx) => {
+    if (!doc.kind) doc.kind = 'note';
+    if (!doc.num) doc.num = `N${String(idx + 1).padStart(2, '0')}`;
+    if (!doc.slug) doc.slug = slugify(doc.shortTitle || doc.title || doc.file);
+    if (!doc.shortTitle) doc.shortTitle = `${doc.num} · ${doc.title}`;
+    if (!doc.pillar) doc.pillar = doc.shortTitle;
+    if (!doc.summary) doc.summary = doc.title;
+    if (!doc.arc || !validArcIds.has(doc.arc)) doc.arc = 'companions';
+    if (!Array.isArray(doc.versions)) doc.versions = [];
+    if (!Array.isArray(doc.topics)) doc.topics = [];
+    if (!Array.isArray(doc.demos)) doc.demos = [];
+    if (!Array.isArray(doc.sourceDemos)) doc.sourceDemos = [];
+    if (!Array.isArray(doc.highlights)) doc.highlights = [];
+    if (!Array.isArray(doc.sections)) doc.sections = [];
+    if (!Array.isArray(doc.dependsOn)) {
+      doc.dependsOn = PAPERS.length ? [PAPERS[PAPERS.length - 1].slug] : [];
+    }
+    if (typeof doc.words !== 'number') doc.words = 0;
+    if (typeof doc.readMin !== 'number') doc.readMin = Math.max(1, Math.round(doc.words / 225) || 5);
+    if (typeof doc.tables !== 'number') doc.tables = 0;
+    if (typeof doc.diagrams !== 'number') doc.diagrams = 0;
+    if (typeof doc.orderLatest !== 'number') doc.orderLatest = ++maxOrderLatest;
+    if (!doc.mapLabel) doc.mapLabel = deriveMapLabel(doc);
+  });
+
+  INTERACTIVE_RESOURCES.forEach((res) => {
+    if (!Array.isArray(res.tags)) res.tags = [];
+    if (!Array.isArray(res.dependsOn)) res.dependsOn = [];
+    if (!res.mapCode) res.mapCode = deriveMapCode(res);
+    if (!res.mapLabel) res.mapLabel = deriveMapLabel(res);
+  });
+
+  // Sync dynamic Arc labels so counts & paper ranges stay accurate as Papers 16+ / Notes 03+ are added
+  (function syncArcRanges() {
+    const empiricalDocs = PAPERS.filter(p => p.arc === 'empirical');
+    const empArc = ARCS.find(a => a.id === 'empirical');
+    if (empArc && empiricalDocs.length) {
+      const firstNum = empiricalDocs[0].num;
+      const lastNum = empiricalDocs[empiricalDocs.length - 1].num;
+      empArc.shortLabel = `Coaching & v2.0 (${firstNum}–${lastNum})`;
+      empArc.range = `Papers ${firstNum}–${lastNum}`;
+    }
+    const compArc = ARCS.find(a => a.id === 'companions');
+    if (compArc) {
+      compArc.shortLabel = `Notes & Specs (${COMPANION_DOCS.length})`;
+      compArc.range = COMPANION_DOCS.map(c => c.num).join(' · ');
+    }
+  })();
+
   const ALL_DOCS = [...PAPERS, ...COMPANION_DOCS];
 
   function getDocPath(doc) {
@@ -876,8 +1020,20 @@ window.DexteritySite = (function () {
     return `${REPO_ROOT_BLOB}${getDocPath(doc)}`;
   }
 
+  function getPaperBySlugStrict(slug) {
+    return ALL_DOCS.find(p => p.slug === slug) || null;
+  }
+
   function getPaperBySlug(slug) {
-    return ALL_DOCS.find(p => p.slug === slug) || PAPERS[0];
+    return getPaperBySlugStrict(slug) || PAPERS[0];
+  }
+
+  function getLatestDoc() {
+    return [...ALL_DOCS].sort((a, b) => (b.orderLatest || 0) - (a.orderLatest || 0))[0] || PAPERS[PAPERS.length - 1];
+  }
+
+  function getLatestPaper() {
+    return PAPERS[PAPERS.length - 1] || ALL_DOCS[0];
   }
 
   function getPaperByFile(filename) {
@@ -895,6 +1051,14 @@ window.DexteritySite = (function () {
 
   function getDownstreamDocs(slug) {
     return ALL_DOCS.filter(d => Array.isArray(d.dependsOn) && d.dependsOn.includes(slug));
+  }
+
+  function getMapLabel(item) {
+    return deriveMapLabel(item);
+  }
+
+  function getMapCode(item) {
+    return deriveMapCode(item);
   }
 
   function getTheme() {
@@ -972,63 +1136,45 @@ window.DexteritySite = (function () {
   }
 
   function buildQuickJumpDefaults() {
+    const latestDocs = [...ALL_DOCS]
+      .sort((a, b) => (b.orderLatest || 0) - (a.orderLatest || 0))
+      .slice(0, 4)
+      .map(d => ({
+        group: 'Latest & Flagship',
+        badge: d.badge || `Paper ${d.num}`,
+        badgeCls: d.kind === 'consultation' ? 'badge-consultation'
+          : d.kind === 'note' ? 'badge-note'
+            : d.kind === 'spec' ? 'badge-spec' : '',
+        title: d.title,
+        sub: d.pillar,
+        href: getReaderUrl(d.slug)
+      }));
+
+    const latestDemos = [...INTERACTIVE_RESOURCES]
+      .filter(r => r.kind === 'demo')
+      .slice(-2)
+      .reverse()
+      .map(r => ({
+        group: 'Interactive Maps & Labs',
+        badge: r.badge,
+        badgeCls: 'badge-demo',
+        title: r.title,
+        sub: r.ports ? `${r.ports} · ${r.version || 'Interactive'}` : (r.version || 'Interactive'),
+        href: resolveSiteUrl(r.repoPath)
+      }));
+
+    const lastPaperNum = PAPERS.length ? PAPERS[PAPERS.length - 1].num : '15';
     return [
-      {
-        group: 'Latest & Flagship',
-        badge: 'Design Note 02',
-        badgeCls: 'badge-note',
-        title: 'Emergent Motor Handedness & Bilateral Plasticity (v2.0)',
-        sub: 'Demo 05 Figure-8 concave rail bobsled, K-turns & causal ablations',
-        href: getReaderUrl('design-note-02-emergent-motor-handedness')
-      },
-      {
-        group: 'Latest & Flagship',
-        badge: 'Paper 15',
-        badgeCls: '',
-        title: 'MVP-Full v2.0: Continuous MOSAIC Reflexes, Latch & 7-DoF Hand',
-        sub: 'B1 G_m gain fields, THAL traces, B5_LTM reconsolidation & Demo 06',
-        href: getReaderUrl('continuous-reflexes-mode-latching-long-range-memory-v2')
-      },
-      {
-        group: 'Latest & Flagship',
-        badge: 'Paper 14',
-        badgeCls: '',
-        title: '300-Day Behavioral Forensics & MVP-Full v1.2 Motor Hygiene',
-        sub: '13.5M-tick autopsy, Montessori vs. Pain P+ & Demo 05 Precision Lab',
-        href: getReaderUrl('behavioral-forensics-negative-feedback-motor-hygiene')
-      },
-      {
-        group: 'Latest & Flagship',
-        badge: 'Design Note 01',
-        badgeCls: 'badge-note',
-        title: 'Future Memory & Temporal Credit Horizons for MVP-Full',
-        sub: 'Memory ladder (Tiers 1–3 shipped in v2.0 → Tier 4 Successor Maps)',
-        href: getReaderUrl('design-note-01-future-memory-horizons')
-      },
+      ...latestDocs,
       {
         group: 'Interactive Maps & Labs',
         badge: 'Corpus Map',
         badgeCls: 'badge-spec',
         title: 'Visual Corpus Evolution & Dependency Map',
-        sub: 'Interactive 3-lane subway map linking Papers 01–15, Notes & Demos 01–06',
+        sub: `Interactive 3-lane subway map linking Papers 01–${lastPaperNum}, Notes & ${INTERACTIVE_RESOURCES.length} Live Labs`,
         href: resolveSiteUrl('research/?view=map')
       },
-      {
-        group: 'Interactive Maps & Labs',
-        badge: 'Demo 06',
-        badgeCls: 'badge-demo',
-        title: 'Demo 06 — 3-Finger Manipulator & Screw-Turning Lab (7-DoF)',
-        sub: 'Cyclical finger gaiting · v2.0 vs. v1.2 vs. v1.1',
-        href: resolveSiteUrl('demos/tri-finger-rig/index.html')
-      },
-      {
-        group: 'Interactive Maps & Labs',
-        badge: 'Demo 05',
-        badgeCls: 'badge-demo',
-        title: 'Demo 05 — Primitive Precision & Motor Fluency Lab',
-        sub: 'C1 Tightrope · C2 Circle · C3 Figure-8 · 4 Feedback Regimes',
-        href: resolveSiteUrl('demos/precision-lab/index.html')
-      },
+      ...latestDemos,
       {
         group: 'Interactive Maps & Labs',
         badge: 'System Map',
@@ -1263,8 +1409,11 @@ window.DexteritySite = (function () {
     }
 
     if (cmdStatusEl) {
+      const indexedChunks = cmdIndexData && Array.isArray(cmdIndexData.docs)
+        ? cmdIndexData.docs.reduce((sum, d) => sum + ((d.chunks && d.chunks.length) || 0), 0)
+        : 0;
       const idxBadge = cmdIndexData
-        ? `Full-text index ready (${cmdIndexData.docs.length} docs · 352 sections)`
+        ? `Full-text index ready (${cmdIndexData.docs.length} docs · ${indexedChunks} sections)`
         : 'Loading full-text index…';
       cmdStatusEl.textContent = rawQ.trim()
         ? `${items.length} shown${fullTextCount > 0 ? ` · ${fullTextCount} full-text section hits` : ''} · ${idxBadge}`
@@ -1326,15 +1475,15 @@ window.DexteritySite = (function () {
             type="search"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Search 19 docs, 352 sections, symbols (W_mot, B5_LTM, handedness, G4.5) or Demos 01–06…"
+            placeholder="Search ${ALL_DOCS.length} docs, full-text sections, symbols (W_mot, B5_LTM), or Live Labs…"
           />
           <button type="button" class="cmdk-esc" id="cmdk-close">Esc</button>
         </div>
         <div class="cmdk-scope-bar" role="tablist" aria-label="Search scope">
           <button type="button" class="cmdk-scope active" data-scope="all">All</button>
-          <button type="button" class="cmdk-scope" data-scope="papers">Monographs (15)</button>
-          <button type="button" class="cmdk-scope" data-scope="notes">Notes &amp; Specs (4)</button>
-          <button type="button" class="cmdk-scope" data-scope="demos">Demos &amp; Maps (10)</button>
+          <button type="button" class="cmdk-scope" data-scope="papers">Monographs (${PAPERS.length})</button>
+          <button type="button" class="cmdk-scope" data-scope="notes">Notes &amp; Specs (${COMPANION_DOCS.length})</button>
+          <button type="button" class="cmdk-scope" data-scope="demos">Demos &amp; Maps (${INTERACTIVE_RESOURCES.length + 1})</button>
           <button type="button" class="cmdk-scope" data-scope="fulltext">Full-Text Excerpts</button>
         </div>
         <div id="cmdk-list" class="cmdk-list"></div>
@@ -1473,10 +1622,15 @@ window.DexteritySite = (function () {
     getReaderUrl,
     getGithubUrl,
     getPaperBySlug,
+    getPaperBySlugStrict,
+    getLatestDoc,
+    getLatestPaper,
     getPaperByFile,
     getArcById,
     getResourceById,
     getDownstreamDocs,
+    getMapLabel,
+    getMapCode,
     openCommandPalette,
     closeCommandPalette,
     loadSearchIndex,

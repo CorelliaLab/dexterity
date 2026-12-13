@@ -40,7 +40,7 @@
           <span id="wb-stats" class="wb-stats-inline"></span>
         </div>
         <p class="wb-subtitle">
-          Continual embodied agency across nine orders of magnitude in time — browse all 19 monographs, design notes &amp; specs without scrolling, trace dependencies on the Evolution Map, or press <kbd class="inline-kbd">/</kbd> to search all <span id="wb-subtitle-words">~98k</span> words.
+          Continual embodied agency across nine orders of magnitude in time — browse all <span id="wb-subtitle-docs">19</span> monographs, design notes &amp; specs without scrolling, trace dependencies on the Evolution Map, or press <kbd class="inline-kbd">/</kbd> to search all <span id="wb-subtitle-words">~98k</span> words.
         </p>
       </div>
 
@@ -95,7 +95,7 @@
               placeholder="Quick-filter list (titles, tags)…"
               aria-label="Quick-filter corpus list"
             />
-            <span id="wb-rail-count" class="wb-rail-count">19</span>
+            <span id="wb-rail-count" class="wb-rail-count"></span>
           </div>
           <div id="wb-rail-list" class="wb-rail-list" role="listbox" aria-label="Corpus documents"></div>
         </aside>
@@ -110,13 +110,7 @@
     <!-- ================================================================ -->
     <section id="view-map" class="wb-view-pane" aria-label="Interactive corpus evolution map" hidden>
       <div class="map-toolbar">
-        <div class="map-era-pills" role="group" aria-label="Highlight architectural generation">
-          <button type="button" class="wb-chip active" data-era="all">All Generations</button>
-          <button type="button" class="wb-chip" data-era="v1.0">v1.0 Blueprint</button>
-          <button type="button" class="wb-chip" data-era="v1.1">v1.1 Coaching</button>
-          <button type="button" class="wb-chip" data-era="v1.2">v1.2 Forensics</button>
-          <button type="button" class="wb-chip" data-era="v2.0">v2.0 Continuous + Hand</button>
-        </div>
+        <div id="map-era-pills" class="map-era-pills" role="group" aria-label="Highlight architectural generation"></div>
         <div class="map-legend">
           <span class="map-leg-item"><span class="map-leg-dot" style="background:#38bdf8"></span>Upstream</span>
           <span class="map-leg-item"><span class="map-leg-dot" style="background:#22c55e"></span>Downstream</span>
@@ -155,9 +149,14 @@
         getReaderUrl,
         getGithubUrl,
         getPaperBySlug,
+        getPaperBySlugStrict,
+        getLatestDoc,
+        getLatestPaper,
         getArcById,
         getResourceById,
         getDownstreamDocs,
+        getMapLabel,
+        getMapCode,
         openCommandPalette,
         initTheme
       } = window.DexteritySite;
@@ -165,12 +164,18 @@
       initTheme();
 
       // Aggregate compact stats in masthead
-      const totalWords = ALL_DOCS.reduce((s, p) => s + p.words, 0);
+      const totalWords = ALL_DOCS.reduce((s, p) => s + (p.words || 0), 0);
       const totalWordsK = Math.round(totalWords / 1000);
       document.getElementById('wb-stats').innerHTML =
         `<strong>${PAPERS.length}</strong> Papers · <strong>${COMPANION_DOCS.length}</strong> Notes &amp; Specs · <strong>${totalWordsK}k</strong> Words · <strong>${INTERACTIVE_RESOURCES.length}</strong> Live Labs`;
+      const subtitleDocsEl = document.getElementById('wb-subtitle-docs');
+      if (subtitleDocsEl) subtitleDocsEl.textContent = String(ALL_DOCS.length);
       const subtitleWordsEl = document.getElementById('wb-subtitle-words');
       if (subtitleWordsEl) subtitleWordsEl.textContent = `~${totalWordsK}k`;
+
+      // Dynamic defaults: newest corpus doc in Workbench, newest monograph on Evolution Map
+      const defaultSelectedDoc = getLatestDoc();
+      const defaultMapPaper = getLatestPaper();
 
       // State
       const urlParams = new URLSearchParams(window.location.search);
@@ -179,15 +184,15 @@
       let activeSort = 'reading'; // 'reading' | 'latest'
       let activeTrackId = null;
       let railQuery = '';
-      let selectedSlug = urlParams.get('doc') || 'design-note-02-emergent-motor-handedness';
+      let selectedSlug = urlParams.get('doc') || defaultSelectedDoc.slug;
       if (!ALL_DOCS.some(d => d.slug === selectedSlug)) {
-        selectedSlug = 'design-note-02-emergent-motor-handedness';
+        selectedSlug = defaultSelectedDoc.slug;
       }
       const collapsedArcs = new Set();
 
       // Map state
       let mapEra = 'all';
-      let mapPinnedId = urlParams.get('node') || 'continuous-reflexes-mode-latching-long-range-memory-v2';
+      let mapPinnedId = urlParams.get('node') || defaultMapPaper.slug;
       let mapHoverId = null;
 
       // DOM elements
@@ -201,15 +206,40 @@
       const inspectorEl = document.getElementById('wb-inspector');
       const tracksBtn = document.getElementById('btn-tracks');
       const tracksMenu = document.getElementById('tracks-menu');
+      const mapEraPillsEl = document.getElementById('map-era-pills');
       const mapSvgEl = document.getElementById('corpus-map-svg');
       const mapInspectorEl = document.getElementById('map-inspector');
 
-      // Filter chip definitions (concise labels so toolbar + sort fit on one row at 1440px)
+      // Discover all version tags dynamically so future v2.1 / v3.0 papers auto-appear in filters & era pills
+      function versionSortKey(v) {
+        const m = String(v || '').match(/^v(\d+)(?:\.(\d+))?/i);
+        return m ? (Number(m[1]) * 100 + Number(m[2] || 0)) : 0;
+      }
+      const allVersions = Array.from(new Set(
+        ALL_DOCS.flatMap(d => d.versions || []).filter(v => /^v\d/i.test(v))
+      )).sort((a, b) => versionSortKey(a) - versionSortKey(b));
+
+      const VERSION_ERA_LABELS = {
+        'v1.0': 'v1.0 Blueprint',
+        'v1.1': 'v1.1 Coaching',
+        'v1.2': 'v1.2 Forensics',
+        'v2.0': 'v2.0 Continuous + Hand'
+      };
+      const VERSION_CHIP_LABELS = {
+        'v2.0': 'MVP-Full v2.0',
+        'v1.2': 'v1.2 Hygiene',
+        'v1.1': 'v1.1 Coaching'
+      };
+
+      // Filter chip definitions (includes any future v2.1+ versions automatically, keeping toolbar single-row at 1440px)
+      const versionChips = allVersions
+        .filter(v => v !== 'v1.0')
+        .reverse()
+        .map(v => ({ id: v, label: VERSION_CHIP_LABELS[v] || v }));
+
       const FILTERS = [
         { id: 'all', label: `All (${ALL_DOCS.length})` },
-        { id: 'v2.0', label: 'MVP-Full v2.0' },
-        { id: 'v1.2', label: 'v1.2 Hygiene' },
-        { id: 'v1.1', label: 'v1.1 Coaching' },
+        ...versionChips,
         { id: 'papers', label: `Monographs (${PAPERS.length})` },
         { id: 'companions', label: `Notes (${COMPANION_DOCS.length})` },
         { id: 'Memory & Replay', label: 'Memory' },
@@ -393,9 +423,12 @@
 
       function renderRailRow(d, stepIdx) {
         const isSel = d.slug === selectedSlug;
-        const verTag = (d.versions || []).includes('v2.0')
-          ? '<span class="wb-row-ver v2">v2.0</span>'
-          : ((d.versions || []).includes('v1.2') ? '<span class="wb-row-ver v12">v1.2</span>' : '');
+        const sortedVers = (d.versions || []).slice().sort((a, b) => versionSortKey(b) - versionSortKey(a));
+        const topVer = sortedVers[0] || '';
+        const topKey = versionSortKey(topVer);
+        const verTag = topKey >= 200
+          ? `<span class="wb-row-ver v2">${escapeHtml(topVer)}</span>`
+          : (topKey >= 102 ? `<span class="wb-row-ver v12">${escapeHtml(topVer)}</span>` : '');
         const shortName = d.shortTitle.replace(/^\d+\s*·\s*/, '');
         const prefix = stepIdx !== null ? `<span class="wb-step-num">${stepIdx + 1}</span>` : '';
         return `
@@ -442,7 +475,7 @@
         if (useFlat) {
           railListEl.innerHTML = `<div class="wb-rail-flat">${docs.map((d, i) => renderRailRow(d, activeTrackId ? i : null)).join('')}</div>`;
         } else {
-          // Group into 5 clean collapsible thematic arcs
+          // Group into collapsible thematic arcs
           let html = '';
           for (const arc of ARCS) {
             const arcDocs = docs.filter(d => d.arc === arc.id);
@@ -543,7 +576,7 @@
           </div>
         ` : '';
 
-        const upstream = (doc.dependsOn || []).map(s => getPaperBySlug(s)).filter(Boolean);
+        const upstream = (doc.dependsOn || []).map(s => getPaperBySlugStrict(s)).filter(Boolean);
         const downstream = getDownstreamDocs(doc.slug);
         const lineageHtml = (upstream.length || downstream.length) ? `
           <div class="wb-insp-block">
@@ -656,93 +689,276 @@
       }
 
       // ======================================================================
-      // VISUAL CORPUS EVOLUTION & DEPENDENCY MAP (3-Lane Interactive SVG DAG)
+      // VISUAL CORPUS EVOLUTION & DEPENDENCY MAP (100% Data-Driven 3-Lane DAG)
+      // Automatically lays out all PAPERS, COMPANION_DOCS & INTERACTIVE_RESOURCES
+      // from research/papers.js with zero manual coordinates or duplicate edges.
       // ======================================================================
-      const MAP_NODES = [
-        // Lane 1: Monographs (y = 86)
-        { id: 'beyond-frozen-world-models', type: 'paper', code: '01', label: 'Frozen Models', x: 158, y: 86, w: 72, h: 44, era: 'v1.0', color: '#38bdf8' },
-        { id: 'systems-biology-atlas', type: 'paper', code: '02', label: 'Bio Atlas', x: 242, y: 86, w: 72, h: 44, era: 'v1.0', color: '#38bdf8' },
-        { id: 'brain-nuclei-mvp', type: 'paper', code: '03', label: '72 Nuclei', x: 326, y: 86, w: 72, h: 44, era: 'v1.0', color: '#38bdf8' },
-        { id: 'endocrine-digestive-mvp', type: 'paper', code: '04', label: 'Endocrine', x: 410, y: 86, w: 72, h: 44, era: 'v1.0', color: '#38bdf8' },
-        { id: 'immune-autonomic-sleep-mvp', type: 'paper', code: '05', label: 'MVP-Full', x: 494, y: 86, w: 76, h: 44, era: 'v1.0', color: '#38bdf8' },
+      function buildEvolutionGraph() {
+        const LANE_Y = [86, 222, 374];
+        const NODE_H = 44;
+        const LEFT_GUTTER = 122;
 
-        { id: 'architectural-interrogation', type: 'paper', code: '06', label: 'Arch Audit', x: 588, y: 86, w: 72, h: 44, era: 'v1.0', color: '#0ea5e9' },
-        { id: 'curiosity-planning-alife-vs-ai', type: 'paper', code: '07', label: 'ALife vs AI', x: 672, y: 86, w: 74, h: 44, era: 'v1.0', color: '#0ea5e9' },
+        const arcColorFor = (arcId) => {
+          if (arcId === 'empirical') return '#22c55e';
+          return getArcById(arcId).color || '#38bdf8';
+        };
 
-        { id: 'metabolism-homeostasis-novelty-seeking', type: 'paper', code: '08', label: 'POLS', x: 762, y: 86, w: 60, h: 44, era: 'v1.1', color: '#f59e0b' },
-        { id: 'cultivating-curiosity', type: 'paper', code: '09', label: 'Shaping', x: 830, y: 86, w: 62, h: 44, era: 'v1.1', color: '#f59e0b' },
-        { id: 'engineered-vs-grown-curiosity', type: 'paper', code: '10', label: 'Dual Ctrl', x: 899, y: 86, w: 62, h: 44, era: 'v1.1', color: '#f59e0b' },
-        { id: 'architectures-of-adaptation', type: 'paper', code: '11', label: 'Adapt', x: 966, y: 86, w: 58, h: 44, era: 'v1.1', color: '#f59e0b' },
-        { id: 'triad-system-architecture-prompt', type: 'paper', code: '12', label: 'Triad', x: 1031, y: 86, w: 56, h: 44, era: 'v1.1', color: '#f59e0b' },
+        // --- Lane 1: Monographs (left-to-right reading order, grouped by arc) ---
+        const lane1 = [];
+        let cursor = LEFT_GUTTER;
+        const arcSpans = new Map();
+        PAPERS.forEach((doc, idx) => {
+          const label = getMapLabel(doc);
+          const w = Math.max(58, Math.min(116, Math.ceil(label.length * 5.6 + 18)));
+          const gap = idx === 0 ? 0 : (doc.arc !== PAPERS[idx - 1].arc ? 18 : 10);
+          const left = cursor + gap;
+          const x = left + w / 2;
+          cursor = left + w;
+          const node = {
+            id: doc.slug,
+            type: 'paper',
+            lane: 0,
+            laneIdx: idx,
+            code: getMapCode(doc),
+            label,
+            x,
+            y: LANE_Y[0],
+            w,
+            h: NODE_H,
+            arc: doc.arc,
+            color: arcColorFor(doc.arc)
+          };
+          lane1.push(node);
+          const span = arcSpans.get(doc.arc) || { arc: getArcById(doc.arc), minX: left, maxX: left + w };
+          span.minX = Math.min(span.minX, left);
+          span.maxX = Math.max(span.maxX, left + w);
+          arcSpans.set(doc.arc, span);
+        });
+        const lane1ById = new Map(lane1.map(n => [n.id, n]));
 
-        { id: 'coaching-curricula-autopoietic-constructs', type: 'paper', code: '13', label: 'Coaching', x: 1114, y: 86, w: 78, h: 44, era: 'v1.1', color: '#22c55e' },
-        { id: 'behavioral-forensics-negative-feedback-motor-hygiene', type: 'paper', code: '14', label: 'Forensics v1.2', x: 1224, y: 86, w: 94, h: 44, era: 'v1.2', color: '#22c55e' },
-        { id: 'continuous-reflexes-mode-latching-long-range-memory-v2', type: 'paper', code: '15', label: 'MVP-Full v2.0', x: 1352, y: 86, w: 104, h: 44, era: 'v2.0', color: '#22c55e' },
+        // Helper: 1D left-to-right + gentle pull-left collision resolver
+        function resolveLane1D(items, minLeft, minGap) {
+          for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            const minCenter = i === 0
+              ? Math.max(minLeft + it.w / 2, it.targetX)
+              : Math.max(items[i - 1].x + items[i - 1].w / 2 + minGap + it.w / 2, it.targetX);
+            it.x = minCenter;
+          }
+        }
 
-        // Lane 2: Design Notes, Consultations & Specs (y = 222)
-        { id: 'consultation-01-astra-caching-curriculum', type: 'companion', code: 'C01', label: 'Astra Review', x: 876, y: 222, w: 112, h: 44, era: 'v1.1', color: '#14b8a6' },
-        { id: 'coaching-curriculum-spec', type: 'companion', code: 'S01', label: 'Curriculum Spec', x: 1016, y: 222, w: 120, h: 44, era: 'v1.1', color: '#14b8a6' },
-        { id: 'design-note-01-future-memory-horizons', type: 'companion', code: 'N01', label: 'Future Memory', x: 1176, y: 222, w: 120, h: 44, era: 'v2.0', color: '#14b8a6' },
-        { id: 'design-note-02-emergent-motor-handedness', type: 'companion', code: 'N02', label: 'Handedness', x: 1352, y: 222, w: 116, h: 44, era: 'v2.0', color: '#14b8a6' },
+        // --- Lane 2: Design Notes, Consultations & Specs ---
+        // Order topologically among companions (tie-breaking by primary upstream paper x & orderLatest)
+        const compIds = new Set(COMPANION_DOCS.map(c => c.slug));
+        const compTargetX = new Map();
+        COMPANION_DOCS.forEach(doc => {
+          const l1Up = (doc.dependsOn || []).map(s => lane1ById.get(s)).filter(Boolean);
+          const l1Down = PAPERS.filter(p => (p.dependsOn || []).includes(doc.slug)).map(p => lane1ById.get(p.slug)).filter(Boolean);
+          let tx;
+          if (l1Up.length && l1Down.length) {
+            const upMax = Math.max(...l1Up.map(n => n.x));
+            const downAvg = l1Down.reduce((s, n) => s + n.x, 0) / l1Down.length;
+            tx = (upMax * 0.4 + downAvg * 0.6);
+          } else if (l1Up.length) {
+            tx = l1Up.reduce((s, n) => s + n.x, 0) / l1Up.length;
+          } else if (l1Down.length) {
+            tx = l1Down.reduce((s, n) => s + n.x, 0) / l1Down.length - 40;
+          } else {
+            tx = lane1.length ? lane1[lane1.length - 1].x : 900;
+          }
+          // Nudge companions that depend on an earlier companion slightly right so C01 -> S01 -> N01 reads left-to-right
+          const compDeps = (doc.dependsOn || []).filter(s => compIds.has(s));
+          if (compDeps.length) tx += 45;
+          compTargetX.set(doc.slug, tx);
+        });
 
-        // Lane 3: Live Interactive Labs & System Maps (y = 374)
-        { id: 'demo-01', type: 'resource', code: 'D01', label: 'Olfactory', x: 204, y: 374, w: 96, h: 44, era: 'v1.0', color: '#f59e0b' },
-        { id: 'demo-02', type: 'resource', code: 'D02', label: 'Foraging 2×', x: 326, y: 374, w: 104, h: 44, era: 'v1.0', color: '#f59e0b' },
-        { id: 'diagram-conceptual', type: 'resource', code: 'MAP', label: 'System Map', x: 454, y: 374, w: 108, h: 44, era: 'v2.0', color: '#38bdf8' },
-        { id: 'diagram-math', type: 'resource', code: 'Σ', label: 'Math Diagram', x: 586, y: 374, w: 108, h: 44, era: 'v2.0', color: '#38bdf8' },
-        { id: 'demo-03', type: 'resource', code: 'D03', label: 'Seasons v1.1', x: 874, y: 374, w: 108, h: 44, era: 'v1.1', color: '#f59e0b' },
-        { id: 'demo-04', type: 'resource', code: 'D04.3', label: '2× Relay Lab', x: 1004, y: 374, w: 108, h: 44, era: 'v2.0', color: '#f59e0b' },
-        { id: 'demo-forensics', type: 'resource', code: 'OBS', label: '300d Forensics', x: 1136, y: 374, w: 114, h: 44, era: 'v1.2', color: '#f59e0b' },
-        { id: 'demo-05', type: 'resource', code: 'D05', label: 'Precision Lab', x: 1260, y: 374, w: 104, h: 44, era: 'v2.0', color: '#f59e0b' },
-        { id: 'demo-06', type: 'resource', code: 'D06', label: '3-Finger 7-DoF', x: 1382, y: 374, w: 112, h: 44, era: 'v2.0', color: '#f59e0b' }
-      ];
+        // Topological sort of COMPANION_DOCS
+        const compInDeg = new Map(COMPANION_DOCS.map(c => [c.slug, 0]));
+        const compAdj = new Map(COMPANION_DOCS.map(c => [c.slug, []]));
+        COMPANION_DOCS.forEach(c => {
+          (c.dependsOn || []).forEach(dep => {
+            if (compIds.has(dep)) {
+              compAdj.get(dep).push(c.slug);
+              compInDeg.set(c.slug, (compInDeg.get(c.slug) || 0) + 1);
+            }
+          });
+        });
+        const ready = COMPANION_DOCS.filter(c => (compInDeg.get(c.slug) || 0) === 0);
+        const orderedCompanions = [];
+        const visitedComp = new Set();
+        while (ready.length) {
+          ready.sort((a, b) => (compTargetX.get(a.slug) - compTargetX.get(b.slug)) || ((a.orderLatest || 0) - (b.orderLatest || 0)));
+          const cur = ready.shift();
+          orderedCompanions.push(cur);
+          visitedComp.add(cur.slug);
+          for (const nxtSlug of (compAdj.get(cur.slug) || [])) {
+            compInDeg.set(nxtSlug, compInDeg.get(nxtSlug) - 1);
+            if (compInDeg.get(nxtSlug) === 0) {
+              const nxt = COMPANION_DOCS.find(x => x.slug === nxtSlug);
+              if (nxt) ready.push(nxt);
+            }
+          }
+        }
+        for (const c of COMPANION_DOCS) {
+          if (!visitedComp.has(c.slug)) orderedCompanions.push(c);
+        }
 
-      const MAP_EDGES = [
-        // Blueprint spine
-        ['beyond-frozen-world-models', 'systems-biology-atlas'],
-        ['systems-biology-atlas', 'brain-nuclei-mvp'],
-        ['brain-nuclei-mvp', 'endocrine-digestive-mvp'],
-        ['endocrine-digestive-mvp', 'immune-autonomic-sleep-mvp'],
-        // Audits
-        ['immune-autonomic-sleep-mvp', 'architectural-interrogation'],
-        ['architectural-interrogation', 'curiosity-planning-alife-vs-ai'],
-        // Curiosity arc
-        ['curiosity-planning-alife-vs-ai', 'metabolism-homeostasis-novelty-seeking'],
-        ['metabolism-homeostasis-novelty-seeking', 'cultivating-curiosity'],
-        ['cultivating-curiosity', 'engineered-vs-grown-curiosity'],
-        ['engineered-vs-grown-curiosity', 'architectures-of-adaptation'],
-        ['architectures-of-adaptation', 'triad-system-architecture-prompt'],
-        // Coaching -> Forensics -> v2.0
-        ['triad-system-architecture-prompt', 'coaching-curricula-autopoietic-constructs'],
-        ['coaching-curricula-autopoietic-constructs', 'behavioral-forensics-negative-feedback-motor-hygiene'],
-        ['behavioral-forensics-negative-feedback-motor-hygiene', 'continuous-reflexes-mode-latching-long-range-memory-v2'],
-        // Companion notes & consultations
-        ['coaching-curricula-autopoietic-constructs', 'consultation-01-astra-caching-curriculum'],
-        ['coaching-curricula-autopoietic-constructs', 'coaching-curriculum-spec'],
-        ['consultation-01-astra-caching-curriculum', 'coaching-curriculum-spec'],
-        ['consultation-01-astra-caching-curriculum', 'design-note-01-future-memory-horizons'],
-        ['curiosity-planning-alife-vs-ai', 'design-note-01-future-memory-horizons'],
-        ['design-note-01-future-memory-horizons', 'behavioral-forensics-negative-feedback-motor-hygiene'],
-        ['design-note-01-future-memory-horizons', 'continuous-reflexes-mode-latching-long-range-memory-v2'],
-        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'design-note-02-emergent-motor-handedness'],
-        ['demo-05', 'design-note-02-emergent-motor-handedness'],
-        // Live labs & diagrams
-        ['immune-autonomic-sleep-mvp', 'demo-01'],
-        ['immune-autonomic-sleep-mvp', 'demo-02'],
-        ['immune-autonomic-sleep-mvp', 'diagram-conceptual'],
-        ['immune-autonomic-sleep-mvp', 'diagram-math'],
-        ['coaching-curricula-autopoietic-constructs', 'demo-03'],
-        ['coaching-curriculum-spec', 'demo-04'],
-        ['consultation-01-astra-caching-curriculum', 'demo-04'],
-        ['behavioral-forensics-negative-feedback-motor-hygiene', 'demo-forensics'],
-        ['behavioral-forensics-negative-feedback-motor-hygiene', 'demo-05'],
-        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'demo-05'],
-        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'demo-06'],
-        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'diagram-math'],
-        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'diagram-conceptual']
-      ];
+        const lane2 = orderedCompanions.map((doc, idx) => {
+          const label = getMapLabel(doc);
+          const w = Math.max(104, Math.min(132, Math.ceil(label.length * 5.8 + 26)));
+          return {
+            id: doc.slug,
+            type: 'companion',
+            lane: 1,
+            laneIdx: idx,
+            code: getMapCode(doc),
+            label,
+            targetX: compTargetX.get(doc.slug) || 900,
+            x: 0,
+            y: LANE_Y[1],
+            w,
+            h: NODE_H,
+            color: '#14b8a6'
+          };
+        });
+        // Pull the earliest Lane 2 cluster gently left to sit cleanly under Coaching/Curiosity when right side is dense
+        if (lane2.length) {
+          const totalL2Width = lane2.reduce((s, n) => s + n.w, 0) + Math.max(0, lane2.length - 1) * 28;
+          const desiredEnd = Math.max(cursor, 1380);
+          const startFloor = Math.max(LEFT_GUTTER + 30, desiredEnd - totalL2Width - 40);
+          lane2.forEach((n, idx) => {
+            if (idx === 0 && n.targetX > startFloor) n.targetX = Math.max(LEFT_GUTTER + 30, Math.min(n.targetX, startFloor));
+          });
+        }
+        resolveLane1D(lane2, LEFT_GUTTER + 30, 28);
+        const lane2ById = new Map(lane2.map(n => [n.id, n]));
 
-      const nodeById = new Map(MAP_NODES.map(n => [n.id, n]));
+        // --- Lane 3: Live Interactive Labs & System Maps ---
+        const lane3 = INTERACTIVE_RESOURCES.map((res, idx) => {
+          const label = getMapLabel(res);
+          const w = Math.max(94, Math.min(126, Math.ceil(label.length * 5.8 + 24)));
+          const depNodes = (res.dependsOn || [])
+            .map(id => lane1ById.get(id) || lane2ById.get(id))
+            .filter(Boolean);
+          // Anchor near earliest dependency (so early v1.0 labs cluster on left, v1.1-v2.0+ labs cluster on right)
+          let targetX = depNodes.length ? Math.min(...depNodes.map(n => n.x)) : (lane1.length ? lane1[lane1.length - 1].x : 800);
+          if (targetX < 620) targetX = Math.max(LEFT_GUTTER + 70, targetX - 280);
+          else targetX = Math.max(LEFT_GUTTER + 70, targetX - 180);
+          return {
+            id: res.id,
+            type: 'resource',
+            lane: 2,
+            laneIdx: idx,
+            code: getMapCode(res),
+            label,
+            targetX,
+            x: 0,
+            y: LANE_Y[2],
+            w,
+            h: NODE_H,
+            color: res.kind === 'diagram' ? '#38bdf8' : '#f59e0b'
+          };
+        });
+        resolveLane1D(lane3, LEFT_GUTTER + 34, 16);
+
+        const nodes = [...lane1, ...lane2, ...lane3];
+        const byId = new Map(nodes.map(n => [n.id, n]));
+
+        // Align rightmost node bounds & compute dynamic SVG canvas width (expands automatically as Papers 16+ arrive)
+        const maxRight = Math.max(...nodes.map(n => n.x + n.w / 2));
+        const svgWidth = Math.max(1460, Math.ceil(maxRight + 32));
+
+        // --- Automatic Edge Collection from papers.js ---
+        const edgeSet = new Set();
+        const rawEdges = [];
+        const addEdge = (u, v) => {
+          if (!u || !v || u === v || !byId.has(u) || !byId.has(v)) return;
+          const key = `${u}->${v}`;
+          if (edgeSet.has(key)) return;
+          edgeSet.add(key);
+          rawEdges.push([u, v]);
+        };
+
+        ALL_DOCS.forEach(doc => {
+          (doc.dependsOn || []).forEach(dep => addEdge(dep, doc.slug));
+          (doc.sourceDemos || []).forEach(demoId => addEdge(demoId, doc.slug));
+        });
+
+        INTERACTIVE_RESOURCES.forEach(res => {
+          if (res.dependsOn && res.dependsOn.length) {
+            res.dependsOn.forEach(dep => addEdge(dep, res.id));
+          } else {
+            // Fallback for new demos added without explicit dependsOn: link from any doc listing them in doc.demos
+            ALL_DOCS.forEach(doc => {
+              if ((doc.demos || []).includes(res.id) && !(doc.sourceDemos || []).includes(res.id)) {
+                addEdge(doc.slug, res.id);
+              }
+            });
+          }
+        });
+
+        // Clean visual reduction: drop redundant same-lane Lane 1 skip-edges (e.g. 05->07, 05->13, 09->13)
+        // and adjacent-step shortcuts into Lane 2 (e.g. 14->N02 when 14->15->N02 exists),
+        // preserving 100% identical transitive ancestor & descendant reachability.
+        const adj = new Map();
+        rawEdges.forEach(([u, v]) => {
+          if (!adj.has(u)) adj.set(u, []);
+          adj.get(u).push(v);
+        });
+        function hasAltPath(u, v) {
+          const stack = (adj.get(u) || []).filter(x => x !== v);
+          const vis = new Set(stack);
+          while (stack.length) {
+            const cur = stack.pop();
+            if (cur === v) return true;
+            for (const nxt of (adj.get(cur) || [])) {
+              if (!vis.has(nxt)) {
+                vis.add(nxt);
+                stack.push(nxt);
+              }
+            }
+          }
+          return false;
+        }
+        const edges = rawEdges.filter(([u, v]) => {
+          const a = byId.get(u);
+          const b = byId.get(v);
+          if (!a || !b) return false;
+          // Drop same-lane Lane 1 skip-edges when already connected along the spine
+          if (a.lane === 0 && b.lane === 0 && Math.abs(b.laneIdx - a.laneIdx) > 1 && hasAltPath(u, v)) {
+            return false;
+          }
+          // Drop 1-step adjacent Lane 1 -> Lane 2 shortcut when next paper directly links to b (e.g. 14->15->N02)
+          if (a.lane === 0 && b.lane === 1) {
+            const nextPaper = lane1[a.laneIdx + 1];
+            if (nextPaper && edgeSet.has(`${a.id}->${nextPaper.id}`) && edgeSet.has(`${nextPaper.id}->${b.id}`)) {
+              return false;
+            }
+          }
+          return true;
+        });
+
+        // --- Era header spans above Lane 1 ---
+        const eraHeaders = Array.from(arcSpans.values()).map(({ arc, minX, maxX }) => {
+          const cx = (minX + maxX) / 2;
+          const shortUpper = arc.id === 'blueprint' ? 'I · BIOLOGICAL BLUEPRINT (v1.0)'
+            : arc.id === 'audits' ? 'II · AUDITS'
+              : arc.id === 'curiosity' ? 'III · CURIOSITY & ADAPTATION'
+                : `${arc.num} · ${arc.label.toUpperCase()}`;
+          return { cx, text: shortUpper };
+        });
+
+        return { nodes, edges, byId, lane1, lane2, lane3, svgWidth, eraHeaders };
+      }
+
+      const GRAPH = buildEvolutionGraph();
+      const MAP_NODES = GRAPH.nodes;
+      const MAP_EDGES = GRAPH.edges;
+      const nodeById = GRAPH.byId;
+
+      if (mapPinnedId && !nodeById.has(mapPinnedId)) {
+        mapPinnedId = defaultMapPaper.slug;
+      }
 
       function getAncestors(startId) {
         const vis = new Set();
@@ -774,53 +990,131 @@
         return vis;
       }
 
-      // Route an edge cleanly through horizontal bus corridors / vertical inter-node gaps
+      // Generic geometric corridor router: automatically threads Lane 1 -> Lane 3 edges around Lane 2 boxes
       function smoothCorridorVertical(x1, y1, chX, yMid1, yMid2, x2, y2) {
         return `M ${x1} ${y1} C ${x1} ${yMid1}, ${chX} ${yMid1 - 8}, ${chX} ${yMid1 + 14} L ${chX} ${yMid2 - 14} C ${chX} ${yMid2 + 8}, ${x2} ${yMid2}, ${x2} ${y2}`;
       }
 
-      function mapEdgePath(a, b) {
-        // Same lane
-        if (Math.abs(a.y - b.y) < 10) {
-          const x1 = a.x + a.w / 2;
-          const x2 = b.x - b.w / 2;
-          const mx = (x1 + x2) / 2;
-          return `M ${x1} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${x2} ${b.y}`;
+      function computeAllEdgePaths() {
+        const lane2Boxes = GRAPH.lane2.map(n => ({ id: n.id, left: n.x - n.w / 2, right: n.x + n.w / 2, cx: n.x }));
+        const firstL2Left = lane2Boxes.length ? lane2Boxes[0].left : GRAPH.svgWidth;
+
+        // Enumerate clear vertical gaps between Lane 2 boxes + left/right margins
+        const vGaps = [];
+        if (lane2Boxes.length) {
+          vGaps.push({ cx: firstL2Left - 24, width: 48, used: 0 });
+          for (let i = 0; i < lane2Boxes.length - 1; i++) {
+            const gLeft = lane2Boxes[i].right;
+            const gRight = lane2Boxes[i + 1].left;
+            if (gRight - gLeft >= 12) {
+              vGaps.push({ cx: (gLeft + gRight) / 2, width: gRight - gLeft, used: 0 });
+            }
+          }
+          const lastRight = lane2Boxes[lane2Boxes.length - 1].right;
+          vGaps.push({ cx: Math.min(GRAPH.svgWidth - 26, lastRight + 18), width: 32, used: 0 });
         }
 
-        const goingDown = b.y > a.y;
-        const y1 = goingDown ? (a.y + a.h / 2) : (a.y - a.h / 2);
-        const y2 = goingDown ? (b.y - b.h / 2) : (b.y + b.h / 2);
+        let leftBusSlot = 0;
+        const paths = [];
 
-        // Long Lane 1 -> Lane 3 edges sweeping into the open left half: hug the empty bus corridor between Lane 1 & Lane 2
-        if (a.y < 140 && b.y > 320 && a.x > 800 && b.x < 780) {
-          const busY = b.id === 'diagram-math' ? 142 : 153;
-          const r = 18;
-          const xDrop = b.x + 10; // slight offset from Paper 05's direct line
-          return `M ${a.x - 16} ${y1} C ${a.x - 16} ${busY}, ${a.x - 16} ${busY}, ${a.x - 16 - r} ${busY} L ${xDrop + r} ${busY} C ${xDrop} ${busY}, ${xDrop} ${busY}, ${xDrop} ${busY + r} L ${xDrop} ${y2 - 12} C ${xDrop} ${y2 - 4}, ${b.x + 6} ${y2 - 4}, ${b.x + 6} ${y2}`;
+        for (const [u, v] of MAP_EDGES) {
+          const a = nodeById.get(u);
+          const b = nodeById.get(v);
+          if (!a || !b) { paths.push(''); continue; }
+
+          // 1. Same lane
+          if (a.lane === b.lane) {
+            const leftToRight = b.x >= a.x;
+            const x1 = leftToRight ? (a.x + a.w / 2) : (a.x - a.w / 2);
+            const x2 = leftToRight ? (b.x - b.w / 2) : (b.x + b.w / 2);
+            // If skipping over an intermediate node in the same lane (e.g. C01 -> N01 over S01), arc cleanly underneath
+            const laneList = a.lane === 0 ? GRAPH.lane1 : (a.lane === 1 ? GRAPH.lane2 : GRAPH.lane3);
+            const loX = Math.min(a.x, b.x);
+            const hiX = Math.max(a.x, b.x);
+            const hasBlocker = laneList.some(n => n.id !== a.id && n.id !== b.id && n.x > loX && n.x < hiX);
+            if (hasBlocker) {
+              const arcY = a.y + a.h / 2 + 22;
+              paths.push(`M ${a.x} ${a.y + a.h / 2} C ${a.x} ${arcY}, ${b.x} ${arcY}, ${b.x} ${b.y + b.h / 2}`);
+            } else {
+              const mx = (x1 + x2) / 2;
+              paths.push(`M ${x1} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${x2} ${b.y}`);
+            }
+            continue;
+          }
+
+          const goingDown = b.y > a.y;
+          const y1 = goingDown ? (a.y + a.h / 2) : (a.y - a.h / 2);
+          const y2 = goingDown ? (b.y - b.h / 2) : (b.y + b.h / 2);
+
+          // 2. Lane 1 -> Lane 3 (crosses Lane 2)
+          if (a.lane === 0 && b.lane === 2 && lane2Boxes.length) {
+            // Case A: Sweeping left across Lane 2 into the open left half (e.g. 15 -> MAP, 15 -> Σ)
+            if (a.x >= firstL2Left - 20 && b.x < firstL2Left - 28) {
+              const busY = Math.min(158, 140 + leftBusSlot * 10);
+              const xStart = a.x - 14 - leftBusSlot * 4;
+              const xDrop = b.x + 8;
+              const r = 16;
+              leftBusSlot++;
+              paths.push(
+                `M ${xStart} ${y1} C ${xStart} ${busY}, ${xStart} ${busY}, ${xStart - r} ${busY} ` +
+                `L ${xDrop + r} ${busY} C ${xDrop} ${busY}, ${xDrop} ${busY}, ${xDrop} ${busY + r} ` +
+                `L ${xDrop} ${y2 - 12} C ${xDrop} ${y2 - 4}, ${b.x + 6} ${y2 - 4}, ${b.x + 6} ${y2}`
+              );
+              continue;
+            }
+
+            // Check if a straight S-curve midpoint at y = 222 intersects any Lane 2 box
+            const xAtL2 = a.x + (b.x - a.x) * ((222 - y1) / (y2 - y1));
+            const hitsL2 = lane2Boxes.some(box => xAtL2 >= box.left - 10 && xAtL2 <= box.right + 10);
+            if (hitsL2 && vGaps.length) {
+              // Pick the closest clear vertical gap between Lane 2 nodes
+              let bestGap = vGaps[0];
+              let bestCost = Infinity;
+              for (const g of vGaps) {
+                const cost = Math.abs(g.cx - a.x) + Math.abs(g.cx - b.x) + g.used * 18;
+                if (cost < bestCost) {
+                  bestCost = cost;
+                  bestGap = g;
+                }
+              }
+              const slotIdx = bestGap.used++;
+              const offset = slotIdx === 0 ? 0 : (slotIdx % 2 === 1 ? 7 * Math.ceil(slotIdx / 2) : -7 * Math.ceil(slotIdx / 2));
+              const clampedOff = Math.max(-(bestGap.width / 2 - 5), Math.min(bestGap.width / 2 - 5, offset));
+              const chX = bestGap.cx + clampedOff;
+              const x1Off = Math.max(a.x - a.w / 3, Math.min(a.x + a.w / 3, a.x + (chX - a.x) * 0.2));
+              const x2Off = Math.max(b.x - b.w / 3, Math.min(b.x + b.w / 3, b.x + (chX - b.x) * 0.15));
+              paths.push(smoothCorridorVertical(x1Off, y1, chX, 152, 294, x2Off, y2));
+              continue;
+            }
+          }
+
+          // 3. Default clean vertical S-curve (adjacent lanes or unobstructed cross-lane)
+          const dy = (y2 - y1) * 0.52;
+          paths.push(`M ${a.x} ${y1} C ${a.x} ${y1 + dy}, ${b.x} ${y2 - dy}, ${b.x} ${y2}`);
         }
+        return paths;
+      }
 
-        // Lane 1 -> Lane 3 edges on the right half: thread through exact vertical gaps between Lane 2 nodes
-        if (a.y < 140 && b.y > 320 && a.x > 800 && b.x >= 800) {
-          if (a.id === 'coaching-curricula-autopoietic-constructs' && b.id === 'demo-03') {
-            return smoothCorridorVertical(a.x, y1, 1094, 152, 294, b.x, y2);
-          }
-          if (a.id === 'behavioral-forensics-negative-feedback-motor-hygiene' && b.id === 'demo-forensics') {
-            return smoothCorridorVertical(a.x, y1, 1254, 152, 294, b.x, y2);
-          }
-          if (a.id === 'behavioral-forensics-negative-feedback-motor-hygiene' && b.id === 'demo-05') {
-            return smoothCorridorVertical(a.x + 12, y1, 1264, 152, 294, b.x - 6, y2);
-          }
-          if (a.id === 'continuous-reflexes-mode-latching-long-range-memory-v2' && b.id === 'demo-05') {
-            return smoothCorridorVertical(a.x - 20, y1, 1276, 152, 294, b.x + 6, y2);
-          }
-          if (a.id === 'continuous-reflexes-mode-latching-long-range-memory-v2' && b.id === 'demo-06') {
-            return smoothCorridorVertical(a.x + 26, y1, 1428, 152, 294, b.x, y2);
-          }
-        }
+      const EDGE_PATHS = computeAllEdgePaths();
 
-        const dy = (y2 - y1) * 0.52;
-        return `M ${a.x} ${y1} C ${a.x} ${y1 + dy}, ${b.x} ${y2 - dy}, ${b.x} ${y2}`;
+      function renderMapEraPills() {
+        const pills = [
+          { id: 'all', label: 'All Generations' },
+          ...allVersions.map(v => ({ id: v, label: VERSION_ERA_LABELS[v] || v }))
+        ];
+        mapEraPillsEl.innerHTML = pills.map(p => `
+          <button type="button" class="wb-chip ${mapEra === p.id ? 'active' : ''}" data-era="${escapeHtml(p.id)}">
+            ${escapeHtml(p.label)}
+          </button>
+        `).join('');
+        mapEraPillsEl.querySelectorAll('.wb-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            mapEra = btn.dataset.era;
+            mapPinnedId = null;
+            mapEraPillsEl.querySelectorAll('.wb-chip').forEach(b => b.classList.toggle('active', b === btn));
+            renderEvolutionMap();
+          });
+        });
       }
 
       let mapSvgBuilt = false;
@@ -828,6 +1122,17 @@
       function ensureEvolutionMapBuilt() {
         if (mapSvgBuilt) return;
         mapSvgBuilt = true;
+
+        const svgW = GRAPH.svgWidth;
+        const bandW = svgW - 24;
+        const firstPaperNum = PAPERS.length ? PAPERS[0].num : '01';
+        const lastPaperNum = PAPERS.length ? PAPERS[PAPERS.length - 1].num : '15';
+        mapSvgEl.setAttribute('viewBox', `0 0 ${svgW} 444`);
+        mapSvgEl.style.minWidth = `${Math.max(1080, Math.round(svgW * 0.76))}px`;
+
+        const eraHeadersHtml = GRAPH.eraHeaders.map(h =>
+          `<text x="${h.cx}" y="38" text-anchor="middle" class="map-era-label">${escapeHtml(h.text)}</text>`
+        ).join('\n          ');
 
         const lanesHtml = `
           <defs>
@@ -843,35 +1148,31 @@
           </defs>
 
           <!-- Swimlane background bands -->
-          <rect x="12" y="18" width="1436" height="114" rx="12" class="map-lane-bg" />
-          <rect x="12" y="166" width="1436" height="110" rx="12" class="map-lane-bg" />
-          <rect x="12" y="308" width="1436" height="122" rx="12" class="map-lane-bg" />
+          <rect x="12" y="18" width="${bandW}" height="114" rx="12" class="map-lane-bg" />
+          <rect x="12" y="166" width="${bandW}" height="110" rx="12" class="map-lane-bg" />
+          <rect x="12" y="308" width="${bandW}" height="122" rx="12" class="map-lane-bg" />
 
           <!-- Lane labels -->
           <text x="28" y="48" class="map-lane-kicker">LANE 1</text>
           <text x="28" y="68" class="map-lane-title">Monographs</text>
-          <text x="28" y="86" class="map-lane-sub">Papers 01–15</text>
+          <text x="28" y="86" class="map-lane-sub">Papers ${escapeHtml(firstPaperNum)}–${escapeHtml(lastPaperNum)}</text>
 
           <text x="28" y="196" class="map-lane-kicker">LANE 2</text>
           <text x="28" y="216" class="map-lane-title">Design Notes</text>
-          <text x="28" y="234" class="map-lane-sub">&amp; Reviews</text>
+          <text x="28" y="234" class="map-lane-sub">&amp; Reviews (${COMPANION_DOCS.length})</text>
 
           <text x="28" y="342" class="map-lane-kicker">LANE 3</text>
           <text x="28" y="362" class="map-lane-title">Live Labs</text>
-          <text x="28" y="380" class="map-lane-sub">&amp; Diagrams</text>
+          <text x="28" y="380" class="map-lane-sub">&amp; Diagrams (${INTERACTIVE_RESOURCES.length})</text>
 
           <!-- Era header markers -->
-          <text x="326" y="38" text-anchor="middle" class="map-era-label">I · BIOLOGICAL BLUEPRINT (v1.0)</text>
-          <text x="630" y="38" text-anchor="middle" class="map-era-label">II · AUDITS</text>
-          <text x="896" y="38" text-anchor="middle" class="map-era-label">III · CURIOSITY &amp; ADAPTATION</text>
-          <text x="1240" y="38" text-anchor="middle" class="map-era-label">IV · COACHING (v1.1) → FORENSICS (v1.2) → v2.0</text>
+          ${eraHeadersHtml}
         `;
 
         const edgesHtml = MAP_EDGES.map(([u, v], idx) => {
-          const a = nodeById.get(u);
-          const b = nodeById.get(v);
-          if (!a || !b) return '';
-          return `<path d="${mapEdgePath(a, b)}" class="map-edge" data-edge-idx="${idx}" data-u="${u}" data-v="${v}" marker-end="url(#arr-base)" />`;
+          const d = EDGE_PATHS[idx];
+          if (!d) return '';
+          return `<path d="${d}" class="map-edge" data-edge-idx="${idx}" data-u="${u}" data-v="${v}" marker-end="url(#arr-base)" />`;
         }).join('');
 
         const nodesHtml = MAP_NODES.map(n => {
@@ -931,9 +1232,9 @@
           if (mapEra === 'all') return true;
           if (n.type === 'resource') {
             const r = getResourceById(n.id);
-            return r && (r.tags || []).includes(mapEra);
+            return r && ((r.tags || []).includes(mapEra) || r.version === mapEra);
           }
-          const d = getPaperBySlug(n.id);
+          const d = getPaperBySlugStrict(n.id);
           return d && (d.versions || []).includes(mapEra);
         };
 
@@ -977,14 +1278,14 @@
           g.setAttribute('class', cls);
         });
 
-        renderMapInspector(focusId || 'continuous-reflexes-mode-latching-long-range-memory-v2');
+        renderMapInspector(focusId || defaultMapPaper.slug);
       }
 
       function renderMapInspector(id) {
         const node = nodeById.get(id);
         if (!node) return;
         const isRes = node.type === 'resource';
-        const data = isRes ? getResourceById(id) : getPaperBySlug(id);
+        const data = isRes ? getResourceById(id) : getPaperBySlugStrict(id);
         if (!data) return;
 
         const directUp = MAP_EDGES.filter(([, v]) => v === id).map(([u]) => nodeById.get(u)).filter(Boolean);
@@ -1098,26 +1399,18 @@
         }
       });
 
-      document.querySelectorAll('.map-era-pills .wb-chip').forEach(btn => {
-        btn.addEventListener('click', () => {
-          mapEra = btn.dataset.era;
-          mapPinnedId = null;
-          document.querySelectorAll('.map-era-pills .wb-chip').forEach(b => b.classList.toggle('active', b === btn));
-          renderEvolutionMap();
-        });
-      });
-
       document.getElementById('btn-map-reset').addEventListener('click', () => {
         mapPinnedId = null;
         mapHoverId = null;
         mapEra = 'all';
-        document.querySelectorAll('.map-era-pills .wb-chip').forEach(b => b.classList.toggle('active', b.dataset.era === 'all'));
+        renderMapEraPills();
         renderEvolutionMap();
         syncUrl();
       });
 
       // Initial render
       renderFilterChips();
+      renderMapEraPills();
       renderTracksMenu();
       renderTrackBanner();
       renderLibrary();
