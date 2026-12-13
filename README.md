@@ -17,6 +17,7 @@
 - **Coaching Curriculum Specification (Demos 01 → 04.3):** [`./CURRICULUM.md`](./CURRICULUM.md)
 - **External Consultation 01 (GPT-6.3 Astra — Caching Curriculum & Memory):** [`./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md)
 - **Design Note 01 (Future Memory & Temporal Credit Horizons):** [`./architecture/FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md)
+- **Design Note 02 (Emergent Motor Handedness & Bilateral Plasticity):** [`./architecture/EMERGENT_HANDEDNESS_NOTES.md`](./architecture/EMERGENT_HANDEDNESS_NOTES.md)
 - **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)
 - **Architecture Design Note (Operational Autopoiesis):** [`./architecture/README.md`](./architecture/README.md)
 
@@ -68,6 +69,7 @@ All papers are readable in-browser with KaTeX math and interactive Mermaid diagr
 | :---: | :--- | :--- |
 | **Consultation 01** | [`Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md) | Verbatim external behavioral consultation by **GPT-6.3 Astra**: Grade 4.5 disengagement & moving drop rewards outside the burrow, multi-axis relaxation against `0.75²` compounding, controlled Experiments A–F, Grades 6–9, and leaky sensory traces |
 | **Design Note 01** | [`FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md) | Memory & temporal credit-horizon roadmap (**operationalized in `MVP-Full v2.0` / Paper 15**): `THAL` traces + `B4` option latch + `B5_LTM` reconsolidation → future bidirectional Successor Maps (`v2.1/v3.0`) |
+| **Design Note 02** | [`EMERGENT_HANDEDNESS_NOTES.md`](./architecture/EMERGENT_HANDEDNESS_NOTES.md) | Emergent spontaneous motor handedness in Demo 05 (`MVP-Full v2.0`): concave outer-rail bobsled vs. convex inner-rail K-turns, controlled ablations (`B4` 2-slot lock-in, Montessori subsidy, scalar `W_mot` freeze), biological lateralization (`0.88 Hz`), and future `v2.1` per-actuator `W_mot` hygiene |
 | **Curriculum Spec** | [`CURRICULUM.md`](./CURRICULUM.md) | Implementation-exact world-side coaching specification across Demos `01 → 04.3` (knee-stopped math, exact lesson tables, Option B stereo port, Experiments A–F, anti-CPP lessons) |
 
 ---
@@ -197,6 +199,7 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   ├── index.html                        # Interactive 8-circuit MVP-Full diagram (v2.0 / v1.2 / v1.1 / v1.0 + Conceptual/Math toggle)
 │   ├── math.html                         # Interactive Mathematical System Diagram (exact mvp_full.py equations, v2.0 / v1.2 / v1.1 / v1.0)
 │   ├── FUTURE_MEMORY_NOTES.md            # Design Note 01: Memory & credit-horizon roadmap (v2.0 operationalized -> SR Maps)
+│   ├── EMERGENT_HANDEDNESS_NOTES.md      # Design Note 02: Emergent motor handedness, rail subsidy & bilateral plasticity (v2.0)
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note
 ├── research/                             # GitHub Pages Research TOC & interactive reader (15 papers, consultations & notes)

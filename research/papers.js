@@ -437,6 +437,33 @@ window.DexteritySite = (function () {
       ]
     },
     {
+      num: 'N02',
+      kind: 'note',
+      badge: 'Design Note 02',
+      attribution: 'Empirical Discovery & Architecture Note · Observed Live in Demo 05 on MVP-Full v2.0',
+      slug: 'design-note-02-emergent-motor-handedness',
+      file: 'EMERGENT_HANDEDNESS_NOTES.md',
+      repoPath: 'architecture/EMERGENT_HANDEDNESS_NOTES.md',
+      shortTitle: 'Note 02 · Handedness',
+      pillar: 'Emergent Handedness · Concave Rail Subsidy · B4 Symmetry Breaking · Per-Actuator W_mot Hygiene',
+      title: 'Design Note 02: Emergent Motor Handedness, Rail-Subsidized Symmetry Breaking, and Bilateral Plasticity in MVP-Full v2.0',
+      summary: 'Investigates spontaneous bilateral symmetry breaking ("handedness") observed live in Demo 05 C3 Figure-8 on strictly mirror-symmetric MVP-Full v2.0 agents. Uncovers the concave outer-rail bobsled vs. convex inner-rail K-turn geometric inversion, proves 45–52% L0 handedness across both hands with 75% L0→L4 open-transfer persistence (r=0.55), isolates B4 asymmetric 2-slot crystallization + Montessori rail subsidization (52% vs. 9% in Open R+) + scalar W_mot RLS freezing (halving lobe-time asymmetry when symmetrized) via controlled ablations, contrasts v2.0\'s calm lateralized specialization (0.88 Hz) against v1.2\'s handedness stall, and derives world-side and future v2.1 per-actuator W_mot hygiene levers.',
+      words: 4277,
+      readMin: 19,
+      tables: 6,
+      diagrams: 2,
+      highlights: ['Spontaneous Handedness', 'Concave vs. Convex Rails', 'Controlled Ablations', 'v2.0 Lateralization (0.88 Hz)', 'Per-Actuator W_mot'],
+      sections: [
+        { title: '1. The Observation & Geometric Plot Twist', slug: '1-the-observation-geometric-plot-twist' },
+        { title: '2. Reproducible Case Studies & Multi-Seed Statistical Evidence', slug: '2-reproducible-case-studies-multi-seed-statistical-evidence' },
+        { title: "3. Causal Ablation Autopsy: What Drives Handedness (and What Doesn't)", slug: '3-causal-ablation-autopsy-what-drives-handedness-and-what-doesnt' },
+        { title: '4. Bug or Feature? The Lateralization Trade-Off Across v1.1, v1.2, and v2.0', slug: '4-bug-or-feature-the-lateralization-trade-off-across-v11-v12-and-v20' },
+        { title: '5. Design Implications & Candidate Levers (Curriculum vs. Architecture)', slug: '5-design-implications-candidate-levers-curriculum-vs-architecture' },
+        { title: '6. Reproducing & Observing Handedness Live in Demo 05', slug: '6-reproducing-observing-handedness-live-in-demo-05' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
+    },
+    {
       num: 'S01',
       kind: 'spec',
       badge: 'Curriculum Spec',

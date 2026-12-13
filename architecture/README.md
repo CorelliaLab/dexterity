@@ -37,6 +37,7 @@ Building toward that gap in machines does not require wet chemistry or biologica
 - [`math.html`](./math.html) — Interactive Mathematical System Diagram showing the exact implemented `mvp_full.py` / `mvp_full.js` equations across **`v2.0` (Current), `v1.2`, `v1.1`, and `v1.0`**, with synced **Conceptual ↔ Mathematics (Σ)** toggle and verified tensor dimensions.
 - [`full_organism_architecture.xml`](./full_organism_architecture.xml) — Canonical agent-readable XML specification encoding all 7 architectural invariants, 5 timescale layers, 12 blocks, 8 circuits, 38 typed edges, 6 execution phases, and companion paper links.
 - [`FUTURE_MEMORY_NOTES.md`](./FUTURE_MEMORY_NOTES.md) — Design Note 01: Prospective memory & temporal credit-horizon roadmap (`v1.2` hygiene → **`v2.0` implemented in Paper 15** → future Successor / Relational cognitive maps).
+- [`EMERGENT_HANDEDNESS_NOTES.md`](./EMERGENT_HANDEDNESS_NOTES.md) — Design Note 02: Emergent motor handedness, concave-rail symmetry breaking, causal ablations (`B4` 2-slot lock-in, Montessori subsidy, scalar `W_mot` freeze), and biological lateralization in `MVP-Full v2.0`.
 - [`README.md`](./README.md) — This agent- and human-readable design note.
 
 ### Deep-Dive Reading
