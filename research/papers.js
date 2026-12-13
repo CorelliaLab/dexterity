@@ -106,7 +106,8 @@ window.DexteritySite = (function () {
         'design-note-01-future-memory-horizons',
         'continuous-reflexes-mode-latching-long-range-memory-v2',
         'design-note-02-emergent-motor-handedness',
-        'hierarchical-skill-chunking-audit-red-team'
+        'hierarchical-skill-chunking-audit-red-team',
+        'design-note-03-architectural-wall-block6-horizon'
       ]
     },
     {
@@ -877,6 +878,39 @@ window.DexteritySite = (function () {
       ]
     },
     {
+      num: 'N03',
+      kind: 'note',
+      badge: 'Design Note 03',
+      attribution: 'Strategic Progress Audit & Architecture Horizon Note · Decorticate Wall & Block 6 Bridge',
+      slug: 'design-note-03-architectural-wall-block6-horizon',
+      file: 'ARCHITECTURAL_WALL_AND_BLOCK6_HORIZON.md',
+      repoPath: 'architecture/ARCHITECTURAL_WALL_AND_BLOCK6_HORIZON.md',
+      shortTitle: 'Note 03 · Block 6 Horizon',
+      pillar: 'Progress Scorecard · Decerebrate Cat Wall · RL Breakthroughs vs. Crutches · Analog Local Learning · Block 6 Glue',
+      arc: 'companions',
+      versions: ['v2.0'],
+      topics: ['Architecture', 'Memory & Replay', 'Motor Control', 'Manipulation'],
+      demos: ['demo-06', 'demo-04', 'diagram-conceptual', 'diagram-math'],
+      dependsOn: ['hierarchical-skill-chunking-audit-red-team', 'continuous-reflexes-mode-latching-long-range-memory-v2'],
+      orderLatest: 21,
+      mapLabel: 'Block 6 Horizon',
+      title: 'Design Note 03: Progress Audit, the Decorticate Wall, RL\'s Multi-Step Breakthroughs, and the Block 6 Grounding Bridge',
+      summary: 'Candid progress report across Demos 01–06 and MVP-Full v1.0–v2.0 diagnosing the recurring 2+ unrewarded-step wall (Demo 03 >75 px, Demo 04.2 without G4.5, Demo 06 D4 L2 0/6, D6, wild caching) as the exact ceiling of a ~26.5k-parameter linear subcortical chassis ("decerebrate cat"). Contrasts four genuine RL multi-step breakthroughs (HER hindsight learning, DreamerV3/TD-MPC2 latent world models, Successor/FB reachability maps, Go-Explore/Plan2Explore) against four quiet RL crutches (parallel GPU clones, oracle reward shaping, human demos, static plasticity-loss evaluation); maps Predictive Coding & Equilibrium Propagation as local-learning paths to future analog/neuromorphic hardware; and frames the Blocks 0–5 ↔ Block 6 interface as the real-time "grounding glue" seating spatial intelligence in the physical present.',
+      words: 3051,
+      readMin: 14,
+      tables: 4,
+      diagrams: 1,
+      highlights: ['Decerebrate Cat Ceiling', 'HER + Latent World Models', 'RL Crutches vs. Breakthroughs', 'Analog Local Learning (PC/EqProp)', 'Block 6 Grounding Glue'],
+      sections: [
+        { title: '1. Honest Progress Scorecard (Demos 01 → 06, v1.0 → v2.0)', slug: '1-honest-progress-scorecard-demos-01-06-v10-v20' },
+        { title: '2. Architectural Autopsy: Why Tweaking v2.0 Won\'t Budge the Wall (The "Decerebrate Cat" Ceiling)', slug: '2-architectural-autopsy-why-tweaking-v20-wont-budge-the-wall-the-decerebrate-cat-ceiling' },
+        { title: '3. How Modern RL Broke Through This Exact Wall (4 Genuine Weapons vs. 4 Quiet Crutches)', slug: '3-how-modern-rl-broke-through-this-exact-wall-4-genuine-weapons-vs-4-quiet-crutches' },
+        { title: '4. Distance Estimate, Hardware Realities, and the "Grounding Glue" Thesis', slug: '4-distance-estimate-hardware-realities-and-the-grounding-glue-thesis' },
+        { title: '5. Three Strategic Forks & Next Research Direction', slug: '5-three-strategic-forks-next-research-direction' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
+    },
+    {
       num: 'S01',
       kind: 'spec',
       badge: 'Curriculum Spec',
@@ -930,7 +964,8 @@ window.DexteritySite = (function () {
     'consultation-01-astra-caching-curriculum': 'Astra Review',
     'coaching-curriculum-spec': 'Curriculum Spec',
     'design-note-01-future-memory-horizons': 'Future Memory',
-    'design-note-02-emergent-motor-handedness': 'Handedness'
+    'design-note-02-emergent-motor-handedness': 'Handedness',
+    'design-note-03-architectural-wall-block6-horizon': 'Block 6 Horizon'
   };
 
   function deriveMapLabel(item) {

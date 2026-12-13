@@ -2,7 +2,7 @@
 
 - **Interactive Color-Coded Diagram:** https://corellialab.github.io/dexterity/architecture/ ([Math Diagram](./math.html))
 - **Machine-Readable Architecture Spec (XML for AI Agents):** [`./full_organism_architecture.xml`](./full_organism_architecture.xml)
-- **Research Corpus & Monograph Reader (15 Papers):** https://corellialab.github.io/dexterity/research/
+- **Research Corpus & Monograph Reader (16 Papers):** https://corellialab.github.io/dexterity/research/
 
 ---
 
@@ -38,6 +38,7 @@ Building toward that gap in machines does not require wet chemistry or biologica
 - [`full_organism_architecture.xml`](./full_organism_architecture.xml) — Canonical agent-readable XML specification encoding all 7 architectural invariants, 5 timescale layers, 12 blocks, 8 circuits, 38 typed edges, 6 execution phases, and companion paper links.
 - [`FUTURE_MEMORY_NOTES.md`](./FUTURE_MEMORY_NOTES.md) — Design Note 01: Prospective memory & temporal credit-horizon roadmap (`v1.2` hygiene → **`v2.0` implemented in Paper 15** → future Successor / Relational cognitive maps).
 - [`EMERGENT_HANDEDNESS_NOTES.md`](./EMERGENT_HANDEDNESS_NOTES.md) — Design Note 02: Emergent motor handedness, concave-rail symmetry breaking, causal ablations (`B4` 2-slot lock-in, Montessori subsidy, scalar `W_mot` freeze), and biological lateralization in `MVP-Full v2.0`.
+- [`ARCHITECTURAL_WALL_AND_BLOCK6_HORIZON.md`](./ARCHITECTURAL_WALL_AND_BLOCK6_HORIZON.md) — Design Note 03: Progress audit across `Demos 01–06`, the "decerebrate cat" subcortical wall, RL multi-step breakthroughs vs. crutches, analog local learning (`Predictive Coding` / `EqProp`), and the `Block 6` grounding-glue horizon.
 - [`README.md`](./README.md) — This agent- and human-readable design note.
 
 ### Deep-Dive Reading
@@ -46,4 +47,5 @@ Building toward that gap in machines does not require wet chemistry or biologica
 - **Paper 07:** [Dissipative Curiosity, Clue Scaffolding & Long-Horizon Planning (ALife vs. AI Audit)](../paper/Curiosity_Clue_Scaffolding_Planning_ALife_vs_AI.md)
 - **Paper 14:** [Behavioral Forensics, Negative Feedback & Motor Hygiene (`MVP-Full v1.2`)](../paper/Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md)
 - **Paper 15:** [Continuous Reflexes, Event-Segmented Mode Latching & Long-Range Episodic Memory (`MVP-Full v2.0`)](../paper/Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md)
-- **Full Research Table of Contents (15 Papers):** [`../research/`](../research/)
+- **Paper 16:** [Hierarchical Skill Chunking — Pre-Implementation Blueprint, Literature Audit & Adversarial Red-Team](../paper/Hierarchical_Skill_Chunking_Literature_Audit_and_Red_Team.md)
+- **Full Research Table of Contents (16 Papers):** [`../research/`](../research/)
