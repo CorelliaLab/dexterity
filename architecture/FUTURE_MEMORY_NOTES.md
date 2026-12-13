@@ -37,20 +37,16 @@ Cross-referencing [`organism/python/mvp_full.py`](../organism/python/mvp_full.py
 
 ```mermaid
 flowchart LR
-    subgraph Present["Already Implemented in MVP-Full v1.1"]
-        T1["0.05–0.35 s<br/>s_fast, e_trace, ds"]
-        T3["45 s – Multi-Day<br/>E_f, E_s, M_scarcity, Sleep"]
-    end
-    subgraph Gap1["GAP A & B: Working State & Option Persistence (0.5 s – 30 s)"]
-        G1["THAL has zero trace of<br/>'jaw full 2 s ago' or 'just rewarded'<br/>& B4 re-samples every 0.12 s"]
-    end
-    subgraph Gap2["GAP C: Cross-Meal / Cross-Sleep Credit (> 24 s)"]
-        G2["B5 clears on every meal<br/>& decays at τ = 24 s<br/>(no reverse credit across sleep)"]
-    end
-    T1 --> Gap1 --> T3
-    Gap1 -.-> Gap2
-    style Gap1 fill:#7c2d12,stroke:#f97316,color:#fff
-    style Gap2 fill:#581c87,stroke:#a855f7,color:#fff
+    T1["Fast Implemented (0.05-0.35 s): s_fast, e_trace, ds"]
+    G1["GAP A & B (0.5-30 s): Zero THAL sensory traces & memoryless 8.3 Hz B4"]
+    G2["GAP C (> 24 s): B5 decays at tau=24 s & clears on every meal"]
+    T3["Slow Implemented (45 s - Multi-Day): E_f, E_s, M_scarcity, Sleep"]
+    T1 --> G1 --> T3
+    G1 -.-> G2
+    style T1 fill:#1e293b,stroke:#38bdf8,color:#f8fafc
+    style T3 fill:#1e293b,stroke:#14b8a6,color:#f8fafc
+    style G1 fill:#7c2d12,stroke:#f97316,color:#fff
+    style G2 fill:#581c87,stroke:#a855f7,color:#fff
 ```
 
 ---
