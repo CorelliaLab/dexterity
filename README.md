@@ -194,8 +194,8 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   └── forensics-observatory/index.html  # Interactive 6-Tab 300-Day Behavioral & Skill Forensics Observatory (Paper 14)
 ├── tests/                                # verify_parity.py, verify_demo02..06.py, verify_v20.py, verify_blackbox_leak.py, bench_*
 ├── architecture/
-│   ├── index.html                        # Interactive 8-circuit MVP-Full diagram + design note
-│   ├── math.html                         # Interactive Mathematical System Diagram (exact mvp_full.py equations, v1.1/v1.0)
+│   ├── index.html                        # Interactive 8-circuit MVP-Full diagram (v2.0 / v1.2 / v1.1 / v1.0 + Conceptual/Math toggle)
+│   ├── math.html                         # Interactive Mathematical System Diagram (exact mvp_full.py equations, v2.0 / v1.2 / v1.1 / v1.0)
 │   ├── FUTURE_MEMORY_NOTES.md            # Design Note 01: Memory & credit-horizon roadmap (v2.0 operationalized -> SR Maps)
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note

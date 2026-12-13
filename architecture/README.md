@@ -33,8 +33,8 @@ Building toward that gap in machines does not require wet chemistry or biologica
 
 ## Files in This Directory
 
-- [`index.html`](./index.html) — Interactive, embodiment-agnostic SVG diagram across **8 color-coded circuits**, **7 core blocks + 1 optional asynchronous cortex**, live block/circuit inspector, flow animation, zoom, and standalone SVG export.
-- [`math.html`](./math.html) — Interactive Mathematical System Diagram showing the exact implemented `mvp_full.py` / `mvp_full.js` equations (`v1.0 / v1.1 / v1.2`).
+- [`index.html`](./index.html) — Interactive, embodiment-agnostic SVG diagram across **8 color-coded circuits**, **7 core blocks + 1 optional asynchronous cortex**, **4-version selector (`v2.0` Current / `v1.2` / `v1.1` / `v1.0`)**, synced **Conceptual ↔ Mathematics (Σ)** toggle, live block/circuit inspector, flow animation, zoom, and standalone SVG export.
+- [`math.html`](./math.html) — Interactive Mathematical System Diagram showing the exact implemented `mvp_full.py` / `mvp_full.js` equations across **`v2.0` (Current), `v1.2`, `v1.1`, and `v1.0`**, with synced **Conceptual ↔ Mathematics (Σ)** toggle and verified tensor dimensions.
 - [`full_organism_architecture.xml`](./full_organism_architecture.xml) — Canonical agent-readable XML specification encoding all 7 architectural invariants, 5 timescale layers, 12 blocks, 8 circuits, 38 typed edges, 6 execution phases, and companion paper links.
 - [`FUTURE_MEMORY_NOTES.md`](./FUTURE_MEMORY_NOTES.md) — Design Note 01: Prospective memory & temporal credit-horizon roadmap (`v1.2` hygiene → **`v2.0` implemented in Paper 15** → future Successor / Relational cognitive maps).
 - [`README.md`](./README.md) — This agent- and human-readable design note.

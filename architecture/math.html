@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mathematical System Diagram (Implemented MVP-Full) — V. Simmons with Gemini | CorelliaLab</title>
-  <meta name="description" content="Interactive mathematical system diagram showing the exact equations, dimensions, constants, and v1.1/v1.0 update rules implemented in organism/python/mvp_full.py and organism/js/mvp_full.js." />
+  <title>Mathematical System Diagram (Implemented MVP-Full v2.0 / v1.2 / v1.1 / v1.0) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Interactive mathematical system diagram showing the exact equations, dimensions, constants, and update rules across MVP-Full v2.0, v1.2, v1.1, and v1.0 implemented in organism/python/mvp_full.py and organism/js/mvp_full.js." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,6 +52,35 @@
       max-width: 92ch;
     }
 
+    .ver-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid rgba(16, 185, 129, 0.48);
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+    }
+    .ver-pill[data-ver="1.2"] {
+      border-color: rgba(245, 158, 11, 0.48);
+      background: rgba(245, 158, 11, 0.13);
+      color: #fbbf24;
+    }
+    .ver-pill[data-ver="1.1"] {
+      border-color: rgba(56, 189, 248, 0.48);
+      background: rgba(56, 189, 248, 0.13);
+      color: #38bdf8;
+    }
+    .ver-pill[data-ver="1.0"] {
+      border-color: rgba(148, 163, 184, 0.45);
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+    }
+
     .arch-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -59,7 +88,8 @@
       gap: 8px;
     }
 
-    .ver-group {
+    /* Unified Conceptual <-> Mathematics Mode Toggle */
+    .mode-toggle {
       display: inline-flex;
       align-items: center;
       border: 1px solid var(--border);
@@ -70,20 +100,68 @@
       font-size: 0.76rem;
     }
 
-    .ver-group button {
-      border: none;
-      background: transparent;
-      padding: 6px 10px;
-      cursor: pointer;
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      text-decoration: none;
       color: var(--muted);
-      font-family: inherit;
-      font-size: inherit;
       font-weight: 600;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .ver-group button.active {
+    .mode-tab:hover {
+      background: var(--surface-elev);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .mode-tab.active {
       background: var(--accent-soft);
       color: var(--accent);
+    }
+
+    .mode-tab + .mode-tab {
+      border-left: 1px solid var(--border);
+    }
+
+    /* Unified Version Dropdown */
+    .ver-select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      padding: 0 8px 0 10px;
+      height: 31px;
+    }
+
+    .ver-select-lbl {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .ver-select {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 2px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .ver-select option {
+      background: var(--surface);
+      color: var(--text);
     }
 
     .zoom-group {
@@ -119,6 +197,34 @@
 
     .zoom-fit {
       border-left: 1px solid var(--border) !important;
+    }
+
+    /* Version Delta Strip */
+    .ver-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 0.81rem;
+      color: var(--text-secondary);
+    }
+
+    .ver-strip strong {
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+    }
+
+    .ver-strip-link {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
     }
 
     /* 8-Circuit Filter Bar */
@@ -407,9 +513,14 @@
       overflow-x: auto;
     }
 
-    .eq-item.v11-highlight {
+    .eq-item.ver-highlight {
       border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
       background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+    }
+
+    .eq-item.v20-highlight {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.07);
     }
 
     .eq-lbl {
@@ -617,20 +728,30 @@
       <div>
         <div class="arch-title-row">
           <h1>Implemented Mathematical System Diagram (MVP-Full)</h1>
-          <span id="impl-chip" class="meta-chip">organism/python/mvp_full.py · v1.1 (Parity &lt; 10⁻¹⁰ with JS)</span>
+          <span id="ver-pill" class="ver-pill" data-ver="2.0">MVP-Full v2.0 · Current</span>
+          <span id="impl-chip" class="meta-chip">organism/python/mvp_full.py · v2.0 (Parity 9.35×10⁻¹² with JS)</span>
         </div>
         <p class="arch-sub">
-          Exact equations, vector dimensions, learning rules, and constants actually running inside <code>MVPFullOrganism</code>. Click any circuit or block to inspect its full KaTeX derivation, state variables, and source lines, or toggle between <code>v1.1</code> and <code>v1.0</code>.
+          Exact equations, vector dimensions, learning rules, and constants running inside <code>MVPFullOrganism</code>. Click any circuit or block to inspect its full KaTeX derivation, state variables, and source lines, or switch versions &amp; Conceptual / Mathematics views in sync.
         </p>
       </div>
 
       <div class="arch-toolbar">
-        <a class="nav-btn" href="./" title="Switch to conceptual biological system diagram">&larr; Conceptual Diagram</a>
-        <a class="nav-btn" href="../research/reader.html?paper=design-note-01-future-memory-horizons" title="Read Design Note 01: Future Memory &amp; Temporal Credit Horizons">Future Memory Notes &rarr;</a>
-        <div class="ver-group" role="group" aria-label="Implementation version">
-          <button id="btn-v11" type="button" class="active">v1.1 (Current)</button>
-          <button id="btn-v10" type="button">v1.0 (Baseline)</button>
+        <div class="mode-toggle" role="group" aria-label="Diagram view mode">
+          <a id="mode-conceptual" class="mode-tab" href="./?ver=2.0" title="Switch to conceptual biological system diagram (preserves version &amp; selection)">Conceptual</a>
+          <a id="mode-math" class="mode-tab active" href="./math.html?ver=2.0" aria-current="page">Mathematics (&Sigma;)</a>
         </div>
+
+        <label class="ver-select-wrap" aria-label="Implementation version">
+          <span class="ver-select-lbl">Ver</span>
+          <select id="ver-select" class="ver-select">
+            <option value="2.0" selected>v2.0 (Current · Continuous + LTM)</option>
+            <option value="1.2">v1.2 (Motor &amp; Plasticity Hygiene)</option>
+            <option value="1.1">v1.1 (Interoceptive + Pairwise)</option>
+            <option value="1.0">v1.0 (Baseline · Demos 01–02)</option>
+          </select>
+        </label>
+
         <button id="btn-all" class="nav-btn primary" type="button">Show All Circuits</button>
         <button id="btn-flow" class="nav-btn" type="button">Flow Pulse: ON</button>
         <div class="zoom-group" aria-label="Diagram zoom controls">
@@ -640,7 +761,14 @@
           <button id="zoom-fit" class="zoom-fit" type="button" title="Fit width">Fit</button>
         </div>
         <button id="btn-export" class="nav-btn" type="button">Download SVG</button>
+        <a class="nav-btn" href="../research/reader.html?paper=design-note-01-future-memory-horizons" title="Read Design Note 01: Future Memory &amp; Temporal Credit Horizons">Memory Notes &rarr;</a>
       </div>
+    </section>
+
+    <!-- Version Summary Strip -->
+    <section class="ver-strip" aria-live="polite">
+      <div id="ver-strip-text"></div>
+      <a id="ver-strip-paper" class="ver-strip-link" href="../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2">Read Paper 15 (MVP-Full v2.0) &rarr;</a>
     </section>
 
     <!-- 8 Color-Coded Circuit Filter Pills -->
@@ -651,7 +779,7 @@
     <!-- Interactive Mathematical SVG Canvas -->
     <section class="canvas-card" aria-label="Implemented mathematical system diagram">
       <div class="canvas-bar">
-        <span id="active-banner" class="canvas-banner">Viewing all 8 coupled mathematical circuits (MVP-Full v1.1)</span>
+        <span id="active-banner" class="canvas-banner">Viewing all 8 coupled mathematical circuits (MVP-Full v2.0 · Current)</span>
         <span class="canvas-hint">Solid = Implemented in mvp_full.py · Dashed = Optional / Reserved (B6 = None)</span>
       </div>
       <div id="svg-wrapper" class="diagram-scroll">
@@ -665,9 +793,9 @@
         <div class="insp-meta">
           <span class="insp-badge">
             <span id="insp-dot" class="insp-dot" style="background:#06b6d4"></span>
-            <span id="insp-tag">Full-Organism Overview</span>
+            <span id="insp-tag">Full-Organism Overview (v2.0)</span>
           </span>
-          <span id="insp-timescale" class="insp-timescale">60 Hz Physics · 8.3 Hz Selection · Sleep Cycles</span>
+          <span id="insp-timescale" class="insp-timescale">60 Hz MOSAIC/RLS · 1–2 Hz Latch · Sleep Cycles</span>
         </div>
         <h2 id="insp-title" class="insp-title">MVPFullOrganism(M, K, P) — Mathematical Architecture</h2>
         <p id="insp-desc" class="insp-desc"></p>
@@ -681,7 +809,7 @@
         <div class="insp-box">
           <div class="insp-box-title">
             <span>Exact Implemented Equations</span>
-            <span id="insp-ver-tag" style="color:var(--accent)">v1.1</span>
+            <span id="insp-ver-tag" style="color:var(--accent)">v2.0</span>
           </div>
           <div id="insp-eqs" class="eq-list"></div>
         </div>
@@ -700,28 +828,19 @@
         <div class="math-kicker">Canonical Tick Pipeline · organism/python/mvp_full.py::step(obs)</div>
         <h2 id="sheet-heading">Exact Execution Order (Steps 1 &rarr; 9 per Tick) &amp; Spec Audit</h2>
         <p class="math-sheet-lead">
-          Every simulation tick runs in strict deterministic order on arbitrary <code>PortConfig(M, K, P)</code> behind <code>BlackBoxAgent</code>. Below is the complete, unvarnished equation sheet matching the running code (<code>dt = 1/60 s</code>), followed by an honest audit of what is implemented vs. what remains open for the next architecture iteration.
+          Every simulation tick runs in strict deterministic order on arbitrary <code>PortConfig(M, K, P)</code> behind <code>BlackBoxAgent</code> (<code>dt = 1/60 s</code>). Switch the Version dropdown above to inspect exact equations and tensor sizes across <code>v1.0</code>, <code>v1.1</code>, <code>v1.2</code>, and <code>v2.0 (Current)</code>.
         </p>
 
         <div id="sheet-grid" class="sheet-grid"></div>
 
         <div class="diff-banner">
           <div>
-            <h4>Concrete Tensor Dimensions (Current Demos)</h4>
-            <ul>
-              <li><strong>Demo 01 (<code>M=2, K=2, P=2, v1.0</code>):</strong> <code>|Π_c| = 1</code>, <code>d_z = 8</code>, <code>d_φ = 56</code>, <code>N = 12</code> slots, <code>d_val = 2</code>.</li>
-              <li><strong>Demo 02 (<code>M=4, K=7, P=4, v1.0</code>):</strong> <code>|Π_c| = 12</code>, <code>d_z = 31</code>, <code>d_φ = 79</code>, <code>N = 16</code> slots, <code>d_val = 7</code>.</li>
-              <li><strong>Demos 03 &amp; 04.x (<code>M=4, K=7, P=4, v1.1</code>):</strong> <code>|Π_c| = 12</code>, <code>d_z = 34</code> (<code>+3</code> interoceptive), <code>d_φ = 82</code>, <code>N = 32</code> slots (cardinal + pairwise diagonals), <code>d_val = 28</code> (<code>7</code> linear + <code>21</code> pairwise <code>s_i s_j</code>).</li>
-            </ul>
+            <h4>Verified Tensor Dimensions Across All Live Demos</h4>
+            <ul id="dim-list"></ul>
           </div>
           <div>
-            <h4>Honest Audit: Implemented vs. Architectural Diagram</h4>
-            <ul>
-              <li><strong><code>B6</code> Async Cortex:</strong> Explicitly <code>None</code> in <code>MVPFullOrganism v1.0/v1.1</code> — Blocks <code>0–5 + THAL</code> run 100% standalone.</li>
-              <li><strong><code>B1</code> Forward Models:</strong> Linear RLS (<code>W_mot ∈ ℝ^{M×P}</code>, <code>W_sens ∈ ℝ^{M×K}</code>) rather than nonlinear cerebellar basis functions.</li>
-              <li><strong><code>B4</code> Temporal Persistence:</strong> Reactive <code>8.3 Hz</code> slot competition (<code>t_dwell ∈ [0.12, 1.20 s]</code>) with no explicit persistent working-memory / hierarchical option latch yet.</li>
-              <li><strong><code>B5</code> Replay Direction:</strong> Awake reverse-order SWR credit only (no forward counterfactual planning rollouts or relational place-map graph yet).</li>
-            </ul>
+            <h4>Honest Audit: Implemented Through v2.0 vs. Open Frontier</h4>
+            <ul id="audit-list"></ul>
           </div>
         </div>
       </div>
@@ -738,6 +857,51 @@
 
       const REPO_PY = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/python/mvp_full.py';
       const REPO_JS = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/js/mvp_full.js';
+      const VALID_VERS = ['2.0', '1.2', '1.1', '1.0'];
+
+      const VER_META = {
+        '2.0': {
+          pill: 'MVP-Full v2.0 · Current',
+          short: 'v2.0 (Current)',
+          chip: 'organism/python/mvp_full.py · v2.0 (Parity 9.35×10⁻¹² with JS)',
+          stripHtml: '<strong>v2.0 (Current · Paper 15):</strong> Per-mode 60 Hz <strong>B1 MOSAIC G_m</strong> + score-normalized OU 3-factor learning, linear O(P) full-4-quadrant mode bank (12–38), <strong>THAL</strong> 2s/10s/Δ_mem/recency + zero-phase-lag critic V, U-shaped <strong>B4</strong> latch + two-tier IOR, and 192-ep <strong>B5_LTM</strong> reconsolidation + 12-ep interleaved NREM.',
+          paperUrl: '../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2',
+          paperLabel: 'Read Paper 15 (MVP-Full v2.0 & Demo 06) →',
+          parity: '9.35e-12 (v2.0) / 2.90e-11 (Demo 06)'
+        },
+        '1.2': {
+          pill: 'MVP-Full v1.2 · Hygiene',
+          short: 'v1.2 (Hygiene)',
+          chip: 'organism/python/mvp_full.py · v1.2 (Parity 1.32×10⁻¹⁴ with JS)',
+          stripHtml: '<strong>v1.2 (Motor &amp; Plasticity Hygiene · Paper 14):</strong> Cardinal anchor ball (0.26) + pairwise diversity guard (d_sep), W_d2 ≤ 1.90 cap + 3.4× faster NREM W_d2 SHY, Todorov–Jordan progress hysteresis (ΔV &gt; 0.002), chronic stress cap (1.35), dimension-scaled noise, and active recent-use C1q pruning.',
+          paperUrl: '../research/reader.html?paper=behavioral-forensics-negative-feedback-motor-hygiene',
+          paperLabel: 'Read Paper 14 (300-Day Forensics & v1.2) →',
+          parity: '1.32e-14 (Demo 05)'
+        },
+        '1.1': {
+          pill: 'MVP-Full v1.1 · Interoceptive',
+          short: 'v1.1 (Interoceptive)',
+          chip: 'organism/python/mvp_full.py · v1.1 (Parity 2.73×10⁻¹² with JS)',
+          stripHtml: '<strong>v1.1 (Interoceptive &amp; Pairwise · Paper 13):</strong> Adds 3 B0A interoceptive THAL channels, co-activity-gated bilateral contrasts, pairwise P &gt; 2 motor chords (N ≤ 32) + B1_ACT 98/2 RLS windup guard, pairwise conjunctive critic V(s, s ⊗ s) (≤ 24 pairs), and τ_ext = 240 s extinction.',
+          paperUrl: '../research/reader.html?paper=coaching-curricula-autopoietic-constructs',
+          paperLabel: 'Read Paper 13 (Coaching Curricula & v1.1) →',
+          parity: '2.73e-12 (Demo 04.3)'
+        },
+        '1.0': {
+          pill: 'MVP-Full v1.0 · Baseline',
+          short: 'v1.0 (Baseline)',
+          chip: 'organism/python/mvp_full.py · v1.0 (Parity 2.27×10⁻¹³ with JS)',
+          stripHtml: '<strong>v1.0 (Frozen Baseline · Demos 01–02):</strong> Unconditional RLS W_mot/W_sens, ungated bilateral contrasts, Halton N = max(12, 4P) chords, linear sensory critic V(s_fast), τ_ext = 900 s cue-gated extinction, 24 s B5 reverse SWR, symmetric NREM SHY (3.5%), and uses &lt; 20 C1q pruning.',
+          paperUrl: '../research/reader.html?paper=immune-autonomic-sleep-mvp',
+          paperLabel: 'Read Paper 05 (Complete MVP-Full Baseline) →',
+          parity: '2.27e-13 (Demo 01)'
+        }
+      };
+
+      const vFlags = (ver) => {
+        const n = parseFloat(ver);
+        return { ver, isV11: n >= 1.1, isV12: n >= 1.2, isV20: n >= 2.0 };
+      };
 
       function renderTex(tex, displayMode = false) {
         if (window.katex) {
@@ -749,260 +913,354 @@
       }
 
       // =========================================================================
-      // 1. CIRCUIT DEFINITIONS (Matched to Conceptual Diagram + Exact Math)
+      // 1. VERSION-AWARE CIRCUIT DEFINITIONS (Exact mvp_full.py Math)
       // =========================================================================
-      const CIRCUITS = [
-        {
-          id: 'c1',
-          num: '1',
-          name: 'Fast Sensorimotor RLS & Actuation Synthesis',
-          short: '1. Sensorimotor RLS',
-          color: '#06b6d4',
-          timescale: '60 Hz (dt = 1/60 s)',
-          nodes: ['WORLD', 'B1_ACT', 'B1_SENS', 'B1_FRAME'],
-          pyLine: '#L726-L843',
-          summary: 'Exponential sensory filtering + CheR/CheB baseline subtraction feed online PSD-regularized Recursive Least Squares (RLS) forward models W_mot (M×P) and W_sens (M×K). B1_ACT realizes B4 latent setpoints g_WTM via Tikhonov damped pseudoinverse blended with incommensurate CPG oscillators.',
-          eqs: (v11) => [
-            { lbl: 'Sensory Filter & Integral Baseline (B1_SENS)', tex: 's_{\\text{fast}} \\leftarrow s_{\\text{fast}} + (s_t - s_{\\text{fast}})(1 - e^{-dt/0.07}), \\quad ds_k = \\tanh\\!\\big(8(s_{\\text{fast},k} - s_{\\text{base},k})\\big)' },
-            { lbl: 'PSD-Regularized RLS Gain & Update (W_mot λ=0.988, W_sens λ=0.992)', tex: 'k_t = \\frac{P u_{t-1}}{\\lambda + u_{t-1}^\\top P u_{t-1}}, \\quad W \\leftarrow \\text{clip}(W + k_t e_t^\\top, -4, 4), \\quad P \\leftarrow \\frac{P - k_t (P u_{t-1})^\\top}{\\lambda}' },
-            ...(v11 ? [{ lbl: 'v1.1 Recoil Block + Post-Calibration Windup Guard', tex: 'W_{\\text{mot}} \\leftarrow 0.98\\,W_{\\text{saved}} + 0.02\\,W_{\\text{RLS}} \\quad \\text{if } c_{\\text{mot}} > 0.95 \\land e_m < 0.22', v11: true }] : []),
-            { lbl: 'Tikhonov Damped Inverse + CPG Exploration Blend (B1_ACT)', tex: 'u_{\\text{goal}} = (W_{\\text{mot}} W_{\\text{mot}}^\\top + 0.07 I_M)^{-1} W_{\\text{mot}} g_{\\text{WTM}}, \\quad u_t = \\text{clip}\\!\\big((c_{\\text{mot}} u_{\\text{goal}} + a_{\\text{cpg}} u_{\\text{cpg}}) P_{\\text{cap}}, -1, 1\\big)' }
-          ],
-          params: (v11) => [
-            ['τ_fast / τ_base', '0.07 s / 2.20 s'],
-            ['λ_mot / λ_sens', '0.988 / 0.992'],
-            ['P trace cap', '24·M (diag ≥ 1.1e-3)'],
-            ['Tikhonov ρ', '0.07'],
-            ['CPG ω_i', '0.52 + 0.31·i rad/s'],
-            ['v1.1 RLS guard', v11 ? 'ON (98/2 blend + recoil block)' : 'OFF (v1.0)']
-          ]
-        },
-        {
-          id: 'c2',
-          num: '2',
-          name: 'Thalamic Feature Expansion, Critic & D1/D2 Selection',
-          short: '2. THAL & B4 Selection',
-          color: '#22c55e',
-          timescale: '8.3 Hz (Δt_sel = 0.12 s)',
-          nodes: ['B1_ACT', 'B1_SENS', 'B1_FRAME', 'THAL', 'B4', 'B2'],
-          pyLine: '#L844-L909',
-          summary: 'THAL projects sensors, derivatives, bilateral contrasts (up to 12 pairs), proprioception, and pain (plus 3 interoceptive channels in v1.1) into z_t. B4 builds dual direct + TopK-10 sparse features φ_t, evaluates sensory critic V(ψ_t), updates D1/D2 weights with 0.14 s eligibility traces, and outputs a top-3 softmax WTM target g_WTM.',
-          eqs: (v11) => [
-            { lbl: 'Dual Feature Expansion φ_t ∈ ℝ^{d_z + 48}', tex: '\\phi_t = \\big[0.55\\,z_t \\;;\\; 0.62\\,\\tanh(\\|z_t\\|)\\,\\widehat{\\text{TopK}}_{10}(\\text{ReLU}(R[z_t; 0.2]))\\big]' },
-            { lbl: v11 ? 'v1.1 Pairwise Conjunctive Critic V(ψ_t)' : 'v1.0 Linear Sensory Critic V(ψ_t)', tex: v11 ? 'V(\\psi_t) = \\text{clip}(w_{\\text{val}}^\\top \\psi_t, -2.5, 2.5), \\quad \\psi_t = [\\tanh(2.4 s_k),\\; \\psi_i\\psi_j]_{|i<j|\\le 24}' : 'V(\\psi_t) = \\text{clip}(w_{\\text{val}}^\\top \\psi_t, -2.5, 2.5), \\quad \\psi_k = \\tanh(2.4\\,s_{\\text{fast},k})', v11 },
-            { lbl: 'D1/D2 Opponency + Benna-Fusi Consolidation (η = 0.16·c_BF·ACh)', tex: 'w_{D1,j} \\mathrel{+}= \\eta\\,DA\\,e_j\\; (DA>0), \\quad w_{D2,j} \\mathrel{+}= 0.85\\,\\eta |DA|\\,e_j\\; (DA<0)' },
-            { lbl: 'Divisive Normalization & Top-3 WTM Target Setpoint', tex: '\\tilde{Q}_j = \\frac{Q_j - \\bar{Q}}{\\sqrt{\\text{Var}(Q) + 0.09}} - 0.85\\,f_j, \\quad g_{\\text{WTM}} = \\sum_{r=1}^{3} \\text{softmax}(\\beta\\,\\text{score}_r)\\,g_{j_r}' }
-          ],
-          params: (v11) => [
-            ['Δt_sel / τ_e', '0.12 s (~8.3 Hz) / 0.14 s'],
-            ['d_sparse / TopK', '48 / 10 active units'],
-            ['N_slots (P=4)', v11 ? '32 (cardinal + 24 diag)' : '16 (4·P)'],
-            ['d_val (K=7)', v11 ? '28 (7 + 21 pairs)' : '7 (linear)'],
-            ['τ_ext (cue-gated)', v11 ? '240 s' : '900 s'],
-            ['Norm caps', '‖w_val‖≤2.2, ‖D1/2‖≤2.4']
-          ]
-        },
-        {
-          id: 'c3',
-          num: '3',
-          name: 'Homeostatic Drive, CBF Recoil & Tobler/Niv TD Error',
-          short: '3. Drive, CBF & RPE',
-          color: '#ef4444',
-          timescale: '60 Hz Recoil · 8.3 Hz TD',
-          nodes: ['WORLD', 'B1_ACT', 'B1_SENS', 'B1_FRAME', 'B2', 'B3'],
-          pyLine: '#L910-L942',
-          summary: 'B2 computes quadratic homeostatic drive D(h) with AgRP→PBN starvation override on sickness, triggers a 0.36 s hardwired CBF recoil on acute pain > 0.08, accumulates verified Neuropod caloric rewards (4.8·a_t), and computes adaptive-gain Tobler/Niv advantage δ_TD.',
-          eqs: () => [
-            { lbl: 'Homeostatic Drive D(h) with Starvation Override', tex: 'D(h) = (h^* - E_f)_+^2 + 0.5(h^* - E_s)_+^2 + w_{\\text{imm}}\\cdot 0.35\\,\\text{sick} + 0.6\\,\\bar{\\text{pain}}, \\quad w_{\\text{imm}} = \\begin{cases}0.3 & E_f < 0.22\\\\ 1.0 & \\text{else}\\end{cases}' },
-            { lbl: 'Acute-Pain CBF Emergency Recoil (pain > 0.08, duration 0.36 s)', tex: 'u_{\\text{recoil},i} = \\text{clip}\\!\\big(-0.80\\,\\bar{u}_i + 0.55\\sin(\\theta_i + 1.45\\,i),\\; -1,\\; 1\\big)' },
-            { lbl: 'Tobler/Niv Adaptive-Gain Advantage & Signed TD Error δ_TD', tex: '\\text{adv} = \\text{clip}\\!\\left(\\frac{\\Delta V - \\bar{v}}{\\max(0.025,\\; 1.8\\,\\bar{v})}, -2, 2\\right), \\quad \\delta_{TD} = \\text{clip}(0.85\\,\\text{adv} + \\text{lc} - c_{\\text{pain}}\\,\\text{pain}_{\\text{sel}}, -2.5, 2.5)' }
-          ],
-          params: () => [
-            ['Caloric gain R_sel', '4.8 · absorbed_energy'],
-            ['Refractory window', '0.42 s post-absorption'],
-            ['Recoil threshold', 'pain > 0.08 (0.36 s)'],
-            ['v̄ EMA time const', '1.6 s (0.40·ΔV_+)'],
-            ['c_pain penalty', '0.55 if pain̄>0.16 else 0.10'],
-            ['LC novelty weight', '0.14·(1-0.85m)·anti_spin']
-          ]
-        },
-        {
-          id: 'c4',
-          num: '4',
-          name: '4-Rail Plastic Neuromodulatory Bus (S / Inv-U / U / W)',
-          short: '4. 4-Rail Modulators',
-          color: '#f59e0b',
-          timescale: '60 Hz + Slow Meta-Plasticity',
-          nodes: ['B3', 'B4', 'B5', 'THAL', 'B1_ACT', 'B1_SENS', 'B1_FRAME', 'B6'],
-          pyLine: '#L944-L993',
-          summary: 'Transforms surprise, hunger H=(h*-E_f)_+, stagnation time, and endocrine gland masses through 4 nonlinear response curves into global scalar rails DA, NE, ACh, and 5-HT, with slow Hebbian meta-plasticity on S-gain and W-dip during DA breakthroughs.',
-          eqs: () => [
-            { lbl: 'Rail 1 · DA (S-Curve Urgency × Ultradian Carrier)', tex: '\\text{urg} = 0.45 + \\frac{0.55}{1 + e^{-6(H\\,M_{\\text{scarc}}\\,g_S - 0.18)}}, \\quad DA = \\text{clip}\\!\\big(\\delta_{TD}(0.85 + 0.45\\,\\text{urg})\\,u_{\\text{ult}}, -2.5, 2.5\\big)' },
-            { lbl: 'Rail 2 · NE (U-Curve: Boredom + Frustration + Volatility)', tex: 'NE = \\text{clip}\\!\\big((0.12 + \\text{bore} + \\text{frust} + 1.15(\\bar{\\text{surp}}-0.28)_+ + 0.25\\,\\text{pain})\\,m_{\\text{safe}}(0.85 + 0.20 M_{\\text{stress}}), 0.05, 1\\big)' },
-            { lbl: 'Rail 3 · ACh (Inverted-U Precision Gate)', tex: 'ACh = \\text{clip}\\!\\big((0.32 + 0.68\\,e^{-(\\bar{\\text{surp}} - 0.30)^2 / 0.16})\\,u_{\\text{ult}},\\; 0.20,\\; 1.0\\big)' },
-            { lbl: 'Rail 4 · 5-HT (W-Curve Horizon) + Meta-Plasticity (DA > 0.30)', tex: '5\\text{-}HT = \\text{clip}\\!\\big(0.62 - d_W e^{-(H-0.35)^2/0.04} + 0.20(1-\\text{sick}), 0.20, 0.95\\big), \\quad d_W \\mathrel{+}= 0.006,\\; g_S \\mathrel{+}= 0.002' }
-          ],
-          params: () => [
-            ['surp input', '0.55·e_m + 0.45·e_s + 0.8·pain'],
-            ['u_ult carrier', '0.90 + 0.10·sin(2π φ_ult)'],
-            ['g_S bounds', 'init 1.0 ∈ [0.80, 1.40]'],
-            ['d_W bounds', 'init 0.25 ∈ [0.15, 0.55]'],
-            ['m_safe (sick)', '0.55 if safe-mode else 1.0'],
-            ['t_stag frust', 'clip((t_stag - 1.4)/4, 0, 0.68)']
-          ]
-        },
-        {
-          id: 'c5',
-          num: '5',
-          name: 'Silent-Tag Buffer & Awake Reverse SWR Replay',
-          short: '5. Silent-Tag & SWR',
-          color: '#a855f7',
-          timescale: 'τ_tag = 24 s · Instant Burst',
-          nodes: ['B4', 'B5'],
-          pyLine: '#L1018-L1049',
-          summary: 'B5 records compact (φ, ψ, j*, tag, bnd) tuples at 8.3 Hz with silent exponential decay τ_tag = 24 s. Verified caloric absorption a_t > 0.02 triggers an immediate reverse-order Schultz-RPE replay sweep (up to 56 steps) discounted by γ_SWR = 0.91 + 0.05·5-HT.',
-          eqs: () => [
-            { lbl: 'Silent Tag Exponential Decay (Capacity = 120 entries)', tex: '\\text{tag}_i \\leftarrow \\text{tag}_i \\cdot e^{-dt / 24.0} \\quad (\\text{drop entry if } \\text{tag}_i \\le 0.03)' },
-            { lbl: 'Reverse SWR Credit Propagation (up to 56 steps backwards)', tex: '\\gamma_{\\text{SWR}} = 0.91 + 0.05\\cdot 5\\text{-}HT, \\quad T_0 = \\text{clip}(4.2\\,a_t, 0.65, 2.0), \\quad T_{n+1} = \\gamma_{\\text{SWR}}\\,T_n\\cdot (0.25\\text{ if bnd})' },
-            { lbl: 'Schultz-RPE Critic & Population-Coded Actor Updates', tex: 'v_{\\text{err}} = \\text{clip}(T_n\\,\\text{tag}_n - V(\\psi_n), -1, 1.6), \\quad \\Delta w_{\\text{val}} = 0.14\\min(1, \\text{eff})\\,v_{\\text{err}}\\,\\psi_n' },
-            { lbl: 'Positive-RPE D1 Capture + Event Boundary Flush', tex: '\\Delta w_{D1,j} = 0.07\\,(v_{\\text{err}})_+\\,K(j, j_n)\\,\\phi_n, \\quad w_{D2,j} \\leftarrow 0.97\\,w_{D2,j} \\quad \\text{(then clear buffer \\& traces)}' }
-          ],
-          params: () => [
-            ['Buffer / Archive', '120 steps / 8 episodes (≤16)'],
-            ['τ_tag decay', '24.0 s (prune ≤ 0.03)'],
-            ['SWR trigger', 'a_t > 0.02, cooldown 0.20 s'],
-            ['γ_SWR range', '0.920 – 0.958 (via 5-HT)'],
-            ['Boundary attenuation', '× 0.25 on pain > 0.08'],
-            ['Kernel K(j, j_n)', 'exp(-‖g_j - g_jn‖² / 0.34)']
-          ]
-        },
-        {
-          id: 'c6',
-          num: '6',
-          name: 'Two-Tier Energy Vault, Gland Mass & Rheostasis',
-          short: '6. B0A Energy & Glands',
-          color: '#ec4899',
-          timescale: 'ms Neuropod → 60 s h* → Days',
-          nodes: ['WORLD', 'B0A', 'B2', 'B3', 'B4', 'B1_FRAME', 'B1_ACT'],
-          pyLine: '#L530-L600',
-          summary: 'Models blood glucose E_f + 6× adipose vault E_s with thyroid T3 fasting downregulation, Neuropod verified caloric intake, Alon multiplicative integral gland masses (M_scarcity, M_stress), slow rheostatic setpoint drift h*, and metabolic power ceiling P_cap.',
-          eqs: () => [
-            { lbl: 'Thyroid T3 Downregulated Metabolic Burn (WAKE vs SLEEP)', tex: '\\text{burn} = \\begin{cases}(0.0018 + 0.0028\\,\\frac{1}{M}\\|u_{t-1}\\|^2)(0.50 + 0.50 E_f)\\,dt & \\text{WAKE} \\\\ 0.0004\\,dt & \\text{SLEEP}\\end{cases}' },
-            { lbl: '6× Adipose Vault Mobilization (E_f < 0.52) & Storage (E_f > 0.78)', tex: '\\Delta_{\\text{mob}} = \\min(0.014\\,dt,\\; 0.90 E_s dt,\\; 0.52 - E_f), \\quad E_s \\leftarrow E_s - \\tfrac{1}{6}\\Delta_{\\text{mob}}, \\quad E_f \\leftarrow E_f + \\Delta_{\\text{mob}}' },
-            { lbl: 'Alon Multiplicative Gland Masses & Rheostatic Setpoint h*', tex: 'M_{\\text{scarc}} \\leftarrow \\text{clip}\\!\\big(M_{\\text{scarc}}(1 + 0.004(L_{\\text{scarc}}-0.20)dt), 0.65, 2.2\\big), \\quad h^*_{\\text{tgt}} = \\text{clip}(0.74 + 0.09(M_{\\text{scarc}}-1), 0.70, 0.90)' },
-            { lbl: 'Metabolic Power Ceiling P_cap ∈ [0.32, 1.0]', tex: 'P_{\\text{cap}} = \\text{clip}\\!\\left(\\big(0.46 + 0.54\\,\\text{clip}(\\tfrac{E_f + 0.45 E_s}{0.85}, 0, 1)\\big)\\cdot m_{\\text{safe/barren}},\\; 0.32,\\; 1.0\\right)' }
-          ],
-          params: () => [
-            ['Init E_f / E_s / h*', '0.72 / 0.78 / 0.78'],
-            ['Storage ratio', '1/4 into E_s, 1/6 out of E_s'],
-            ['h* time constant', 'τ_h* = 60.0 s'],
-            ['M_stress rate', '+0.005·(L_stress - 0.18)·dt'],
-            ['Ultradian freq', '0.05 Hz (20 s cycle)'],
-            ['Safe-mode cap', 'P_cap × 0.62 when sick']
-          ]
-        },
-        {
-          id: 'c7',
-          num: '7',
-          name: 'Immune Safe-Mode, Process S×C Sleep, SHY & C1q Pruning',
-          short: '7. Immune & Sleep SHY',
-          color: '#14b8a6',
-          timescale: '0.5 s EMA · 150 s Day · 7 s Sleep',
-          nodes: ['WORLD', 'B0B_IMM', 'B0B_SLEEP', 'B2', 'B4', 'B5'],
-          pyLine: '#L516-L725',
-          summary: 'B0B_IMM integrates physical damage and excess actuator strain into a hysteretic sickness latch. B0B_SLEEP tracks Process S (plasticity debt + cytokine fatigue) × circadian Process C, entering 5 s NREM (archive replay + activity-dependent SHY + C1q slot pruning) and 2 s zero-NE REM recombination with motor atonia u_t = 0.',
-          eqs: () => [
-            { lbl: 'Immune Sickness & Hysteretic Safe-Mode (B0B_IMM)', tex: '\\text{sick}^* = \\text{clip}\\!\\big(2.2\\,\\bar{d} + 1.5(\\bar{\\sigma} - \\sigma_{\\text{base}} - 0.18)_+, 0, 1\\big), \\quad \\text{ON} > 0.45,\\; \\text{OFF} < 0.20' },
-            { lbl: 'Two-Process Sleep Pressure (Process S × Circadian C)', tex: 'C = \\tfrac{1}{2}(1 - \\sin(2\\pi\\phi_{\\text{circ}})), \\quad \\Delta S = (0.0052 + 0.012\\,\\text{sick})dt + 0.020\\,\\text{burn}_t, \\quad S + 0.24\\,C \\ge 0.95' },
-            { lbl: 'Activity-Dependent SHY Downscaling (NREM)', tex: 'f_{\\text{SHY}} = \\text{clip}\\!\\left(\\frac{\\Sigma\\,\\text{burn}_{\\text{wake}}}{12}, 0, 1\\right), \\quad \\alpha_{\\text{SHY}} = 1 - 0.035\\,f_{\\text{SHY}}, \\quad w \\leftarrow \\alpha_{\\text{SHY}}\\,w' },
-            { lbl: 'Microglial C1q Pruning (NREM) & Zero-NE REM Recombination', tex: '\\text{Prune } j_{\\min}\\text{ if } U_j < 0.13 \\land \\text{uses}_j < 20; \\quad g_{\\text{weak}}^{\\text{REM}} = \\text{norm}\\!\\left(\\tfrac{g_1 + g_2}{2} + \\mathcal{U}[-0.18,0.18]^P\\right)' }
-          ],
-          params: () => [
-            ['NREM / REM dur.', '5.0 s / 2.0 s (u_t = 0)'],
-            ['S clearance rate', '-0.15/s NREM, -0.05/s REM'],
-            ['Sentry wake rule', '(V>0.10 ∧ E_f<0.72) ∨ pain>0.10'],
-            ['Util decay (SHY)', '1 - 0.08 · f_SHY'],
-            ['REM amines', 'NE = 0.0, ACh = 0.85'],
-            ['Default day cycle', '150.0 s (external override)']
-          ]
-        },
-        {
-          id: 'c8',
-          num: '8',
-          name: 'Optional Async Cortex Slot (Reserved · B6 = None)',
-          short: '8. Optional Cortex (None)',
-          color: '#3b82f6',
-          timescale: 'Unimplemented (INV-06)',
-          nodes: ['B6', 'THAL', 'B4', 'B5'],
-          pyLine: '#L14-L16',
-          summary: 'Per Invariant INV-06, Block 6 is strictly optional and currently unimplemented (B6 = None) in MVPFullOrganism v1.0 & v1.1. Blocks 0–5 + THAL execute 100% standalone. Shown dashed so its future mathematical hooks (top-down goal bias into B4, covert rollouts via THAL, sleep prior distillation with B5) remain explicit.',
-          eqs: () => [
-            { lbl: 'Current Implementation Status (MVP-Full v1.0 & v1.1)', tex: '\\mathcal{B}_6 \\equiv \\varnothing \\quad (\\text{zero cortex parameters; Blocks } 0\\text{--}5 + \\text{THAL standalone})' },
-            { lbl: 'Reserved Future Interface Hooks (Not Active in Code)', tex: '\\text{Wake trigger: } NE > \\theta_{\\text{wake}}, \\quad \\tilde{Q}_j \\mathrel{+}= b^{\\text{cortex}}_j(z_t), \\quad \\mathcal{M}_{\\text{B5}} \\leftrightarrow \\mathcal{P}_{\\text{B6}}' }
-          ],
-          params: () => [
-            ['Status in code', 'B6 = None (INV-06)'],
-            ['Standalone viability', '100% (Blocks 0–5 + THAL)'],
-            ['Next-step target', 'Working-memory / relational map']
-          ]
-        }
-      ];
+      function getCircuits(ver) {
+        const { isV11, isV12, isV20 } = vFlags(ver);
+        return [
+          {
+            id: 'c1',
+            num: '1',
+            name: isV20 ? 'Continuous MOSAIC Reflexes (G_m), RLS & Actuation' : 'Fast Sensorimotor RLS & Actuation Synthesis',
+            short: isV20 ? '1. MOSAIC G_m & RLS' : '1. Sensorimotor RLS',
+            color: '#06b6d4',
+            timescale: '60 Hz (dt = 1/60 s)',
+            nodes: ['WORLD', 'B1_ACT', 'B1_SENS', 'B1_FRAME'],
+            pyLine: isV20 ? '#L1122-L1272' : '#L1056-L1185',
+            summary: isV20
+              ? 'Exponential filtering, CheR/CheB adaptation, and 2 s / 10 s leaky working-memory traces feed zero-mean reflex features ψ_ref into per-mode 60 Hz MOSAIC gain fields G_m(ψ_ref) trained via score-normalized Ornstein–Uhlenbeck 3-factor traces. B1_ACT realizes g_cmd = g_m*(ψ) + ξ_t via Tikhonov damped inverse over RLS W_mot.'
+              : 'Exponential sensory filtering + CheR/CheB baseline subtraction feed online PSD-regularized Recursive Least Squares (RLS) forward models W_mot (M×P) and W_sens (M×K). B1_ACT realizes B4 latent setpoints g_WTM via Tikhonov damped pseudoinverse blended with incommensurate CPG oscillators.',
+            eqs: [
+              { lbl: 'Sensory Filter & CheR/CheB Adaptation (B1_SENS)', tex: 's_{\\text{fast}} \\leftarrow s_{\\text{fast}} + (s_t - s_{\\text{fast}})(1 - e^{-dt/0.07}), \\quad ds_k = \\tanh\\!\\big(8(s_{\\text{fast},k} - s_{\\text{base},k})\\big)' },
+              ...(isV20 ? [
+                { lbl: 'v2.0 Per-Mode 60 Hz MOSAIC Reflex & Smooth OU Tremor (τ_ξ = 0.20 s)', tex: 'g_m(\\psi_{\\text{ref}}) = 0.95\\tanh\\!\\big(1.25\\,\\bar{b}_t + 0.65\\tanh(G_m\\psi_{\\text{ref}})\\big), \\quad g_{\\text{cmd}} = \\text{clip}(g_{m^*} + \\xi_t, -0.95, 0.95)', cls: 'v20-highlight' },
+                { lbl: 'v2.0 Score-Normalized OU 3-Factor Gain Update (‖G_m‖_F ≤ 1.15)', tex: 'z_\\xi = \\text{clip}\\!\\left(\\frac{\\bar{\\xi}}{\\max(0.06, \\sigma_\\xi)}, -2.5, 2.5\\right), \\quad G_{m^*} \\leftarrow \\text{clip}(0.9997\\,G_{m^*} + 0.045\\,ACh\\,s_{\\text{sign}}\\,DA\\,E^{(G)}, -1.5, 1.5)', cls: 'v20-highlight' }
+              ] : []),
+              { lbl: 'PSD-Regularized RLS Update (W_mot λ=0.988, W_sens λ=0.992)', tex: 'k_t = \\frac{P u_{t-1}}{\\lambda + u_{t-1}^\\top P u_{t-1}}, \\quad W \\leftarrow \\text{clip}(W + k_t e_t^\\top, -4, 4), \\quad P \\leftarrow \\frac{P - k_t (P u_{t-1})^\\top}{\\lambda}' },
+              ...(isV11 ? [{ lbl: 'v1.1+ Recoil Block & 98/2 Windup Guard', tex: 'W_{\\text{mot}} \\leftarrow 0.98\\,W_{\\text{saved}} + 0.02\\,W_{\\text{RLS}} \\quad \\text{if } c_{\\text{mot}} > 0.95 \\land e_m < 0.22', cls: isV20 ? '' : 'ver-highlight' }] : []),
+              { lbl: 'Tikhonov Damped Inverse + CPG Exploration Blend (B1_ACT)', tex: 'u_{\\text{goal}} = (W_{\\text{mot}} W_{\\text{mot}}^\\top + 0.07 I_M)^{-1} W_{\\text{mot}} g_{\\text{target}}, \\quad u_t = \\text{clip}\\!\\big((c_{\\text{mot}} u_{\\text{goal}} + a_{\\text{cpg}} u_{\\text{cpg}}) P_{\\text{cap}}, -1, 1\\big)' }
+            ],
+            params: [
+              ['τ_fast / τ_base', '0.07 s / 2.20 s'],
+              ...(isV20 ? [
+                ['G_m shape / cap', 'P × (2K+|Π_c|) / ‖G_m‖_F ≤ 1.15'],
+                ['OU τ_ξ / σ_ξ', '0.20 s / [0.025, 0.22]'],
+                ['lr_g / lr_b', '0.045 / 0.010 (×0.35 if DA<0)'],
+                ['Cardinal anchor', '‖b_m - b_m⁰‖ ≤ 0.30 (m<2P)']
+              ] : [
+                ['λ_mot / λ_sens', '0.988 / 0.992'],
+                ['P trace cap', '24·M (diag ≥ 1.1e-3)'],
+                ['Tikhonov ρ', '0.07'],
+                ['CPG ω_i', '0.52 + 0.31·i rad/s']
+              ]),
+              ['RLS windup guard', isV11 ? 'ON (98/2 + recoil block)' : 'OFF (v1.0)']
+            ]
+          },
+          {
+            id: 'c2',
+            num: '2',
+            name: isV20
+              ? 'Working-Memory THAL, Zero-Lag Critic & B4 Latch / IOR'
+              : (isV12 ? 'THAL, Hygiene-Guarded D1/D2 Selection & Critic' : 'Thalamic Feature Expansion, Critic & D1/D2 Selection'),
+            short: isV20 ? '2. WM THAL & B4 Latch' : '2. THAL & B4 Selection',
+            color: '#22c55e',
+            timescale: isV20 ? '1–2 Hz Latch · 8.3 Hz Eval' : '8.3 Hz (Δt_sel = 0.12 s)',
+            nodes: ['B1_ACT', 'B1_SENS', 'B1_FRAME', 'THAL', 'B4', 'B2'],
+            pyLine: isV20 ? '#L1410-L2155' : '#L1410-L2257',
+            summary: isV20
+              ? 'THAL appends 2 s / 10 s sensor traces, Δ_mem, and dim-normalized 3.5 s mode recency while V(ψ_val) stays strictly zero-phase-lag (≤ 36 stride pairs). B4 runs a linear O(P) mode bank with maturity-gated U-shaped option latching (0.16–0.88 s), separating zero-IOR course-correct from pain/6-tick STN IOR retry.'
+              : (isV12
+                ? 'Adds v1.2 lifelong motor hygiene atop v1.1: cardinal anchor protection (0.26) + pairwise diversity guard (d_sep), W_d2 ≤ 1.90 cap, Todorov–Jordan progress-gated hysteresis (ΔV > 0.002), and dimension-scaled selection noise.'
+                : 'THAL projects sensors, derivatives, bilateral contrasts, proprioception, and pain (plus 3 interoceptive B0A channels in v1.1) into z_t. B4 builds dual direct + TopK-10 sparse features φ_t, evaluates V(ψ_t), updates D1/D2 with 0.14 s traces, and outputs top-3 softmax WTM targets.'),
+            eqs: [
+              { lbl: 'Dual Feature Expansion φ_t ∈ ℝ^{d_z + 48}', tex: '\\phi_t = \\big[0.55\\,z_t \\;;\\; 0.62\\,\\tanh(\\|z_t\\|)\\,\\widehat{\\text{TopK}}_{10}(\\text{ReLU}(R[z_t; 0.2]))\\big]' },
+              {
+                lbl: isV20
+                  ? 'v2.0 Zero-Phase-Lag Stride-Interleaved Critic V(ψ_val) (≤ 36 pairs)'
+                  : (isV11 ? 'v1.1 Pairwise Conjunctive Critic V(ψ_val) (≤ 24 pairs)' : 'v1.0 Linear Sensory Critic V(ψ_val)'),
+                tex: isV20
+                  ? 'V(\\psi_{\\text{val}}) = \\text{clip}(w_{\\text{val}}^\\top [\\tanh(2.4 s_k),\\; \\psi_i\\psi_j]_{\\text{stride}\\le 36}, -2.5, 2.5) \\quad (\\text{zero } s_{\\text{mem}}\\text{ lag!})'
+                  : (isV11 ? 'V(\\psi_{\\text{val}}) = \\text{clip}(w_{\\text{val}}^\\top [\\tanh(2.4 s_k),\\; \\psi_i\\psi_j]_{|i<j|\\le 24}, -2.5, 2.5)' : 'V(\\psi_{\\text{val}}) = \\text{clip}(w_{\\text{val}}^\\top \\tanh(2.4\\,s_{\\text{fast}}), -2.5, 2.5)'),
+                cls: isV20 ? 'v20-highlight' : (isV11 && !isV12 ? 'ver-highlight' : '')
+              },
+              ...(isV20 ? [
+                { lbl: 'v2.0 Maturity-Gated U-Shaped Option Latch (g_mat = clip(‖G_m*‖_F/0.85))', tex: 'T_{\\text{dwell}} = \\text{clip}\\!\\big((1-\\gamma_{\\text{exp}})\\,0.88 + \\gamma_{\\text{exp}}(0.16 + 0.34\\,g_{\\text{mat}}),\\; 0.16,\\; 0.92\\big)\\text{ s}', cls: 'v20-highlight' },
+                { lbl: 'v2.0 Divisive Norm + LTM + Progress Hysteresis − Fatigue − IOR', tex: '\\tilde{Q}_j = \\frac{Q_j - \\bar{Q}}{\\sqrt{\\text{Var}(Q)+0.09}} + Q_{\\text{epi}}(j) - 0.72\\,f_j - 0.60\\,\\text{IOR}_j + 0.18(1-f_{j^*})\\mathbb{I}_{\\Delta V>0.001}', cls: 'v20-highlight' }
+              ] : (isV12 ? [
+                { lbl: 'v1.2 Progress Hysteresis, W_d2 Cap & Dim-Scaled Noise', tex: '\\tilde{Q}_j = \\frac{Q_j-\\bar{Q}}{\\sqrt{\\text{Var}+0.09}} - 0.85\\,f_j + 0.12(1-f_{j^*})\\mathbb{I}_{\\Delta V>0.002}, \\quad \\|w_{D2,j}\\| \\le 1.90, \\quad \\sigma_N \\propto \\sqrt{\\frac{\\ln 12}{\\ln N}}', cls: 'ver-highlight' },
+                { lbl: 'v1.2 Anchor Ball (≤0.26) & Pairwise Diversity Guard (d_sep)', tex: '\\|g_j - g_j^0\\|_2 \\le 0.26\\;(j<2P), \\quad \\min_{k\\neq j}\\|g_j - g_k\\|_2 \\ge d_{\\text{sep}}\\;(0.46\\text{ if }P>2\\text{ else }0.28)', cls: 'ver-highlight' }
+              ] : [
+                { lbl: 'D1/D2 Opponency + Benna-Fusi Consolidation (η = 0.16·c_BF·ACh)', tex: 'w_{D1,j} \\mathrel{+}= \\eta\\,DA\\,e_j\\; (DA>0), \\quad w_{D2,j} \\mathrel{+}= 0.85\\,\\eta |DA|\\,e_j\\; (DA<0)' },
+                { lbl: 'Divisive Normalization & Top-3 WTM Target Setpoint', tex: '\\tilde{Q}_j = \\frac{Q_j - \\bar{Q}}{\\sqrt{\\text{Var}(Q) + 0.09}} - 0.85\\,f_j, \\quad g_{\\text{WTM}} = \\sum_{r=1}^{3} \\text{softmax}(\\beta\\,\\text{score}_r)\\,g_{j_r}' }
+              ]))
+            ],
+            params: [
+              ['Δt_sel / τ_e', '0.12 s (~8.3 Hz) / 0.14 s'],
+              ['N_modes (P=2/4/7)', isV20 ? '12 / 24 / 38 (linear O(P))' : (isV11 ? '12 / 32 / 32 (capped)' : '12 / 16 / 28 (4·P)')],
+              ['d_val (K=7 / K=14)', isV20 ? '28 / 50 (≤36 pairs)' : (isV11 ? '28 / 38 (≤24 pairs)' : '7 / 14 (linear)')],
+              ['‖w_D1‖ / ‖w_D2‖', isV20 ? '≤ 2.80 / ≤ 1.90 (net 3.0)' : (isV12 ? '≤ 2.40 / ≤ 1.90' : '≤ 2.40 / ≤ 2.40')],
+              ['Dwell range', isV20 ? '0.16–0.92 s (U-shaped)' : (isV12 ? '0.13–1.12 s' : '0.12–1.20 s')],
+              ['IOR / Interrupt', isV20 ? 'Course<-0.10 | IOR: pain / 6-tick' : (isV12 ? 'STN DA < -0.06 (no IOR)' : 'STN DA < -0.05 (no IOR)')]
+            ]
+          },
+          {
+            id: 'c3',
+            num: '3',
+            name: 'Homeostatic Drive, CBF Recoil & Tobler/Niv TD Error',
+            short: '3. Drive, CBF & RPE',
+            color: '#ef4444',
+            timescale: '60 Hz Recoil · 8.3 Hz TD',
+            nodes: ['WORLD', 'B1_ACT', 'B1_SENS', 'B1_FRAME', 'B2', 'B3'],
+            pyLine: '#L1484-L1516',
+            summary: 'B2 computes quadratic homeostatic drive D(h) with AgRP→PBN starvation override on sickness, triggers a 0.36 s hardwired CBF recoil on acute pain > 0.08, accumulates verified Neuropod caloric rewards (4.8·a_t), and computes adaptive-gain Tobler/Niv advantage δ_TD.',
+            eqs: [
+              { lbl: 'Homeostatic Drive D(h) with Starvation Override', tex: 'D(h) = (h^* - E_f)_+^2 + 0.5(h^* - E_s)_+^2 + w_{\\text{imm}}\\cdot 0.35\\,\\text{sick} + 0.6\\,\\bar{\\text{pain}}, \\quad w_{\\text{imm}} = \\begin{cases}0.3 & E_f < 0.22\\\\ 1.0 & \\text{else}\\end{cases}' },
+              { lbl: 'Acute-Pain CBF Emergency Recoil (pain > 0.08, duration 0.36 s)', tex: 'u_{\\text{recoil},i} = \\text{clip}\\!\\big(-0.80\\,\\bar{u}_i + 0.55\\sin(\\theta_i + 1.45\\,i),\\; -1,\\; 1\\big)' },
+              { lbl: 'Tobler/Niv Adaptive-Gain Advantage & Signed TD Error δ_TD', tex: '\\text{adv} = \\text{clip}\\!\\left(\\frac{\\Delta V - \\bar{v}}{\\max(0.025,\\; 1.8\\,\\bar{v})}, -2, 2\\right), \\quad \\delta_{TD} = \\text{clip}(0.85\\,\\text{adv} + \\text{lc} - c_{\\text{pain}}\\,\\text{pain}_{\\text{sel}}, -2.5, 2.5)' }
+            ],
+            params: [
+              ['Caloric gain R_sel', '4.8 · absorbed_energy'],
+              ['Refractory window', '0.42 s post-absorption'],
+              ['Recoil threshold', 'pain > 0.08 (0.36 s)'],
+              ['v̄ EMA time const', '1.6 s (0.40·ΔV_+)'],
+              ['c_pain penalty', '0.55 if pain̄>0.16 else 0.10'],
+              ['LC novelty weight', '0.14·(1-0.85m)·anti_spin']
+            ]
+          },
+          {
+            id: 'c4',
+            num: '4',
+            name: '4-Rail Plastic Neuromodulatory Bus (S / Inv-U / U / W)',
+            short: '4. 4-Rail Modulators',
+            color: '#f59e0b',
+            timescale: '60 Hz + Slow Meta-Plasticity',
+            nodes: ['B3', 'B4', 'B5', 'THAL', 'B1_ACT', 'B1_SENS', 'B1_FRAME', 'B6'],
+            pyLine: '#L1518-L1574',
+            summary: isV12
+              ? 'Transforms surprise, hunger H=(h*-E_f)_+, stagnation time, and capped chronic stress load (min(1.35, M_stress), NE ≤ 0.94 in v1.2+) through 4 nonlinear response curves into global scalar rails DA, NE, ACh, and 5-HT, with slow Hebbian meta-plasticity on g_S and d_W.'
+              : 'Transforms surprise, hunger H=(h*-E_f)_+, stagnation time, and endocrine gland masses through 4 nonlinear response curves into global scalar rails DA, NE, ACh, and 5-HT, with slow Hebbian meta-plasticity on S-gain and W-dip during DA breakthroughs.',
+            eqs: [
+              { lbl: 'Rail 1 · DA (S-Curve Urgency × Ultradian Carrier)', tex: '\\text{urg} = 0.45 + \\frac{0.55}{1 + e^{-6(H\\,M_{\\text{scarc}}\\,g_S - 0.18)}}, \\quad DA = \\text{clip}\\!\\big(\\delta_{TD}(0.85 + 0.45\\,\\text{urg})\\,u_{\\text{ult}}, -2.5, 2.5\\big)' },
+              {
+                lbl: isV12 ? 'Rail 2 · NE (v1.2+ Chronic Stress Cap 1.35 & Ceiling 0.94)' : 'Rail 2 · NE (U-Curve: Boredom + Frustration + Volatility)',
+                tex: isV12
+                  ? 'NE = \\text{clip}\\!\\big((0.12 + \\text{bore} + \\text{frust}_{\\le 0.64} + 1.15(\\bar{\\text{surp}}-0.28)_+ + 0.25\\,\\text{pain})\\,m_{\\text{safe}}(0.85 + 0.20\\min(1.35, M_{\\text{stress}})), 0.05, 0.94\\big)'
+                  : 'NE = \\text{clip}\\!\\big((0.12 + \\text{bore} + \\text{frust}_{\\le 0.68} + 1.15(\\bar{\\text{surp}}-0.28)_+ + 0.25\\,\\text{pain})\\,m_{\\text{safe}}(0.85 + 0.20 M_{\\text{stress}}), 0.05, 1\\big)',
+                cls: isV12 && !isV20 ? 'ver-highlight' : ''
+              },
+              { lbl: 'Rail 3 · ACh (Inverted-U Precision Gate)', tex: 'ACh = \\text{clip}\\!\\big((0.32 + 0.68\\,e^{-(\\bar{\\text{surp}} - 0.30)^2 / 0.16})\\,u_{\\text{ult}},\\; 0.20,\\; 1.0\\big)' },
+              { lbl: 'Rail 4 · 5-HT (W-Curve Horizon) + Meta-Plasticity (DA > 0.30)', tex: '5\\text{-}HT = \\text{clip}\\!\\big(0.62 - d_W e^{-(H-0.35)^2/0.04} + 0.20(1-\\text{sick}), 0.20, 0.95\\big), \\quad d_W \\mathrel{+}= 0.006,\\; g_S \\mathrel{+}= 0.002' }
+            ],
+            params: [
+              ['surp input', '0.55·e_m + 0.45·e_s + 0.8·pain'],
+              ['u_ult carrier', '0.90 + 0.10·sin(2π φ_ult)'],
+              ['NE ceiling', isV12 ? '0.94 (M_stress cap 1.35)' : '1.00 (uncapped M_stress)'],
+              ['t_stag frust', isV12 ? 'clip((t_stag-1.4)/4, 0, 0.64)' : 'clip((t_stag-1.4)/4, 0, 0.68)'],
+              ['g_S / d_W', 'init 1.0 [0.8,1.4] / 0.25 [.15,.55]'],
+              ['m_safe (sick)', '0.55 if safe-mode else 1.0']
+            ]
+          },
+          {
+            id: 'c5',
+            num: '5',
+            name: isV20 ? 'B5_LTM Episodic Recall, Reconsolidation & Awake SWR' : 'Silent-Tag Buffer & Awake Reverse SWR Replay',
+            short: isV20 ? '5. B5_LTM & SWR' : '5. Silent-Tag & SWR',
+            color: '#a855f7',
+            timescale: isV20 ? '24 s SWR · 192-Ep LTM' : 'τ_tag = 24 s · Instant Burst',
+            nodes: ['B4', 'B5'],
+            pyLine: isV20 ? '#L1273-L1408' : '#L2258-L2356',
+            summary: isV20
+              ? 'Fast 24 s silent-tag buffer runs immediate reverse SWR replay on caloric breakthroughs (updating w_val, w_D1, and B1 G_m/b_m) while distilling up to 4 waypoints into a persistent 192-episode B5_LTM store. High-precision cosine recall (> 0.84, 1.25× sequence bonus) biases B4, and Nader–Pedreira reconsolidation strengthens wins while extinguishing stagnant/failed recalls.'
+              : 'B5 records compact (φ, ψ, j*, tag, bnd) tuples at 8.3 Hz with silent exponential decay τ_tag = 24 s. Verified caloric absorption a_t > 0.02 triggers an immediate reverse-order Schultz-RPE replay sweep (up to 56 steps) discounted by γ_SWR = 0.91 + 0.05·5-HT.',
+            eqs: [
+              { lbl: 'Reverse SWR Credit Propagation (τ_tag = 24 s, ≤ 56 steps)', tex: '\\gamma_{\\text{SWR}} = 0.91 + 0.05\\cdot 5\\text{-}HT, \\quad T_0 = \\text{clip}(4.2\\,a_t, 0.65, 2.0), \\quad T_{n+1} = \\gamma_{\\text{SWR}}\\,T_n\\cdot (0.25\\text{ if bnd})' },
+              { lbl: 'Schultz-RPE Critic & Actor Updates' + (isV20 ? ' + B1 Reflex Imitation' : ''), tex: isV20 ? '\\Delta w_{\\text{val}} = 0.14\\,\\text{eff}\\,v_{\\text{err}}\\psi_n, \\; \\Delta w_{D1} = 0.07(v_{\\text{err}})_+K\\phi_n, \\; \\Delta G_m = 0.04(v_{\\text{err}})_+(g_{\\text{exec}}-g_{\\text{pred}})\\psi_{\\text{ref}}^\\top' : '\\Delta w_{\\text{val}} = 0.14\\min(1, \\text{eff})\\,v_{\\text{err}}\\,\\psi_n, \\quad \\Delta w_{D1,j} = 0.07\\,(v_{\\text{err}})_+\\,K(j, j_n)\\,\\phi_n', cls: isV20 ? 'v20-highlight' : '' },
+              ...(isV20 ? [
+                { lbl: 'v2.0 B5_LTM High-Precision Cosine Recall (cap = 192, dot > 0.84)', tex: '\\text{sim} = \\frac{\\hat{k}_t^\\top \\hat{k}_e - 0.84}{0.16}, \\quad Q_{\\text{epi}}(m) = \\min\\!\\big(0.32,\\; \\max_{e:m_e=m} 0.30\\,\\text{sim}^2\\,v_e\\,\\text{str}_e\\cdot(1.25\\text{ if }m^{\\text{prev}}_e = m_{\\text{prev}})\\big)', cls: 'v20-highlight' },
+                { lbl: 'v2.0 Nader–Pedreira Labile Reconsolidation Extinction (prune < 0.12)', tex: '\\text{str}_e \\leftarrow \\begin{cases}\\min(1.5, \\text{str}_e + 0.03) & \\text{credit } \\lor DA > 0.14 \\\\ 0.84\\,\\text{str}_e & \\text{pain} \\lor DA < -0.14 \\lor (t_{\\text{stag}} > 1.5 \\land \\Delta V \\le 0.001) \\\\ 0.75\\,\\text{str}_e & \\text{Tier-2 IOR failure}\\end{cases}', cls: 'v20-highlight' }
+              ] : [
+                { lbl: 'Silent Tag Exponential Decay (Capacity = 120 entries)', tex: '\\text{tag}_i \\leftarrow \\text{tag}_i \\cdot e^{-dt / 24.0} \\quad (\\text{drop entry if } \\text{tag}_i \\le 0.03)' }
+              ])
+            ],
+            params: [
+              ['Buffer / Archive', '120 steps / 8 episodes (≤16)'],
+              ['τ_tag / γ_SWR', '24.0 s / 0.91 + 0.05·5-HT'],
+              ...(isV20 ? [
+                ['B5_LTM capacity', '192 episodes (≤4/SWR)'],
+                ['Recall / Merge dot', '> 0.84 (cap 0.32) / > 0.96'],
+                ['Seq bonus', '1.25× if prev_mode matches'],
+                ['Reconsol. decay', '0.84× mismatch / 0.75× IOR']
+              ] : [
+                ['SWR trigger', 'a_t > 0.02, cooldown 0.20 s'],
+                ['Boundary atten.', '× 0.25 on pain > 0.08'],
+                ['Kernel K(j, j_n)', 'exp(-‖g_j - g_jn‖² / 0.34)']
+              ])
+            ]
+          },
+          {
+            id: 'c6',
+            num: '6',
+            name: 'Two-Tier Energy Vault, Gland Mass & Rheostasis',
+            short: '6. B0A Energy & Glands',
+            color: '#ec4899',
+            timescale: 'ms Neuropod → 60 s h* → Days',
+            nodes: isV11 ? ['WORLD', 'B0A', 'B2', 'B3', 'THAL', 'B4', 'B1_FRAME', 'B1_ACT'] : ['WORLD', 'B0A', 'B2', 'B3', 'B4', 'B1_FRAME', 'B1_ACT'],
+            pyLine: '#L726-L796',
+            summary: 'Models blood glucose E_f + 6× adipose vault E_s with thyroid T3 fasting downregulation, Neuropod verified caloric intake (INV-05), Alon multiplicative integral gland masses (M_scarcity, M_stress), slow rheostatic setpoint drift h*, and metabolic power ceiling P_cap.',
+            eqs: [
+              { lbl: 'Thyroid T3 Downregulated Metabolic Burn (WAKE vs SLEEP)', tex: '\\text{burn} = \\begin{cases}(0.0018 + 0.0028\\,\\frac{1}{M}\\|u_{t-1}\\|^2)(0.50 + 0.50 E_f)\\,dt & \\text{WAKE} \\\\ 0.0004\\,dt & \\text{SLEEP}\\end{cases}' },
+              { lbl: '6× Adipose Vault Mobilization (E_f < 0.52) & Storage (E_f > 0.78)', tex: '\\Delta_{\\text{mob}} = \\min(0.014\\,dt,\\; 0.90 E_s dt,\\; 0.52 - E_f), \\quad E_s \\leftarrow E_s - \\tfrac{1}{6}\\Delta_{\\text{mob}}, \\quad E_f \\leftarrow E_f + \\Delta_{\\text{mob}}' },
+              { lbl: 'Alon Multiplicative Gland Masses & Rheostatic Setpoint h*', tex: 'M_{\\text{scarc}} \\leftarrow \\text{clip}\\!\\big(M_{\\text{scarc}}(1 + 0.004(L_{\\text{scarc}}-0.20)dt), 0.65, 2.2\\big), \\quad h^*_{\\text{tgt}} = \\text{clip}(0.74 + 0.09(M_{\\text{scarc}}-1), 0.70, 0.90)' },
+              { lbl: 'Metabolic Power Ceiling P_cap ∈ [0.32, 1.0]', tex: 'P_{\\text{cap}} = \\text{clip}\\!\\left(\\big(0.46 + 0.54\\,\\text{clip}(\\tfrac{E_f + 0.45 E_s}{0.85}, 0, 1)\\big)\\cdot m_{\\text{safe/barren}},\\; 0.32,\\; 1.0\\right)' }
+            ],
+            params: [
+              ['Init E_f / E_s / h*', '0.72 / 0.78 / 0.78'],
+              ['Storage ratio', '1/4 into E_s, 1/6 out of E_s'],
+              ['h* time constant', 'τ_h* = 60.0 s'],
+              ['M_stress rate', '+0.005·(L_stress - 0.18)·dt'],
+              ['Ultradian freq', '0.05 Hz (20 s cycle)'],
+              ['Intero → THAL', isV11 ? 'ON (3 channels, v1.1+)' : 'OFF (v1.0)']
+            ]
+          },
+          {
+            id: 'c7',
+            num: '7',
+            name: isV20 ? 'Immune Safe-Mode, Interleaved NREM, Asym. SHY & Pruning' : 'Immune Safe-Mode, Process S×C Sleep, SHY & C1q Pruning',
+            short: isV20 ? '7. Interleaved Sleep' : '7. Immune & Sleep SHY',
+            color: '#14b8a6',
+            timescale: '0.5 s EMA · 150 s Day · 7 s Sleep',
+            nodes: ['WORLD', 'B0B_IMM', 'B0B_SLEEP', 'B2', 'B4', 'B5'],
+            pyLine: '#L712-L1055',
+            summary: isV20
+              ? 'B0B_IMM latches sickness safe-mode from physical damage & excess strain. B0B_SLEEP enters 5 s NREM (archive replay + 12-episode interleaved B5_LTM consolidation + asymmetric SHY 3.4× faster on W_d2 + 1.2% G_m decay + recent-use C1q pruning) and 2 s zero-NE REM (blending both bias & G_m).'
+              : (isV12
+                ? 'B0B_SLEEP upgrades NREM maintenance with asymmetric SHY (α_D1 = 1-0.025f, α_D2 = 1-0.085f = 3.4× faster on W_d2), recent-use C1q pruning (protecting 2P cardinal anchors), and diversity-guarded REM recombination (d_sep).'
+                : 'B0B_IMM integrates physical damage and excess actuator strain into a hysteretic sickness latch. B0B_SLEEP tracks Process S × Process C, entering 5 s NREM (archive replay + symmetric SHY + C1q slot pruning) and 2 s zero-NE REM recombination with motor atonia u_t = 0.'),
+            eqs: [
+              { lbl: 'Immune Sickness & Hysteretic Safe-Mode (B0B_IMM)', tex: '\\text{sick}^* = \\text{clip}\\!\\big(2.2\\,\\bar{d} + 1.5(\\bar{\\sigma} - \\sigma_{\\text{base}} - 0.18)_+, 0, 1\\big), \\quad \\text{ON} > 0.45,\\; \\text{OFF} < 0.20' },
+              { lbl: 'Two-Process Sleep Pressure (Process S × Circadian C)', tex: 'C = \\tfrac{1}{2}(1 - \\sin(2\\pi\\phi_{\\text{circ}})), \\quad \\Delta S = (0.0052 + 0.012\\,\\text{sick})dt + 0.020\\,\\text{burn}_t, \\quad S + 0.24\\,C \\ge 0.95' },
+              ...(isV20 ? [
+                { lbl: 'v2.0 Interleaved NREM B5_LTM Replay (≤ 12 strided episodes)', tex: '\\Delta w_{\\text{val}} = 0.025\\,(v_{\\text{err}})_+\\,\\psi_e, \\quad \\Delta w_{D1,m_e} = 0.032\\,(v_{\\text{err}})_+\\,\\phi_e \\quad (\\text{stride} = \\max(1, \\lfloor |\\text{LTM}|/12 \\rfloor))', cls: 'v20-highlight' }
+              ] : []),
+              {
+                lbl: isV12 ? 'v1.2+ Asymmetric SHY Downscaling' + (isV20 ? ' + G_m Decay' : '') : 'v1.0/v1.1 Symmetric SHY Downscaling',
+                tex: isV20
+                  ? '\\alpha_{D1} = 1 - 0.025\\,f_{\\text{SHY}}, \\quad \\alpha_{D2} = 1 - 0.085\\,f_{\\text{SHY}}, \\quad \\alpha_G = 1 - 0.012\\,f_{\\text{SHY}}'
+                  : (isV12
+                    ? '\\alpha_{D1} = 1 - 0.025\\,f_{\\text{SHY}}, \\quad \\alpha_{D2} = 1 - 0.085\\,f_{\\text{SHY}} \\quad (3.4\\times\\text{ faster } W_{D2}\\text{ clearance})'
+                    : 'f_{\\text{SHY}} = \\text{clip}\\!\\left(\\frac{\\Sigma\\,\\text{burn}_{\\text{wake}}}{12}, 0, 1\\right), \\quad \\alpha_{\\text{SHY}} = 1 - 0.035\\,f_{\\text{SHY}}, \\quad w \\leftarrow \\alpha_{\\text{SHY}}\\,w'),
+                cls: isV20 ? 'v20-highlight' : (isV12 ? 'ver-highlight' : '')
+              },
+              {
+                lbl: isV12 ? 'v1.2+ Active Recent-Use C1q Pruning (j ≥ 2P) & REM' + (isV20 ? ' G_m Blend' : ' d_sep') : 'v1.0/v1.1 Microglial C1q Pruning & Zero-NE REM',
+                tex: isV20
+                  ? '\\text{Prune } j \\ge 2P\\text{ if } U_j < 0.22 \\land r_j < 0.12; \\quad G_{\\text{weak}}^{\\text{REM}} = 0.45(G_a + G_b)'
+                  : (isV12
+                    ? '\\text{Prune } j \\ge 2P\\text{ if } U_j < 0.22 \\land r_j < 0.12 \\; (r_j \\leftarrow 0.84\\,r_j\\text{/NREM}); \\quad \\text{REM requires } d_{\\min} \\ge d_{\\text{sep}}'
+                    : '\\text{Prune } j_{\\min}\\text{ if } U_j < 0.13 \\land \\text{uses}_j < 20; \\quad g_{\\text{weak}}^{\\text{REM}} = \\text{norm}\\!\\left(\\tfrac{g_1 + g_2}{2} + \\mathcal{U}[-0.18,0.18]^P\\right)'),
+                cls: isV20 ? 'v20-highlight' : (isV12 ? 'ver-highlight' : '')
+              }
+            ],
+            params: [
+              ['NREM / REM dur.', '5.0 s / 2.0 s (u_t = 0)'],
+              ['SHY D1 / D2', isV12 ? '2.5% / 8.5% (3.4× D2)' : '3.5% / 3.5% (symmetric)'],
+              ...(isV20 ? [['Interleaved LTM', '≤ 12 strided ep / NREM'], ['SHY on G_m', '1 - 0.012 · f_SHY']] : []),
+              ['C1q trigger', isV12 ? 'U<0.22 ∧ recent<0.12 (j≥2P)' : 'U<0.13 ∧ uses<20'],
+              ['Sentry wake', '(V>0.10 ∧ E_f<0.72) ∨ pain>0.10'],
+              ['REM amines', 'NE = 0.0, ACh = 0.85']
+            ]
+          },
+          {
+            id: 'c8',
+            num: '8',
+            name: 'Optional Async Cortex Slot (Reserved · B6 = None)',
+            short: '8. Optional Cortex (None)',
+            color: '#3b82f6',
+            timescale: 'Unimplemented (INV-06)',
+            nodes: ['B6', 'THAL', 'B4', 'B5'],
+            pyLine: '#L14-L16',
+            summary: 'Per Invariant INV-06, Block 6 remains strictly optional and unimplemented (B6 = None) across MVPFullOrganism v1.0–v2.0. Blocks 0–5 + THAL run 100% standalone. Reserved for future bidirectional forward+reverse planning / Successor Representation maps (v2.1/v3.0).',
+            eqs: [
+              { lbl: `Current Implementation Status (MVP-Full v${ver})`, tex: '\\mathcal{B}_6 \\equiv \\varnothing \\quad (\\text{zero cortex parameters; Blocks } 0\\text{--}5 + \\text{THAL standalone})' },
+              { lbl: 'Reserved Future Interface Hooks (Bidirectional SR / Covert MPC)', tex: '\\text{Wake trigger: } NE > \\theta_{\\text{wake}}, \\quad \\tilde{Q}_j \\mathrel{+}= b^{\\text{cortex}}_j(z_t), \\quad M(\\psi_t) \\leftarrow M(\\psi_t) + \\eta(\\psi_t + \\gamma M(\\psi_{t+1}) - M(\\psi_t))' }
+            ],
+            params: [
+              ['Status in code', 'B6 = None (INV-06)'],
+              ['Standalone viability', '100% (Blocks 0–5 + THAL)'],
+              ['Next frontier', 'Bidirectional SR / phase reversal']
+            ]
+          }
+        ];
+      }
 
       // =========================================================================
-      // 2. MATHEMATICAL SYSTEM BLOCKS (Exact Equations inside 1680x1152 Grid)
+      // 2. VERSION-AWARE MATHEMATICAL SYSTEM BLOCKS
       // =========================================================================
-      function getNodes(v11) {
+      function getNodes(ver, circuits) {
+        const { isV11, isV12, isV20 } = vFlags(ver);
         return {
           B0B_SLEEP: {
             x: 44, y: 56, w: 400, h: 122,
             accent: '#14b8a6', dashed: false,
-            tag: 'BLOCK 0B-2 · SLEEP FLIP-FLOP & SHY',
+            tag: isV20 ? 'BLOCK 0B-2 · SLEEP & INTERLEAVED LTM [v2.0]' : (isV12 ? 'BLOCK 0B-2 · ASYM. SHY & C1q [v1.2]' : 'BLOCK 0B-2 · SLEEP FLIP-FLOP & SHY'),
             title: 'Process S×C · NREM (5 s) → REM (2 s)',
-            lines: [
+            lines: isV20 ? [
+              'S+0.24C≥0.95 → u_t=0; Archive + 12-ep Interleaved B5_LTM',
+              'Asym SHY: D1×(1-.025f), D2×(1-.085f), G_m×(1-.012f)',
+              'C1q: j≥2P U<.22 ∧ r<.12; REM d_sep + G_wk=0.45(G_a+G_b)'
+            ] : (isV12 ? [
+              'S += (0.0052+0.012sick)dt+0.02burn; S+0.24C≥0.95 → u_t=0',
+              'Asym SHY: D1×(1-0.025f), D2×(1-0.085f) [3.4× W_d2!]',
+              'C1q: j≥2P U<0.22 ∧ recent<0.12 (r*=0.84); REM d_sep'
+            ] : [
               'S += (0.0052 + 0.012·sick)dt + 0.02·burn; C=½(1-sin2πφ)',
               'Trigger: S + 0.24·C ≥ 0.95 → u_t=0 (sentry wakes)',
               'SHY: w *= 1-0.035·f_SHY; C1q prune U<0.13; REM mid(g1,g2)'
-            ],
+            ]),
             timescale: '150 s Day · 5 s NREM / 2 s REM',
             circuits: ['c7'],
-            pyLine: '#L602-L725',
-            desc: 'Hysteretic two-process sleep switch with motor atonia (u_t = 0), passive sensory sentry, archived SWR replay, activity-dependent synaptic downscaling (SHY), C1q/C3 weak-slot recycling, and zero-NE REM target recombination.',
-            eqs: CIRCUITS[6].eqs(v11).slice(1),
-            params: CIRCUITS[6].params(v11)
+            pyLine: '#L798-L1055',
+            desc: circuits[6].summary,
+            eqs: circuits[6].eqs.slice(1),
+            params: circuits[6].params
           },
           B6: {
             x: 544, y: 56, w: 548, h: 122,
             accent: '#3b82f6', dashed: true,
             tag: 'BLOCK 6 · OPTIONAL ASYNC CORTEX (INV-06)',
-            title: 'B6 = None in MVP-Full v1.0 / v1.1 (Reserved Slot)',
+            title: `B6 = None in MVP-Full v${ver} (Reserved Slot)`,
             lines: [
               'Currently unimplemented — Blocks 0–5 + THAL run 100% standalone',
               'Reserved hooks: NE wake-on-surprise, top-down Q_j bias, covert MPC',
-              'Open bridge: relational cognitive map + persistent option latch'
+              'Open bridge: Bidirectional forward+reverse SR maps for D4 L2 / reversal'
             ],
             timescale: 'Optional / Unimplemented',
             circuits: ['c8', 'c4'],
             pyLine: '#L14-L16',
-            desc: 'Reserved architectural slot for an asynchronous semantic advisor / world model (JEPA, VLM, or relational planner). Zero lines of Block 6 code run inside MVPFullOrganism v1.0 or v1.1.',
-            eqs: CIRCUITS[7].eqs(v11),
-            params: CIRCUITS[7].params(v11)
+            desc: circuits[7].summary,
+            eqs: circuits[7].eqs,
+            params: circuits[7].params
           },
           B5: {
             x: 1214, y: 56, w: 400, h: 122,
             accent: '#a855f7', dashed: false,
-            tag: 'BLOCK 5 · SILENT-TAG & REVERSE SWR',
-            title: 'Episodic Buffer (cap 120) & Schultz-RPE Replay',
-            lines: [
+            tag: isV20 ? 'BLOCK 5 · 192-EP B5_LTM & SWR [v2.0]' : 'BLOCK 5 · SILENT-TAG & REVERSE SWR',
+            title: isV20 ? 'B5_LTM Reconsolidation + Reverse SWR' : 'Episodic Buffer (cap 120) & Schultz-RPE Replay',
+            lines: isV20 ? [
+              'SWR (≤56): γ=.91+.05·5HT; updates w_val, w_D1 & G_m (lr .04)',
+              'LTM(192): dot>.84 → Q_epi≤.32 (1.25× seq); merge dot>.96',
+              'Reconsol: +0.03 win | ×0.84 fail/stag>1.5s | ×0.75 IOR (<.12)'
+            ] : [
               'tag ← tag·exp(-dt/24) [drop ≤0.03]; γ_SWR = 0.91+0.05·5HT',
               'a_t>0.02 → rev. walk (≤56): T_0=clip(4.2a_t,0.65,2)',
               'Δw_val=0.14·eff·v_err·ψ; Δw_D1=0.07·(v_err)+·K·φ'
             ],
-            timescale: 'τ_tag = 24 s · Instant Burst',
+            timescale: isV20 ? '24 s SWR · Cross-Day LTM' : 'τ_tag = 24 s · Instant Burst',
             circuits: ['c5', 'c4', 'c7', 'c8'],
-            pyLine: '#L1296-L1358',
-            desc: 'Cheaply stores silent-tagged trajectory tuples at 8.3 Hz without modifying LTM. On verified Neuropod caloric absorption (a_t > 0.02), fires an immediate reverse-order SWR sweep updating both w_val and population-coded w_D1, archives up to 16 steps for NREM, and flushes short traces.',
-            eqs: CIRCUITS[4].eqs(v11),
-            params: CIRCUITS[4].params(v11)
+            pyLine: isV20 ? '#L1273-L1408' : '#L2258-L2356',
+            desc: circuits[4].summary,
+            eqs: circuits[4].eqs,
+            params: circuits[4].params
           },
           B0B_IMM: {
             x: 44, y: 296, w: 400, h: 136,
@@ -1017,9 +1275,9 @@
             ],
             timescale: '60 Hz · τ = 0.5–25 s',
             circuits: ['c7'],
-            pyLine: '#L516-L528',
+            pyLine: '#L712-L725',
             desc: 'Monitors physical body damage and sustained actuator strain above a slow 25 s baseline. Crossing sick > 0.45 engages a hysteretic safe-mode that throttles power ceiling (×0.62) and exploration NE (×0.55) until recovery below 0.20.',
-            eqs: [CIRCUITS[6].eqs(v11)[0]],
+            eqs: [circuits[6].eqs[0]],
             params: [
               ['τ_damage / τ_strain', '0.8 s / 0.5 s'],
               ['τ_strain_base', '25.0 s (init 0.08)'],
@@ -1031,9 +1289,16 @@
           THAL: {
             x: 544, y: 296, w: 320, h: 136,
             accent: '#3b82f6', dashed: false,
-            tag: v11 ? 'THALAMUS · v1.1 (d_z = 2K+|Π|+P+4)' : 'THALAMUS · v1.0 (d_z = 2K+|Π|+P+1)',
-            title: 'TRN Precision Gate & Contrast z_t',
-            lines: v11 ? [
+            tag: isV20
+              ? 'THALAMUS · v2.0 (d_z = 5K+|Π|+P+4+N)'
+              : (isV11 ? `THALAMUS · v${ver} (d_z = 2K+|Π|+P+4)` : 'THALAMUS · v1.0 (d_z = 2K+|Π|+P+1)'),
+            title: isV20 ? 'TRN Gate + Multi-Scale WM z_t' : 'TRN Precision Gate & Contrast z_t',
+            lines: isV20 ? [
+              'g_TRN=0.78+0.32ACh; stride |Π_c|≤18 coact pairs',
+              's_mem2s(.30), s_mem10s(.18), Δ_mem=tanh(4.2Δ)(.38)',
+              'mode_recency(τ=3.5s) × 0.22/√max(1,N/8)',
+              '+ [s_fast, ds, p, pain̄, 3×B0A intero] (V zero-lag!)'
+            ] : (isV11 ? [
               'g_TRN = 0.78 + 0.32·ACh; |Π_c| ≤ 12 pairs',
               'z = [0.32tanh(2.2s), 0.85ds, 1.25c_ij·coact]·g',
               'coact = 4|s_i||s_j| / (|s_i|+|s_j|+0.02)²',
@@ -1043,32 +1308,55 @@
               'c_ij = tanh(18(s_i-s_j) / (|s_i|+|s_j|+0.012))',
               'z = [0.32tanh(2.2s), 0.85ds, 1.25c_ij]·g_TRN',
               '+ [0.18tanh(1.2p), tanh(3pain̄)]  (no intero)'
-            ],
-            timescale: '60 Hz Precision Routing',
-            circuits: ['c2', 'c4', 'c8'],
-            pyLine: '#L844-L872',
-            desc: v11
-              ? 'Constructs the TRN-precision-gated state vector z_t combining fast sensors, CheR/CheB derivatives, co-activity-gated bilateral contrasts (first 12 lexicographic pairs), proprioception, pain EMA, and 3 interoceptive energy/scarcity signals from B0A.'
-              : 'Constructs the TRN-precision-gated state vector z_t combining fast sensors, CheR/CheB derivatives, bilateral contrasts (first 12 pairs, ungated), proprioception, and pain EMA.',
+            ]),
+            timescale: '60 Hz Precision & WM Routing',
+            circuits: isV11 ? ['c2', 'c4', 'c6', 'c8'] : ['c2', 'c4', 'c8'],
+            pyLine: '#L1410-L1447',
+            desc: isV20
+              ? 'Builds TRN-precision-gated z_t combining fast sensors, derivatives, up to 18 stride-interleaved co-activity contrasts, proprioception, pain, 3 B0A interoceptive signals, 2 s & 10 s leaky sensor traces, Δ_mem event contrast, and dimension-normalized 3.5 s active-mode recency.'
+              : (isV11
+                ? 'Constructs TRN-precision-gated z_t combining fast sensors, CheR/CheB derivatives, co-activity-gated bilateral contrasts (first 12 pairs), proprioception, pain EMA, and 3 interoceptive energy/scarcity signals from B0A.'
+                : 'Constructs TRN-precision-gated z_t combining fast sensors, CheR/CheB derivatives, ungated bilateral contrasts (first 12 pairs), proprioception, and pain EMA.'),
             eqs: [
               { lbl: 'TRN ACh Precision Gain & Sensory Channels', tex: 'g_{\\text{TRN}} = 0.78 + 0.32\\,ACh, \\quad z^{(s)} = [0.32\\tanh(2.2 s_{\\text{fast}}),\\; 0.85\\,ds]\\cdot g_{\\text{TRN}}' },
-              { lbl: v11 ? 'v1.1 Co-Activity-Gated Pairwise Contrast (≤ 12 pairs)' : 'v1.0 Bilateral Pairwise Contrast (≤ 12 pairs)', tex: v11 ? 'c_{ij} = \\tanh\\!\\left(\\frac{18(s_i - s_j)}{|s_i|+|s_j|+0.012}\\right) \\cdot \\frac{4|s_i||s_j|}{(|s_i|+|s_j|+0.02)^2}' : 'c_{ij} = \\tanh\\!\\left(\\frac{18(s_i - s_j)}{|s_i|+|s_j|+0.012}\\right)', v11 },
-              ...(v11 ? [{ lbl: 'v1.1 Interoceptive Projection (Paper 13 §5.1)', tex: 'z^{\\text{int}} = \\big[0.55\\tanh(3(h^*-E_f)),\\; 0.35\\tanh(2(E_s-0.5)),\\; 0.35\\tanh(1.5(M_{\\text{scarc}}-1))\\big]', v11: true }] : [])
+              {
+                lbl: isV20 ? 'v2.0 Stride-Interleaved Co-Activity Contrast (≤ 18 pairs)' : (isV11 ? 'v1.1 Co-Activity-Gated Pairwise Contrast (≤ 12 pairs)' : 'v1.0 Bilateral Pairwise Contrast (≤ 12 pairs)'),
+                tex: isV11 ? 'c_{ij} = \\tanh\\!\\left(\\frac{18(s_i - s_j)}{|s_i|+|s_j|+0.012}\\right) \\cdot \\frac{4|s_i||s_j|}{(|s_i|+|s_j|+0.02)^2}' : 'c_{ij} = \\tanh\\!\\left(\\frac{18(s_i - s_j)}{|s_i|+|s_j|+0.012}\\right)',
+                cls: isV20 ? 'v20-highlight' : (isV11 && !isV12 ? 'ver-highlight' : '')
+              },
+              ...(isV11 ? [{ lbl: 'v1.1+ Interoceptive Projection (B0A → THAL)', tex: 'z^{\\text{int}} = \\big[0.55\\tanh(3(h^*-E_f)),\\; 0.35\\tanh(2(E_s-0.5)),\\; 0.35\\tanh(1.5(M_{\\text{scarc}}-1))\\big]' }] : []),
+              ...(isV20 ? [
+                { lbl: 'v2.0 Multi-Scale Working Memory & Dim-Normalized Mode Recency', tex: 'z^{\\text{WM}} = \\Big[0.30\\tanh(2.2\\bar{s}_{2\\text{s}}),\\; 0.18\\tanh(2.2\\bar{s}_{10\\text{s}}),\\; 0.38\\Delta_{\\text{mem}},\\; \\frac{0.22}{\\sqrt{\\max(1, N/8)}}\\bar{m}_{3.5\\text{s}}\\Big]', cls: 'v20-highlight' }
+              ] : [])
             ],
             params: [
-              ['Contrast pair cap', 'first 12 pairs (i < j)'],
-              ['K=7 pair #1 / #12', '(0,1) / (2,3) — Option B!'],
-              ['d_z (M=4,K=7,P=4)', v11 ? '34' : '31'],
-              ['d_z (M=2,K=2,P=2)', v11 ? '11' : '8'],
-              ['Proprio / Pain', '0.18·tanh(1.2p), tanh(3pain̄)']
+              ['Contrast pairs', isV20 ? '≤ 18 stride-interleaved' : '≤ 12 lexicographic (i<j)'],
+              ['d_z (Demo 05: 2,4,2)', isV20 ? '44' : (isV11 ? '20' : '17')],
+              ['d_z (Demo 04: 4,7,4)', isV20 ? '85' : (isV11 ? '34' : '31')],
+              ['d_z (Demo 06: 7,14,7)', isV20 ? '137' : (isV11 ? '51' : '48')],
+              ['Working memory', isV20 ? '2 s, 10 s, Δ_mem, 3.5 s rec.' : 'None (instantaneous only)']
             ]
           },
           B4: {
             x: 984, y: 296, w: 630, h: 136,
             accent: '#22c55e', dashed: false,
-            tag: v11 ? 'BLOCK 4 · SPARSE EXPANSION, CRITIC & D1/D2 (v1.1 · N≤32)' : 'BLOCK 4 · SPARSE EXPANSION, CRITIC & D1/D2 (v1.0 · N=4P)',
-            title: 'φ_t ∈ ℝ^{d_z+48} · V(ψ_t) · 3-Factor Opponency · WTM',
-            lines: v11 ? [
+            tag: isV20
+              ? 'BLOCK 4 · OPTION LATCH, IOR & ZERO-LAG V [v2.0 · O(P) N≤38]'
+              : (isV12 ? 'BLOCK 4 · HYGIENE-GUARDED D1/D2 [v1.2 · N≤32]' : (isV11 ? 'BLOCK 4 · SPARSE EXPANSION & D1/D2 [v1.1 · N≤32]' : 'BLOCK 4 · SPARSE EXPANSION & D1/D2 [v1.0 · N=4P]')),
+            title: isV20
+              ? 'φ_t ∈ ℝ^{d_z+48} · V(s_fast) · U-Latch · Two-Tier IOR · MOSAIC b̄'
+              : 'φ_t ∈ ℝ^{d_z+48} · V(ψ_t) · 3-Factor Opponency · WTM',
+            lines: isV20 ? [
+              'O(P) 4-quad modes (12/18/24/38); zero-lag V = w_val^⊤[ψ_k, ψ_iψ_j] (≤36 pairs)',
+              'T_dwell = clip((1-γ)0.88 + γ(0.16+0.34·g_mat), 0.16, 0.92s); ‖w_D1‖≤2.8, ‖w_D2‖≤1.9',
+              'Tier1(0-IOR): DA<-.10 | Δ_mem>.50 || Tier2(IOR): pain(+.3) / 6-tick STN(+.2) [τ=1.8s]',
+              'Q̃_j = z_Q + Q_epi - .72f_j - .60·IOR_j + .18(1-f)I; b̄_t = top-3 softmax(β=4+5conf)'
+            ] : (isV12 ? [
+              'φ_t = [0.55z_t; 0.62tanh(‖z‖)TopK10]; V = w_val^⊤[ψ_k, ψ_iψ_j] (≤28d); ‖w_D2‖≤1.90',
+              'Anchor guard ‖g-g⁰‖≤0.26 (j<2P) + diversity guard d_sep (0.46 if P>2 else 0.28)',
+              'Q̃_j = z_Q - 0.85f_j + 0.12(1-f_j*)I(ΔV>0.002); σ_noise × √(ln 12 / ln N)',
+              'dwell ∈ [0.13, 1.12s]; STN DA < -0.06; g_WTM = top-3 softmax(β·score)'
+            ] : (isV11 ? [
               'φ_t = [0.55z_t; 0.62tanh(‖z‖)·TopK10(ReLU(R[z;0.2]))]; V = w_val^⊤[ψ_k, ψ_iψ_j] (≤28d)',
               'e_j ← e^{-Δt/0.14}e_j + K(j,j*)φ; c_BF = 1-0.58·clip(SWR/65); η = 0.16·c_BF·ACh',
               'DA>0: w_D1+=η·DA·e, w_D2*=0.992 | DA<0: w_D2+=0.85η|DA|e, w_D1*=0.994; w_val*=e^{-Δt|ψ|/240}',
@@ -1078,13 +1366,13 @@
               'e_j ← e^{-Δt/0.14}e_j + K(j,j*)φ; c_BF = 1-0.58·clip(SWR/65); η = 0.16·c_BF·ACh',
               'DA>0: w_D1+=η·DA·e, w_D2*=0.992 | DA<0: w_D2+=0.85η|DA|e, w_D1*=0.994; w_val*=e^{-Δt|ψ|/900}',
               'Q̃_j=(Q_j-Q̄)/√(Var+0.09)-0.85f_j; dwell∈[0.12,1.2s]; g_WTM = top-3 softmax(β·score)'
-            ],
-            timescale: '8.3 Hz (Δt_sel = 0.12 s)',
+            ])),
+            timescale: isV20 ? '1–2 Hz Latched · 8.3 Hz Eval' : '8.3 Hz (Δt_sel = 0.12 s)',
             circuits: ['c2', 'c4', 'c5', 'c6', 'c7', 'c8'],
-            pyLine: '#L1050-L1295',
-            desc: 'Core habit & action-selection engine running at ~8.3 Hz (interrupted early by STN on pain or DA < -0.05). Combines direct + sparse TopK-10 state features, sensory-level potential critic V(ψ) with cue-gated Rescorla-Wagner extinction, Benna-Fusi metaplastic D1/D2 updates, Turrigiano norm caps, and top-3 softmax WTM motor chord blending.',
-            eqs: CIRCUITS[1].eqs(v11),
-            params: CIRCUITS[1].params(v11)
+            pyLine: '#L1588-L2257',
+            desc: circuits[1].summary,
+            eqs: circuits[1].eqs,
+            params: circuits[1].params
           },
           B0A: {
             x: 44, y: 552, w: 416, h: 154,
@@ -1099,10 +1387,10 @@
             ],
             timescale: '60 Hz · τ_h* = 60 s · Multi-Day E_s',
             circuits: ['c6'],
-            pyLine: '#L530-L600',
-            desc: 'Maintains fast glucose (E_f) and 6× slow adipose reserves (E_s), enforces Neuropod anti-reward-hack verification (INV-05), integrates slow ecological regimes into multiplicative gland masses (M_scarcity, M_stress), shifts rheostatic setpoint h*, and bounds actuator power via P_cap.',
-            eqs: CIRCUITS[5].eqs(v11),
-            params: CIRCUITS[5].params(v11)
+            pyLine: '#L726-L796',
+            desc: circuits[5].summary,
+            eqs: circuits[5].eqs,
+            params: circuits[5].params
           },
           B2: {
             x: 572, y: 552, w: 448, h: 154,
@@ -1117,35 +1405,43 @@
             ],
             timescale: '60 Hz CBF · 8.3 Hz TD',
             circuits: ['c3', 'c2', 'c6', 'c7'],
-            pyLine: '#L910-L942',
-            desc: 'Converts bodily deficits and verified Neuropod caloric intake into survival drive D(h), executes a hardwired 0.36 s recoil barrier on acute pain > 0.08, and computes the adaptive-gain Tobler/Niv advantage signal δ_TD plus anti-spin LC curiosity.',
-            eqs: CIRCUITS[2].eqs(v11),
-            params: CIRCUITS[2].params(v11)
+            pyLine: '#L1484-L1516',
+            desc: circuits[2].summary,
+            eqs: circuits[2].eqs,
+            params: circuits[2].params
           },
           B3: {
             x: 1140, y: 552, w: 474, h: 154,
             accent: '#f59e0b', dashed: false,
-            tag: 'BLOCK 3 · 4-RAIL PLASTIC MODULATORS',
+            tag: isV12 ? 'BLOCK 3 · 4-RAIL MODULATORS [v1.2+ STRESS CAP]' : 'BLOCK 3 · 4-RAIL PLASTIC MODULATORS',
             title: 'DA (S) · NE (U) · ACh (Inv-U) · 5-HT (W)',
             lines: [
               'DA = clip(δ_TD·(0.85 + 0.45·σ_S(H·M_sc·g_S))·u_ult, -2.5, 2.5)',
-              'NE = clip((0.12 + bore + frust + vol + 0.25p)·m_s·(0.85+.2M_st))',
+              isV12 ? 'NE = clip((.12+bore+frust≤.64+vol+.25p)·m_s(.85+.2min(1.35,M_st)), .05, .94)' : 'NE = clip((0.12 + bore + frust≤.68 + vol + 0.25p)·m_s·(0.85+.2M_st))',
               'ACh = clip((0.32 + 0.68·exp(-(surp̄-0.30)²/0.16))·u_ult, .2, 1)',
               '5HT = clip(0.62 - d_W·exp(-(H-0.35)²/0.04) + 0.2(1-sick))'
             ],
             timescale: '60 Hz + Slow Meta-Plasticity',
             circuits: ['c4', 'c3', 'c6'],
-            pyLine: '#L944-L993',
-            desc: 'Four global scalar broadcast rails shaped by nonlinear S, U, Inverted-U, and W curves modulated by gland masses and 0.05 Hz ultradian carrier u_ult. Breakthroughs (DA > 0.30) slowly shift curve parameters g_S (+0.002) and d_W (+0.006).',
-            eqs: CIRCUITS[3].eqs(v11),
-            params: CIRCUITS[3].params(v11)
+            pyLine: '#L1518-L1574',
+            desc: circuits[3].summary,
+            eqs: circuits[3].eqs,
+            params: circuits[3].params
           },
           B1_ACT: {
             x: 204, y: 864, w: 604, h: 118,
             accent: '#06b6d4', dashed: false,
-            tag: v11 ? 'BLOCK 1a · RLS MOTOR MODEL & CPG (v1.1 WINDUP GUARD)' : 'BLOCK 1a · RLS MOTOR MODEL & CPG (v1.0)',
-            title: 'W_mot ∈ ℝ^{M×P} · Tikhonov Inverse · CPG Blend',
-            lines: v11 ? [
+            tag: isV20
+              ? 'BLOCK 1a · 60 Hz MOSAIC G_m + OU + RLS [v2.0]'
+              : (isV11 ? `BLOCK 1a · RLS MOTOR MODEL & CPG [v${ver} GUARD]` : 'BLOCK 1a · RLS MOTOR MODEL & CPG [v1.0]'),
+            title: isV20
+              ? 'g_m(ψ_ref) = .95tanh(1.25b̄ + .65tanh(G_mψ)) + ξ_t → W_mot⁻¹'
+              : 'W_mot ∈ ℝ^{M×P} · Tikhonov Inverse · CPG Blend',
+            lines: isV20 ? [
+              '60 Hz MOSAIC G_m (‖G_m‖_F≤1.15) + OU ξ_t (τ=0.20s, σ∈[.025,.22]) → z_ξ 3-factor',
+              'RLS(λ=0.988, 98/2 guard): u_goal = (W_mot W_mot^⊤ + 0.07·I)^{-1} W_mot g_cmd',
+              'u_t = clip((c_mot·u_goal + [(1-0.96c_mot)0.85 + (0.2-0.17c_pol)NE]·sinθ)·P_cap, -1, 1)'
+            ] : (isV11 ? [
               'RLS(λ=0.988): p_t ≈ W_mot^⊤ u_{t-1} [98/2 guard if c_mot>0.95 & e_m<0.22]',
               'u_goal = (W_mot W_mot^⊤ + 0.07·I_M)^{-1} W_mot g_WTM; c_mot = clip(‖W_mot‖_F/0.55)',
               'u_t = clip((c_mot·u_goal + [(1-0.96c_mot)0.85 + (0.2-0.17c_pol)NE]·sinθ)·P_cap, -1, 1)'
@@ -1153,59 +1449,69 @@
               'RLS(λ=0.988): p_t ≈ W_mot^⊤ u_{t-1} [active if ‖u‖²>1e-4 & pain<0.05]',
               'u_goal = (W_mot W_mot^⊤ + 0.07·I_M)^{-1} W_mot g_WTM; c_mot = clip(‖W_mot‖_F/0.55)',
               'u_t = clip((c_mot·u_goal + [(1-0.96c_mot)0.85 + (0.2-0.17c_pol)NE]·sinθ)·P_cap, -1, 1)'
-            ],
+            ]),
             timescale: '60 Hz Closed-Loop Control',
             circuits: ['c1', 'c2', 'c3', 'c4', 'c6'],
-            pyLine: '#L1395-L1436',
-            desc: 'Learns an online linear mapping from raw actuator commands u_{t-1} to body-frame proprioception p_t with zero oracle knowledge, then solves a damped M×M linear system via Gaussian elimination to realize B4 target setpoints g_WTM.',
-            eqs: [CIRCUITS[0].eqs(v11)[1], ...(v11 ? [CIRCUITS[0].eqs(v11)[2]] : []), CIRCUITS[0].eqs(v11)[CIRCUITS[0].eqs(v11).length - 1]],
-            params: CIRCUITS[0].params(v11)
+            pyLine: isV20 ? '#L1207-L1272' : '#L2398-L2438',
+            desc: circuits[0].summary,
+            eqs: circuits[0].eqs.slice(1),
+            params: circuits[0].params
           },
           B1_SENS: {
             x: 872, y: 864, w: 604, h: 118,
             accent: '#06b6d4', dashed: false,
-            tag: 'BLOCK 1b · INTEGRAL ADAPTATION & SENSORY RLS',
-            title: 's_fast (0.07 s) · s_base (2.2 s) · W_sens ∈ ℝ^{M×K}',
-            lines: [
+            tag: isV20 ? 'BLOCK 1b · ADAPTATION, LEAKY TRACES & ψ_ref [v2.0]' : 'BLOCK 1b · INTEGRAL ADAPTATION & SENSORY RLS',
+            title: isV20
+              ? 's_fast · s_base · s_mem(2s/10s) · Δ_mem · ψ_ref · W_sens'
+              : 's_fast (0.07 s) · s_base (2.2 s) · W_sens ∈ ℝ^{M×K}',
+            lines: isV20 ? [
+              's_fast(0.07s), s_base(2.2s), s_mem_med(2.0s), s_mem_slow(10.0s)',
+              'Δ_mem = tanh(4.2(s_fast-s_mem_med)); ψ_ref = clip_L2≤2[ds, c_ij·coact, Δ_mem]',
+              'RLS(λ=0.992): Δs_t ≈ W_sens^⊤ u_{t-1} → e_s = RMSE(Δs_t - W_sens^⊤ u_{t-1})'
+            ] : [
               's_fast ← EMA(s_t, τ=0.07s); s_base ← EMA(s_fast, τ=2.20s)',
               'ds_k = tanh(8·(s_fast,k - s_base,k)); Δs_k = clip((s_fast - s_prev)/dt, -3, 3)',
               'RLS(λ=0.992): Δs_t ≈ W_sens^⊤ u_{t-1} → e_s = RMSE(Δs_t - W_sens^⊤ u_{t-1})'
             ],
-            timescale: '60 Hz Transduction & System ID',
+            timescale: '60 Hz Transduction & Traces',
             circuits: ['c1', 'c2', 'c3', 'c4'],
-            pyLine: '#L792-L843',
-            desc: 'Filters raw exteroceptors into fast state s_fast, subtracts a slow 2.2 s CheR/CheB ambient baseline to isolate temporal change ds, and predicts sensory consequences Δs from efference copy u_{t-1} via RLS to emit surprise e_s.',
+            pyLine: '#L1122-L1206',
+            desc: isV20
+              ? 'Filters raw exteroceptors into s_fast, subtracts 2.2 s CheR/CheB baseline ds, maintains 2.0 s and 10.0 s leaky working-memory traces plus Δ_mem event contrast, assembles L2-bounded zero-mean reflex features ψ_ref for B1 MOSAIC, and tracks sensory RLS surprise e_s.'
+              : 'Filters raw exteroceptors into fast state s_fast, subtracts a slow 2.2 s CheR/CheB ambient baseline to isolate temporal change ds, and predicts sensory consequences Δs from efference copy u_{t-1} via RLS to emit surprise e_s.',
             eqs: [
-              CIRCUITS[0].eqs(v11)[0],
+              circuits[0].eqs[0],
+              ...(isV20 ? [{ lbl: 'v2.0 Multi-Scale Leaky Traces & Zero-Mean ψ_ref (‖ψ_ref‖_2 ≤ 2.0)', tex: '\\Delta_{\\text{mem}} = \\tanh(4.2(s_{\\text{fast}} - \\bar{s}_{2\\text{s}})), \\quad \\psi_{\\text{ref}} = \\text{clip}_{L_2\\le 2}[ds,\\; c_{\\text{pairs}}\\odot\\text{coact},\\; \\Delta_{\\text{mem}}]', cls: 'v20-highlight' }] : []),
               { lbl: 'Sensory Efference-Copy RLS Model (λ = 0.992)', tex: '\\Delta s_t \\approx W_{\\text{sens}}^\\top u_{t-1}, \\quad e_s = \\sqrt{\\frac{1}{K}\\|\\Delta s_t - W_{\\text{sens}}^\\top u_{t-1}\\|^2}' }
             ],
             params: [
               ['τ_fast / τ_base', '0.07 s / 2.20 s'],
+              ...(isV20 ? [['τ_med / τ_slow', '2.0 s / 10.0 s'], ['d_ref (2K+|Π_c|)', '14 (D05) · 32 (D04) · 46 (D06)']] : []),
               ['ds gain', 'tanh(8.0 · (s_fast - s_base))'],
-              ['Δs clamp', '[-3.0, +3.0] / s'],
               ['W_sens dim / λ', 'M × K / λ = 0.992'],
-              ['Sleep sentry', 's_fast & V(ψ) run while asleep']
+              ['Sleep sentry', 's_fast, traces & V run asleep']
             ]
           },
           WORLD: {
             x: 180, y: 1054, w: 1320, h: 80,
             accent: '#94a3b8', dashed: false,
-            tag: 'BLACKBOXAGENT BOUNDARY · ZERO ORACLE (INV-01 / INV-02)',
+            tag: 'BLACKBOXAGENT BOUNDARY · ZERO ORACLE (INV-01 / INV-02 / INV-05)',
             title: 'Observation(dt, s∈ℝ^K, p∈ℝ^P, a_t, pain, dmg, str, ϕ_c)  ↔  Action(u_t∈[-1,1]^M)',
             lines: [
-              'Strict opaque wire contract: world never calls inspect(); organism never sees coordinates, targets, or channel semantics'
+              'Strict opaque wire contract across Worlds 01–06 (2-Wheel, Mouse+Jaw, 7-DoF 3-Finger Rig): 0 organism leaks, 0 world leaks, Py↔JS parity < 1e-9'
             ],
             timescale: 'Continuous Blind Physics (dt = 1/60 s)',
             circuits: ['c1', 'c3', 'c6', 'c7'],
-            pyLine: '#L365-L443',
-            desc: 'All test-bench worlds (Demos 01–04.2) communicate exclusively through the opaque BlackBoxAgent proxy defined in organism/INTERFACE.md, enforcing zero-cheat isolation in both Python and JavaScript.',
+            pyLine: '#L487-L592',
+            desc: 'All six test-bench worlds (Demos 01–06) communicate exclusively through the opaque BlackBoxAgent proxy defined in organism/INTERFACE.md, enforcing zero-cheat isolation in both Python and JavaScript.',
             eqs: [
               { lbl: 'Black-Box Step Interface', tex: '\\text{obs}_t = (dt,\\; s_t \\in \\mathbb{R}^K,\\; p_t \\in \\mathbb{R}^P,\\; a_t \\ge 0,\\; \\text{pain}_t,\\; \\text{dmg}_t,\\; \\text{str}_t,\\; \\phi_c) \\;\\longmapsto\\; u_t \\in [-1, 1]^M' }
             ],
             params: [
-              ['Demo 01 Port', 'M=2, K=2, P=2 (v1.0)'],
-              ['Demo 02–04.2 Port', 'M=4, K=7, P=4 (v1.0 / v1.1)'],
-              ['Py ↔ JS Parity', '< 1e-9 (3.0e-13 on Demo 04.2)'],
+              ['Demo 01 / 05 Ports', '(2,2,2) / (2,4,2)'],
+              ['Demo 02–04.3 Port', 'M=4, K=7, P=4'],
+              ['Demo 06 3-Finger', 'M=7, K=14, P=7 (v2.0)'],
+              ['Py ↔ JS Parity', VER_META[ver].parity],
               ['Static Leak Audit', '0 organism / 0 world leaks']
             ]
           }
@@ -1213,134 +1519,151 @@
       }
 
       // =========================================================================
-      // 3. COLLISION-FREE ROUTED EDGES WITH EXACT MATHEMATICAL SIGNALS
+      // 3. VERSION-AWARE MATHEMATICAL EDGES
       // =========================================================================
-      const EDGES = [
-        // --- CIRCUIT 1: Fast Sensorimotor RLS (#06b6d4) ---
-        { c: 'c1', d: 'M 506 982 L 506 1054', bidir: true, label: 'u_t ∈ [-1,1]^M ↔ p_t ∈ ℝ^P', lx: 506, ly: 1020 },
-        { c: 'c1', d: 'M 1174 982 L 1174 1054', bidir: true, label: 's_t ∈ ℝ^K (Exteroception)', lx: 1174, ly: 1020 },
-        { c: 'c1', d: 'M 808 923 L 872 923', bidir: true, dashed: true },
+      function getEdges(ver) {
+        const { isV11, isV12, isV20 } = vFlags(ver);
+        return [
+          { c: 'c1', d: 'M 506 982 L 506 1054', bidir: true, label: 'u_t ∈ [-1,1]^M ↔ p_t ∈ ℝ^P', lx: 506, ly: 1020 },
+          { c: 'c1', d: 'M 1174 982 L 1174 1054', bidir: true, label: 's_t ∈ ℝ^K (Exteroception)', lx: 1174, ly: 1020 },
+          { c: 'c1', d: 'M 808 923 L 872 923', bidir: true, dashed: !isV20, label: isV20 ? 'ψ_ref' : '', lx: 840, ly: 904 },
 
-        // --- CIRCUIT 2: THAL & B4 Action Selection (#22c55e) ---
-        { c: 'c2', d: 'M 1476 914 L 1638 914 L 1638 364 L 1614 364', label: 's_fast → ψ_t', lx: 1584, ly: 760 },
-        { c: 'c2', d: 'M 560 864 L 560 432', label: 'p_t, s_fast, ds', lx: 632, ly: 454 },
-        { c: 'c2', d: 'M 910 864 L 910 746 L 560 746', noArrow: true },
-        { c: 'c2', d: 'M 864 364 L 984 364', label: 'z_t ∈ ℝ^{d_z}', lx: 924, ly: 344 },
-        { c: 'c2', d: 'M 1080 432 L 1080 770 L 430 770 L 430 864', label: 'WTM Target Setpoint g_WTM ∈ [-0.95, 0.95]^P', lx: 856, ly: 768 },
-        { c: 'c2', d: 'M 1018 432 L 1018 488 L 964 488 L 964 552', label: 'V(ψ_t) = w_val^⊤ ψ_t', lx: 954, ly: 486 },
+          { c: 'c2', d: 'M 1476 914 L 1638 914 L 1638 364 L 1614 364', label: isV20 ? 's_fast → ψ_val (0-lag)' : 's_fast → ψ_t', lx: 1580, ly: 760 },
+          { c: 'c2', d: 'M 560 864 L 560 432', label: isV20 ? 'p, s_fast, ds, s_mem, Δ_mem' : 'p_t, s_fast, ds', lx: 650, ly: 454 },
+          { c: 'c2', d: 'M 910 864 L 910 746 L 560 746', noArrow: true },
+          { c: 'c2', d: 'M 864 364 L 984 364', label: 'z_t ∈ ℝ^{d_z}', lx: 924, ly: 344 },
+          { c: 'c2', d: 'M 1080 432 L 1080 770 L 430 770 L 430 864', label: isV20 ? 'Latched Mode m* & Top-3 Bias b̄_t → MOSAIC G_m' : 'WTM Target Setpoint g_WTM ∈ [-0.95, 0.95]^P', lx: 856, ly: 768 },
+          { c: 'c2', d: 'M 1018 432 L 1018 488 L 964 488 L 964 552', label: 'V(ψ_val) = w_val^⊤ ψ_val', lx: 954, ly: 486 },
 
-        // --- CIRCUIT 3: Drive, CBF Recoil & RPE (#ef4444) ---
-        { c: 'c3', d: 'M 840 1054 L 840 706', label: 'pain_t, a_t', lx: 840, ly: 798 },
-        { c: 'c3', d: 'M 730 864 L 730 706', label: 'e_m (Motor RMSE)', lx: 670, ly: 798 },
-        { c: 'c3', d: 'M 980 864 L 980 706', label: 'e_s (Sens RMSE)', lx: 1004, ly: 798 },
-        { c: 'c3', d: 'M 664 706 L 664 812 L 506 812 L 506 864', dashed: true, label: 'u_recoil (0.36s)', lx: 422, ly: 806 },
-        { c: 'c3', d: 'M 1020 628 L 1140 628', label: 'δ_TD, surp, H', lx: 1080, ly: 608 },
+          { c: 'c3', d: 'M 840 1054 L 840 706', label: 'pain_t, a_t', lx: 840, ly: 798 },
+          { c: 'c3', d: 'M 730 864 L 730 706', label: 'e_m (Motor RMSE)', lx: 670, ly: 798 },
+          { c: 'c3', d: 'M 980 864 L 980 706', label: 'e_s (Sens RMSE)', lx: 1004, ly: 798 },
+          { c: 'c3', d: 'M 664 706 L 664 812 L 506 812 L 506 864', dashed: true, label: 'u_recoil (0.36s)', lx: 422, ly: 806 },
+          { c: 'c3', d: 'M 1020 628 L 1140 628', label: 'δ_TD, surp, H', lx: 1080, ly: 608 },
 
-        // --- CIRCUIT 4: 4-Rail Global Neuromodulatory Bus (#f59e0b) ---
-        { c: 'c4', d: 'M 1360 552 L 1360 432', label: 'DA, NE, ACh, 5-HT', lx: 1360, ly: 492 },
-        { c: 'c4', d: 'M 1570 552 L 1570 492 L 1658 492 L 1658 118 L 1614 118', label: '5-HT → γ_SWR', lx: 1598, ly: 214 },
-        { c: 'c4', d: 'M 1220 706 L 1220 798 L 340 798 L 340 864', label: 'NE → cpg_amp', lx: 1220, ly: 798 },
-        { c: 'c4', d: 'M 1196 552 L 1196 456 L 780 456 L 780 432', label: 'g_TRN = 0.78 + 0.32·ACh', lx: 1122, ly: 454 },
-        { c: 'c4', d: 'M 1160 552 L 1160 524 L 916 524 L 916 178', dashed: true, label: 'NE Wake (Reserved)', lx: 916, ly: 204 },
+          { c: 'c4', d: 'M 1360 552 L 1360 432', label: 'DA, NE, ACh, 5-HT', lx: 1360, ly: 492 },
+          { c: 'c4', d: 'M 1570 552 L 1570 492 L 1658 492 L 1658 118 L 1614 118', label: '5-HT → γ_SWR', lx: 1598, ly: 214 },
+          { c: 'c4', d: 'M 1220 706 L 1220 798 L 340 798 L 340 864', label: isV20 ? 'NE → σ_ξ (OU) & cpg_amp' : 'NE → cpg_amp', lx: 1220, ly: 798 },
+          { c: 'c4', d: 'M 1196 552 L 1196 456 L 780 456 L 780 432', label: 'g_TRN = 0.78 + 0.32·ACh', lx: 1122, ly: 454 },
+          { c: 'c4', d: 'M 1160 552 L 1160 524 L 916 524 L 916 178', dashed: true, label: 'NE Wake (Reserved)', lx: 916, ly: 204 },
 
-        // --- CIRCUIT 5: Silent-Tag & Reverse SWR (#a855f7) ---
-        { c: 'c5', d: 'M 1290 296 L 1290 178', label: '(φ, ψ, j*, tag=1, bnd)', lx: 1290, ly: 230 },
-        { c: 'c5', d: 'M 1480 178 L 1480 296', label: 'Reverse SWR Δw_val, Δw_D1', lx: 1474, ly: 266 },
+          { c: 'c5', d: 'M 1290 296 L 1290 178', label: isV20 ? '(φ, ψ, m*, key) + Reconsol.' : '(φ, ψ, j*, tag=1, bnd)', lx: 1290, ly: 230 },
+          { c: 'c5', d: 'M 1480 178 L 1480 296', label: isV20 ? 'SWR (Δw,ΔG) + Q_epi ≤ 0.32' : 'Reverse SWR Δw_val, Δw_D1', lx: 1474, ly: 266 },
 
-        // --- CIRCUIT 6: Endocrine & Metabolic Vault (#ec4899) ---
-        { c: 'c6', d: 'M 250 1054 L 250 1018 L 106 1018 L 106 706', label: 'a_t, ‖u‖² burn', lx: 106, ly: 884 },
-        { c: 'c6', d: 'M 460 598 L 572 598', label: 'E_f, E_s, h*, a_t', lx: 516, ly: 580 },
-        { c: 'c6', d: 'M 572 664 L 460 664', label: 'pain̄, sick', lx: 516, ly: 682 },
-        { c: 'c6', d: 'M 370 706 L 370 726 L 1172 726 L 1172 706', label: 'M_scarcity, M_stress, h*, u_ult (0.05 Hz) [v1.1 → THAL]', lx: 820, ly: 726 },
-        { c: 'c6', d: 'M 252 706 L 252 864', label: 'P_cap ∈ [0.32, 1]', lx: 252, ly: 758 },
+          { c: 'c6', d: 'M 250 1054 L 250 1018 L 106 1018 L 106 706', label: 'a_t, ‖u‖² burn', lx: 106, ly: 884 },
+          { c: 'c6', d: 'M 460 598 L 572 598', label: 'E_f, E_s, h*, a_t', lx: 516, ly: 580 },
+          { c: 'c6', d: 'M 572 664 L 460 664', label: 'pain̄, sick', lx: 516, ly: 682 },
+          { c: 'c6', d: 'M 370 706 L 370 726 L 1172 726 L 1172 706', label: isV11 ? 'M_scarcity, M_stress, h*, u_ult (0.05 Hz) + Intero → THAL' : 'M_scarcity, M_stress, h*, u_ult (0.05 Hz)', lx: 820, ly: 726 },
+          { c: 'c6', d: 'M 252 706 L 252 864', label: 'P_cap ∈ [0.32, 1]', lx: 252, ly: 758 },
 
-        // --- CIRCUIT 7: Immune & Sleep Renewal (#14b8a6) ---
-        { c: 'c7', d: 'M 180 1094 L 18 1094 L 18 364 L 44 364', label: 'dmg_t, str_t', lx: 92, ly: 1048 },
-        { c: 'c7', d: 'M 444 390 L 496 390 L 496 566 L 572 566', label: 'sick, safe-mode', lx: 496, ly: 486 },
-        { c: 'c7', d: 'M 140 296 L 140 178', label: '+0.012·sick·dt', lx: 140, ly: 236 },
-        { c: 'c7', d: 'M 1054 296 L 1054 236 L 304 236 L 304 178', label: 'Σ|Δw| → +0.020·burn_t (Process S)', lx: 506, ly: 234 },
-        { c: 'c7', d: 'M 380 178 L 380 268 L 1018 268 L 1018 296', label: 'SHY w*=α_SHY · C1q Prune · REM g_weak', lx: 760, ly: 268 },
-        { c: 'c7', d: 'M 244 56 L 244 24 L 1414 24 L 1414 56', label: 'NREM Archive Replay (≤8 ep · η_v=0.04, η_a=0.035)', lx: 824, ly: 24 },
+          { c: 'c7', d: 'M 180 1094 L 18 1094 L 18 364 L 44 364', label: 'dmg_t, str_t', lx: 92, ly: 1048 },
+          { c: 'c7', d: 'M 444 390 L 496 390 L 496 566 L 572 566', label: 'sick, safe-mode', lx: 496, ly: 486 },
+          { c: 'c7', d: 'M 140 296 L 140 178', label: '+0.012·sick·dt', lx: 140, ly: 236 },
+          { c: 'c7', d: 'M 1054 296 L 1054 236 L 304 236 L 304 178', label: 'Σ|Δw| → +0.020·burn_t (Process S)', lx: 506, ly: 234 },
+          { c: 'c7', d: 'M 380 178 L 380 268 L 1018 268 L 1018 296', label: isV20 ? 'Asym SHY (D1/D2/G_m) · C1q (j≥2P) · REM' : (isV12 ? 'Asym SHY (2.5%/8.5%) · C1q (j≥2P) · REM d_sep' : 'SHY w*=α_SHY · C1q Prune · REM g_weak'), lx: 760, ly: 268 },
+          { c: 'c7', d: 'M 244 56 L 244 24 L 1414 24 L 1414 56', label: isV20 ? 'NREM Archive + 12-Ep Interleaved B5_LTM (η_v=.025, η_a=.032)' : 'NREM Archive Replay (≤8 ep · η_v=0.04, η_a=0.035)', lx: 824, ly: 24 },
 
-        // --- CIRCUIT 8: Optional Async Cortex (#3b82f6 — Dashed / Reserved) ---
-        { c: 'c8', d: 'M 684 178 L 684 296', bidir: true, dashed: true, label: 'Reserved (B6=None)', lx: 684, ly: 204 },
-        { c: 'c8', d: 'M 1068 178 L 1068 200 L 1116 200 L 1116 296', dashed: true, label: 'b^cortex_j (None)', lx: 1116, ly: 200 },
-        { c: 'c8', d: 'M 1092 118 L 1214 118', bidir: true, dashed: true, label: 'Priors (None)', lx: 1153, ly: 98 }
-      ];
+          { c: 'c8', d: 'M 684 178 L 684 296', bidir: true, dashed: true, label: 'Reserved (B6=None)', lx: 684, ly: 204 },
+          { c: 'c8', d: 'M 1068 178 L 1068 200 L 1116 200 L 1116 296', dashed: true, label: 'b^cortex_j (None)', lx: 1116, ly: 200 },
+          { c: 'c8', d: 'M 1092 118 L 1214 118', bidir: true, dashed: true, label: 'Priors (None)', lx: 1153, ly: 98 }
+        ];
+      }
 
       // =========================================================================
-      // 4. COMPLETE TICK EXECUTION SHEET (Steps 1 -> 9)
+      // 4. COMPLETE TICK EXECUTION SHEET & AUDIT (Steps 1 -> 8b -> 9)
       // =========================================================================
-      function buildEquationSheet(v11) {
+      function buildEquationSheet(ver) {
+        const { isV11, isV12, isV20 } = vFlags(ver);
         const cards = [
           {
             step: 'Step 1 · Block 0B-1 (Immune & Effort Risk)',
             color: '#14b8a6',
-            ref: 'L516–528',
+            ref: 'L712–725',
             tex: '\\bar{d} \\leftarrow \\text{EMA}(\\text{dmg}, 0.8),\\;\\; \\bar{\\sigma} \\leftarrow \\text{EMA}(\\text{str}, 0.5),\\;\\; \\text{sick}^* = \\text{clip}(2.2\\bar{d} + 1.5(\\bar{\\sigma}-\\sigma_{\\text{base}}-0.18)_+, 0, 1)',
             note: 'Safe-mode latches ON when sick > 0.45 and clears below 0.20, throttling P_cap × 0.62 and NE × 0.55.'
           },
           {
             step: 'Step 2 · Block 0A (Metabolic Vault & Gland Mass)',
             color: '#ec4899',
-            ref: 'L530–600',
+            ref: 'L726–796',
             tex: '\\text{burn} = (0.0018 + 0.0028\\,\\bar{u}^2)(0.5 + 0.5 E_f)dt,\\quad M_{\\text{sc}} \\leftarrow M_{\\text{sc}}(1 + 0.004(L_{\\text{sc}} - 0.20)dt)',
             note: '6× adipose vault E_s buffers multi-day droughts into E_f (<0.52) and absorbs surplus (>0.78). Positive caloric credit is gated solely on physical absorbed_energy (INV-05).'
           },
           {
             step: 'Step 3 · Block 0B-2 (Two-Process Sleep & Atonia)',
             color: '#14b8a6',
-            ref: 'L602–725',
-            tex: 'S + 0.24\\cdot\\tfrac{1}{2}(1-\\sin 2\\pi\\phi_c) \\ge 0.95 \\;\\Rightarrow\\; \\text{NREM (5 s: archive, SHY, C1q)} \\to \\text{REM (2 s: NE=0)}',
-            note: 'Outputs u_t = 0 during sleep while passively running s_fast and V(ψ) as a waking sentry for acute pain (>0.10) or hungry high-value cues (V > 0.10 ∧ E_f < 0.72).'
+            ref: 'L798–1055',
+            tex: isV20
+              ? 'S + 0.24C \\ge 0.95 \\Rightarrow \\text{NREM (Archive + 12-ep LTM, Asym SHY, C1q)} \\to \\text{REM (bias + G_m)}'
+              : (isV12
+                ? 'S + 0.24C \\ge 0.95 \\Rightarrow \\text{NREM (Archive, Asym SHY 2.5\\%/8.5\\%, Recent C1q)} \\to \\text{REM (d_sep)}'
+                : 'S + 0.24\\cdot\\tfrac{1}{2}(1-\\sin 2\\pi\\phi_c) \\ge 0.95 \\;\\Rightarrow\\; \\text{NREM (5 s: archive, SHY, C1q)} \\to \\text{REM (2 s: NE=0)}'),
+            note: 'Outputs u_t = 0 during sleep while passively running s_fast (and 2 s/10 s traces in v2.0) + V(ψ) as a waking sentry.'
           },
           {
-            step: 'Step 4 · Block 1 (CheR/CheB Adaptation & Online RLS)',
+            step: 'Step 4 · Block 1 (CheR/CheB, Traces & Online RLS)',
             color: '#06b6d4',
-            ref: 'L726–843',
-            tex: 'ds = \\tanh(8(s_{\\text{fast}}-s_{\\text{base}})),\\quad W_{\\text{mot}} \\xleftarrow{\\text{RLS }\\lambda=0.988} (u_{t-1}, p_t),\\quad W_{\\text{sens}} \\xleftarrow{\\text{RLS }\\lambda=0.992} (u_{t-1}, \\Delta s_t)',
-            note: v11
-              ? 'v1.1 blocks RLS during CBF recoil and blends 98% saved + 2% RLS once mot_conf > 0.95 ∧ e_m < 0.22 to prevent high-D covariance windup.'
-              : 'v1.0 updates both RLS models unconditionally whenever ‖u_{t-1}‖² > 1e-4 ∧ pain < 0.05.'
+            ref: 'L1122–1205',
+            tex: isV20
+              ? 'ds = \\tanh(8(s_f-s_b)),\\; \\Delta_{\\text{mem}}=\\tanh(4.2(s_f-\\bar{s}_{2\\text{s}})),\\; W_{\\text{mot}} \\xleftarrow{\\text{RLS}+98/2} (u_{t-1}, p_t)'
+              : 'ds = \\tanh(8(s_{\\text{fast}}-s_{\\text{base}})),\\quad W_{\\text{mot}} \\xleftarrow{\\text{RLS }\\lambda=0.988} (u_{t-1}, p_t),\\quad W_{\\text{sens}} \\xleftarrow{\\text{RLS }\\lambda=0.992} (u_{t-1}, \\Delta s_t)',
+            note: isV20
+              ? 'v2.0 also maintains 2.0 s & 10.0 s leaky sensor traces and builds zero-mean L2-bounded ψ_ref for per-mode MOSAIC reflexes.'
+              : (isV11 ? 'v1.1+ blocks RLS during CBF recoil and blends 98% saved + 2% RLS once mot_conf > 0.95 ∧ e_m < 0.22.' : 'v1.0 updates both RLS models whenever ‖u_{t-1}‖² > 1e-4 ∧ pain < 0.05.')
           },
           {
-            step: 'Step 5 · THAL + B4 Features & Critic V(ψ)',
+            step: 'Step 5 · THAL + B4 Features & Zero-Lag Critic V(ψ)',
             color: '#22c55e',
-            ref: 'L844–909',
-            tex: v11
-              ? 'z_t = [0.32\\tanh(2.2s),\\; 0.85ds,\\; 1.25c_{ij}\\text{coact},\\; p,\\; \\text{pain},\\; z^{\\text{int}}],\\quad V = w_{\\text{val}}^\\top [\\psi_k, \\psi_i\\psi_j]'
-              : 'z_t = [0.32\\tanh(2.2s),\\; 0.85ds,\\; 1.25c_{ij},\\; p,\\; \\text{pain}],\\quad V = w_{\\text{val}}^\\top \\tanh(2.4 s_{\\text{fast}})',
-            note: 'φ_t concatenates direct 0.55·z_t with TopK-10 sparse ReLU projections (48 units) normalized to 0.62·tanh(‖z_t‖).'
+            ref: 'L1410–1482',
+            tex: isV20
+              ? 'z_t = [s_f, ds, c_{\\le 18}, p, \\text{pain}, z^{\\text{int}}, \\bar{s}_{2\\text{s}}, \\bar{s}_{10\\text{s}}, \\Delta_{\\text{mem}}, \\bar{m}_{3.5\\text{s}}],\\; V = w_{\\text{val}}^\\top [\\psi_k, \\psi_i\\psi_j]_{\\le 36}'
+              : (isV11
+                ? 'z_t = [0.32\\tanh(2.2s),\\; 0.85ds,\\; 1.25c_{ij}\\text{coact},\\; p,\\; \\text{pain},\\; z^{\\text{int}}],\\quad V = w_{\\text{val}}^\\top [\\psi_k, \\psi_i\\psi_j]'
+                : 'z_t = [0.32\\tanh(2.2s),\\; 0.85ds,\\; 1.25c_{ij},\\; p,\\; \\text{pain}],\\quad V = w_{\\text{val}}^\\top \\tanh(2.4 s_{\\text{fast}})'),
+            note: isV20
+              ? 'V(ψ_val) stays strictly zero-phase-lag (no s_mem_med inside V) to avoid post-transition RPE ghosts, while THAL supplies working memory to B4.'
+              : 'φ_t concatenates direct 0.55·z_t with TopK-10 sparse ReLU projections (48 units) normalized to 0.62·tanh(‖z_t‖).'
           },
           {
             step: 'Step 6 · Block 2 (Drive D(h) & Emergency CBF Recoil)',
             color: '#ef4444',
-            ref: 'L910–942',
+            ref: 'L1484–1516',
             tex: 'D(h) = (h^*-E_f)_+^2 + 0.5(h^*-E_s)_+^2 + w_{\\text{imm}}0.35\\,\\text{sick} + 0.6\\bar{\\text{pain}},\\quad R_{\\text{sel}} \\mathrel{+}= 4.8\\,a_t',
-            note: 'Acute pain > 0.08 sets hard_boundary = True and triggers a 0.36 s recoil command overriding B4 setpoint tracking.'
+            note: 'Acute pain > 0.08 sets hard_boundary = True and triggers a 0.36 s recoil command overriding setpoint tracking.'
           },
           {
             step: 'Step 7 · Block 3 (4-Rail Nonlinear Broadcast)',
             color: '#f59e0b',
-            ref: 'L944–993',
-            tex: 'DA = \\sigma_S(H M_{\\text{sc}} g_S)\\,\\delta_{TD}\\,u_{\\text{ult}},\\quad NE = U(\\text{bore, frust, surp}),\\quad ACh = \\text{InvU}(\\bar{\\text{surp}}),\\quad 5\\text{HT} = W(H)',
+            ref: 'L1518–1574',
+            tex: isV12
+              ? 'DA = \\sigma_S\\,\\delta_{TD}\\,u_{\\text{ult}},\\; NE = U(\\text{cap } M_{\\text{st}}\\le 1.35)\\le 0.94,\\; ACh = \\text{InvU},\\; 5\\text{HT} = W(H)'
+              : 'DA = \\sigma_S(H M_{\\text{sc}} g_S)\\,\\delta_{TD}\\,u_{\\text{ult}},\\quad NE = U(\\text{bore, frust, surp}),\\quad ACh = \\text{InvU}(\\bar{\\text{surp}}),\\quad 5\\text{HT} = W(H)',
             note: 'All 4 global rails update at 60 Hz; verified breakthroughs (DA > 0.30) slowly shift g_S (+0.002) and W-dip d_W (+0.006).'
           },
           {
-            step: 'Step 8 · Blocks 4 & 5 (8.3 Hz Selection & Awake SWR)',
+            step: isV20 ? 'Step 8 · Blocks 4 & 5 (U-Latch, IOR, SWR & B5_LTM)' : 'Step 8 · Blocks 4 & 5 (8.3 Hz Selection & Awake SWR)',
             color: '#a855f7',
-            ref: 'L1007–1394',
-            tex: '\\Delta w_{D1,j} = \\eta\\,DA\\,e_j,\\quad w_{\\text{val},k} \\leftarrow w_{\\text{val},k}\\,e^{-\\Delta t|\\psi_k|/\\tau_{\\text{ext}}},\\quad \\text{SWR: } T_{n+1} = (0.91 + 0.05\\cdot 5\\text{HT})\\,T_n',
-            note: v11
-              ? 'v1.1 uses N≤32 cardinal+pairwise diagonal chords (P>2) and τ_ext = 240 s cue-gated extinction (zero forgetting in barren voids).'
-              : 'v1.0 uses N = max(12, 4P) Halton chords and τ_ext = 900 s cue-gated extinction.'
+            ref: 'L1588–2356',
+            tex: isV20
+              ? 'T_{\\text{dwell}}\\in[0.16,0.92]\\text{s},\\; \\tilde{Q}_j \\mathrel{+}= Q_{\\text{epi}}(j) - 0.60\\,\\text{IOR}_j,\\; \\text{Reconsol}(\\text{LTM}_{192})'
+              : '\\Delta w_{D1,j} = \\eta\\,DA\\,e_j,\\quad w_{\\text{val},k} \\leftarrow w_{\\text{val},k}\\,e^{-\\Delta t|\\psi_k|/\\tau_{\\text{ext}}},\\quad \\text{SWR: } T_{n+1} = (0.91 + 0.05\\cdot 5\\text{HT})\\,T_n',
+            note: isV20
+              ? 'Linear O(P) modes (12/18/24/38); zero-IOR course-correct vs. pain / 6-tick STN IOR retry; SWR consolidates V, W_d1 & G_m and distills ≤ 4 waypoints into B5_LTM.'
+              : (isV12 ? 'v1.2 caps ‖w_d2‖ ≤ 1.90, guards 2P cardinal anchors (0.26) & pairwise diversity (d_sep), and applies progress hysteresis.' : (isV11 ? 'v1.1 uses N≤32 cardinal+pairwise chords and τ_ext = 240 s.' : 'v1.0 uses N=max(12, 4P) Halton chords and τ_ext = 900 s.'))
           },
+          ...(isV20 ? [{
+            step: 'Step 8b · Block 1a (v2.0 60 Hz Continuous MOSAIC Reflex)',
+            color: '#10b981',
+            ref: 'L1207–1272',
+            tex: '\\xi_t = e^{-dt/0.20}\\xi_{t-1} + \\sigma_\\xi\\sqrt{1-e^{-2dt/0.20}}\\,\\epsilon_t,\\quad g_{\\text{cmd}} = \\text{clip}\\!\\big(0.95\\tanh(1.25\\bar{b}_t + 0.65\\tanh(G_{m^*}\\psi_{\\text{ref}})) + \\xi_t\\big)',
+            note: 'Executes at full 60 Hz between B4 option switches; accumulates mean OU tremor & ψ_ref for score-normalized 3-factor learning of G_m*.'
+          }] : []),
           {
             step: 'Step 9 · Block 1a (Tikhonov Inverse + CPG Actuation)',
             color: '#06b6d4',
-            ref: 'L1395–1436',
-            tex: 'u_{\\text{goal}} = (W_{\\text{mot}} W_{\\text{mot}}^\\top + 0.07 I_M)^{-1} W_{\\text{mot}} g_{\\text{WTM}},\\quad u_t = \\text{clip}((c_{\\text{mot}} u_{\\text{goal}} + a_{\\text{cpg}} \\sin\\theta) P_{\\text{cap}}, -1, 1)',
-            note: 'Solved cleanly in O(M³) via Gaussian elimination with partial pivoting; CPG amplitude fades smoothly as mot_conf → 1 and policy_conf → 1.'
+            ref: 'L2398–2438',
+            tex: 'u_{\\text{goal}} = (W_{\\text{mot}} W_{\\text{mot}}^\\top + 0.07 I_M)^{-1} W_{\\text{mot}} g_{\\text{target}},\\quad u_t = \\text{clip}((c_{\\text{mot}} u_{\\text{goal}} + a_{\\text{cpg}} \\sin\\theta) P_{\\text{cap}}, -1, 1)',
+            note: 'Solved in O(M³) via Gaussian elimination with partial pivoting (M=2, 4, or 7); CPG exploration fades smoothly as mot_conf → 1 and policy_conf → 1.'
           }
         ];
 
@@ -1358,17 +1681,77 @@
             <p class="sheet-note">${c.note}</p>
           </div>
         `).join('');
+
+        // Concrete dimensions list
+        document.getElementById('dim-list').innerHTML = `
+          <li><strong>Demo 01 (<code>M=2, K=2, P=2</code>):</strong> <code>v1.0</code>: <code>|Π_c|=1, d_z=8, d_φ=56, N=12, d_val=2</code> · <code>v2.0</code>: <code>d_z=29, d_φ=77, N=12, d_val=3, d_ref=5</code>.</li>
+          <li><strong>Demo 05 Precision Lab (<code>M=2, K=4, P=2</code>):</strong> <code>v1.1/v1.2</code>: <code>|Π_c|=6, d_z=20, d_φ=68, N=12, d_val=10</code> · <code>v2.0</code>: <code>d_z=44, d_φ=92, N=12, d_val=10, d_ref=14</code>.</li>
+          <li><strong>Demos 03 &amp; 04.3 Relay (<code>M=4, K=7, P=4</code>):</strong> <code>v1.1/v1.2</code>: <code>|Π_c|=12, d_z=34, d_φ=82, N=32, d_val=28</code> · <code>v2.0</code>: <code>|Π_c|=18, d_z=85, d_φ=133, N=24, d_val=28, d_ref=32</code>.</li>
+          <li><strong>Demo 06 3-Finger Rig (<code>M=7, K=14, P=7</code>):</strong> <code>v1.1/v1.2</code>: <code>|Π_c|=12, d_z=51, d_φ=99, N=32 (capped), d_val=38</code> · <strong><code>v2.0</code></strong>: <code>|Π_c|=18, d_z=137, d_φ=185, N=38 (O(P)), d_val=50, d_ref=46</code>.</li>
+        `;
+
+        // Honest audit list
+        document.getElementById('audit-list').innerHTML = `
+          <li><strong><code>B1</code> Continuous Reflexes (Solved in <code>v2.0</code>):</strong> Per-mode <code>60 Hz</code> MOSAIC gain fields <code>G_m ∈ ℝ^{P×d_ref}</code> replace static chords; shared <code>G_core</code> was ablated after proving cross-mode contamination.</li>
+          <li><strong><code>THAL</code> + <code>B4</code> Persistence (Solved in <code>v2.0</code>):</strong> Multi-scale working memory (<code>2s/10s/Δ_mem/3.5s recency</code>), zero-phase-lag <code>V</code>, U-shaped latch, and two-tier IOR slash Demo 04.3 chatter <code>2.2×</code> and enable <code>64.2</code> cyclical finger gaits in Demo 06 <code>Solo D5</code>.</li>
+          <li><strong><code>B5_LTM</code> Cross-Day Memory (Solved in <code>v2.0</code>):</strong> <code>192</code>-episode cosine store with Nader–Pedreira reconsolidation extinction + <code>12</code>-episode interleaved NREM consolidation.</li>
+          <li><strong>Open Frontier (<code>B6 = None</code>, <code>v2.1/v3.0</code>):</strong> Awake replay is still reverse-only (no forward rollout / Successor Representation map yet), which explains why Demo 06's unbridged mid-trial phase reversal (<code>D4 L2</code>) remains the next frontier.</li>
+        `;
       }
 
       // =========================================================================
-      // 5. INTERACTIVE STATE & RENDERING
+      // 5. INTERACTIVE STATE, URL/STORAGE SYNC & RENDERING
       // =========================================================================
-      let isV11 = true;
-      let activeCircuits = new Set();
-      let selectedNodeId = null;
+      function readInitialVersion() {
+        const qp = new URLSearchParams(window.location.search).get('ver');
+        if (qp && VALID_VERS.includes(qp)) return qp;
+        try {
+          const saved = localStorage.getItem('dexterity-arch-ver');
+          if (saved && VALID_VERS.includes(saved)) return saved;
+        } catch (_) {}
+        return '2.0';
+      }
+
+      const initParams = new URLSearchParams(window.location.search);
+      let currentVer = readInitialVersion();
+      let activeCircuits = new Set(
+        (initParams.get('c') || '').split(',').filter(id => /^c[1-8]$/.test(id))
+      );
+      let selectedNodeId = initParams.get('node') || null;
       let flowOn = true;
       let zoomPct = 100;
-      let currentNodes = getNodes(isV11);
+
+      let CIRCUITS = getCircuits(currentVer);
+      let currentNodes = getNodes(currentVer, CIRCUITS);
+      let EDGES = getEdges(currentVer);
+      if (selectedNodeId && !currentNodes[selectedNodeId]) selectedNodeId = null;
+
+      function syncLinksAndUrl() {
+        try { localStorage.setItem('dexterity-arch-ver', currentVer); } catch (_) {}
+        const qs = new URLSearchParams();
+        qs.set('ver', currentVer);
+        if (activeCircuits.size > 0) qs.set('c', [...activeCircuits].join(','));
+        if (selectedNodeId) qs.set('node', selectedNodeId);
+        const query = '?' + qs.toString();
+        document.getElementById('mode-conceptual').href = './' + query;
+        document.getElementById('mode-math').href = './math.html' + query;
+        try {
+          history.replaceState(null, '', window.location.pathname + query);
+        } catch (_) {}
+      }
+
+      function updateVersionChrome() {
+        const meta = VER_META[currentVer];
+        const pill = document.getElementById('ver-pill');
+        pill.textContent = meta.pill;
+        pill.setAttribute('data-ver', currentVer);
+        document.getElementById('impl-chip').textContent = meta.chip;
+        document.getElementById('ver-select').value = currentVer;
+        document.getElementById('ver-strip-text').innerHTML = meta.stripHtml;
+        const link = document.getElementById('ver-strip-paper');
+        link.href = meta.paperUrl;
+        link.textContent = meta.paperLabel;
+      }
 
       function buildCircuitBar() {
         const bar = document.getElementById('circuit-bar');
@@ -1400,13 +1783,17 @@
             }
             renderState();
             refreshInspector();
+            syncLinksAndUrl();
           });
           bar.appendChild(btn);
         });
       }
 
       function buildSVG() {
-        currentNodes = getNodes(isV11);
+        CIRCUITS = getCircuits(currentVer);
+        currentNodes = getNodes(currentVer, CIRCUITS);
+        EDGES = getEdges(currentVer);
+
         const ns = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(ns, 'svg');
         svg.setAttribute('id', 'organism-svg');
@@ -1469,6 +1856,7 @@
           activeCircuits = (activeCircuits.size === 1 && activeCircuits.has('c1')) ? new Set() : new Set(['c1']);
           renderState();
           refreshInspector();
+          syncLinksAndUrl();
         };
         b1Frame.addEventListener('click', toggleC1);
         const fRect = document.createElementNS(ns, 'rect');
@@ -1513,6 +1901,7 @@
             activeCircuits = (activeCircuits.size === 1 && activeCircuits.has(e.c)) ? new Set() : new Set([e.c]);
             renderState();
             refreshInspector();
+            syncLinksAndUrl();
           });
           edgeGroup.appendChild(path);
 
@@ -1536,6 +1925,7 @@
               activeCircuits = (activeCircuits.size === 1 && activeCircuits.has(e.c)) ? new Set() : new Set([e.c]);
               renderState();
               refreshInspector();
+              syncLinksAndUrl();
             });
 
             const padX = 7;
@@ -1585,7 +1975,7 @@
         const fBg = document.createElementNS(ns, 'rect');
         fBg.setAttribute('x', '196');
         fBg.setAttribute('y', '840');
-        fBg.setAttribute('width', '660');
+        fBg.setAttribute('width', '690');
         fBg.setAttribute('height', '20');
         fBg.setAttribute('rx', '5');
         fBg.setAttribute('fill', 'var(--surface)');
@@ -1600,7 +1990,9 @@
         fTxt.setAttribute('font-family', '"JetBrains Mono", ui-monospace, monospace');
         fTxt.setAttribute('font-size', '11');
         fTxt.setAttribute('font-weight', '700');
-        fTxt.textContent = `BLOCK 1 · ONLINE RLS SYSTEM ID & TIKHONOV ACTUATION (60 Hz · M ACTUATORS, K SENSORS, P PROPRIO)`;
+        fTxt.textContent = currentVer === '2.0'
+          ? 'BLOCK 1 · 60 Hz PER-MODE MOSAIC G_m + RLS SYSTEM ID & TIKHONOV ACTUATION (v2.0 · M, K, P)'
+          : `BLOCK 1 · ONLINE RLS SYSTEM ID & TIKHONOV ACTUATION (60 Hz · v${currentVer} · M, K, P)`;
         b1Badge.appendChild(fTxt);
         nodeGroup.appendChild(b1Badge);
 
@@ -1615,6 +2007,7 @@
             selectedNodeId = (selectedNodeId === id) ? null : id;
             renderState();
             refreshInspector();
+            syncLinksAndUrl();
           });
 
           const box = document.createElementNS(ns, 'rect');
@@ -1640,6 +2033,9 @@
           bar.setAttribute('fill-opacity', '0.15');
           g.appendChild(bar);
 
+          const uniqueCircs = [...new Set(n.circuits)];
+          const dotsReserve = uniqueCircs.length * 12 + 20;
+
           const tag = document.createElementNS(ns, 'text');
           tag.setAttribute('x', n.x + 11);
           tag.setAttribute('y', n.y + 16.5);
@@ -1650,6 +2046,7 @@
           tag.setAttribute('letter-spacing', '0.02em');
           tag.textContent = n.tag;
           g.appendChild(tag);
+          textRefs.push({ el: tag, maxW: n.w - dotsReserve - 11 });
 
           const title = document.createElementNS(ns, 'text');
           title.setAttribute('x', n.x + 11);
@@ -1674,7 +2071,6 @@
             textRefs.push({ el: lt, maxW: n.w - 22 });
           });
 
-          const uniqueCircs = [...new Set(n.circuits)];
           uniqueCircs.forEach((cid, i) => {
             const co = CIRCUITS.find(x => x.id === cid);
             if (!co) return;
@@ -1766,13 +2162,13 @@
           el.classList.toggle('selected-node', selectedNodeId === nid);
         });
 
-        const vLbl = isV11 ? 'v1.1' : 'v1.0';
+        const vShort = VER_META[currentVer].short;
         const banner = document.getElementById('active-banner');
         if (showAll) {
-          banner.textContent = `Viewing all 8 coupled mathematical circuits (MVP-Full ${vLbl})`;
+          banner.textContent = `Viewing all 8 coupled mathematical circuits (MVP-Full ${vShort})`;
         } else {
           const names = CIRCUITS.filter(c => activeCircuits.has(c.id)).map(c => c.short).join(' + ');
-          banner.textContent = `Isolated Circuit${activeCircuits.size > 1 ? 's' : ''} (${vLbl}): ${names}`;
+          banner.textContent = `Isolated Circuit${activeCircuits.size > 1 ? 's' : ''} (${vShort}): ${names}`;
         }
       }
 
@@ -1782,13 +2178,13 @@
         document.getElementById('insp-timescale').textContent = timescale;
         document.getElementById('insp-title').textContent = title;
         document.getElementById('insp-desc').textContent = desc;
-        document.getElementById('insp-ver-tag').textContent = isV11 ? 'v1.1' : 'v1.0';
+        document.getElementById('insp-ver-tag').textContent = `v${currentVer}`;
         document.getElementById('insp-code-link').href = REPO_PY + (pyLine || '');
         document.getElementById('insp-js-link').href = REPO_JS;
 
         const eqBox = document.getElementById('insp-eqs');
         eqBox.innerHTML = eqs.map(item => `
-          <div class="eq-item${item.v11 ? ' v11-highlight' : ''}">
+          <div class="eq-item${item.cls ? ' ' + item.cls : ''}">
             <div class="eq-lbl">${item.lbl}</div>
             <div>${renderTex(item.tex, false)}</div>
           </div>
@@ -1808,16 +2204,16 @@
         }
         if (activeCircuits.size === 1) {
           const c = CIRCUITS.find(x => activeCircuits.has(x.id));
-          setInspector(c.color, `Circuit ${c.num}`, c.timescale, c.name, c.summary, c.eqs(isV11), c.params(isV11), c.pyLine);
+          setInspector(c.color, `Circuit ${c.num} · v${currentVer}`, c.timescale, c.name, c.summary, c.eqs, c.params, c.pyLine);
           return;
         }
         if (activeCircuits.size > 1) {
           const sel = CIRCUITS.filter(c => activeCircuits.has(c.id));
-          const mergedEqs = sel.flatMap(c => c.eqs(isV11).slice(0, 2));
-          const mergedParams = sel.flatMap(c => c.params(isV11).slice(0, 2));
+          const mergedEqs = sel.flatMap(c => c.eqs.slice(0, 2));
+          const mergedParams = sel.flatMap(c => c.params.slice(0, 2));
           setInspector(
             sel[0].color,
-            `${sel.length} Circuits Overlaid`,
+            `${sel.length} Circuits Overlaid · v${currentVer}`,
             sel.map(x => x.timescale).join(' · '),
             sel.map(x => x.short).join(' + '),
             'Comparing mathematical coupling across the selected circuits. Click any individual block to focus on its full update rules and state variables.',
@@ -1828,51 +2224,57 @@
           return;
         }
 
-        // Default Overview
+        const isV20 = currentVer === '2.0';
+        const isV12 = parseFloat(currentVer) >= 1.2;
         setInspector(
           '#06b6d4',
-          `Full-Organism Overview (${isV11 ? 'v1.1' : 'v1.0'})`,
-          '60 Hz Physics · 8.3 Hz Selection · Sleep Cycles',
-          'MVPFullOrganism(M, K, P) — Canonical Implemented Equations',
+          `Full-Organism Overview · ${VER_META[currentVer].short}`,
+          isV20 ? '60 Hz MOSAIC/RLS · 1–2 Hz Latch · Sleep Cycles' : '60 Hz Physics · 8.3 Hz Selection · Sleep Cycles',
+          `MVPFullOrganism(M, K, P, version="${currentVer}") — Canonical Equations`,
           'Every formula on this map matches organism/python/mvp_full.py and its parity-verified JS mirror organism/js/mvp_full.js (< 10⁻¹⁰ max diff). Click any circuit pill or block to inspect its full KaTeX equations, constants, and source lines.',
-          [
+          isV20 ? [
+            { lbl: 'Black-Box Step Mapping (INV-01 / INV-02 / INV-05)', tex: '\\text{obs}_t = (dt, s_t, p_t, a_t, \\text{pain}_t, \\text{dmg}_t, \\text{str}_t, \\phi_c) \\;\\longmapsto\\; u_t \\in [-1, 1]^M' },
+            { lbl: 'v2.0 Three-Loop Hierarchy (MOSAIC · Latch/IOR · B5_LTM)', tex: '\\underbrace{g_m(\\psi_{\\text{ref}}) + \\xi_t}_{60\\text{ Hz } B_1\\text{ MOSAIC}} \\;\\leftarrow\\; \\underbrace{T_{\\text{dwell}}\\in[0.16,0.92]\\text{s} + \\text{IOR}}_{1\\text{--}2\\text{ Hz } B_4\\text{ Latch}} \\;\\leftarrow\\; \\underbrace{Q_{\\text{epi}}(\\text{LTM}_{192}) + \\text{Reconsol.}}_{\\text{Cross-Day } B_5 + \\text{NREM}}', cls: 'v20-highlight' },
+            { lbl: 'Actuation Realization (Zero-Oracle Setpoint Control)', tex: 'u_t = \\text{clip}\\!\\Big(\\big(c_{\\text{mot}}(W_{\\text{mot}}W_{\\text{mot}}^\\top + 0.07 I)^{-1} W_{\\text{mot}} g_{\\text{cmd}} + a_{\\text{cpg}} u_{\\text{cpg}}\\big) P_{\\text{cap}},\\; -1,\\; 1\\Big)' }
+          ] : [
             { lbl: 'Black-Box Step Mapping', tex: '\\text{obs}_t = (dt, s_t, p_t, a_t, \\text{pain}_t, \\text{dmg}_t, \\text{str}_t, \\phi_c) \\;\\longmapsto\\; u_t \\in [-1, 1]^M' },
             { lbl: 'Closed-Loop Credit Hierarchy', tex: '\\underbrace{\\text{RLS } (W_{\\text{mot}}, W_{\\text{sens}})}_{60\\text{ Hz}} \\;\\to\\; \\underbrace{D_1/D_2 \\text{ 3-Factor } (\\tau_e=0.14\\text{s})}_{8.3\\text{ Hz}} \\;\\to\\; \\underbrace{\\text{SWR } (\\tau_{\\text{tag}}=24\\text{s})}_{\\text{breakthrough}} \\;\\to\\; \\underbrace{\\text{NREM SHY/C1q} + M_{\\text{gland}}}_{\\text{days}}' },
             { lbl: 'Actuation Realization (Zero-Oracle Setpoint Control)', tex: 'u_t = \\text{clip}\\!\\Big(\\big(c_{\\text{mot}}(W_{\\text{mot}}W_{\\text{mot}}^\\top + 0.07 I)^{-1} W_{\\text{mot}} g_{\\text{WTM}} + a_{\\text{cpg}} u_{\\text{cpg}}\\big) P_{\\text{cap}},\\; -1,\\; 1\\Big)' }
           ],
           [
-            ['Active Version', isV11 ? 'v1.1 (Demos 03–04.2)' : 'v1.0 (Demos 01–02)'],
+            ['Active Version', VER_META[currentVer].short],
             ['Default dt', '1/60 s (60 Hz)'],
-            ['Selection Δt_sel', '0.12 s (~8.3 Hz)'],
+            ['Control Rate', isV20 ? '60 Hz B1 / 1–2 Hz B4 latch' : '8.3 Hz B4 (Δt_sel=0.12 s)'],
             ['Block 6 (Cortex)', 'None (INV-06 standalone)'],
-            ['Demo 04.2 (4,7,4)', isV11 ? 'd_z=34, d_φ=82, N=32, d_val=28' : 'd_z=31, d_φ=79, N=16, d_val=7'],
-            ['Py ↔ JS Parity', 'max_rel_diff = 3.03e-13']
+            ['Demo 06 (7,14,7)', isV20 ? 'd_z=137, N=38, d_ref=46' : (isV12 ? 'd_z=51, N=32 (capped)' : 'd_z=51, N=32 / 28')],
+            ['Py ↔ JS Parity', VER_META[currentVer].parity]
           ],
-          '#L365-L443'
+          '#L487-L592'
         );
       }
 
-      function setVersion(nextV11) {
-        isV11 = nextV11;
-        document.getElementById('btn-v11').classList.toggle('active', isV11);
-        document.getElementById('btn-v10').classList.toggle('active', !isV11);
-        document.getElementById('impl-chip').textContent =
-          `organism/python/mvp_full.py · ${isV11 ? 'v1.1' : 'v1.0'} (Parity < 10⁻¹⁰ with JS)`;
+      function setVersion(ver) {
+        if (!VALID_VERS.includes(ver)) return;
+        currentVer = ver;
+        updateVersionChrome();
         buildSVG();
         renderState();
         refreshInspector();
-        buildEquationSheet(isV11);
+        buildEquationSheet(currentVer);
+        syncLinksAndUrl();
       }
 
       // Toolbar controls
-      document.getElementById('btn-v11').addEventListener('click', () => setVersion(true));
-      document.getElementById('btn-v10').addEventListener('click', () => setVersion(false));
+      document.getElementById('ver-select').addEventListener('change', (e) => {
+        setVersion(e.target.value);
+      });
 
       document.getElementById('btn-all').addEventListener('click', () => {
         activeCircuits.clear();
         selectedNodeId = null;
         renderState();
         refreshInspector();
+        syncLinksAndUrl();
       });
 
       document.getElementById('btn-flow').addEventListener('click', (e) => {
@@ -1932,16 +2334,18 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `full_organism_math_diagram_${isV11 ? 'v1_1' : 'v1_0'}.svg`;
+        a.download = `full_organism_math_diagram_v${currentVer.replace('.', '_')}.svg`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       });
 
       // Init
+      updateVersionChrome();
       buildSVG();
       renderState();
       refreshInspector();
-      buildEquationSheet(isV11);
+      buildEquationSheet(currentVer);
+      syncLinksAndUrl();
     })();
   </script>
 </body>
