@@ -1,8 +1,8 @@
 # Design Note 01: Future Memory & Temporal Credit Horizons for `MVP-Full`
 
-> **Status:** Prospective Architecture Design Note — **Hold Before Building**  
-> **Rule of Engagement:** Do **not** modify `organism/` until the world-side coaching & diagnostic experiments from [Consultation 01 (GPT-6.3 Astra)](../paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md) (**Grade 4.5 Disengagement / Return Journey**, moving the drop reward outside the burrow, multi-axis relaxation on `G4 L4→L5`, and controlled **Experiments A–F**) have been run against frozen `MVP-Full v1.1`.  
-> **Scope:** Exact inventory of what memory `MVP-Full v1.1` already possesses, the three distinct temporal gaps that may arise later, a staged ladder of biologically modest embodiment-agnostic upgrades (`v1.2a → v1.2b → v1.3 → v2.0`), and the falsifiable trigger tests for each tier.
+> **Status:** Prospective Architecture Design Note — **Hold Confirmed for Tier 1 (`v1.2a`) After Demo 04.3!**  
+> **Step 0 Outcome (Dec 2026 — Verified on Untouched `MVP-Full v1.1`):** Controlled **Experiments A–F** and the **Demo 04.3** 75-day benchmark confirmed GPT-6.3 Astra's hypothesis: post-delivery burrow linger was a **curriculum / `w_val` imbalance artifact** (`w_val[burrow] >> w_val[item]` + unrelaxed `+96 px` jump), **not** a working-memory deficit (in control `Exp F`, empty agents placed inside the burrow *without* a prior delivery lingered *longer*, `4.6–5.7 s`, than post-delivery exits). Adding **Grade 4.5 (Return Journey)** + **Grade 5R (Relaxed `2×` Relay)** unlocked **`56` pure zero-reset `2×` relays across `4/6` seeds** (`G2→G5R`) and **`18` across `2/6` seeds** (`G1→G6`) with **zero changes to `organism/`**.  
+> **Scope:** Exact inventory of what memory `MVP-Full v1.1` already possesses, the three distinct temporal gaps that may arise in later ecological grades (`Grades 7–9`), a staged ladder of biologically modest embodiment-agnostic upgrades (`v1.2a → v1.2b → v1.3 → v2.0`), and the falsifiable trigger tests for each tier.
 
 ---
 
@@ -10,12 +10,12 @@
 
 Before touching a single line of [`organism/python/mvp_full.py`](../organism/python/mvp_full.py), we must confirm whether a behavioral stall is a **curriculum bottleneck** or a **true architectural ceiling**.
 
-| Trigger Condition | Diagnostic Test | If Test Passes on `v1.1` | If Test Fails on `v1.1` → Candidate Tier |
-| :--- | :--- | :--- | :--- |
-| **Post-delivery burrow linger** | **Experiment F** (start empty-handed inside burrow matching energy/orientation *without* a preceding delivery) vs. natural post-delivery + **Grade 4.5** (reward outside burrow) | Pure curriculum / CPP artifact — keep `v1.1` untouched! | **Tier 1 (`v1.2a`)** — Leaky sensory & caloric-recency traces in `B1_SENS → THAL` |
-| **Mid-transit carry drops beyond `~75–120 px`** | Long-range `G3`/`G4` carrying (`120–250 px`) after fluent `G2` (`20 s+`) hold mastery | Pure stereo steering / distance ramp issue | **Tier 2 (`v1.2b`)** — `NE`-gated striatal slot hysteresis / semi-Markov option latch in `B4` |
-| **Cross-sleep / seasonal caching without trainer snacks** | **Grade 7F–7G** (store before `150 s` sleep cycle, wake in famine, retrieve) & **Demo 03 Phase 4** (`2.5 d` Summer ↔ Winter) | Secondary `w_val` on a detectable "stocked larder" cue is sufficient | **Tier 3 (`v1.3`)** — Sparse slow landmark `B5` ring (survives small meals & sleep) + bidirectional SWR |
-| **Future-need decoupling & rapid reversal** | **Clayton–Raby Scrub-Jay Two-Burrow Test** (Burrow A always has breakfast after sleep, Burrow B doesn't → cache preferentially in B, then reverse roles) | — | **Tier 4 (`v2.0`)** — Factorized relational cognitive map / Successor Representation in `B5` (or optional `B6`) |
+| Trigger Condition | Diagnostic Test | If Test Passes on `v1.1` | If Test Fails on `v1.1` → Candidate Tier | Current Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **Post-delivery burrow linger** | **Experiment F** (empty inside burrow *without* prior delivery) vs. post-delivery + **Grade 4.5** (reward outside burrow) | Pure curriculum / CPP artifact — keep `v1.1` untouched! | **Tier 1 (`v1.2a`)** — Leaky sensory & caloric-recency traces in `B1_SENS → THAL` | **PASSED on `v1.1` (`Demo 04.3`)** — Keep `v1.1` untouched! |
+| **Mid-transit carry drops beyond `~75–120 px`** | Long-range `G5R L3–L4` (`+88..108 px`, `1×1`) & `Demo 03` (`> 75 px`) after fluent `G2` (`20 s+`) holds | Pure stereo steering / distance ramp issue | **Tier 2 (`v1.2b`)** — `NE`-gated striatal slot hysteresis / semi-Markov option latch in `B4` | **Active Watch** (`G5R` reached `L3 @ +88 px` on `v1.1`; `L4 1×1` untested >75d) |
+| **Cross-sleep / seasonal caching without trainer snacks** | **Grade 7F–7G** (store before `150 s` sleep cycle, wake in famine, retrieve) & **Demo 03 Phase 4** (`2.5 d` Summer ↔ Winter) | Secondary `w_val` on a detectable "stocked larder" cue is sufficient | **Tier 3 (`v1.3`)** — Sparse slow landmark `B5` ring (survives small meals & sleep) + bidirectional SWR | **Queued** (build Grade 6–7 ecological food world first) |
+| **Future-need decoupling & rapid reversal** | **Clayton–Raby Scrub-Jay Two-Burrow Test** (Burrow A always has breakfast after sleep, Burrow B doesn't → cache in B, then reverse) | — | **Tier 4 (`v2.0`)** — Factorized relational cognitive map / Successor Representation in `B5` (or optional `B6`) | **Future Frontier** |
 
 ---
 
@@ -152,7 +152,7 @@ Even Tiers 1–3 remain fundamentally *retrospective* (model-free credit + short
 
 | Step | Layer | Change | Primary Question Answered |
 | :---: | :--- | :--- | :--- |
-| **0 (NOW)** | **World Only** (`0` brain edits) | Implement **Grade 4.5** (reward outside burrow + disengagement), relax `G4 L4→L5` geometry, run **Experiments A–F** on frozen `v1.1` agents | Is `G4` burrow linger & relay failure purely a curriculum/CPP artifact? |
+| **0 (DONE)** | **World Only** (`0` brain edits) | Implemented **Demo 04.3** (`G4.5` Return Journey + `G5R` Relaxed `2×` Relay) & ran **Experiments A–F** on frozen `v1.1` agents | **PASSED on `v1.1`:** Linger was `w_val` imbalance + `+96 px` jump, NOT working memory; `56` pure `2×` relays across `4/6` seeds (`G2→G5R`), `0/6` starved! |
 | **1** | **`v1.2a`** (`B1_SENS → THAL`) | Minimal leaky trace contrast (`τ = 3.0 s` on `s` + `τ = 6.0 s` caloric-recency trace; `+K+1` dims) | Does short-term perceptual disambiguation unlock multi-trip transitions where `v1.1` still aliases? |
 | **2** | **`v1.2b`** (`B4`) | `NE`/fatigue-gated active-slot self-hysteresis (`β_stay`) | Does option persistence double max carry distance without worsening camping? |
 | **3** | **`v1.3`** (`B5 / B0B`) | Sparse `300 s` landmark ring + sleep SWR + world-side detectable larder state | Can ecological caching become self-sustaining across `150 s` sleep cycles & seasons without trainer treats? |

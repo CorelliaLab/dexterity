@@ -1,6 +1,6 @@
 # CorelliaLab Coaching Curriculum Specification
 
-A complete, implementation-exact engineering reference for the **world-side coaching curriculum** used across the `CorelliaLab/dexterity` `MVP-Full` test-bench worlds — centered on our active flagship **Demo 04.2 (5-Grade Primary-School Decomposition)** and documenting the shared mathematical engine and evolution from **Demo 01 → Demo 04.2**.
+A complete, implementation-exact engineering reference for the **world-side coaching curriculum** used across the `CorelliaLab/dexterity` `MVP-Full` test-bench worlds — centered on our active flagship **Demo 04.3 (7-Grade Return Journey & Multi-Axis `2×` Relay Lab)** and documenting the shared mathematical engine and evolution from **Demo 01 → Demo 04.3**.
 
 > **Zero-Cheat Black-Box Invariant:** Every rule in this document lives **100% inside the blind world** behind [`BlackBoxAgent`](./organism/INTERFACE.md). The organism receives only anonymous sensor/proprioceptor vectors and physical survival scalars (`absorbed_energy`, `pain`, `damage`, `strain`, `circadian_phase`). Zero grade IDs, lesson indices, deadlines, curveballs, or difficulty values ever cross into `organism/`.
 >
@@ -10,7 +10,7 @@ A complete, implementation-exact engineering reference for the **world-side coac
 
 ## 1. Shared Curriculum Engine (Exact Mathematics)
 
-All `MVP-Full` worlds share a common world-side progression engine (`Curriculum → Grades / Classes → Lessons → Trials`) grounded in [Paper 13](./paper/Coaching_Curricula_for_Autopoietic_Constructs.md).
+All `MVP-Full` worlds share a common world-side progression engine (`Curriculum → Grades / Classes → Lessons → Trials`) grounded in [Paper 13](./paper/Coaching_Curricula_for_Autopoietic_Constructs.md) and refined via [Consultation 01 (GPT-6.3 Astra)](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md).
 
 ### 1.1 Normalized Knee-Stopped Logarithmic Progression
 
@@ -20,57 +20,57 @@ $$y(\tilde{x}) = \frac{\ln(1 + \alpha\,\tilde{x})}{\ln(1 + \alpha)}, \qquad v(\t
 
 - **Exact Kneedle Maximum-Curvature Knee:** Maximizing $y(\tilde{x}) - \tilde{x}$ gives the analytical knee point:
   $$\tilde{x}^* = \frac{1}{\ln(1 + \alpha)} - \frac{1}{\alpha} = \frac{1}{\ln 9} - \frac{1}{8} \approx 0.3301 \quad (x^* \approx 33.01,\; y^* \approx 0.5881)$$
-- **Knee-Stop Exit (`knee_stop_frac = 0.48`):** Demos `03` and `04.2` exit each grade slightly past the knee at $x_{\text{end}} = 48.0$ ($y_{\text{stop}} \approx 0.7177$) rather than grinding along the flat asymptote ($x \in [50, 100]$), preserving metabolic surplus (*Careau Abundance regime*) and handing the remaining upper tail to stretch zingers and the next grade.
+- **Knee-Stop Exit (`knee_stop_frac = 0.48`):** Demos `03`, `04.2`, and `04.3` exit each grade slightly past the knee at $x_{\text{end}} = 48.0$ ($y_{\text{stop}} \approx 0.7177$) rather than grinding along the flat asymptote ($x \in [50, 100]$), preserving metabolic surplus (*Careau Abundance regime*) and handing the remaining upper tail to stretch zingers and the next grade.
 - **Power-Spaced Discrete Lessons:** For $N$ lessons indexed $\ell \in \{0, \dots, N-1\}$, lessons are tightly clustered near $x = 0$ to ground foundational habits and spread progressively wider toward $x_{\text{end}}$:
   $$x_\ell = x_{\text{end}} \left(\frac{\ell}{N - 1}\right)^p$$
   - Demo `01 / 02` (`P1`, `P2`): $x_{\text{end}} = 100.0$, $p = 2.0$, $N = 10$
   - Demo `03` (`C1`, `C2`, `C3`): $x_{\text{end}} = 48.0$ (knee-stopped) or $100.0$ (asymptote), $p = 1.85$
-  - Demo `04.2`: $x_{\text{end}} = 48.0$, with $p = 1.85$ (`G1`), $1.35$ (`G2`), $1.30$ (`G3`, `G4`), $1.45$ (`G5`)
+  - Demo `04.3` / `04.2`: $x_{\text{end}} = 48.0$, with $p = 1.85$ (`G1`), $1.35$ (`G2`), $1.30$ (`G3`, `G4`), $1.25$ (`G4.5`, `G5R`), $1.45$ (`G6` / `G5`)
 
 ### 1.2 Anti-Overfitting Trial Mix (Desirable Difficulties)
 
 On every trial for lesson $\ell > 0$, the world draws a uniform random value $u \sim \mathcal{U}[0, 1)$ to select one of three trial types (at $\ell = 0$, $100\%$ are standard):
 
-| Trial Type | Demo `03` / `04.2` | Demo `01` / `02` | Continuous Curves (`G1`, `P1`, `P2`, `C1–C3`) | Discrete Ladders (`G2`, `G3`, `G4`) |
+| Trial Type | Demo `03` / `04.2` / `04.3` | Demo `01` / `02` | Continuous Curves (`G1`, `P1`, `P2`, `C1–C3`) | Discrete Ladders (`G2`, `G3`, `G4`, `G4.5`, `G5R`) |
 | :--- | :---: | :---: | :--- | :--- |
 | **Easy Curveball** | `15%` | `15%` | Uniform in $[v_{\min},\, 0.58\,\mu_\ell]$ (`0.55` in `01/02`) | Previous lesson rung $\ell - 1$ |
 | **Stretch Zinger** | `10%` | `7%` | Uniform above mean: $[\mu_\ell + 0.16\,\Delta v,\; \mu_\ell + 0.32\,\Delta v]$ (`G1`) / `+0.34` (`03`) / `+65..150 px` (`P1`) / `+45..120 s` (`P2`) | Next lesson rung $\ell + 1$ (or capstone stretch: `+0.80 s` in `G2 L4`, `1×1` burrow in `G3 L3`) |
-| **Standard Lesson** | `75%` | `78%` | Clamped Gaussian $\mathcal{N}(\mu_\ell, \sigma_\ell^2)$ with $\sigma_\ell = \max(\sigma_{\min}, 0.08\,\mu_\ell)$ | Current lesson rung $\ell$ (`G5` adds $\pm 10\%$ Gaussian jitter on non-zero delays) |
+| **Standard Lesson** | `75%` | `78%` | Clamped Gaussian $\mathcal{N}(\mu_\ell, \sigma_\ell^2)$ with $\sigma_\ell = \max(\sigma_{\min}, 0.08\,\mu_\ell)$ | Current lesson rung $\ell$ (`G6`/`G5` adds $\pm 10\%$ Gaussian jitter on non-zero delays) |
 
 ### 1.3 Rolling Mastery Gate, Sleep-Atonia Pause & Soft Timeout
 
-| Mechanism | Demo `04.2` & Demo `03` | Demo `01` & Demo `02` | Exact Behavior |
+| Mechanism | Demo `04.3` / `04.2` / `03` | Demo `01` & Demo `02` | Exact Behavior |
 | :--- | :---: | :---: | :--- |
 | **Mastery Threshold** | **`≥ 75%`** *(Wilson 85% floor)* | **`≥ 70%`** *(C-grade)* | Computed over rolling binary trial window `[1 = pass, 0 = fail]` |
 | **Rolling Window** | `window_size = 8`, `min = 4` | `window_size = 10`, `min = 7` | Promotion triggers immediately once `len ≥ min` and `mean ≥ threshold`; window resets to `[]` |
-| **Sleep-Atonia Pause** | Motionless `< 0.08 px/tick` for `≥ 0.45 s` | Same | Freezes `trial_active_time` while organism sleeps in motionless atonia (**disabled in `G5` Marshmallow Gate**, where waiting is deliberate) |
-| **Soft Timeout (0 Pain)** | `active_time > limit × timeout_mult` | `active_time > limit × 2.5` | `timeout_mult = 2.2` in `G1/C1`, `1.6` in `G2–G5`; logs `fail` (`pain = 0.0`) and cleanly respawns next trial |
+| **Sleep-Atonia Pause** | Motionless `< 0.08 px/tick` for `≥ 0.45 s` | Same | Freezes `trial_active_time` while organism sleeps in motionless atonia (**disabled in `G6`/`G5`/`C3` Marshmallow Gate**, where waiting is deliberate) |
+| **Soft Timeout (0 Pain)** | `active_time > limit × timeout_mult` | `active_time > limit × 2.5` | `timeout_mult = 2.2` in `G1/C1`, `1.6` in `G2–G6`; logs `fail` (`pain = 0.0`) and cleanly respawns next trial |
 
-### 1.4 Flexible Sequencer, Consolidation Delays & Mixed Review (`Demo 04.2`)
+### 1.4 Flexible Sequencer, Consolidation Delays & Mixed Review (`Demo 04.3`)
 
-In Demo `04.2`, the curriculum is driven by an ordered `schedule` list of entries `{"id": str, "enabled": bool, "delay_after_sec": float}`:
+In Demo `04.3`, the curriculum is driven by an ordered `schedule` list of entries `{"id": str, "enabled": bool, "delay_after_sec": float}`:
 
-- **Default Sequence:** `g1 → g2 → g3 → g4 → g5` with `delay_after_sec = 0.0` (immediate promotion).
-- **Reordering & Isolation:** Any subset of grades can be enabled, disabled, or reordered (e.g., Manipulation Track `g2 → g3 → g4`, or Solo `g5`).
+- **Default `v4.3` Sequence:** `g1 → g2 → g3 → g4 → g45 → g5r → g6` with `delay_after_sec = 0.0` (immediate promotion).
+- **Reordering & Isolation:** Any subset of grades can be enabled, disabled, or reordered (e.g., Manipulation & Relay Track `g2 → g3 → g4 → g45 → g5r`, Return & Relay `g45 → g5r`, or Solo `g6`).
 - **Inter-Grade Consolidation Delay (`delay_after_sec > 0`):** Upon graduating a grade, the arena clears all items/zones/gates for the specified rest duration (`0 s → 2.0 days`), letting the organism run endogenous NREM/REM sleep consolidation before entering the next grade.
 - **Post-Graduation Mixed Mastery Review:** After completing the final enabled grade, `graduated = True` and the world cycles round-robin through the **capstone lesson** of every enabled grade to test long-term retention without catastrophic forgetting.
 
 ---
 
-## 2. Active Flagship Curriculum: Demo 04.2 (`Manipulation & Delayed-Gratification Lab`)
+## 2. Active Flagship Curriculum: Demo 04.3 (`Return Journey & Multi-Axis 2× Relay Lab`)
 
-- **Canonical Code:** [`worlds/manipulation_lab/python/world.py`](./worlds/manipulation_lab/python/world.py) & [`worlds/manipulation_lab/js/world.js`](./worlds/manipulation_lab/js/world.js) (`lab_version="4.2"`)
-- **Detailed Empirical & Anti-CPP Notes:** [`worlds/manipulation_lab/CURRICULUM_04_2.md`](./worlds/manipulation_lab/CURRICULUM_04_2.md)
+- **Canonical Code:** [`worlds/manipulation_lab/python/world.py`](./worlds/manipulation_lab/python/world.py) & [`worlds/manipulation_lab/js/world.js`](./worlds/manipulation_lab/js/world.js) (`lab_version="4.3"` default; `"4.2"`, `"4.1"`, `"4.0"` preserved bit-for-bit)
+- **Diagnostic Motivation:** [Consultation 01 (GPT-6.3 Astra)](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md) + Controlled Experiments A–F (Section 4.1)
 - **Organism:** Completely unmodified `MVP-Full v1.1` (`PortConfig(M=4, K=7, P=4)`)
 
-### 2.1 Core Pedagogical Strategy (Primary-School Skill Decomposition)
+### 2.1 Core Pedagogical Strategy (7-Grade Decomposition)
 
-Instead of asking a reactive `8.3 Hz` organism to learn grabbing, sustained holding, stereo navigation while carrying, contextual dropping inside a small burrow, and multi-trip relaying all inside one grade, **Demo 04.2** isolates one primitive per grade:
+Demo `04.2` proved that isolating `G1–G4` unlocked zero-snack `2×2` single-trip drops, yet `0/6` seeds graduated `G4`'s `2×` relay because `G3` + `G4` Start-Line Reset acted as a prosthetic for exiting the burrow while depressing `w_val[item]` far below `w_val[burrow]`. **Demo 04.3** isolates every missing primitive without touching `organism/`:
 
-1. **Isolation of Difficulty (Montessori):** Each grade introduces exactly one new sensorimotor dependency while keeping prior habits intact.
-2. **Hold-Conditioning + Trainer Take-Away (Force-Free Retrieve):** In `G2` and `G3`, the trainer removes the carried object and delivers `+0.36` the moment the criterion is met — eliminating the cooling "hot-potato" workaround and preventing accidental drop habits from forming before carrying is fluent.
-3. **Clean Start-Line Reset (Anti-CPP):** During early carry acquisition (`G3` and `G4 L0–L3`), placing the organism `30–50 px` from the spawned object outside the burrow eliminates empty-handed Conditioned Place Preference (CPP) camping inside the burrow, then turns **OFF** at `G4 L4–L6` once dropping is established.
-4. **Errorless Backward Chaining (Operant Shaping):** `G4` introduces contextual release inside a huge `500×400` burrow (`L0`), then steps outside (`L1–L3`), then removes Start-Line Reset (`L4`), then demands 2-object autonomous relays (`L5–L6`).
+1. **Isolation of Difficulty (Montessori):** Each grade isolates **one** sensorimotor dependency (`G1` effectors → `G2` grip endurance → `G3` stereo carry → `G4` single-trip contextual drop → `G4.5` post-drop burrow exit & `w_val` rebalancing → `G5R` multi-axis relaxed `2×` relay → `G6` delayed gratification).
+2. **Hold-Conditioning + Trainer Take-Away (Force-Free Retrieve):** In `G2` and `G3`, the trainer removes the carried object and delivers `+0.36` the moment the criterion is met — preventing accidental drop habits before carrying is fluent.
+3. **Clean Start-Line Reset Separated from Disengagement (`G4` vs. `G4.5`):** `G3` and `G4` (`L0–L4`) keep Start-Line Reset ON so single-trip carry & drop are mastered cleanly to `2×2` (`120×120 @ +84 px`). Then **Grade 4.5** explicitly teaches the **Return Journey** by paying **`0.0` inside the burrow** and delivering `+0.36` food **outside** — leveraging `B5`'s `24 s` reverse SWR to rebalance `w_val[item] ≈ w_val[burrow]` while keeping *carry + burrow drop* reinforced!
+4. **Multi-Axis Relaxation Against `0.75²` Compounding (`G5R`):** Because completing 2 sequential trips at `75%` single-trip accuracy yields $0.75^2 = 56.25\% < 75\%$, `G5R` relaxes burrow size (`160×160`) and distance (`+24 px`) when introducing pure zero-reset, zero-outside-food `2×` relays, then smoothly tightens to `2×2 @ +28 → +56 → +88 px` and `1×1 @ +108 px`.
 
 ### 2.2 Option B Sensory & Actuator Port (`M=4, K=7, P=4`)
 
@@ -79,8 +79,8 @@ Untouched `MVP-Full v1.1` builds bilateral stereo contrasts on the **first 12 le
 | Port | Index | World-Side Physics Mapping (Never Leaked to Organism) | Role in `MVP-Full v1.1` |
 | :--- | :---: | :--- | :--- |
 | **`actuators`** | `0, 1` | Left & right wheel drives in `[-1, 1]` (`0.70×` linear speed scalar while carrying) | Differential locomotion (`v_fwd`, `omega`) |
-| **`actuators`** | `2` | Oral grip (`u_grip > +0.35` grabs unheld object `≤ 28 px`; `u_grip < -0.35` drops held object; `0.50 s` re-grab cooldown) | Manipulation (`G1`, `G2`, `G3`, `G4`) |
-| **`actuators`** | `3` | Oral eat (`u_eat > +0.35` consumes unheld edible food `≤ 28 px`; inert on carry objects) | Feeding (`G1`, `G5`) |
+| **`actuators`** | `2` | Oral grip (`u_grip > +0.35` grabs unheld object `≤ 28 px`; `u_grip < -0.35` drops held object; `0.50 s` re-grab cooldown) | Manipulation (`G1`, `G2`, `G3`, `G4`, `G4.5`, `G5R`) |
+| **`actuators`** | `3` | Oral eat (`u_eat > +0.35` consumes unheld edible food `≤ 28 px`; inert on carry objects) | Feeding (`G1`, `G4.5`, `G6`) |
 | **`sensors`** | `0, 1` | **Unheld Item Stereo Odor (L, R):** $1 - \prod_{i}(1 - \min(0.995, e^{-d_i / 195}))$ over unheld items (drops to `0.0` once held) | Stereo pair `(0, 1)` → bilateral item chemotaxis |
 | **`sensors`** | `2, 3` | **Zone / Burrow Doorway Stereo Odor (L, R):** nearest-interior-point vector (`inset = min(24, w/2)`), $\min(0.92, e^{-d / 195})$ outside → **`(1.0, 1.0)`** inside | Stereo pair `(2, 3)` → bilateral steering while carrying + unmistakable `0.92 → 1.00` entry threshold |
 | **`sensors`** | `4` | **Edible-Food Touch:** `1.0` within `28 px` of unheld edible Food, else `0.0` | Drives `u_eat > +0.35` |
@@ -92,7 +92,7 @@ Untouched `MVP-Full v1.1` builds bilateral stereo contrasts on the **first 12 le
 
 ---
 
-### 2.3 Grade-by-Grade Specification (`G1 → G5`)
+### 2.3 Grade-by-Grade Specification (`G1 → G6`)
 
 #### Grade 1 (`g1`) — Eat vs. Grab (`6` Lessons, `L0..L5`)
 - **Primitive Isolated:** Bilateral item chemotaxis (`s[0..1]`) + effector routing (`s[4] → u_eat` on edible food vs. `s[5] → u_grip` on carry objects).
@@ -128,7 +128,6 @@ Untouched `MVP-Full v1.1` builds bilateral stereo contrasts on the **first 12 le
 #### Grade 3 (`g3`) — Carry to Waypoint (`4` Lessons, `L0..L3` + `1×1` Zingers)
 - **Primitive Isolated:** Steering along bilateral Waypoint doorway scent (`s[2..3]`) while keeping jaw load active (`s[6] = 1.0`, `0.70×` speed).
 - **Rules:** Waypoint is anchored at the top-right corner (`x = 600 - w`, `y = 0`). One carry object spawns outside at distance `edge_d` from the waypoint border. **Clean Start-Line Reset** places the organism `30–50 px` from the object outside the waypoint (facing roughly toward it, $\pm 0.45\text{ rad}$), preventing empty-burrow CPP camping. Crossing inside the waypoint while holding triggers **Trainer Take-Away (`+0.36`)** — no drop is required yet.
-- **Knee-Stop Design:** `G3` stops at `2×2` (`120×120`) and tests `1×1` (`60×60` @ `+124 px`) via `10%` zingers on `L3` so training moves smoothly into `G4` instead of over-grinding before release is introduced.
 - **Pass Deadline:** `42.0 + edge_d / 4.0 s` (soft timeout at `1.6×`).
 
 | Lesson | $x_\ell$ | Stage Label | Waypoint Size | Arena % | Outside `edge_d` | Start-Line Reset | Solve Condition |
@@ -141,25 +140,55 @@ Untouched `MVP-Full v1.1` builds bilateral stereo contrasts on the **first 12 le
 
 ---
 
-#### Grade 4 (`g4`) — Drop at Burrow & 2-Object Relay (`7` Lessons, `L0..L6`)
-- **Primitive Isolated:** Contextual release (`s[2..3] = (1, 1) ∧ s[6] = 1 → u_grip < -0.35`), fading out Start-Line Reset, and autonomous multi-trip caching relays.
-- **Rules:** **Zero hold snacks** and **no Trainer Take-Away** — calories are paid *only* on an explicit drop (`u_grip < -0.35`) whose snout drop point lands inside the burrow (with `6 px` edge tolerance). Dropping outside gives `0.0` energy and `0.0` pain.
-  - On **`L5–L6` (2-Object Relay)**, the 1st burrow drop pays a `+0.16` bridge meal and immediately spawns a 2nd carry object outside at `edge_d` **without repositioning the organism** — demanding voluntary burrow exit, retrieval, and a 2nd burrow drop (`+0.36`) to pass the trial.
-- **Pass Deadline:** `(50.0 + max(0, edge_d) / 4.0) × relay s` (soft timeout at `1.6×`).
+#### Grade 4 (`g4`) — Drop at Burrow · Single-Trip (`5` Lessons, `L0..L4` in `v4.3`)
+- **Primitive Isolated:** Contextual release (`s[2..3] = (1, 1) ∧ s[6] = 1 → u_grip < -0.35`) with **zero hold snacks** and **no Trainer Take-Away**.
+- **Rules:** Calories (`+0.36`) are paid *only* on an explicit drop (`u_grip < -0.35`) inside the burrow (`6 px` border tolerance). Dropping outside gives `0.0` energy and `0.0` pain. Clean Start-Line Reset remains ON throughout `G4` so single-trip drop mastery reaches `2×2` cleanly before `G4.5` explicitly trains voluntary exit.
+- **Pass Deadline:** `50.0 + max(0, edge_d) / 4.0 s` (soft timeout at `1.6×`).
 
-| Lesson | $x_\ell$ | Stage Label | Burrow Size | Arena % | `edge_d` | Start-Line Reset | Relay Count | Reward Schedule |
-| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`L0`** | `0.00` | Inside Drop | `500 × 400` | `79.4%` | `-60 px` *(inside)* | **ON** (inside) | `1` | `+0.36` on burrow drop |
-| **`L1`** | `4.67` | Just Outside | `360 × 320` | `45.7%` | `+18 px` | **ON** (outside) | `1` | `+0.36` on burrow drop |
-| **`L2`** | `11.51` | Medium Carry | `240 × 220` | `21.0%` | `+42 px` | **ON** (outside) | `1` | `+0.36` on burrow drop |
-| **`L3`** | `19.49` | Small Carry | `160 × 160` | `10.2%` | `+68 px` | **ON** (outside) | `1` | `+0.36` on burrow drop |
-| **`L4`** | `28.33` | 2×2 Free-Drop | `120 × 120` (`2×2`) | `5.7%` | `+96 px` | **OFF** | `1` | `+0.36` on burrow drop |
-| **`L5`** | `37.87` | 2×2 Relay (2×) | `120 × 120` (`2×2`) | `5.7%` | `+96 px` | **OFF** | **`2`** | `+0.16` (1st) → `+0.36` (2nd) |
-| **`L6`** | `48.00` | 1×1 Relay (2×) | `60 × 60` (`1×1`) | `1.4%` | `+120 px` | **OFF** | **`2`** | `+0.16` (1st) → `+0.36` (2nd) |
+| Lesson | $x_\ell$ | Stage Label | Burrow Size | Arena % | `edge_d` | Start-Line Reset | Reward Schedule |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :--- |
+| **`L0`** | `0.00` | Inside Drop | `500 × 400` | `79.4%` | `-60 px` *(inside)* | **ON** (inside) | `+0.36` on burrow drop |
+| **`L1`** | `7.92` | Just Outside | `360 × 320` | `45.7%` | `+18 px` | **ON** (outside) | `+0.36` on burrow drop |
+| **`L2`** | `19.49` | Medium Carry | `240 × 220` | `21.0%` | `+42 px` | **ON** (outside) | `+0.36` on burrow drop |
+| **`L3`** | `33.03` | Small Carry | `160 × 160` | `10.2%` | `+68 px` | **ON** (outside) | `+0.36` on burrow drop |
+| **`L4`** | `48.00` | 2×2 Drop | `120 × 120` (`2×2`) | `5.7%` | `+84 px` | **ON** (outside) | `+0.36` on burrow drop |
 
 ---
 
-#### Grade 5 (`g5`) — The Marshmallow Gate (`6` Lessons, `L0..L5`)
+#### Grade 4.5 (`g45`) — Return Journey / Burrow Disengagement (`6` Lessons, `L0..L5`) *(New in `v4.3`)*
+- **Primitive Isolated:** Voluntary post-delivery burrow exit (disengagement) + restoring `w_val[item(0,1)] ≈ w_val[burrow(2,3)]` so empty-handed agents immediately leave the burrow for outside items instead of lingering inside.
+- **Rules (`120 × 120` `2×2` burrow throughout, ZERO mouse teleport after drop):**
+  - **`4.5A` (`L0–L1`, Leave Nest):** Organism starts empty-handed inside the `2×2` burrow; anchored edible food (`+0.36`) sits outside at `food_d`. Exiting and eating passes the trial.
+  - **`4.5B` (`L2–L3`, Drop → Outside Food):** Carry object spawns outside at `obj_d`. Dropping it inside the `2×2` burrow pays **`0.0` energy inside** and immediately spawns anchored edible food (`+0.36`) outside at `food_d` (no mouse reset). Exiting and eating passes the trial — `B5`'s `24 s` reverse SWR credits the entire *grab → carry → burrow drop → exit → eat* chain while boosting `w_val[item]`!
+  - **`4.5C` (`L4–L5`, Fading Bridge Relay):** Dropping the 1st object inside the `2×2` burrow pays `0.0` inside and spawns the **2nd carry object** outside at `obj_d` *plus* a fading anchored bridge snack (`±22 px` beside it, `100% @ +0.20` on `L4`, `50% @ +0.16` on `L5`). Delivering & dropping the 2nd object inside the `2×2` burrow pays `+0.36` and passes the trial!
+
+| Lesson | $x_\ell$ | Sub-Stage | Mode | Carry `obj_d` | Outside `food_d` | Bridge Food Prob / Energy | Pass Deadline |
+| :---: | :---: | :--- | :--- | :---: | :---: | :---: | :---: |
+| **`L0`** | `0.00` | `4.5A` Leave Close | `leave` | — | `+26 px` | `100%` / `+0.36` *(main)* | `36.5 s` |
+| **`L1`** | `6.42` | `4.5A` Leave Mid | `leave` | — | `+62 px` | `100%` / `+0.36` *(main)* | `45.5 s` |
+| **`L2`** | `15.27` | `4.5B` Drop→OutFood Close | `drop_out_food` | `+28 px` | `+26 px` | `100%` / `+0.36` *(main)* | `78.5 s` |
+| **`L3`** | `25.33` | `4.5B` Drop→OutFood Mid | `drop_out_food` | `+42 px` | `+38 px` | `100%` / `+0.36` *(main)* | `85.0 s` |
+| **`L4`** | `36.32` | `4.5C` Bridge Relay 100% | `bridge` (`2×`) | `+28 px` | beside `#2` | `100%` / `+0.20` *(+`0.36` drop 2)* | `124.0 s` |
+| **`L5`** | `48.00` | `4.5C` Bridge Relay 50% | `bridge` (`2×`) | `+38 px` | beside `#2` | `50%` / `+0.16` *(+`0.36` drop 2)* | `129.0 s` |
+
+---
+
+#### Grade 5 (`g5r`) — Relaxed 2-Object Relay (`5` Lessons, `L0..L4`) *(New in `v4.3`)*
+- **Primitive Isolated:** Pure continuous multi-object caching with **ZERO Start-Line Reset** and **ZERO outside food lures** — multi-axis relaxed to defeat $0.75^2$ compounding.
+- **Rules:** Every trial requires **2 consecutive outside carry objects** delivered and dropped inside the burrow. Drop 1 pays `relay_first_energy = +0.16` and spawns the 2nd carry object outside at `edge_d` while leaving the organism inside the burrow; exiting voluntarily, grabbing object `#2`, carrying back, and dropping inside pays `+0.36` and passes the trial (tracked in `pure_relays_completed`, `pure_relays_2x2`, `pure_relays_1x1`).
+- **Pass Deadline:** `(65.0 + edge_d / 3.5) × 2 s` (soft timeout at `1.6×`).
+
+| Lesson | $x_\ell$ | Stage Label | Burrow Size | Arena % | Outside `edge_d` | Start Reset | Outside Food | Relay Count |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`L0`** | `0.00` | `160×160` Close Relay | `160 × 160` | `10.2%` | `+24 px` | **OFF** | **None** | **`2×`** |
+| **`L1`** | `8.49` | `2×2` Close Relay | `120 × 120` (`2×2`) | `5.7%` | `+28 px` | **OFF** | **None** | **`2×`** |
+| **`L2`** | `20.18` | `2×2` Mid Relay | `120 × 120` (`2×2`) | `5.7%` | `+56 px` | **OFF** | **None** | **`2×`** |
+| **`L3`** | `33.48` | `2×2` Far Relay | `120 × 120` (`2×2`) | `5.7%` | `+88 px` | **OFF** | **None** | **`2×`** |
+| **`L4`** | `48.00` | `1×1` Precision Relay | `60 × 60` (`1×1`) | `1.4%` | `+108 px` | **OFF** | **None** | **`2×`** |
+
+---
+
+#### Grade 6 (`g6`, `g5` in `v4.2`) — The Marshmallow Gate (`6` Lessons, `L0..L5`)
 - **Primitive Isolated:** Voluntary delayed gratification (waiting for a larger clustered reward instead of taking an immediate single reward, modulated endogenously by hunger/satiety).
 - **Rules:** Organism starts at bottom-center `(300, 300)` facing upward (`-π/2 ± 0.18 rad`). A 50/50 randomized Left/Right alcove (`200 × 170 px`) holds `2×` or `3×` clustered edible foods (naturally producing a stronger combined odor gradient via $1 - \prod(1 - c_i)$) behind a transparent **non-painful (`pain = 0.0`) timed barrier**. The opposite side holds `1×` immediate ungated food (`+0.36`).
   - Eating the immediate food immediately vanishes the delayed alcove and logs a **`fail`**.
@@ -177,7 +206,7 @@ Untouched `MVP-Full v1.1` builds bilateral stereo contrasts on the **first 12 le
 
 ---
 
-## 3. Prior Curricula in the Evolution Lineage (`Demos 01 → 04.1`)
+## 3. Prior Curricula in the Evolution Lineage (`Demos 01 → 04.2`)
 
 All earlier curricula remain live and runnable for A/B comparison across the test-bench worlds:
 
@@ -210,41 +239,57 @@ All earlier curricula remain live and runnable for A/B comparison across the tes
   3. **Class 3 — Eat vs. Store (`L0..L4`):** Strictly **`0` coaching treats**; `2–3` food abundance bursts separated by mild gaps `12.0 → 23.5 → 44.3 → 64.6 → 82.3 s` (`110 s` asymptote), full `1.0 d` maturation & `0.5 d` scavenger.
   4. **Phase 4 — Free-Living Seasons:** Repeating **`2.5 d` Summer** (`375 s`, wild spawn every `22 s` up to `3` wild items) ↔ **`2.5 d` Winter** (`375 s`, zero wild spawns; survival depends on cached `2×` food + `E_s` reserves).
 
-### 3.3 Demo 04.0 & 04.1 — Legacy 3-Class Shrinking Burrow (`lab_version="4.0" / "4.1"`)
-Preserved in-place inside [`worlds/manipulation_lab/`](./worlds/manipulation_lab/) for direct A/B comparison against `v4.2`:
-- Used the legacy 3-scent port (`s[0..1]` food stereo, `s[2..3]` potato stereo, `s[4]` **scalar** burrow odor, `s[5]` jaw load, `s[6]` generic touch) and 3 classes (`c1` Eat vs. Grab, `c2` Cooling Hot Potato + Shrinking Burrow, `c3` Marshmallow Gate).
-- `v4.0` started `C2` outside an `85%` (`510×420`) burrow with cooling hold snacks (`0.14 → 0.00`); `v4.1` added 4-phase backward chaining starting from a `100%` (`600×420`) Full-World Burrow (`L0–L2` inside → `L3–L8` outside down to `1×1`).
+### 3.3 Demo 04.0, 04.1 & 04.2 — Earlier Manipulation Lab Revisions (`lab_version="4.0" / "4.1" / "4.2"`)
+Preserved bit-for-bit inside [`worlds/manipulation_lab/`](./worlds/manipulation_lab/) for direct A/B comparison against `v4.3`:
+- **`v4.2` ([`CURRICULUM_04_2.md`](./worlds/manipulation_lab/CURRICULUM_04_2.md)):** Introduced Option B stereo burrow sensing and 5-grade decomposition (`g1..g5`), lifting zero-snack drops `~100×` over `v4.1`. Bundled `G4 L4` (reset OFF) and `G4 L5–L6` (`2×` relay at `+96 px` / `+120 px`) without `G4.5` disengagement or multi-axis relaxation, resulting in `0/6` `G4` graduations even at 75 days (`2/6` seeds starved at `E_s = 0.02`).
+- **`v4.1` & `v4.0`:** Used the legacy 3-scent port (`s[0..1]` food stereo, `s[2..3]` potato stereo, `s[4]` **scalar** burrow odor, `s[5]` jaw load, `s[6]` generic touch) and 3 classes (`c1` Eat vs. Grab, `c2` Cooling Hot Potato + Shrinking Burrow, `c3` Marshmallow Gate). `v4.0` started `C2` outside an `85%` (`510×420`) burrow; `v4.1` added 4-phase backward chaining from a `100%` (`600×420`) Full-World Burrow.
 
 ---
 
 ## 4. Empirical Status & Design Lessons (Do Not Repeat)
 
-### 4.1 Current Benchmark Summary (`45` Simulated Days, Seeds `101..606`, Unmodified `MVP-Full v1.1`)
+### 4.1 Controlled Experiments A–F Diagnostic (`10` Sim Days on Frozen `v4.2`-Trained `MVP-Full v1.1`, `5` Seeds)
 
-| Curriculum Configuration | `G1` / `G2` / `G3` Grad | Mean Max Hold | Waypoint Carries | Zero-Snack Outside Drops | `2×2` Free-Drops | `G5` Marshmallow |
+Before building `Demo 04.3`, we cloned 5 already-trained `v4.2` `G4`-stage brains (untouched `MVP-Full v1.1`) across the controlled diagnostic conditions proposed in [Consultation 01 (GPT-6.3 Astra)](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md) with **zero mouse resets**:
+
+| Condition | Setup (`10` sim days, `0` resets) | Deliv / Day | `2×` Relays | Exit `≤ 15 s` *(Med)* | Empty in Burrow | Final `wItem` vs. `wBurr` |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`A` Baseline** | `2×2`, obj `@ +96 px`, `+0.36` in-burrow | `0.66` | `3.0` | `97.8%` (`1.1 s`) | `26.7%` | `0.02` vs. `0.06` |
+| **`B` Outside Reward** | `2×2`, obj `@ +96 px`, **`+0.36` food `@ +24 px` outside** | `0.54` | `2.4` | `96.0%` (`0.2 s`) | **`19.1%`** | **`0.05`** *(2.5×!)* vs. `0.06` |
+| **`D` Close Object** | `2×2`, obj **`@ +24 px`**, `+0.36` in-burrow | **`1.90`** *(2.9×!)* | **`9.2`** | `98.6%` (`0.0 s`) | `27.3%` | `0.03` vs. `0.06` |
+| **`D2` Oversized Burrow** | `240×220`, obj `@ +24 px`, `+0.36` in-burrow | `1.62` | `7.8` | `96.5%` (`0.8 s`) | `31.6%` | `0.03` vs. `0.07` |
+| **`E` Combined B + D** | `2×2`, obj `@ +28 px` + outside food `@ +24 px` | **`1.56`** | **`7.6`** | **`99.1%`** (`0.4 s`) | `22.9%` | **`0.04`** vs. `0.05` |
+| **`F / F2` Control** | Start empty inside burrow **with NO prior delivery** | — | — | `83.9–87.1%` (**`4.6–5.7 s`**) | **`40.7–63.9%`** | — |
+
+**Key Diagnostic Proof:** Control `F / F2` lingered *longer* (`4.6–5.7 s`) than natural post-delivery exits (`0.0–1.1 s`), falsifying the hypothesis that `v4.2`'s `0/6` relay stall was caused by missing working memory or post-delivery refractory! Instead, `G3` + `G4` Start-Line Reset depressed `w_val[item]` far below `w_val[burrow]`, and jumping straight to `+96 px` compounded `0.75²` failures. Also note `D` (`120×120`) outperformed `D2` (`240×220`) because oversized burrows increase empty interior wandering.
+
+### 4.2 Full 75-Day Benchmark Summary (`75.0` Simulated Days, Seeds `101..606`, Unmodified `MVP-Full v1.1`)
+
+| Configuration (`75.0 d` unless noted) | `G4` Grad | `G4.5` Grad | Mean `2×2` Drops | `G4.5C` Bridge Relays | `G5R` Pure `2×` Relays *(0 Reset, 0 Out-Food)* | Mean Final `E_s` *(Starved `<0.10`)* |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`v4.2` Full 5-Grade (`G1 → G5`)** | **`6/6` · `6/6` · `5/6`** | **`20.3 s`** *(max `26.9 s`)* | **`36.3`** | **`17.3`** *(5/6 reach `G4L3–L4`)* | **`5.3`** *(max `16`)* | queued behind `G4` |
-| **`v4.2` Manipulation (`G2 → G3 → G4`)** | — · **`6/6`** · **`5/6`** | **`19.8 s`** *(max `26.0 s`)* | **`31.5`** | **`20.2`** *(**`5/6`** reach `G4L4`)* | **`5.2`** *(max `14`)* | — |
-| **`v4.2` Solo `G5` (Marshmallow Gate)** | — | — | — | — | — | **`6/6`** *(D10–32, **`67.6%`**)* |
-| **`v4.1` Legacy `Solo C2` (Scalar Burrow)** | `C2`: `0/6` | — | — | `0.2` | `0.2` *(max `1`)* | — |
-| **`v4.0` Legacy `Solo C2` (85% Outside)** | `C2`: `0/6` | — | — | `0.0` | `0.0` | — |
+| **`v4.3` Full 7-Grade (`G1 → G6`)** | **`4/6`** *(+1 `G4L4`)* | **`2/6`** *(D60, D71)* | **`42.5`** *(max `84`)* | **`56`** *(`4/6` seeds)* | **`18`** *(`10` at `2×2`, up to `G5R L3` @ `+88 px`)* | **`0.84`** *(`0/6`)* |
+| **`v4.3` Manipulation & Relay (`G2 → G5R`)** | **`6/6` (100%)** | **`4/6`** *(D48–D62)* | **`58.2`** *(max `78`)* | **`75`** *(`5/6` seeds)* | **`56`** *(`38` at `2×2`, `4/6` seeds, up to `G5R L3`)* | **`0.86`** *(`0/6`)* |
+| **`v4.3` Solo `G6` Marshmallow *(45 d)*** | — | — | — | — | **`6/6` `G6` grad** *(D10–32, **`67.6%`** delayed: `67.9%` sat / `59.3%` hun)* | **`1.00`** *(`0/6`)* |
+| **`v4.2` Full 5-Grade Control *(No `G4.5`)*** | `0/6` *(4 `G4L4`, 1 `G4L5`)* | — | `16.8` *(max `33`)* | — | `0` *(no seed graduated `G4L5`)* | `0.43` *(**`2/6` starved**)* |
+| **`v4.1` / `v4.0` Legacy `Solo C2` *(45 d)*** | `C2`: `0/6` | — | `0.2` / `0.0` | — | `0` | — |
 
-### 4.2 Verified Anti-Patterns ("Gotchas")
+### 4.3 Verified Anti-Patterns ("Gotchas")
 1. **Do NOT reward empty-handed burrow visits ("Walk to Waypoint" warmup):** Rewarding entry without holding an object creates severe **Conditioned Place Preference (CPP)** — once carrying begins, the organism sprints empty-handed into the waypoint and camps there until starvation.
-2. **Do NOT leave the organism inside the burrow during early carry acquisition:** Without Clean Start-Line Reset in `G3`, organisms spent `57.2%` of all ticks lingering empty-handed inside the burrow after delivery. Resetting cleanly outside during `G3` and `G4 L0–L3`, then turning reset OFF at `G4 L4`, prevents early CPP while still testing autonomous exit later.
-3. **Do NOT use monaural scalar burrow sensing or weak wall-edge gradients:** Along flat borders of a large rectangular burrow, edge distance produces almost zero left/right contrast (`|Δs| ≈ 0.03`). Full-strength nearest-interior-point doorway stereo (`≤ 0.92` outside → `(1.0, 1.0)` inside) provides clean steering from `500×400` down to `60×60`.
-4. **Do NOT grind `1×1` before introducing contextual release:** Knee-stopping `G3` at `2×2` (with `1×1` zingers) transfers smoothly into `G4` contextual burrow dropping.
+2. **Do NOT treat Start-Line Reset as a free pass to skip disengagement:** Resetting cleanly outside during `G3` and `G4` prevents early CPP, **but** quietly trains zero exit behavior while depressing `w_val[item]`. Always insert **Grade 4.5 (Return Journey)** — moving the drop reward outside the burrow — before demanding autonomous multi-trip relays!
+3. **Do NOT compound `0.75²` difficulty across multiple axes at once:** Never simultaneously disable Start-Line Reset, shrink to `2×2` / `1×1`, jump to `+96 px`, and double trips from `1 → 2`. Relax distance (`+24 px`) and size (`160×160`) when introducing `2×` relays (`G5R L0`), then tighten one axis at a time.
+4. **Do NOT use monaural scalar burrow sensing or oversized `240×220` relay burrows:** Full-strength nearest-interior-point doorway stereo (`≤ 0.92` outside → `(1.0, 1.0)` inside) provides clean steering, while compact `160×160 → 120×120` burrows minimize empty interior wandering.
 
-### 4.3 Open Frontier for the Next Iteration
-- **Autonomous Post-Delivery Exit & Multi-Trip Relay (`G4 L4 → L5/L6`):** Organisms now reliably execute zero-snack `2×2` burrow drops with Start-Line Reset OFF (`G4 L4`), yet `0/6` graduate the 2-object relay (`G4 L5/L6`) within 45 days. After collecting `+0.36` inside the burrow, mild post-reward burrow linger slows voluntary exit toward the newly spawned `96 px`-distant object within the trial timer.
-- **Architectural Connection ([Mathematical System Diagram](./architecture/math.html)):** In `MVP-Full v1.1`, `B4` selects a new skill slot every `0.12 s` (`8.3 Hz`) from instantaneous `THAL` state without a persistent sub-goal/option latch (`B6 = None`). Solving fluent multi-trip caching cleanly separates what can be taught purely by **world-side curriculum shaping** (anti-linger exit transitions, foraging-vs.-caching alternation) vs. what requires a **persistent working-memory / option-latch bridge** in the organism architecture.
+### 4.4 Open Frontier for the Next Iteration
+- **Precision `1×1` Relays (`G5R L3 → L4`) & True Ecological Food Caching (`Grades 6–9`):** `Demo 04.3` proves that untouched `MVP-Full v1.1` can learn **continuous zero-reset, zero-outside-food `2×` object relays** up to `2×2 @ +88 px` purely via world-side coaching. The next natural frontiers are:
+  1. Pushing `G5R` across `L4` (`1×1 @ +108 px`) and verifying whether `v1.1` sustains long-range carrying (`> 100 px`) without Tier 2 (`v1.2b` `NE`-gated option hysteresis).
+  2. Implementing **Consultation 01's ecological food grades (`Grades 6–9`)**: real edible food preservation inside the burrow, **retrieval before famine** (detectable stocked-larder state), artificial seasons, and the **Clayton–Raby Scrub-Jay two-burrow reversal test** — which will falsifiably test Tiers 3–4 (`v1.3` / `v2.0`) in [`architecture/FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md).
 
 ---
 
 ## 5. Quick Reference: Running & Customizing Curricula
 
 ```bash
-# Verify Demo 04.2 / 04.1 / 04.0 invariants & Python <-> JS parity (< 1e-9)
+# Verify Demo 04.3 / 04.2 / 04.1 / 04.0 invariants & Python <-> JS parity (< 1e-9)
 python3 tests/verify_demo04.py
 
 # Verify Demo 01 / 02 / 03 invariants & zero-cheat black-box audit
@@ -253,13 +298,15 @@ python3 tests/verify_demo02.py
 python3 tests/verify_demo03.py
 python3 tests/verify_blackbox_leak.py
 
-# Run 6-seed multi-day benchmarks
-python3 tests/bench_manipulation_lab.py --days 45
+# Run 6-seed multi-day benchmarks (use --presets on 2-core machines to batch 75-day runs cleanly)
+python3 tests/bench_manipulation_lab.py --days 75 --presets 1
+python3 tests/bench_manipulation_lab.py --days 75 --presets 2
+python3 tests/bench_manipulation_lab.py --days 75 --presets 4
 python3 tests/bench_coached_caching.py
 python3 tests/bench_olfactory_2wheel.py
 ```
 
-Custom Python schedule example (Demo `04.2`, Manipulation Track with a `0.5 d` consolidation rest between `G3` and `G4`):
+Custom Python schedule example (Demo `04.3`, Manipulation & Relay Track with a `0.5 d` consolidation rest between `G4` and `G4.5`):
 
 ```python
 from organism.python import MVPFullOrganism, wrap_black_box
@@ -268,13 +315,15 @@ from worlds.manipulation_lab.python import ManipulationLabConfig, ManipulationLa
 world = ManipulationLabWorld(
     ManipulationLabConfig(
         seed=101,
-        lab_version="4.2",
+        lab_version="4.3",
         schedule=(
-            {"id": "g1", "enabled": False, "delay_after_sec": 0.0},
-            {"id": "g2", "enabled": True,  "delay_after_sec": 0.0},
-            {"id": "g3", "enabled": True,  "delay_after_sec": 75.0},  # 0.5 simulated day rest
-            {"id": "g4", "enabled": True,  "delay_after_sec": 0.0},
-            {"id": "g5", "enabled": False, "delay_after_sec": 0.0},
+            {"id": "g1",  "enabled": False, "delay_after_sec": 0.0},
+            {"id": "g2",  "enabled": True,  "delay_after_sec": 0.0},
+            {"id": "g3",  "enabled": True,  "delay_after_sec": 0.0},
+            {"id": "g4",  "enabled": True,  "delay_after_sec": 75.0},  # 0.5 simulated day rest
+            {"id": "g45", "enabled": True,  "delay_after_sec": 0.0},
+            {"id": "g5r", "enabled": True,  "delay_after_sec": 0.0},
+            {"id": "g6",  "enabled": False, "delay_after_sec": 0.0},
         ),
     )
 )

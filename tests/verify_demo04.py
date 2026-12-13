@@ -1,23 +1,18 @@
-"""Verification suite for Demo 04 (Manipulation & Delayed-Gratification Lab — v4.2 / v4.1 / v4.0).
+"""Verification suite for Demo 04 (Manipulation & Delayed-Gratification Lab — v4.3 / v4.2 / v4.1 / v4.0).
 
 Verifies:
-1. Demo 04.2 (default) 5-Grade Primary-School invariants & Option B K=7 sensor port:
-   - s[0..1] Unheld Item stereo odor, s[2..3] Nearest-interior Burrow/Waypoint doorway stereo
-     (<= 0.92 outside with stereo L/R difference -> 1.0, 1.0 inside), s[4] Food touch,
-     s[5] Object touch, s[6] Jaw load.
-   - G1 (Eat vs. Grab): Anchored Food (u_eat feeds 0.36) vs Carry Object (u_grip feeds 0.30).
-   - G2 (Hold Still): Pure grip endurance (0.35s -> 4.0s) with Trainer Take-Away; premature
-     drop resets hold_time to 0.0 with 0.0 pain; no hot-potato cooling.
-   - G3 (Carry to Waypoint): Clean Start-Line Reset outside burrow; arriving inside waypoint
-     while carrying triggers Trainer Take-Away (+0.36) without drop; stereo burrow guides carry.
-   - G4 (Drop at Burrow & Relay): Contextual drop inside burrow with ZERO hold snacks; L4
-     fades Start-Line Reset OFF; L5-L6 2-Object Relay pays 0.16 on drop 1 and spawns 2nd object
-     outside without resetting mouse, paying 0.36 on drop 2.
-   - G5 (Marshmallow Gate): Transparent non-painful timed gate (pain == 0.0), forced choice.
+1. Demo 04.3 (default) 7-Grade Return Journey & Multi-Axis Relay invariants:
+   - Default lab_version=="4.3" with schedule [g1, g2, g3, g4, g45, g5r, g6] and Option B stereo burrow.
+   - G4 (v4.3): 5 single-trip lessons (500x400 -> 120x120 2x2) with clean Start-Line Reset.
+   - G4.5 (Return Journey): 4.5A Leave Nest (+0.36 outside), 4.5B Drop -> Outside Food (0.0 inside ->
+     +0.36 outside), 4.5C Fading Bridge Relay (0.0 inside -> 2nd obj + bridge snack -> +0.36 on 2nd drop).
+   - G5 (g5r, Relaxed 2-Object Relay): 5 zero-reset, zero-outside-food 2x relay lessons (160x160@24 ->
+     120x120@28/56/88 -> 60x60@108), tracking pure_relays_completed / 2x2 / 1x1.
+   - G6 (Marshmallow Gate): Transparent non-painful timed gate (pain == 0.0), forced choice.
    - Sequencer: arbitrary reordering, toggling, and post-grade inter-grade delays.
-2. Legacy v4.1 (Full-World Burrow backward chaining) & v4.0 (85% outside) backward compatibility.
-3. Exact Python <-> JS numerical parity (< 1e-9) across v4.2 (G1..G5), v4.1 (C1..C3), and v4.0 (C2)
-   using untouched MVPFullOrganism v1.1.
+2. Demo 04.2 (5-Grade Primary-School Decomposition), v4.1, and v4.0 backward compatibility.
+3. Exact Python <-> JS numerical parity (< 1e-9) across v4.3 (G1/G4/G4.5/G5R/G6), v4.2 (G1..G5),
+   v4.1 (C1..C2), and v4.0 (C2) using untouched MVPFullOrganism v1.1.
 """
 
 from __future__ import annotations
@@ -41,6 +36,9 @@ from worlds.manipulation_lab.python.world import (
     G2_LADDER,
     G3_LADDER,
     G4_LADDER,
+    G4_LADDER_V43,
+    G45_LADDER,
+    G5_RELAY_LADDER,
     ManipulationLabConfig,
     ManipulationLabWorld,
 )
@@ -65,6 +63,160 @@ def _g_only(gid: str) -> Tuple[dict, ...]:
     )
 
 
+def _g43_only(gid: str) -> Tuple[dict, ...]:
+    return tuple(
+        {"id": k, "enabled": (k == gid), "delay_after_sec": 0.0}
+        for k in ("g1", "g2", "g3", "g4", "g45", "g5r", "g6")
+    )
+
+
+def verify_demo04_v43_invariants() -> None:
+    noop = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, 0.0, 0.0]))
+    eat_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, 0.0, 0.9]))
+    grab_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, 0.9, 0.0]))
+    drop_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, -0.9, 0.0]))
+    fwd_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [1.0, 1.0, 0.0, 0.0]))
+
+    # 1. Default version is 4.3 with 7-grade schedule G1..G6 and Option B stereo burrow port
+    w = ManipulationLabWorld(ManipulationLabConfig(seed=42))
+    assert w.lab_version == "4.3"
+    assert [e["id"] for e in w.schedule] == ["g1", "g2", "g3", "g4", "g45", "g5r", "g6"]
+    assert w.telemetry()["curriculum"]["sensor_layout"] == "v4.2_stereo_burrow"
+    assert w.current_class == "g1"
+
+    # 2. v4.3 G4 ladder has 5 single-trip lessons all with start_reset=True and relay=1
+    assert len(G4_LADDER_V43) == 5
+    assert all(s["start_reset"] and s["relay"] == 1 for s in G4_LADDER_V43)
+    assert G4_LADDER_V43[-1]["w"] == 120.0 and G4_LADDER_V43[-1]["h"] == 120.0
+
+    # 3. G4.5A (Leave Nest): mouse starts empty-handed inside 2x2 burrow, anchored food outside (+0.36)
+    assert len(G45_LADDER) == 6
+    w45 = ManipulationLabWorld(ManipulationLabConfig(seed=42, schedule=_g43_only("g45"), lab_version="4.3"))
+    assert w45.current_class == "g45" and w45.zone_w == 120.0 and w45.zone_h == 120.0
+    assert w45._is_in_zone(w45.x, w45.y), "G4.5A must start mouse inside 2x2 burrow!"
+    assert len(w45.items) == 1 and w45.items[0].kind == "food" and w45.items[0].anchored
+    assert not w45._is_in_zone(w45.items[0].x, w45.items[0].y), "G4.5A food must spawn outside burrow!"
+    w45.x, w45.y = w45.items[0].x, w45.items[0].y
+    t_leave = w45.step(eat_bb)
+    assert t_leave["last_event"] == "g45_left_nest"
+    assert abs(t_leave["absorbed_energy"] - 0.36) < 1e-9
+    assert t_leave["g45_leave_completions"] == 1
+
+    # 4. G4.5B (Drop -> Outside Food): drop inside 2x2 pays 0.0 inside & spawns +0.36 food outside!
+    w45.lesson_idx = 2
+    w45._spawn_g45_trial(initial_entry=False)
+    while w45._g45_active_step["mode"] != "drop_out_food":
+        w45._spawn_g45_trial(initial_entry=False)
+    assert w45._g45_phase == "drop_for_out_food"
+    assert len(w45.items) == 1 and w45.items[0].kind == "potato"
+    w45.x, w45.y, w45.theta = w45.items[0].x - 6.0, w45.items[0].y, 0.0
+    w45.step(grab_bb)
+    assert w45.held_item_id is not None
+    w45.x, w45.y, w45.theta = w45.zone_x + 50.0, w45.zone_y + 50.0, 0.0
+    t_b1 = w45.step(drop_bb)
+    assert t_b1["last_event"] == "g45_drop_spawn_food"
+    assert t_b1["absorbed_energy"] == 0.0, "G4.5B drop inside burrow must pay 0.0 inside!"
+    assert w45._is_in_zone(w45.x, w45.y), "G4.5B must NOT teleport mouse after drop!"
+    assert w45._g45_phase == "eat_out" and len(w45.items) == 1 and w45.items[0].kind == "food"
+    assert not w45._is_in_zone(w45.items[0].x, w45.items[0].y)
+    w45.x, w45.y = w45.items[0].x, w45.items[0].y
+    t_b2 = w45.step(eat_bb)
+    assert t_b2["last_event"] == "g45_ate_outside_reward"
+    assert abs(t_b2["absorbed_energy"] - 0.36) < 1e-9
+    assert t_b2["g45_out_food_completions"] == 1
+
+    # 5. G4.5C (Fading Bridge Relay): drop 1 pays 0.0 inside, spawns 2nd obj + bridge snack; drop 2 pays +0.36!
+    w45.lesson_idx = 4
+    w45._spawn_g45_trial(initial_entry=False)
+    while w45._g45_active_step["mode"] != "bridge" or w45._g45_active_step["food_prob"] < 1.0:
+        w45._spawn_g45_trial(initial_entry=False)
+    assert w45._g45_phase == "bridge_drop1"
+    w45.x, w45.y, w45.theta = w45.items[0].x - 6.0, w45.items[0].y, 0.0
+    w45.step(grab_bb)
+    w45.x, w45.y, w45.theta = w45.zone_x + 50.0, w45.zone_y + 50.0, 0.0
+    t_c1 = w45.step(drop_bb)
+    assert t_c1["last_event"] == "g45_bridge_first_drop" and t_c1["absorbed_energy"] == 0.0
+    assert w45._g45_phase == "bridge_drop2"
+    kinds = sorted(it.kind for it in w45.items)
+    assert kinds == ["food", "potato"], f"Expected bridge food + 2nd carry obj, got {kinds}"
+    bridge_food = [it for it in w45.items if it.kind == "food"][0]
+    w45.x, w45.y = bridge_food.x, bridge_food.y
+    t_bs = w45.step(eat_bb)
+    assert t_bs["last_event"] == "g45_bridge_snack" and abs(t_bs["absorbed_energy"] - 0.20) < 1e-9
+    assert w45._g45_phase == "bridge_drop2" and len(w45.items) == 1 and w45.items[0].kind == "potato"
+    w45.x, w45.y, w45.theta = w45.items[0].x - 6.0, w45.items[0].y, 0.0
+    w45.step(grab_bb)
+    w45.x, w45.y, w45.theta = w45.zone_x + 50.0, w45.zone_y + 50.0, 0.0
+    t_c2 = w45.step(drop_bb)
+    assert t_c2["last_event"] == "g45_bridge_relay" and abs(t_c2["absorbed_energy"] - 0.36) < 1e-9
+    assert t_c2["g45_bridge_relays"] == 1
+
+    # 6. G5 (g5r, Relaxed 2-Object Relay): zero outside food, zero reset between objects, 2x2 & 1x1 tracking
+    assert len(G5_RELAY_LADDER) == 5
+    assert all(s["relay"] == 2 for s in G5_RELAY_LADDER)
+    w5r = ManipulationLabWorld(ManipulationLabConfig(seed=42, schedule=_g43_only("g5r"), lab_version="4.3"))
+    w5r.lesson_idx = 1  # 2x2 Close Relay (120x120 @ +28px)
+    w5r._spawn_g5r_trial(initial_entry=False)
+    while w5r._g5r_active_step["w"] != 120.0:
+        w5r._spawn_g5r_trial(initial_entry=False)
+    w5r.x, w5r.y, w5r.theta = w5r.items[0].x - 6.0, w5r.items[0].y, 0.0
+    w5r.step(grab_bb)
+    w5r.x, w5r.y, w5r.theta = w5r.zone_x + 50.0, w5r.zone_y + 50.0, 0.0
+    t_r1 = w5r.step(drop_bb)
+    assert t_r1["last_event"] == "relay_first_drop"
+    assert abs(t_r1["absorbed_energy"] - w5r.config.relay_first_energy) < 1e-9
+    assert w5r._is_in_zone(w5r.x, w5r.y), "G5 Relay must NOT reset mouse after 1st drop!"
+    assert len(w5r.items) == 1 and w5r.items[0].kind == "potato"
+    assert not w5r._is_in_zone(w5r.items[0].x, w5r.items[0].y)
+    w5r.x, w5r.y, w5r.theta = w5r.items[0].x - 6.0, w5r.items[0].y, 0.0
+    w5r.step(grab_bb)
+    w5r.x, w5r.y, w5r.theta = w5r.zone_x + 50.0, w5r.zone_y + 50.0, 0.0
+    t_r2 = w5r.step(drop_bb)
+    assert t_r2["last_event"] == "relay_complete" and abs(t_r2["absorbed_energy"] - 0.36) < 1e-9
+    assert t_r2["pure_relays_completed"] == 1 and t_r2["pure_relays_2x2"] == 1 and t_r2["pure_relays_1x1"] == 0
+
+    # L4 1x1 Precision Relay (60x60)
+    w5r.lesson_idx = 4
+    w5r._spawn_g5r_trial(initial_entry=False)
+    while w5r._g5r_active_step["w"] != 60.0:
+        w5r._spawn_g5r_trial(initial_entry=False)
+    for _ in range(2):
+        w5r.x, w5r.y, w5r.theta = w5r.items[0].x - 6.0, w5r.items[0].y, 0.0
+        w5r.step(grab_bb)
+        w5r.x, w5r.y, w5r.theta = w5r.zone_x + 30.0, w5r.zone_y + 30.0, 0.0
+        t_1x1 = w5r.step(drop_bb)
+    assert t_1x1["pure_relays_completed"] == 2 and t_1x1["pure_relays_1x1"] == 1
+
+    # 7. G6 Marshmallow Gate (0 pain on closed gate)
+    w6 = ManipulationLabWorld(ManipulationLabConfig(seed=77, schedule=_g43_only("g6"), lab_version="4.3"))
+    assert w6.current_class == "g6" and w6.gate_active
+    w6.lesson_idx = 2
+    w6._spawn_c3_trial()
+    gx, gy, gw, gh = w6.gate_rect
+    w6.x, w6.y, w6.theta = gx + gw * 0.5, gy + gh + 20.0, -math.pi * 0.5
+    for _ in range(30):
+        t_bump = w6.step(fwd_bb)
+        assert t_bump["pain"] == 0.0, "LIMA VIOLATION: G6 Marshmallow Gate emitted pain!"
+
+    # 8. v4.3 Sequencer reorder + post-grade delay (g45 -> 3.0s delay -> g5r)
+    custom_v43 = (
+        {"id": "g45", "enabled": True, "delay_after_sec": 3.0},
+        {"id": "g5r", "enabled": True, "delay_after_sec": 0.0},
+        {"id": "g1", "enabled": False, "delay_after_sec": 0.0},
+        {"id": "g2", "enabled": False, "delay_after_sec": 0.0},
+        {"id": "g3", "enabled": False, "delay_after_sec": 0.0},
+        {"id": "g4", "enabled": False, "delay_after_sec": 0.0},
+        {"id": "g6", "enabled": False, "delay_after_sec": 0.0},
+    )
+    ws = ManipulationLabWorld(ManipulationLabConfig(seed=11, schedule=custom_v43, lab_version="4.3"))
+    assert ws.current_class == "g45" and len(ws.enabled_sequence) == 2
+    ws._advance_after_class_complete("g45", 1.0)
+    assert ws.in_delay and abs(ws.delay_remaining - 3.0) < 1e-9 and ws.current_class == "g5r"
+    for _ in range(int(3.1 * 60)):
+        ws.step(noop)
+    assert not ws.in_delay and ws.current_class == "g5r" and len(ws.items) == 1
+
+
 def verify_demo04_v42_invariants() -> None:
     noop = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, 0.0, 0.0]))
     eat_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, 0.0, 0.9]))
@@ -72,8 +224,8 @@ def verify_demo04_v42_invariants() -> None:
     drop_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, -0.9, 0.0]))
     fwd_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [1.0, 1.0, 0.0, 0.0]))
 
-    # 1. Default version is 4.2 with G1..G5 and Option B sensor port
-    w1 = ManipulationLabWorld(ManipulationLabConfig(seed=42))
+    # 1. Explicit v4.2 mode preserves G1..G5 and Option B sensor port
+    w1 = ManipulationLabWorld(ManipulationLabConfig(seed=42, lab_version="4.2"))
     assert w1.lab_version == "4.2"
     assert [e["id"] for e in w1.schedule] == ["g1", "g2", "g3", "g4", "g5"]
     assert w1.current_class == "g1" and w1.items[0].kind == "food"
@@ -306,8 +458,17 @@ def verify_demo04_legacy_invariants() -> None:
     assert t_d1["c3_delayed_choices"] == 1 and not any(it.side == "immediate" for it in w3.items)
 
 
-def _run_py_seg(seed: int, schedule: Any, n_ticks: int, lab_version: str = "4.2") -> dict:
+def _run_py_seg(
+    seed: int,
+    schedule: Any,
+    n_ticks: int,
+    lab_version: str = "4.3",
+    start_lesson: int = 0,
+) -> dict:
     w = ManipulationLabWorld(ManipulationLabConfig(seed=seed, schedule=schedule, lab_version=lab_version))
+    if start_lesson > 0:
+        w.lesson_idx = start_lesson
+        w._spawn_current_trial(initial_entry=True)
     org = MVPFullOrganism(
         PortConfig(num_actuators=4, num_sensors=7, num_proprio=4, dt=1.0 / 60.0, seed=seed),
         version="1.1",
@@ -335,6 +496,13 @@ def _run_py_seg(seed: int, schedule: Any, n_ticks: int, lab_version: str = "4.2"
         "burrow_deliveries_outside": tel["burrow_deliveries_outside"],
         "burrow_deliveries_2x2": tel["burrow_deliveries_2x2"],
         "burrow_deliveries_1x1": tel["burrow_deliveries_1x1"],
+        "g45_leave_completions": tel["g45_leave_completions"],
+        "g45_out_food_completions": tel["g45_out_food_completions"],
+        "g45_bridge_relays": tel["g45_bridge_relays"],
+        "pure_relays_completed": tel["pure_relays_completed"],
+        "pure_relays_2x2": tel["pure_relays_2x2"],
+        "pure_relays_1x1": tel["pure_relays_1x1"],
+        "g45_phase": tel["g45_phase"],
         "c3_delayed_choices": tel["c3_delayed_choices"],
         "c3_immediate_choices": tel["c3_immediate_choices"],
         "current_class": tel["curriculum"]["current_class"],
@@ -351,6 +519,14 @@ def run_python_parity() -> dict:
         {"id": "c1", "enabled": False, "delay_after_sec": 0.0},
     )
     return {
+        "v43_g1": _run_py_seg(101, None, 480, "4.3"),
+        "v43_g4": _run_py_seg(303, _g43_only("g4"), 600, "4.3"),
+        "v43_g45_leave": _run_py_seg(404, _g43_only("g45"), 600, "4.3", 0),
+        "v43_g45_drop_out": _run_py_seg(404, _g43_only("g45"), 600, "4.3", 2),
+        "v43_g45_bridge": _run_py_seg(505, _g43_only("g45"), 600, "4.3", 4),
+        "v43_g5r_l0": _run_py_seg(505, _g43_only("g5r"), 600, "4.3", 0),
+        "v43_g5r_l1": _run_py_seg(606, _g43_only("g5r"), 600, "4.3", 1),
+        "v43_g6": _run_py_seg(404, _g43_only("g6"), 480, "4.3"),
         "v42_g1": _run_py_seg(101, None, 480, "4.2"),
         "v42_g2": _run_py_seg(101, _g_only("g2"), 600, "4.2"),
         "v42_g3": _run_py_seg(202, _g_only("g3"), 600, "4.2"),
@@ -372,8 +548,16 @@ function gOnly(gid) {
   return ['g1', 'g2', 'g3', 'g4', 'g5'].map((k) => ({ id: k, enabled: k === gid, delay_after_sec: 0.0 }));
 }
 
-function runSeg(seed, schedule, nTicks, labVersion = '4.2') {
+function g43Only(gid) {
+  return ['g1', 'g2', 'g3', 'g4', 'g45', 'g5r', 'g6'].map((k) => ({ id: k, enabled: k === gid, delay_after_sec: 0.0 }));
+}
+
+function runSeg(seed, schedule, nTicks, labVersion = '4.3', startLesson = 0) {
   const w = new ManipulationLabWorld(createManipulationLabConfig({ seed, schedule, lab_version: labVersion }));
+  if (startLesson > 0) {
+    w.lesson_idx = startLesson;
+    w._spawnCurrentTrial(true);
+  }
   const org = new MVPFullOrganism(
     createPortConfig({ num_actuators: 4, num_sensors: 7, num_proprio: 4, dt: 1.0 / 60.0, seed }),
     '1.1',
@@ -400,6 +584,13 @@ function runSeg(seed, schedule, nTicks, labVersion = '4.2') {
     burrow_deliveries_outside: tel.burrow_deliveries_outside,
     burrow_deliveries_2x2: tel.burrow_deliveries_2x2,
     burrow_deliveries_1x1: tel.burrow_deliveries_1x1,
+    g45_leave_completions: tel.g45_leave_completions,
+    g45_out_food_completions: tel.g45_out_food_completions,
+    g45_bridge_relays: tel.g45_bridge_relays,
+    pure_relays_completed: tel.pure_relays_completed,
+    pure_relays_2x2: tel.pure_relays_2x2,
+    pure_relays_1x1: tel.pure_relays_1x1,
+    g45_phase: tel.g45_phase,
     c3_delayed_choices: tel.c3_delayed_choices,
     c3_immediate_choices: tel.c3_immediate_choices,
     current_class: tel.curriculum.current_class,
@@ -416,6 +607,14 @@ const sV41C2 = [
 ];
 
 console.log(JSON.stringify({
+  v43_g1: runSeg(101, null, 480, '4.3'),
+  v43_g4: runSeg(303, g43Only('g4'), 600, '4.3'),
+  v43_g45_leave: runSeg(404, g43Only('g45'), 600, '4.3', 0),
+  v43_g45_drop_out: runSeg(404, g43Only('g45'), 600, '4.3', 2),
+  v43_g45_bridge: runSeg(505, g43Only('g45'), 600, '4.3', 4),
+  v43_g5r_l0: runSeg(505, g43Only('g5r'), 600, '4.3', 0),
+  v43_g5r_l1: runSeg(606, g43Only('g5r'), 600, '4.3', 1),
+  v43_g6: runSeg(404, g43Only('g6'), 480, '4.3'),
   v42_g1: runSeg(101, null, 480, '4.2'),
   v42_g2: runSeg(101, gOnly('g2'), 600, '4.2'),
   v42_g3: runSeg(202, gOnly('g3'), 600, '4.2'),
@@ -480,11 +679,12 @@ def compare_trees(a: Any, b: Any, path: str = "root") -> Tuple[float, float, Lis
 
 
 def main() -> int:
+    verify_demo04_v43_invariants()
     verify_demo04_v42_invariants()
     verify_demo04_legacy_invariants()
     print(
-        "PASS: All Demo 04 invariants verified (v4.2 Option B stereo burrow, G1-G5, Trainer Take-Away, "
-        "Start-Line Reset, 2-Object Relay, LIMA 0-pain, Sequencer, + legacy v4.1 & v4.0)."
+        "PASS: All Demo 04 invariants verified (v4.3 G1-G4-G4.5-G5R-G6 Return Journey & Multi-Axis Relay, "
+        "v4.2 Option B stereo burrow G1-G5, LIMA 0-pain, Sequencer, + legacy v4.1 & v4.0)."
     )
 
     py_out = run_python_parity()
@@ -496,8 +696,8 @@ def main() -> int:
             print("  -", m)
         return 1
     print(
-        f"PASS: Demo 04 Python <-> JS parity verified across v4.2 (G1-G5), v4.1 (C1-C2), and v4.0 (C2) "
-        f"(max_rel_diff = {max_rel:.3e} < 1e-9, max_abs_diff = {max_abs:.3e})."
+        f"PASS: Demo 04 Python <-> JS parity verified across v4.3 (G1/G4/G4.5/G5R/G6), v4.2 (G1-G5), "
+        f"v4.1 (C1-C2), and v4.0 (C2) (max_rel_diff = {max_rel:.3e} < 1e-9, max_abs_diff = {max_abs:.3e})."
     )
     return 0
 

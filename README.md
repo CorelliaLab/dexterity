@@ -7,11 +7,11 @@
 - **Demo 01 — Blind Olfactory + 2-Wheel (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/olfactory-2wheel/
 - **Demo 02 — Foraging, Carrying & 2× Cache Maturation (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/foraging-cache/
 - **Demo 03 — Coached Caching & Accelerated Seasonal Ecology (`MVP-Full`, Paper 13):** https://corellialab.github.io/dexterity/demos/coached-caching/
-- **Demo 04.2 — Manipulation & Delayed-Gratification Lab (`MVP-Full v1.1`, 5-Grade Decomposition + v4.1/v4.0):** https://corellialab.github.io/dexterity/demos/manipulation-lab/ ([04.2 Curriculum Reference](./worlds/manipulation_lab/CURRICULUM_04_2.md))
+- **Demo 04.3 — Manipulation & Delayed-Gratification Lab (`MVP-Full v1.1`, 7-Grade Return Journey & `2×` Relay + v4.2/v4.1/v4.0):** https://corellialab.github.io/dexterity/demos/manipulation-lab/ ([CURRICULUM.md](./CURRICULUM.md))
 - **Interactive System Diagram (`MVP-Full`):** https://corellialab.github.io/dexterity/architecture/ ([Mathematical Implementation Diagram](./architecture/math.html) · https://corellialab.github.io/dexterity/architecture/math.html)
 - **Research Table of Contents & Monograph Reader (13 Papers):** https://corellialab.github.io/dexterity/research/
 - **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
-- **Coaching Curriculum Specification (Demos 01 → 04.2):** [`./CURRICULUM.md`](./CURRICULUM.md)
+- **Coaching Curriculum Specification (Demos 01 → 04.3):** [`./CURRICULUM.md`](./CURRICULUM.md)
 - **External Consultation 01 (GPT-6.3 Astra — Caching Curriculum & Memory):** [`./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md)
 - **Design Note 01 (Future Memory & Temporal Credit Horizons):** [`./architecture/FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md)
 - **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)
@@ -62,8 +62,8 @@ All papers are readable in-browser with KaTeX math and interactive Mermaid diagr
 | Type | Document | Focus |
 | :---: | :--- | :--- |
 | **Consultation 01** | [`Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md) | Verbatim external behavioral consultation by **GPT-6.3 Astra**: Grade 4.5 disengagement & moving drop rewards outside the burrow, multi-axis relaxation against `0.75²` compounding, controlled Experiments A–F, Grades 6–9, and leaky sensory traces |
-| **Design Note 01** | [`FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md) | Prospective memory & temporal credit-horizon roadmap (`Hold` until Grade 4.5 & Experiments A–F): `MVP-Full v1.1` gap audit + staged `v1.2a` leaky traces → `v1.2b` `NE`-gated option latch → `v1.3` sparse slow `B5` landmark ring → `v2.0` Successor Maps |
-| **Curriculum Spec** | [`CURRICULUM.md`](./CURRICULUM.md) | Implementation-exact world-side coaching specification across Demos `01 → 04.2` (knee-stopped math, exact lesson tables, Option B stereo port, anti-CPP lessons) |
+| **Design Note 01** | [`FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md) | Prospective memory & temporal credit-horizon roadmap (**Step 0 PASSED on untouched `v1.1` in Demo 04.3!**): `MVP-Full v1.1` gap audit + staged `v1.2a` leaky traces → `v1.2b` `NE`-gated option latch → `v1.3` sparse slow `B5` landmark ring → `v2.0` Successor Maps |
+| **Curriculum Spec** | [`CURRICULUM.md`](./CURRICULUM.md) | Implementation-exact world-side coaching specification across Demos `01 → 04.3` (knee-stopped math, exact lesson tables, Option B stereo port, Experiments A–F, anti-CPP lessons) |
 
 ---
 
@@ -86,24 +86,24 @@ To prevent accidental oracle leaks in either direction—and allow independent b
    - **Class 2 (Caching Mechanics):** Movable food (`0.70×` carry speed), in-place `1×1 → 2×2` burrow expansion, smooth burrow-edge carry distance (`20 → 164 px`), early fast maturation (`15 s → 150 s`), pickup crumbs (`0.06 → 0.00`), and deposit bridging treats (`0.22`) schedule-thinned **`100% → 100% → 75% → 50% → 25% → 0%`** (unlocking raw cheese + `0.5 d` scavenger by `L5`).
    - **Class 3 (Eat vs. Store) → Phase 4 (Accelerated Wild Seasons):** Strictly **`0` coaching treats** — Class 3 alternates multi-food bursts with mild gaps (`12 → 82 s`), graduating into repeating **`2.5 d` Summer** (abundant wild spawns + `0.5 d` scavenger) ↔ **`2.5 d` Winter** (zero wild spawns; self-cached `2×` food + `E_s` reserves sustain survival).
    - **Opt-In `MVP-Full v1.1` (Paper 13 §5.1):** Embodiment-agnostic `version="1.1"` opt-in (default strictly `"1.0"` so Demos 01 & 02 remain bit-identical) adds interoceptive `THAL` channels, co-activity-gated bilateral contrast, pairwise `P > 2` motor synergies + `B1_ACT` RLS windup guard, and a general pairwise conjunctive critic `V(s, s ⊗ s)`. Both `v1.1` and frozen `v1.0` are selectable live across all four Paper 13 ablation arms (`Arm D / C / A / B`).
-6. **Blind Test-Bench World 04 — Manipulation & Delayed-Gratification Lab (`Demo 04.2`, [Live Demo](https://corellialab.github.io/dexterity/demos/manipulation-lab/) · [`worlds/manipulation_lab/`](./worlds/manipulation_lab/) · [`CURRICULUM_04_2.md`](./worlds/manipulation_lab/CURRICULUM_04_2.md)):** Primary-school (Montessori + Precision Teaching + Force-Free Retrieve) **5-Grade decomposition** with an **Option B Stereo Burrow port (`K = 7`)**, reorderable Sequencer, configurable post-grade rest delays, and a live **`v4.2 / v4.1 / v4.0`** revision switcher running the **completely untouched `MVP-Full v1.1` organism** behind `BlackBoxAgent(PortConfig(M=4, K=7, P=4))`:
-   - **Option B Stereo Burrow Port (`v4.2`, aligned with `MVP-Full v1.1`'s 12-pair bilateral cap):** `s[0..1]` unified unheld Item stereo (`(0,1)`), `s[2..3]` nearest-interior-point Burrow/Waypoint doorway stereo (`≤ 0.92` outside → `1.0, 1.0` inside; `(2,3)`), `s[4]` Food touch (`→ u_eat`), `s[5]` Object touch (`→ u_grip`), `s[6]` Jaw load (`(2,6)/(3,6)`).
-   - **5 Isolated Grades (`G1 → G5`):** **`G1`** Eat vs. Grab (`30 → 318 px`) → **`G2`** Hold Still (`0.35 → 4.0 s` pure grip inhibition + **Trainer Take-Away**, no hot-potato cooling) → **`G3`** Carry to Waypoint (stereo `s[2..3]` down to `2×2` + `1×1` zingers, Trainer Take-Away, and **Clean Start-Line Reset** eliminating empty-burrow CPP camping) → **`G4`** Drop at Burrow & 2-Object Relay (`0` hold snacks: `L0` Inside Drop → `L1–L3` Outside + Start-Line Reset → `L4` `2×2` Free-Drop with reset OFF → `L5–L6` `2×2`/`1×1` 2-Object Relay) → **`G5`** The Marshmallow Gate (`1×` now vs. `2×/3×` behind a `0 → 16 s` transparent non-painful gate).
-   - **Legacy Revisions Preserved:** `v4.1` (Full-World Burrow backward chaining) and `v4.0` (original `85%`-outside cooling hot potato) remain selectable in-place for A/B comparison.
+6. **Blind Test-Bench World 04 — Manipulation & Delayed-Gratification Lab (`Demo 04.3`, [Live Demo](https://corellialab.github.io/dexterity/demos/manipulation-lab/) · [`worlds/manipulation_lab/`](./worlds/manipulation_lab/) · [`CURRICULUM.md`](./CURRICULUM.md)):** Tests [Consultation 01 (GPT-6.3 Astra)](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md)'s **7-Grade Return Journey & Multi-Axis `2×` Relay** decomposition behind the **Option B Stereo Burrow port (`K = 7`)**, with reorderable Sequencer, configurable post-grade rest delays, and a live **`v4.3 / v4.2 / v4.1 / v4.0`** revision switcher running the **completely untouched `MVP-Full v1.1` organism** behind `BlackBoxAgent(PortConfig(M=4, K=7, P=4))`:
+   - **Option B Stereo Burrow Port (`v4.3 / v4.2`, aligned with `MVP-Full v1.1`'s 12-pair bilateral cap):** `s[0..1]` unified unheld Item stereo (`(0,1)`), `s[2..3]` nearest-interior-point Burrow/Waypoint doorway stereo (`≤ 0.92` outside → `1.0, 1.0` inside; `(2,3)`), `s[4]` Food touch (`→ u_eat`), `s[5]` Object touch (`→ u_grip`), `s[6]` Jaw load (`(2,6)/(3,6)`).
+   - **7 Isolated Grades (`G1 → G6`):** **`G1`** Eat vs. Grab (`30 → 318 px`) → **`G2`** Hold Still (`0.35 → 4.0 s` + Trainer Take-Away) → **`G3`** Stereo Carry to Waypoint (`2×2` + `1×1` zingers + Clean Start-Line Reset) → **`G4`** Single-Trip Burrow Drop (`5` lessons down to `2×2 @ +84 px`, `0` hold snacks) → **`G4.5` Return Journey** (`4.5A` Leave Nest → `4.5B` Drop pays `0` inside & spawns `+0.36` food outside → `4.5C` Fading Bridge Relay) → **`G5R` Relaxed `2×` Relay** (`160×160 @ +24` → `2×2 @ +28/+56/+88` → `1×1 @ +108`, **zero reset, zero outside food**) → **`G6`** The Marshmallow Gate (`1×` now vs. `2×/3×` behind a `0 → 16 s` transparent non-painful gate).
+   - **Legacy Revisions Preserved:** `v4.2` (5-grade control without `G4.5`), `v4.1` (Full-World Burrow backward chaining), and `v4.0` (original `85%`-outside cooling hot potato) remain selectable in-place for A/B comparison.
 
 ### Automated Verification Suites
 ```bash
 python3 tests/verify_parity.py            # Demo 01 Python <-> JS parity (< 1e-9 across P1 + SWR + P2 wait)
 python3 tests/verify_demo02.py            # Demo 02: all 6 ecological invariants + Python <-> JS parity (< 1e-9)
 python3 tests/verify_demo03.py            # Demo 03: Paper 13 LIMA/coaching/season invariants + v1.1/v1.0 parity (< 1e-9)
-python3 tests/verify_demo04.py            # Demo 04.2 / 04.1 / 04.0: Option B stereo burrow, G1-G5, relay & parity (< 1e-9)
+python3 tests/verify_demo04.py            # Demo 04.3 / 04.2 / 04.1 / 04.0: G1-G4.5-G5R-G6 invariants & parity (< 1e-9)
 python3 tests/verify_blackbox_leak.py     # Static + runtime anti-cheat audit (0 organism/world leaks)
 python3 tests/bench_olfactory_2wheel.py   # 6-seed Demo 01 Parental Curriculum vs. Unstructured vs. Random A/B Exam
 python3 tests/bench_coached_caching.py    # 6-seed Paper 13 §5.1 4-arm ablation benchmark (Arms D, C, A, B)
-python3 tests/bench_manipulation_lab.py   # 6-seed Demo 04.2 vs 04.1/04.0 modular curriculum benchmark
+python3 tests/bench_manipulation_lab.py   # 6-seed Demo 04.3 vs 04.2/04.1/04.0 Return Journey & 2x Relay benchmark
 ```
 
-- **Cross-Language Parity & Invariants:** Demo 01 (`tests/verify_parity.py`) verified `max_abs_diff = 2.27e-13`; Demo 02 (`tests/verify_demo02.py`) verified all 6 ecological invariants + `max_abs_diff = 1.26e-10`; Demo 03 (`tests/verify_demo03.py`) verified exact Kneedle knee math, Anchored Feed Tube, LIMA zero coaching pain, Class 2 bridging-treat fade to `0%`, Class 3/Phase 4 zero-treat ecology, Summer↔Winter switching, and `v1.1`/`v1.0` Python↔JS parity `max_rel_diff = 1.56e-11`; Demo 04.2 (`tests/verify_demo04.py`) verified Option B stereo burrow sensors, all 5 grades (`G1–G5`), Trainer Take-Away, Start-Line Reset, 2-Object Relay, LIMA `0`-pain, Sequencer reorder/delay, legacy `v4.1`/`v4.0`, and Python↔JS parity `max_rel_diff = 3.03e-13`.
+- **Cross-Language Parity & Invariants:** Demo 01 (`tests/verify_parity.py`) verified `max_abs_diff = 2.27e-13`; Demo 02 (`tests/verify_demo02.py`) verified all 6 ecological invariants + `max_abs_diff = 1.26e-10`; Demo 03 (`tests/verify_demo03.py`) verified exact Kneedle knee math, Anchored Feed Tube, LIMA zero coaching pain, Class 2 bridging-treat fade to `0%`, Class 3/Phase 4 zero-treat ecology, Summer↔Winter switching, and `v1.1`/`v1.0` Python↔JS parity `max_rel_diff = 1.56e-11`; Demo 04.3 (`tests/verify_demo04.py`) verified Option B stereo burrow sensors, all 7 `v4.3` grades (`G1–G4–G4.5A/B/C–G5R–G6`), LIMA `0`-pain, Sequencer reorder/delay, legacy `v4.2`/`v4.1`/`v4.0`, and Python↔JS parity `max_rel_diff = 2.73e-12`.
 - **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references in `worlds/`, arbitrary `(M, K, P)` verified.
 - **6-Seed Blind A/B Benchmark (`300 s` training → `120 s` unseen Full-Arena Exam, seeds `101..606`) & Multi-Day P1→P2 Graduation:**
   - **MVP-Full + Parental Logarithmic Curriculum:** **`6/6`** seeds climb to `C5–C7` in `300 s` (`56.7%` recent training path efficiency), scoring **`10.50`** mean Full-Arena Exam captures @ **`60.0%`** efficiency (up to `83.1%`, **62×** unlearned Random control `0.17` @ `3.8%`). In continuous multi-day runs, organisms seamlessly transition from Program 1 into Program 2 and **graduate all 10 temporal scarcity classes through 3.0-day droughts** (e.g., Seed `202` graduates Day `108` @ `60%` recent eff, `103` sleep cycles; Seed `505` graduates Day `147` @ `56%` recent eff, `124` sleep cycles).
@@ -114,11 +114,12 @@ python3 tests/bench_manipulation_lab.py   # 6-seed Demo 04.2 vs 04.1/04.0 modula
   - **Arm A (`v1.1` + Wild Seasons Only, 0 Coaching):** **`0.8`** mean deposits (`4/6` seeds `= 0`), **`0.0`** matured, **`0.0`** `2×` meals eaten (`2/6` starve in Winter) — confirming spontaneous uncoached caching does not emerge across the `1.0-day` maturation horizon.
   - **Arm B (`v1.0` Frozen + Coached Knee-Stop):** **`0/6`** graduate Class 1 (`P1L0–L3`, **`0.0`** deposits) — confirming Paper 13 §5.1's `v1.0` architectural ceiling under `K=7, M=4`.
   - **Candid Open Frontier (`P2L2–L3` Chaining Horizon):** While coaching unlocks reliable short-to-mid-range caching (`20–75 px`, `30×` over wild), `0/6` seeds fully graduate `P2L5 → Class 3 → Phase 4` within 60 days because carrying beyond `~75 px` requires `3–5` sequential `B4` dwell intervals without sampling a release chord mid-transit — empirically isolating **persistent working-memory / hierarchical option latches** as the next biological bridge beyond reactive `MVP-Full v1.1`.
-- **Demo 04.2 vs. 04.1 / 04.0 · 5-Grade Primary-School Decomposition (`45 sim days`, seeds `101..606`, unmodified `MVP-Full v1.1`, `tests/bench_manipulation_lab.py`):**
-  - **Grade 1 (`Eat vs. Grab`) & Grade 2 (`Pure Hold`, `0.35 → 4.0 s` + Trainer Take-Away):** **`6/6` (100%)** graduate `G1` (Days `2–8`) and **`6/6` (100%)** graduate `G2` across both Full (`G1→G5`) and Manipulation (`G2→G4`) tracks, sustaining **`~20 s` mean max continuous holds** (up to **`26.9 s`**).
-  - **Grade 3 (`Stereo Waypoint Carry`) & Grade 4 (`Zero-Snack Contextual Burrow Drop`):** **`5/6` (83%)** graduate `G3` through `2×2` (`6/6` reach `2×2`, `31.5–36.3` mean carries) and transfer cleanly into `G4`, lifting zero-snack outside burrow drops **`~100×`** from `0.0` (`v4.0`) / `0.2` (`v4.1`) to **`17.3` (Full Track) and `20.2` (Manipulation Track)** — with **`5/6` Manipulation Track seeds** and **`3/6` Full Track seeds** executing genuine unassisted **`2×2` Free-Drops** (`G4L4`, Start-Line Reset OFF, zero hold snacks; up to **`16` `2×2` drops** on Seed `202`).
-  - **Grade 5 (`Solo Marshmallow Gate`, Option B sensors):** **`6/6` (100%)** graduate all 6 lessons (`0 → 16 s`) in **Days `10–32`** (up from `5/6` in Days `20–42` under `v4.1`), choosing the delayed `2×/3×` side **`67.6%`** (`67.9%` sated vs. `59.3%` hungry).
-  - **Candid Open Frontier (`G4L4 → L5/L6` Relay):** Once Start-Line Reset turns OFF at `G4L4`, post-reward burrow linger slows autonomous burrow exit to fetch the next `96 px` object within the trial timer (`0/6` finish the 2-object relay within 45 days) — cleanly documented in [`worlds/manipulation_lab/CURRICULUM_04_2.md`](./worlds/manipulation_lab/CURRICULUM_04_2.md).
+- **Demo 04.3 vs. 04.2 / 04.1 / 04.0 · Return Journey & Multi-Axis `2×` Relay (`75 sim days`, seeds `101..606`, unmodified `MVP-Full v1.1`, `tests/bench_manipulation_lab.py`):**
+  - **Experiments A–F Root-Cause Diagnostic:** Cloning `v4.2`-trained brains across controlled probes proved burrow linger was a **curriculum / `w_val` imbalance** (`w_val[burrow] >> w_val[item]`) + unrelaxed `+96 px` jump, **not** a working-memory ceiling (empty control `Exp F` lingered *longer* at `4.6–5.7 s` than post-delivery exits; relaxing distance to `+24 px` jumped deliveries `2.9×`, and paying outside restored `w_val[item]` `2.5×`).
+  - **`v4.3` Manipulation & Relay Track (`G2 → G3 → G4 → G4.5 → G5R`, 75 d):** **`6/6` (100%)** graduate `G2`, `G3`, and `G4`; **`5/6`** complete **`75`** `G4.5C` bridge relays; **`4/6` (`Seeds 101, 202, 505, 606`) graduate `G4.5` (Days `48–62`) into `G5R`**, completing **`56` pure zero-reset, zero-outside-food `2×` relays (`38` at `2×2`, up to `G5R L3` @ `+88 px`)**, averaging **`58.2` `2×2` drops** (`3.5×` `v4.2`), with **`0/6` starved (`E_s = 0.70–1.00`, mean `0.86`)**.
+  - **`v4.3` Full 7-Grade Track (`G1 → G6`, 75 d):** **`6/6`** graduate `G1–G2`, **`5/6`** graduate `G3`, **`4/6`** graduate `G4`, **`4/6`** complete **`56`** `G4.5C` bridge relays, and **`2/6` (`Seeds 202, 404`) graduate `G4.5` into `G5R`** (`18` pure `2×` relays, `10` at `2×2`, up to `G5R L3` @ `+88 px`, mean **`42.5` `2×2` drops** = `2.5×` `v4.2`, **`0/6` starved**, mean `E_s = 0.84`).
+  - **`v4.2` Full 5-Grade Control (`No G4.5`, 75 d):** **`0/6`** graduate `G4` (`0` pure relays, mean `16.8` `2×2` drops), and **`2/6` seeds starve (`E_s = 0.02`)** stuck at `G4L4–L5`.
+  - **`v4.3` Solo `G6` Marshmallow Gate (45 d):** Preserves **`6/6` (100%)** graduation in **Days `10–32`** (`67.6%` delayed: `67.9%` sated vs. `59.3%` hungry, `E_s = 1.00` on all 6 seeds).
 
 ---
 
@@ -146,7 +147,7 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 ## Repository Layout
 
 ```text
-├── CURRICULUM.md                         # Master Coaching Curriculum Specification (exact math + Demos 01 -> 04.2)
+├── CURRICULUM.md                         # Master Coaching Curriculum Specification (exact math + Demos 01 -> 04.3)
 ├── organism/                             # Self-contained Black-Box MVP-Full Model (ZERO world code)
 │   ├── INTERFACE.md                      # Black-Box World <-> Organism Contract for blind agents
 │   ├── interface_schema.json             # Machine-readable JSON Schema (PortConfig, Observation, Action)
@@ -156,13 +157,13 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   ├── olfactory_2wheel/                 # Blind Test-Bench World 01 (Python + JS mirror + README)
 │   ├── foraging_cache/                   # Blind Test-Bench World 02: Grab/Drop/Eat + 2x2 Cache + 0.5d Decay
 │   ├── coached_caching/                  # Blind Test-Bench World 03: Paper 13 3-Class Coaching -> Summer/Winter Seasons
-│   └── manipulation_lab/                 # Blind Test-Bench World 04: Demo 04.2 5-Grade Lab + CURRICULUM_04_2.md (+ v4.1/v4.0)
+│   └── manipulation_lab/                 # Blind Test-Bench World 04: Demo 04.3 Return Journey & 2x Relay (+ v4.2/4.1/4.0)
 ├── demos/
 │   ├── index.html                        # Demos Hub tab (MVP-Full Architecture Demos + Legacy Prototypes)
 │   ├── olfactory-2wheel/index.html       # Live 60 FPS Demo 01 UI + toggleable Read-Only Observer
 │   ├── foraging-cache/index.html         # Live 60 FPS Demo 02 UI (Grab/Drop/Eat, 2x2 Cache, 0.5d Decay)
 │   ├── coached-caching/index.html        # Live 60 FPS Demo 03 UI (Paper 13 Coaching, 4-Arm Ablation, Seasons)
-│   └── manipulation-lab/index.html       # Live 60 FPS Demo 04.2 UI (5-Grade Sequencer, Option B Stereo Burrow, v4.2/4.1/4.0)
+│   └── manipulation-lab/index.html       # Live 60 FPS Demo 04.3 UI (7-Grade Sequencer, G4.5/G5R, v4.3/4.2/4.1/4.0)
 ├── tests/                                # verify_parity.py, verify_demo02..04.py, verify_blackbox_leak.py, bench_*
 ├── architecture/
 │   ├── index.html                        # Interactive 8-circuit MVP-Full diagram + design note

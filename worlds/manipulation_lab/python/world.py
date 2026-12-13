@@ -63,7 +63,7 @@ CLASS_META: Dict[str, Dict[str, str]] = {
         "short": "Marshmallow Gate",
         "summary": "Forced-choice 1x now vs. 2x/3x behind non-painful timed gate",
     },
-    # Demo 04.2 5-Grade Primary-School Decomposition IDs
+    # Demo 04.2 / 04.3 Primary-School Decomposition IDs
     "g1": {
         "code": "G1",
         "name": "Eat vs. Grab",
@@ -84,12 +84,30 @@ CLASS_META: Dict[str, Dict[str, str]] = {
     },
     "g4": {
         "code": "G4",
-        "name": "Drop at Burrow & Relay",
-        "short": "Drop & Relay",
-        "summary": "Contextual release inside Burrow (0 snacks) shrinking to 2x2/1x1 + 2x Relay",
+        "name": "Drop at Burrow",
+        "short": "Burrow Drop",
+        "summary": "Contextual release inside Burrow (0 snacks) shrinking to 2x2",
+    },
+    "g45": {
+        "code": "G4.5",
+        "name": "The Return Journey",
+        "short": "Return Journey",
+        "summary": "Leave nest (4.5A) -> Drop pays food outside (4.5B) -> Bridge to next pickup (4.5C)",
+    },
+    "g5r": {
+        "code": "G5",
+        "name": "Continuous 2x Relay",
+        "short": "2x Relay",
+        "summary": "Multi-axis relaxed continuous 2-object relay (0 resets, 0 outside food) -> 2x2 & 1x1",
     },
     "g5": {
         "code": "G5",
+        "name": "Marshmallow Gate",
+        "short": "Marshmallow Gate",
+        "summary": "Forced-choice 1x now vs. 2x/3x behind non-painful timed gate (0 -> 16s)",
+    },
+    "g6": {
+        "code": "G6",
         "name": "Marshmallow Gate",
         "short": "Marshmallow Gate",
         "summary": "Forced-choice 1x now vs. 2x/3x behind non-painful timed gate (0 -> 16s)",
@@ -110,7 +128,17 @@ DEFAULT_SCHEDULE_V42: Tuple[Dict[str, Any], ...] = (
     {"id": "g5", "enabled": True, "delay_after_sec": 0.0},
 )
 
-DEFAULT_SCHEDULE: Tuple[Dict[str, Any], ...] = DEFAULT_SCHEDULE_V42
+DEFAULT_SCHEDULE_V43: Tuple[Dict[str, Any], ...] = (
+    {"id": "g1", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g2", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g3", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g4", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g45", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g5r", "enabled": True, "delay_after_sec": 0.0},
+    {"id": "g6", "enabled": True, "delay_after_sec": 0.0},
+)
+
+DEFAULT_SCHEDULE: Tuple[Dict[str, Any], ...] = DEFAULT_SCHEDULE_V43
 
 # Legacy v4.0 / v4.1 Class 2 shrinking burrow ladders (anchored at top-right corner x=600, y=0)
 C2_LADDER_V40: Tuple[Dict[str, Any], ...] = (
@@ -137,7 +165,7 @@ C2_LADDER_V41: Tuple[Dict[str, Any], ...] = (
 
 C2_LADDER: Tuple[Dict[str, Any], ...] = C2_LADDER_V41
 
-# Demo 04.2 Primary-School Decomposition Ladders
+# Demo 04.2 / 04.3 Primary-School Decomposition Ladders
 G2_LADDER: Tuple[Dict[str, Any], ...] = (
     {"hold_sec": 0.35, "stage": "Quick Hold"},
     {"hold_sec": 0.85, "stage": "Short Hold"},
@@ -154,6 +182,7 @@ G3_LADDER: Tuple[Dict[str, Any], ...] = (
 )
 G3_ZINGER_1X1: Dict[str, Any] = {"w": 60.0, "h": 60.0, "edge_d": 124.0, "stage": "1x1 Zinger"}
 
+# v4.2 G4 ladder (preserved bit-for-bit when lab_version == "4.2")
 G4_LADDER: Tuple[Dict[str, Any], ...] = (
     {"w": 500.0, "h": 400.0, "edge_d": -60.0, "relay": 1, "start_reset": True, "stage": "Inside Drop"},
     {"w": 360.0, "h": 320.0, "edge_d": 18.0, "relay": 1, "start_reset": True, "stage": "Just Outside"},
@@ -164,7 +193,35 @@ G4_LADDER: Tuple[Dict[str, Any], ...] = (
     {"w": 60.0, "h": 60.0, "edge_d": 120.0, "relay": 2, "start_reset": False, "stage": "1x1 Relay (2x)"},
 )
 
-# Marshmallow Gate ladder (shared by C3 in v4.0/4.1 and G5 in v4.2)
+# v4.3 G4 ladder: pure single-trip contextual drop isolating release before G4.5 Return Journey
+G4_LADDER_V43: Tuple[Dict[str, Any], ...] = (
+    {"w": 500.0, "h": 400.0, "edge_d": -60.0, "relay": 1, "start_reset": True, "stage": "Inside Drop"},
+    {"w": 360.0, "h": 320.0, "edge_d": 18.0, "relay": 1, "start_reset": True, "stage": "Just Outside"},
+    {"w": 240.0, "h": 220.0, "edge_d": 42.0, "relay": 1, "start_reset": True, "stage": "Medium Carry"},
+    {"w": 160.0, "h": 160.0, "edge_d": 68.0, "relay": 1, "start_reset": True, "stage": "Small Carry"},
+    {"w": 120.0, "h": 120.0, "edge_d": 84.0, "relay": 1, "start_reset": True, "stage": "2x2 Drop"},
+)
+
+# v4.3 Grade 4.5 — The Return Journey (Consultation 01 §2: Disengagement & Re-Engagement)
+G45_LADDER: Tuple[Dict[str, Any], ...] = (
+    {"mode": "leave", "w": 120.0, "h": 120.0, "obj_d": 0.0, "food_d": 26.0, "food_prob": 1.0, "bridge_energy": 0.36, "stage": "4.5A Leave (Close)"},
+    {"mode": "leave", "w": 120.0, "h": 120.0, "obj_d": 0.0, "food_d": 62.0, "food_prob": 1.0, "bridge_energy": 0.36, "stage": "4.5A Leave (Mid)"},
+    {"mode": "drop_out_food", "w": 120.0, "h": 120.0, "obj_d": 28.0, "food_d": 26.0, "food_prob": 1.0, "bridge_energy": 0.36, "stage": "4.5B Drop->OutFood"},
+    {"mode": "drop_out_food", "w": 120.0, "h": 120.0, "obj_d": 42.0, "food_d": 38.0, "food_prob": 1.0, "bridge_energy": 0.36, "stage": "4.5B OutFood (Mid)"},
+    {"mode": "bridge", "w": 120.0, "h": 120.0, "obj_d": 28.0, "food_d": 26.0, "food_prob": 1.0, "bridge_energy": 0.20, "stage": "4.5C Bridge (100%)"},
+    {"mode": "bridge", "w": 120.0, "h": 120.0, "obj_d": 38.0, "food_d": 36.0, "food_prob": 0.50, "bridge_energy": 0.16, "stage": "4.5C Bridge (50%)"},
+)
+
+# v4.3 Grade 5 — Continuous 2-Object Relay (Consultation 01 §9: Multi-Axis Relaxation, 0 resets, 0 outside food)
+G5_RELAY_LADDER: Tuple[Dict[str, Any], ...] = (
+    {"w": 160.0, "h": 160.0, "edge_d": 24.0, "relay": 2, "stage": "Relaxed 2x Relay"},
+    {"w": 120.0, "h": 120.0, "edge_d": 28.0, "relay": 2, "stage": "2x2 Close Relay"},
+    {"w": 120.0, "h": 120.0, "edge_d": 56.0, "relay": 2, "stage": "2x2 Mid Relay"},
+    {"w": 120.0, "h": 120.0, "edge_d": 88.0, "relay": 2, "stage": "2x2 Far Relay"},
+    {"w": 60.0, "h": 60.0, "edge_d": 108.0, "relay": 2, "stage": "1x1 Relay (2x)"},
+)
+
+# Marshmallow Gate ladder (shared by C3 in v4.0/4.1, G5 in v4.2, and G6 in v4.3)
 C3_LADDER: Tuple[Dict[str, float], ...] = (
     {"delay_sec": 0.0, "delayed_count": 2},
     {"delay_sec": 1.5, "delayed_count": 2},
@@ -242,22 +299,26 @@ class ManipulationLabConfig:
 
     # Flexible ordered curriculum schedule (None -> auto-selects default for lab_version)
     schedule: Optional[Tuple[Dict[str, Any], ...]] = None
-    # World revision: "4.2" (5-Grade Primary-School + Stereo Burrow) | "4.1" | "4.0"
-    lab_version: str = "4.2"
+    # World revision: "4.3" (Return Journey + 2x Relay) | "4.2" | "4.1" | "4.0"
+    lab_version: str = "4.3"
 
 
 def _resolve_lab_version(raw: Any) -> str:
     s = str(raw)
-    if s in ("4.0", "4.1", "4.2"):
+    if s in ("4.0", "4.1", "4.2", "4.3"):
         return s
-    return "4.2"
+    return "4.3"
 
 
 def _default_schedule_for(lab_version: str) -> Tuple[Dict[str, Any], ...]:
-    return DEFAULT_SCHEDULE_V42 if lab_version == "4.2" else DEFAULT_SCHEDULE_V40
+    if lab_version == "4.3":
+        return DEFAULT_SCHEDULE_V43
+    if lab_version == "4.2":
+        return DEFAULT_SCHEDULE_V42
+    return DEFAULT_SCHEDULE_V40
 
 
-def _normalize_schedule(raw: Any, lab_version: str = "4.2") -> List[Dict[str, Any]]:
+def _normalize_schedule(raw: Any, lab_version: str = "4.3") -> List[Dict[str, Any]]:
     defaults = _default_schedule_for(lab_version)
     valid_ids = {d["id"] for d in defaults}
     out: List[Dict[str, Any]] = []
@@ -284,6 +345,10 @@ def _normalize_schedule(raw: Any, lab_version: str = "4.2") -> List[Dict[str, An
 
 def _get_c2_ladder(lab_version: str) -> Tuple[Dict[str, Any], ...]:
     return C2_LADDER_V40 if lab_version == "4.0" else C2_LADDER_V41
+
+
+def _get_g4_ladder(lab_version: str) -> Tuple[Dict[str, Any], ...]:
+    return G4_LADDER_V43 if lab_version == "4.3" else G4_LADDER
 
 
 def _build_c1_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
@@ -373,6 +438,60 @@ def _build_zone_ladder_curve(c: ManipulationLabConfig, ladder: Tuple[Dict[str, A
     return pts
 
 
+def _build_g45_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
+    n = len(G45_LADDER)
+    x_end = c.x_max * c.knee_stop_frac
+    pts: List[Dict[str, Any]] = []
+    for idx, step in enumerate(G45_LADDER):
+        frac = float(idx) / float(n - 1)
+        x_val = x_end * (frac ** 1.35)
+        pts.append(
+            {
+                "lesson_idx": idx,
+                "x": x_val,
+                "y_frac": frac,
+                "value": float(idx + 1),
+                "mode": step["mode"],
+                "w": step["w"],
+                "h": step["h"],
+                "obj_d": step["obj_d"],
+                "food_d": step["food_d"],
+                "food_prob": step["food_prob"],
+                "bridge_energy": step["bridge_energy"],
+                "stage": step["stage"],
+            }
+        )
+    return pts
+
+
+def _build_g5r_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
+    n = len(G5_RELAY_LADDER)
+    x_end = c.x_max * c.knee_stop_frac
+    arena_area = c.width * c.height
+    min_d = G5_RELAY_LADDER[0]["edge_d"]
+    max_d = max(min_d + 1.0, G5_RELAY_LADDER[-1]["edge_d"])
+    pts: List[Dict[str, Any]] = []
+    for idx, step in enumerate(G5_RELAY_LADDER):
+        frac = float(idx) / float(n - 1)
+        x_val = x_end * (frac ** 1.30)
+        area_pct = 100.0 * (step["w"] * step["h"]) / arena_area
+        pts.append(
+            {
+                "lesson_idx": idx,
+                "x": x_val,
+                "y_frac": (step["edge_d"] - min_d) / (max_d - min_d),
+                "value": step["edge_d"],
+                "area_pct": area_pct,
+                "w": step["w"],
+                "h": step["h"],
+                "edge_d": step["edge_d"],
+                "relay": step["relay"],
+                "stage": step["stage"],
+            }
+        )
+    return pts
+
+
 def _build_c3_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
     n = len(C3_LADDER)
     x_end = c.x_max * c.knee_stop_frac
@@ -394,7 +513,7 @@ def _build_c3_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
 
 
 class ManipulationLabWorld:
-    """Demo 04 Blind World: Reorderable Manipulation & Delayed-Gratification Lab (v4.2 / v4.1 / v4.0)."""
+    """Demo 04 Blind World: Reorderable Manipulation & Delayed-Gratification Lab (v4.3 / v4.2 / v4.1 / v4.0)."""
 
     PORT_SPEC = PortConfig(num_actuators=4, num_sensors=7, num_proprio=4)
 
@@ -402,13 +521,16 @@ class ManipulationLabWorld:
         self.config = config or ManipulationLabConfig()
         self.lab_version: str = _resolve_lab_version(self.config.lab_version)
         self._c2_ladder: Tuple[Dict[str, Any], ...] = _get_c2_ladder(self.lab_version)
+        self._g4_ladder: Tuple[Dict[str, Any], ...] = _get_g4_ladder(self.lab_version)
         self._rng = Mulberry32(self.config.seed)
         self._c1_curve = _build_c1_curve(self.config)
         self._c2_curve = _build_c2_curve(self.config, self.lab_version)
         self._c3_curve = _build_c3_curve(self.config)
         self._g2_curve = _build_g2_curve(self.config)
         self._g3_curve = _build_zone_ladder_curve(self.config, G3_LADDER)
-        self._g4_curve = _build_zone_ladder_curve(self.config, G4_LADDER)
+        self._g4_curve = _build_zone_ladder_curve(self.config, self._g4_ladder)
+        self._g45_curve = _build_g45_curve(self.config)
+        self._g5r_curve = _build_g5r_curve(self.config)
         self.reset()
 
     def reset(self, seed: int | None = None, schedule: Any = None) -> None:
@@ -485,6 +607,9 @@ class ManipulationLabWorld:
         self._g2_target_hold: float = 0.35
         self._relay_remaining: int = 1
         self._g4_active_step: Optional[Dict[str, Any]] = None
+        self._g45_active_step: Optional[Dict[str, Any]] = None
+        self._g45_phase: str = ""
+        self._g5r_active_step: Optional[Dict[str, Any]] = None
 
         # Wire observables
         self.last_actuators: List[float] = [0.0, 0.0, 0.0, 0.0]
@@ -510,6 +635,12 @@ class ManipulationLabWorld:
         self.burrow_deliveries_no_snack: int = 0
         self.burrow_deliveries_2x2: int = 0
         self.burrow_deliveries_1x1: int = 0
+        self.g45_leave_completions: int = 0
+        self.g45_out_food_completions: int = 0
+        self.g45_bridge_relays: int = 0
+        self.pure_relays_completed: int = 0
+        self.pure_relays_2x2: int = 0
+        self.pure_relays_1x1: int = 0
         self._c2_trial_inside: bool = False
         self.c3_delayed_choices: int = 0
         self.c3_immediate_choices: int = 0
@@ -537,6 +668,10 @@ class ManipulationLabWorld:
             return self._g3_curve
         if cid == "g4":
             return self._g4_curve
+        if cid == "g45":
+            return self._g45_curve
+        if cid == "g5r":
+            return self._g5r_curve
         return self._c3_curve
 
     def _is_in_zone(self, px: float, py: float, pad: float = 0.0) -> bool:
@@ -707,6 +842,10 @@ class ManipulationLabWorld:
             self._spawn_g3_trial()
         elif self.current_class == "g4":
             self._spawn_g4_trial(initial_entry=initial_entry)
+        elif self.current_class == "g45":
+            self._spawn_g45_trial(initial_entry=initial_entry)
+        elif self.current_class == "g5r":
+            self._spawn_g5r_trial(initial_entry=initial_entry)
         else:
             self._spawn_c3_trial()
 
@@ -716,6 +855,7 @@ class ManipulationLabWorld:
         self.held_item_id = None
         self.zone_active = False
         self.gate_active = False
+        self._g45_phase = ""
 
         idx = min(self.lesson_idx, len(G2_LADDER) - 1)
         u = self._rng.next_float()
@@ -749,6 +889,7 @@ class ManipulationLabWorld:
         self.items = []
         self.held_item_id = None
         self.gate_active = False
+        self._g45_phase = ""
 
         idx = min(self.lesson_idx, len(G3_LADDER) - 1)
         u = self._rng.next_float()
@@ -787,19 +928,21 @@ class ManipulationLabWorld:
         self.items = []
         self.held_item_id = None
         self.gate_active = False
+        self._g45_phase = ""
 
-        idx = min(self.lesson_idx, len(G4_LADDER) - 1)
+        ladder = self._g4_ladder
+        idx = min(self.lesson_idx, len(ladder) - 1)
         u = self._rng.next_float()
         eff_idx = idx
         ttype = "standard"
         if idx > 0 and u < c.curveball_prob:
             eff_idx = max(0, idx - 1)
             ttype = "curveball"
-        elif idx > 0 and idx < len(G4_LADDER) - 1 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
-            eff_idx = min(len(G4_LADDER) - 1, idx + 1)
+        elif idx > 0 and idx < len(ladder) - 1 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
+            eff_idx = min(len(ladder) - 1, idx + 1)
             ttype = "zinger"
 
-        eff = G4_LADDER[eff_idx]
+        eff = ladder[eff_idx]
         self._g4_active_step = eff
         self.zone_active = True
         self.zone_w = eff["w"]
@@ -822,6 +965,112 @@ class ManipulationLabWorld:
         self.trial_target_val = area_pct
         self.trial_active_time = 0.0
         self.trial_time_limit = (50.0 + max(0.0, eff["edge_d"]) / 4.0) * float(self._relay_remaining)
+        self.trial_paused = False
+        self._still_streak = 0.0
+
+    def _spawn_g45_trial(self, initial_entry: bool = False) -> None:
+        c = self.config
+        self.items = []
+        self.held_item_id = None
+        self.gate_active = False
+
+        idx = min(self.lesson_idx, len(G45_LADDER) - 1)
+        u = self._rng.next_float()
+        eff_idx = idx
+        ttype = "standard"
+        if idx > 0 and u < c.curveball_prob:
+            eff_idx = max(0, idx - 1)
+            ttype = "curveball"
+        elif idx > 0 and idx < len(G45_LADDER) - 1 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
+            eff_idx = min(len(G45_LADDER) - 1, idx + 1)
+            ttype = "zinger"
+
+        eff = G45_LADDER[eff_idx]
+        self._g45_active_step = eff
+        self.zone_active = True
+        self.zone_w = eff["w"]
+        self.zone_h = eff["h"]
+        self.zone_x = c.width - self.zone_w
+        self.zone_y = 0.0
+        self._c2_trial_inside = False
+        self._relay_remaining = 2 if eff["mode"] == "bridge" else 1
+
+        if eff["mode"] == "leave":
+            # 4.5A: Start empty-handed inside 2x2 burrow; anchored edible food right outside!
+            self.x = self.zone_x + self._rng.uniform(28.0, self.zone_w - 28.0)
+            self.y = self.zone_y + self._rng.uniform(28.0, self.zone_h - 28.0)
+            self.theta = self._rng.uniform(-math.pi, math.pi)
+            self.v_fwd = 0.0
+            self.omega = 0.0
+            self.trail = [(self.x, self.y)]
+            fx, fy = self._place_zone_item(eff["food_d"])
+            self._add_item("food", fx, fy, anchored=True)
+            self._g45_phase = "eat_out"
+            self.trial_subtype = "leave_nest"
+            self.trial_time_limit = 30.0 + eff["food_d"] / 4.0
+        elif eff["mode"] == "drop_out_food":
+            # 4.5B: Carry object into burrow; dropping pays 0 inside & spawns +0.36 food outside!
+            px, py = self._place_zone_item(eff["obj_d"])
+            self._add_item("potato", px, py, anchored=False)
+            if initial_entry:
+                self._apply_start_line_reset(px, py, is_outside=True)
+            self._g45_phase = "drop_for_out_food"
+            self.trial_subtype = "drop_out_food"
+            self.trial_time_limit = 65.0 + (eff["obj_d"] + eff["food_d"]) / 4.0
+        else:
+            # 4.5C: Drop 1st object -> spawns 2nd object outside + fading bridge food beside it -> deliver 2nd!
+            px, py = self._place_zone_item(eff["obj_d"])
+            self._add_item("potato", px, py, anchored=False)
+            if initial_entry:
+                self._apply_start_line_reset(px, py, is_outside=True)
+            self._g45_phase = "bridge_drop1"
+            self.trial_subtype = "bridge_relay"
+            self.trial_time_limit = 110.0 + eff["obj_d"] * 0.5
+
+        self.trial_type = ttype
+        self.trial_target_val = float(eff_idx + 1)
+        self.trial_active_time = 0.0
+        self.trial_paused = False
+        self._still_streak = 0.0
+
+    def _spawn_g5r_trial(self, initial_entry: bool = False) -> None:
+        c = self.config
+        self.items = []
+        self.held_item_id = None
+        self.gate_active = False
+        self._g45_phase = ""
+
+        idx = min(self.lesson_idx, len(G5_RELAY_LADDER) - 1)
+        u = self._rng.next_float()
+        eff_idx = idx
+        ttype = "standard"
+        if idx > 0 and u < c.curveball_prob:
+            eff_idx = max(0, idx - 1)
+            ttype = "curveball"
+        elif idx > 0 and idx < len(G5_RELAY_LADDER) - 1 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
+            eff_idx = min(len(G5_RELAY_LADDER) - 1, idx + 1)
+            ttype = "zinger"
+
+        eff = G5_RELAY_LADDER[eff_idx]
+        self._g5r_active_step = eff
+        self.zone_active = True
+        self.zone_w = eff["w"]
+        self.zone_h = eff["h"]
+        self.zone_x = c.width - self.zone_w
+        self.zone_y = 0.0
+        self._c2_trial_inside = False
+
+        px, py = self._place_zone_item(eff["edge_d"])
+        self._add_item("potato", px, py, anchored=False)
+        if initial_entry:
+            self._apply_start_line_reset(px, py, is_outside=True)
+
+        self._relay_remaining = int(eff["relay"])
+        self.trial_type = ttype
+        self.trial_subtype = "relay"
+        self.trial_target_val = eff["edge_d"]
+        self.trial_active_time = 0.0
+        self.trial_time_limit = (65.0 + eff["edge_d"] / 3.5) * float(self._relay_remaining)
         self.trial_paused = False
         self._still_streak = 0.0
 
@@ -1170,7 +1419,7 @@ class ManipulationLabWorld:
         c = self.config
         (lx, ly), (rx, ry) = self._nose_positions()
 
-        if self.lab_version == "4.2":
+        if self.lab_version in ("4.2", "4.3"):
             inv_il, inv_ir = 1.0, 1.0
             food_touch = 0.0
             obj_touch = 0.0
@@ -1252,7 +1501,7 @@ class ManipulationLabWorld:
     # ------------------------------------------------------------------
     # Single Physics Step (Strict Black-Box Boundary)
     # ------------------------------------------------------------------
-    def step(self, agent: BlackBoxAgent) -> Dict[str, Any]:
+    def step(self, agent: BlackBoxAgent, include_telemetry: bool = True) -> Optional[Dict[str, Any]]:
         c = self.config
         dt = c.dt
 
@@ -1365,7 +1614,7 @@ class ManipulationLabWorld:
                     self._spawn_next_review_trial()
                 else:
                     self._enter_active_class_setup()
-            return self._finish_step(dt, pain, absorbed, u0, u1, u_grip, u_eat, bumped)
+            return self._finish_step(dt, pain, absorbed, u0, u1, u_grip, u_eat, bumped, include_telemetry)
 
         # 3. Active Class Mechanics
         cls_before = self.current_class
@@ -1378,8 +1627,8 @@ class ManipulationLabWorld:
             if it.release_cd > 0.0:
                 it.release_cd = max(0.0, it.release_cd - dt)
 
-        # 3a. Marshmallow Gate Timer (C3 / G5)
-        if self.current_class in ("c3", "g5") and self.gate_active and not self.gate_open:
+        # 3a. Marshmallow Gate Timer (C3 / G5 / G6)
+        if self.current_class in ("c3", "g5", "g6") and self.gate_active and not self.gate_open:
             self.gate_delay_remaining = max(0.0, self.gate_delay_remaining - dt)
             if self.gate_delay_remaining <= 0.0:
                 self.gate_open = True
@@ -1413,7 +1662,38 @@ class ManipulationLabWorld:
                         and self.seq_idx == seq_before
                     ):
                         need_respawn = True
-                elif self.current_class in ("c3", "g5"):
+                elif self.current_class == "g45":
+                    if self._g45_phase == "eat_out":
+                        is_leave = (
+                            self._g45_active_step is not None
+                            and self._g45_active_step["mode"] == "leave"
+                        )
+                        if is_leave:
+                            self.g45_leave_completions += 1
+                            self.last_event = "g45_left_nest"
+                            self.last_banner_fx = (target_food.x, target_food.y, self.time, "+EXIT!")
+                        else:
+                            self.g45_out_food_completions += 1
+                            self.last_event = "g45_ate_outside_reward"
+                            self.last_banner_fx = (target_food.x, target_food.y, self.time, "+OUTSIDE!")
+                        passed = self.trial_active_time <= self.trial_time_limit
+                        self._record_outcome(passed)
+                        if (
+                            not self.in_delay
+                            and not self.graduated
+                            and self.current_class == cls_before
+                            and self.seq_idx == seq_before
+                        ):
+                            need_respawn = True
+                    elif self._g45_phase == "bridge_drop2":
+                        absorbed = (
+                            float(self._g45_active_step["bridge_energy"])
+                            if self._g45_active_step is not None
+                            else 0.16
+                        )
+                        self.last_event = "g45_bridge_snack"
+                        self.last_banner_fx = (target_food.x, target_food.y, self.time, "+BRIDGE!")
+                elif self.current_class in ("c3", "g5", "g6"):
                     if target_food.side == "immediate":
                         self.c3_immediate_choices += 1
                         self.last_event = "chose_immediate"
@@ -1517,7 +1797,7 @@ class ManipulationLabWorld:
                 held_item.y = drop_y
                 held_item.held = False
                 held_item.release_cd = 0.50
-                if self.current_class in ("g2", "g3", "g4"):
+                if self.current_class in ("g2", "g3", "g4", "g45", "g5r"):
                     held_item.hold_time = 0.0
                 self.held_item_id = None
                 held_item = None
@@ -1588,10 +1868,96 @@ class ManipulationLabWorld:
                             and self.seq_idx == seq_before
                         ):
                             need_respawn = True
+                elif in_z and self.current_class == "g45":
+                    self.burrow_deliveries += 1
+                    self.burrow_deliveries_outside += 1
+                    self.burrow_deliveries_no_snack += 1
+                    if self.zone_w <= 122.0:
+                        self.burrow_deliveries_2x2 += 1
+                    if self.zone_w <= 62.0:
+                        self.burrow_deliveries_1x1 += 1
+                    eff45 = self._g45_active_step or G45_LADDER[0]
+                    if self._g45_phase == "drop_for_out_food":
+                        # 4.5B: ZERO reward inside burrow -> edible food (+0.36) spawns immediately outside!
+                        self.last_event = "g45_drop_spawn_food"
+                        self.last_banner_fx = (drop_x, drop_y, self.time, "FOOD OUTSIDE ->")
+                        self.items = []
+                        fx, fy = self._place_zone_item(eff45["food_d"])
+                        self._add_item("food", fx, fy, anchored=True)
+                        self._g45_phase = "eat_out"
+                    elif self._g45_phase == "bridge_drop1":
+                        # 4.5C: 1st drop spawns 2nd carry obj outside + optional bridge food beside it!
+                        self.last_event = "g45_bridge_first_drop"
+                        self.last_banner_fx = (drop_x, drop_y, self.time, "1/2 -> EXIT!")
+                        self.items = []
+                        nx_item, ny_item = self._place_zone_item(eff45["obj_d"])
+                        self._add_item("potato", nx_item, ny_item, anchored=False)
+                        if self._rng.next_float() < eff45["food_prob"]:
+                            fx2 = max(34.0, min(c.width - 34.0, nx_item + self._rng.uniform(-22.0, 22.0)))
+                            fy2 = max(34.0, min(c.height - 34.0, ny_item + self._rng.uniform(-22.0, 22.0)))
+                            self._add_item("food", fx2, fy2, anchored=True)
+                        self._relay_remaining = 1
+                        self._g45_phase = "bridge_drop2"
+                    elif self._g45_phase == "bridge_drop2":
+                        absorbed = c.c2_drop_energy
+                        self.g45_bridge_relays += 1
+                        self._relay_remaining = 0
+                        self.last_event = "g45_bridge_relay"
+                        self.last_banner_fx = (drop_x, drop_y, self.time, "+2/2 BRIDGE!")
+                        self.items = []
+                        passed = self.trial_active_time <= self.trial_time_limit
+                        self._record_outcome(passed)
+                        if (
+                            not self.in_delay
+                            and not self.graduated
+                            and self.current_class == cls_before
+                            and self.seq_idx == seq_before
+                        ):
+                            need_respawn = True
+                elif in_z and self.current_class == "g5r":
+                    self.burrow_deliveries += 1
+                    self.burrow_deliveries_outside += 1
+                    self.burrow_deliveries_no_snack += 1
+                    if self.zone_w <= 122.0:
+                        self.burrow_deliveries_2x2 += 1
+                    if self.zone_w <= 62.0:
+                        self.burrow_deliveries_1x1 += 1
+                    self._relay_remaining -= 1
+                    if self._relay_remaining > 0:
+                        absorbed = c.relay_first_energy
+                        self.last_event = "relay_first_drop"
+                        self.last_banner_fx = (drop_x, drop_y, self.time, "+1/2 RELAY!")
+                        self.items = []
+                        edge_d = (
+                            self._g5r_active_step["edge_d"]
+                            if self._g5r_active_step is not None
+                            else 28.0
+                        )
+                        nx_item, ny_item = self._place_zone_item(edge_d)
+                        self._add_item("potato", nx_item, ny_item, anchored=False)
+                    else:
+                        absorbed = c.c2_drop_energy
+                        self.pure_relays_completed += 1
+                        if self.zone_w <= 122.0:
+                            self.pure_relays_2x2 += 1
+                        if self.zone_w <= 62.0:
+                            self.pure_relays_1x1 += 1
+                        self.last_event = "relay_complete"
+                        self.last_banner_fx = (drop_x, drop_y, self.time, "+2/2 RELAY!")
+                        self.items = []
+                        passed = self.trial_active_time <= self.trial_time_limit
+                        self._record_outcome(passed)
+                        if (
+                            not self.in_delay
+                            and not self.graduated
+                            and self.current_class == cls_before
+                            and self.seq_idx == seq_before
+                        ):
+                            need_respawn = True
                 else:
                     self.last_event = "dropped_outside"
 
-        # 3d. Hold Timers (Legacy C2 Hot-Potato vs v4.2 G2 Pure Hold & G3/G4 hold tracking)
+        # 3d. Hold Timers (Legacy C2 Hot-Potato vs v4.2/v4.3 G2 Pure Hold & G3/G4/G4.5/G5R hold tracking)
         if held_item is not None and absorbed == 0.0 and not self.in_delay and self.seq_idx == seq_before:
             if self.current_class == "c2":
                 held_item.hold_time += dt
@@ -1632,7 +1998,7 @@ class ManipulationLabWorld:
                         and self.seq_idx == seq_before
                     ):
                         need_respawn = True
-            elif self.current_class in ("g3", "g4"):
+            elif self.current_class in ("g3", "g4", "g45", "g5r"):
                 held_item.hold_time += dt
                 if held_item.hold_time > self.max_hold_sec:
                     self.max_hold_sec = held_item.hold_time
@@ -1642,7 +2008,7 @@ class ManipulationLabWorld:
             if need_respawn or (self.lesson_idx != lesson_before):
                 self._spawn_current_trial(initial_entry=False)
             else:
-                if self._still_streak >= 0.45 and self.current_class not in ("c3", "g5"):
+                if self._still_streak >= 0.45 and self.current_class not in ("c3", "g5", "g6"):
                     self.trial_paused = True
                 else:
                     self.trial_paused = False
@@ -1653,7 +2019,7 @@ class ManipulationLabWorld:
                         if not self.in_delay and self.current_class == cls_before and self.seq_idx == seq_before:
                             self._spawn_current_trial(initial_entry=False)
 
-        return self._finish_step(dt, pain, absorbed, u0, u1, u_grip, u_eat, bumped)
+        return self._finish_step(dt, pain, absorbed, u0, u1, u_grip, u_eat, bumped, include_telemetry)
 
     def _finish_step(
         self,
@@ -1665,7 +2031,8 @@ class ManipulationLabWorld:
         u_grip: float,
         u_eat: float,
         bumped: bool,
-    ) -> Dict[str, Any]:
+        include_telemetry: bool = True,
+    ) -> Optional[Dict[str, Any]]:
         c = self.config
         self.last_pain = pain
         self.last_absorbed = absorbed
@@ -1689,7 +2056,7 @@ class ManipulationLabWorld:
             if len(self.trail) > 220:
                 self.trail.pop(0)
 
-        return self.telemetry()
+        return self.telemetry() if include_telemetry else None
 
     def telemetry(self) -> Dict[str, Any]:
         c = self.config
@@ -1716,13 +2083,23 @@ class ManipulationLabWorld:
             else None
         )
         g4_step = (
-            G4_LADDER[min(self.lesson_idx, len(G4_LADDER) - 1)]
+            self._g4_ladder[min(self.lesson_idx, len(self._g4_ladder) - 1)]
             if self.current_class == "g4"
+            else None
+        )
+        g45_step = (
+            G45_LADDER[min(self.lesson_idx, len(G45_LADDER) - 1)]
+            if self.current_class == "g45"
+            else None
+        )
+        g5r_step = (
+            G5_RELAY_LADDER[min(self.lesson_idx, len(G5_RELAY_LADDER) - 1)]
+            if self.current_class == "g5r"
             else None
         )
         c3_step = (
             C3_LADDER[min(self.lesson_idx, len(C3_LADDER) - 1)]
-            if self.current_class in ("c3", "g5")
+            if self.current_class in ("c3", "g5", "g6")
             else None
         )
 
@@ -1787,6 +2164,13 @@ class ManipulationLabWorld:
             "burrow_deliveries_no_snack": self.burrow_deliveries_no_snack,
             "burrow_deliveries_2x2": self.burrow_deliveries_2x2,
             "burrow_deliveries_1x1": self.burrow_deliveries_1x1,
+            "g45_leave_completions": self.g45_leave_completions,
+            "g45_out_food_completions": self.g45_out_food_completions,
+            "g45_bridge_relays": self.g45_bridge_relays,
+            "pure_relays_completed": self.pure_relays_completed,
+            "pure_relays_2x2": self.pure_relays_2x2,
+            "pure_relays_1x1": self.pure_relays_1x1,
+            "g45_phase": self._g45_phase,
             "relay_remaining": self._relay_remaining,
             "g2_target_hold": self._g2_target_hold,
             "c3_delayed_choices": self.c3_delayed_choices,
@@ -1796,7 +2180,9 @@ class ManipulationLabWorld:
             "total_distance": self.total_distance,
             "curriculum": {
                 "lab_version": self.lab_version,
-                "sensor_layout": "v4.2_stereo_burrow" if self.lab_version == "4.2" else "v4.0_separate_scents",
+                "sensor_layout": "v4.2_stereo_burrow"
+                if self.lab_version in ("4.2", "4.3")
+                else "v4.0_separate_scents",
                 "schedule": [dict(e) for e in self.schedule],
                 "enabled_sequence": [dict(e) for e in self.enabled_sequence],
                 "seq_idx": self.seq_idx,
@@ -1821,6 +2207,8 @@ class ManipulationLabWorld:
                 "g2_step": dict(g2_step) if g2_step else None,
                 "g3_step": dict(g3_step) if g3_step else None,
                 "g4_step": dict(g4_step) if g4_step else None,
+                "g45_step": dict(g45_step) if g45_step else None,
+                "g5r_step": dict(g5r_step) if g5r_step else None,
                 "c3_step": dict(c3_step) if c3_step else None,
                 "knee_x": knee_x_tilde * c.x_max,
                 "knee_y": knee_y,
