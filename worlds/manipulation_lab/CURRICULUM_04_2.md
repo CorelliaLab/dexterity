@@ -3,6 +3,7 @@
 A practical engineering & training reference describing how **Demo 04.2** decomposes **foraging, sustained holding, stereo carrying, contextual burrow dropping, 2-object relaying, and delayed gratification** into five isolated grades on the **completely untouched `MVP-Full v1.1` organism** (`PortConfig(M=4, K=7, P=4)`).
 
 > **Zero-Cheat Rule:** Zero lines of `organism/` were changed for `04.2`. Everything below lives strictly inside the blind world (`worlds/manipulation_lab/`) behind `BlackBoxAgent`.
+> **Master Specification:** For the complete mathematical engine, exact lesson tables, and evolution across Demos `01 → 04.2`, see [`CURRICULUM.md`](../../CURRICULUM.md).
 
 ---
 

@@ -11,6 +11,7 @@
 - **Interactive System Diagram (`MVP-Full`):** https://corellialab.github.io/dexterity/architecture/ ([Mathematical Implementation Diagram](./architecture/math.html) · https://corellialab.github.io/dexterity/architecture/math.html)
 - **Research Table of Contents & Monograph Reader (13 Papers):** https://corellialab.github.io/dexterity/research/
 - **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
+- **Coaching Curriculum Specification (Demos 01 → 04.2):** [`./CURRICULUM.md`](./CURRICULUM.md)
 - **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)
 - **Architecture Design Note (Operational Autopoiesis):** [`./architecture/README.md`](./architecture/README.md)
 
@@ -136,6 +137,7 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 ## Repository Layout
 
 ```text
+├── CURRICULUM.md                         # Master Coaching Curriculum Specification (exact math + Demos 01 -> 04.2)
 ├── organism/                             # Self-contained Black-Box MVP-Full Model (ZERO world code)
 │   ├── INTERFACE.md                      # Black-Box World <-> Organism Contract for blind agents
 │   ├── interface_schema.json             # Machine-readable JSON Schema (PortConfig, Observation, Action)
