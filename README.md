@@ -12,7 +12,7 @@
 - **Demo 06 — 2D/2.5D 3-Finger Manipulator & Screw-Turning Lab (`MVP-Full v2.0 vs. v1.2 vs. v1.1`, 7-DoF Hand + `±55°` Wrist Stop · `D1–D6` Stacked Curriculum):** https://corellialab.github.io/dexterity/demos/tri-finger-rig/
 - **Interactive 300-Day Behavioral & Skill Forensics Observatory (6 Tabs, `v1.1` Autopsy vs. `v1.2` Hygiene):** https://corellialab.github.io/dexterity/demos/forensics-observatory/
 - **Interactive System Diagram (`MVP-Full`):** https://corellialab.github.io/dexterity/architecture/ ([Mathematical Implementation Diagram](./architecture/math.html) · https://corellialab.github.io/dexterity/architecture/math.html)
-- **Research Table of Contents & Monograph Reader (15 Papers):** https://corellialab.github.io/dexterity/research/
+- **Research Table of Contents & Monograph Reader (16 Papers):** https://corellialab.github.io/dexterity/research/
 - **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
 - **Coaching Curriculum Specification (Demos 01 → 04.3):** [`./CURRICULUM.md`](./CURRICULUM.md)
 - **External Consultation 01 (GPT-6.3 Astra — Caching Curriculum & Memory):** [`./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md)
@@ -42,7 +42,7 @@
 
 ---
 
-## Research Corpus (15 Monographs & Papers · ~81,000 Words)
+## Research Corpus (16 Monographs & Papers · ~90,000 Words)
 
 All papers are readable in-browser with KaTeX math and interactive Mermaid diagrams on the **[Research Table of Contents](https://corellialab.github.io/dexterity/research/)**:
 
@@ -63,6 +63,7 @@ All papers are readable in-browser with KaTeX math and interactive Mermaid diagr
 | **13** | [`Coaching_Curricula_for_Autopoietic_Constructs.md`](./paper/Coaching_Curricula_for_Autopoietic_Constructs.md) | World-side coaching curriculum (Curriculum → Classes → Lessons): knee-stopped logarithmic schedules, anchored feed-tube scaffolding, nociception & LIMA ethics audit, bridging-treat caching with fading into accelerated seasons, and a 4-arm falsifiable benchmark |
 | **14** | [`Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md`](./paper/Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md) | 300-day tick-level behavioral forensics autopsy (`13.5M` ticks), 4-arm Tightrope Corridor test (Montessori zero-pain vs. $P^+$ pain), Demo 05 Precision Lab, and `MVP-Full v1.2` motor & plasticity hygiene |
 | **15** | [`Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md`](./paper/Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md) | `MVP-Full v2.0` (per-mode `60 Hz` `B1` MOSAIC reflexes, `THAL` multi-scale working memory + zero-phase-lag `V`, U-shaped `B4` option latching + two-tier IOR, and `B5_LTM` with Nader–Pedreira reconsolidation), Stage 2 benchmarks (`Demo 05` & `Demo 04.3`), and Stage 3 **7-DoF 3-Finger Manipulator & Screw-Turning Rig (`Demo 06`)** |
+| **16** | [`Hierarchical_Skill_Chunking_Literature_Audit_and_Red_Team.md`](./paper/Hierarchical_Skill_Chunking_Literature_Audit_and_Red_Team.md) | Pre-implementation blueprint, animal/cognitive/clinical literature audit, and 7-point HRL red-team of `B5 → B4` hierarchical skill chunking (purification vs. 3 corruption regimes, doctors/musicians/chess expertise vs. microglial erasure, `D4 L2` Bootstrap Paradox, Jong et al. 2008, Mizes et al. 2024, and Go/No-Go gates) |
 
 ### External Consultations & Architecture Design Notes
 | Type | Document | Focus |
@@ -202,8 +203,8 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   ├── EMERGENT_HANDEDNESS_NOTES.md      # Design Note 02: Emergent motor handedness, rail subsidy & bilateral plasticity (v2.0)
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note
-├── research/                             # GitHub Pages Research TOC & interactive reader (15 papers, consultations & notes)
-├── paper/                                # 15 source Markdown monographs + external consultations (Consultation 01)
+├── research/                             # GitHub Pages Research Workbench, Evolution Map & Reader (16 papers, consultations & notes)
+├── paper/                                # 16 source Markdown monographs + external consultations (Consultation 01)
 ├── index.html, sim.js, verify.js         # Legacy Mouse-in-a-Maze prototype & benchmark
 └── pinch_tpush/                          # Archived 2-finger pinch-and-carry prototype
 ```

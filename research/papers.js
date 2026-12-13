@@ -105,7 +105,8 @@ window.DexteritySite = (function () {
         'behavioral-forensics-negative-feedback-motor-hygiene',
         'design-note-01-future-memory-horizons',
         'continuous-reflexes-mode-latching-long-range-memory-v2',
-        'design-note-02-emergent-motor-handedness'
+        'design-note-02-emergent-motor-handedness',
+        'hierarchical-skill-chunking-audit-red-team'
       ]
     },
     {
@@ -736,6 +737,38 @@ window.DexteritySite = (function () {
         { title: 'Part 8 — Conclusion & Synthesis: What It Takes to Teach Complex Embodied Skills', slug: 'part-8-conclusion-synthesis-what-it-takes-to-teach-complex-embodied-skills' },
         { title: 'Primary References', slug: 'primary-references' }
       ]
+    },
+    {
+      num: '16',
+      slug: 'hierarchical-skill-chunking-audit-red-team',
+      file: 'Hierarchical_Skill_Chunking_Literature_Audit_and_Red_Team.md',
+      shortTitle: '16 · Skill Chunking Audit',
+      pillar: 'B5 → B4 Task-Bracketing Blueprint · Noise & Expertise Audit · 7-Point HRL Red-Team · Go/No-Go',
+      arc: 'empirical',
+      versions: ['v2.0'],
+      topics: ['Architecture', 'Motor Control', 'Memory & Replay', 'Manipulation'],
+      demos: ['demo-06', 'demo-04', 'demo-05'],
+      dependsOn: ['continuous-reflexes-mode-latching-long-range-memory-v2', 'design-note-01-future-memory-horizons'],
+      orderLatest: 20,
+      mapLabel: 'Chunking Audit',
+      title: 'Hierarchical Skill Chunking in Continual Embodied Organisms: A Pre-Implementation Design, Biological & Cognitive Literature Audit, and Adversarial Red-Team',
+      summary: 'Pre-implementation feasibility audit and adversarial red-team of hierarchical B5 → B4 composite skill chunking atop MVP-Full v2.0 (zero organism code mutations). Specifies an embodiment-agnostic Graybiel task-bracketing blueprint strictly on paper; surveys animal striatal neuroscience (task-bracketing, D1/D2 boundary parsing, M1 primitive isolation, cue confounds, and Mizes & Ölveczky 2024 flexibility interference); contrasts sequence purification against three corruption regimes (deafened drift, focal task-specific dystonia, HIRO/HAC substrate rot); distinguishes cognitive occlusion (knowledge encapsulation, reinvestment choking, Einstellung) from microglial primitive erasure; and exposes seven HRL failure modes—led by the D4 L2 Bootstrap Paradox and Jong et al. (2008)—concluding that chunking is post-discovery habit compression rather than pre-discovery compositional planning.',
+      words: 8286,
+      readMin: 37,
+      tables: 6,
+      diagrams: 3,
+      highlights: ['B5 → B4 Blueprint', 'Animal Chunking & Caveats', 'Purify vs. Corrupt', 'Doctors & Musicians Audit', '7-Point HRL Red-Team', 'Go / No-Go Verdict'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: 'Part 1 — The Premise & Diagnostic Context: What MVP-Full v2.0 Actually Builds (and Does Not)', slug: 'part-1-the-premise-diagnostic-context-what-mvp-full-v20-actually-builds-and-does-not' },
+        { title: 'Part 2 — Concrete Pre-Implementation Blueprint: Embodiment-Agnostic B5 → B4 Task-Bracketing (On Paper Only)', slug: 'part-2-concrete-pre-implementation-blueprint-embodiment-agnostic-b5-b4-task-bracketing-on-paper-only' },
+        { title: 'Part 3 — How Skill Chunking Appears in Animals: Neuroscience Evidence and Four Crucial Surprises', slug: 'part-3-how-skill-chunking-appears-in-animals-neuroscience-evidence-and-four-crucial-surprises' },
+        { title: 'Part 4 — Noise Dynamics: Do Compiled Sequences Purify or Corrupt Over Repeated Use?', slug: 'part-4-noise-dynamics-do-compiled-sequences-purify-or-corrupt-over-repeated-use' },
+        { title: 'Part 5 — Does Mastering Sophisticated Skills Obliterate Simple Skills? (Doctors, Musicians, Chess Masters & Microglia)', slug: 'part-5-does-mastering-sophisticated-skills-obliterate-simple-skills-doctors-musicians-chess-masters-microglia' },
+        { title: 'Part 6 — Adversarial Red-Team: Seven Hard Reasons Why Skill Chunking Will Fail Here', slug: 'part-6-adversarial-red-team-seven-hard-reasons-why-skill-chunking-will-fail-here' },
+        { title: 'Part 7 — Decision Matrix, Architectural Alternatives & Go / No-Go Verdict', slug: 'part-7-decision-matrix-architectural-alternatives-go-no-go-verdict' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
     }
   ];
 
@@ -893,6 +926,7 @@ window.DexteritySite = (function () {
     'coaching-curricula-autopoietic-constructs': 'Coaching',
     'behavioral-forensics-negative-feedback-motor-hygiene': 'Forensics v1.2',
     'continuous-reflexes-mode-latching-long-range-memory-v2': 'MVP-Full v2.0',
+    'hierarchical-skill-chunking-audit-red-team': 'Chunking Audit',
     'consultation-01-astra-caching-curriculum': 'Astra Review',
     'coaching-curriculum-spec': 'Curriculum Spec',
     'design-note-01-future-memory-horizons': 'Future Memory',
