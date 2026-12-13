@@ -7,11 +7,12 @@
 - **Demo 01 — Blind Olfactory + 2-Wheel (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/olfactory-2wheel/
 - **Demo 02 — Foraging, Carrying & 2× Cache Maturation (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/foraging-cache/
 - **Demo 03 — Coached Caching & Accelerated Seasonal Ecology (`MVP-Full`, Paper 13):** https://corellialab.github.io/dexterity/demos/coached-caching/
-- **Demo 04.3 — Manipulation & Delayed-Gratification Lab (`MVP-Full v1.1 / v1.2`, 7-Grade Return Journey & `2×` Relay + v4.2/v4.1/v4.0):** https://corellialab.github.io/dexterity/demos/manipulation-lab/ ([CURRICULUM.md](./CURRICULUM.md))
-- **Demo 05 — Primitive Precision & Motor Fluency Lab (`MVP-Full v1.2 vs. v1.1`, C1 Tightrope · C2 Circle · C3 Figure-8 · 4 Feedback Regimes):** https://corellialab.github.io/dexterity/demos/precision-lab/
+- **Demo 04.3 — Manipulation & Delayed-Gratification Lab (`MVP-Full v2.0 / v1.2 / v1.1`, 7-Grade Return Journey & `2×` Relay + v4.2/v4.1/v4.0):** https://corellialab.github.io/dexterity/demos/manipulation-lab/ ([CURRICULUM.md](./CURRICULUM.md))
+- **Demo 05 — Primitive Precision & Motor Fluency Lab (`MVP-Full v2.0 / v1.2 / v1.1`, C1 Tightrope · C2 Circle · C3 Figure-8 · 4 Feedback Regimes):** https://corellialab.github.io/dexterity/demos/precision-lab/
+- **Demo 06 — 2D/2.5D 3-Finger Manipulator & Screw-Turning Lab (`MVP-Full v2.0 vs. v1.2 vs. v1.1`, 7-DoF Hand + `±55°` Wrist Stop · `D1–D6` Stacked Curriculum):** https://corellialab.github.io/dexterity/demos/tri-finger-rig/
 - **Interactive 300-Day Behavioral & Skill Forensics Observatory (6 Tabs, `v1.1` Autopsy vs. `v1.2` Hygiene):** https://corellialab.github.io/dexterity/demos/forensics-observatory/
 - **Interactive System Diagram (`MVP-Full`):** https://corellialab.github.io/dexterity/architecture/ ([Mathematical Implementation Diagram](./architecture/math.html) · https://corellialab.github.io/dexterity/architecture/math.html)
-- **Research Table of Contents & Monograph Reader (14 Papers):** https://corellialab.github.io/dexterity/research/
+- **Research Table of Contents & Monograph Reader (15 Papers):** https://corellialab.github.io/dexterity/research/
 - **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
 - **Coaching Curriculum Specification (Demos 01 → 04.3):** [`./CURRICULUM.md`](./CURRICULUM.md)
 - **External Consultation 01 (GPT-6.3 Astra — Caching Curriculum & Memory):** [`./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md)
@@ -27,20 +28,20 @@
 
 | Circuit | Blocks | Timescale | Core Function |
 | :--- | :--- | :--- | :--- |
-| **1. Fast Sensorimotor & Efference-Copy** | `WORLD`, `B1_ACT`, `B1_SENS` | `100–500 Hz` (ms) | Co-attached `1..M` effectors & `1..K` sensors run autonomous CPG rhythms, subtract ambient baselines (`CheR/CheB`), learn local kinematics online via RLS efference copy, and track latent sensory setpoints `g_i` |
-| **2. Action Selection & 3-Factor Habit Loop** | `B1`, `THAL`, `B4`, `B2` | `5–15 Hz` (0.1–2 s) | Sparse expansion into unlabeled skill slots (`#01..#N`), `D1/D2/STN` disinhibitory selection, `AC5` anti-drift 3-factor eligibility traces, and value bootstrapping `V(z_t)` |
+| **1. Fast Sensorimotor & Efference-Copy** | `WORLD`, `B1_ACT`, `B1_SENS` | `60–500 Hz` (ms) | Co-attached `1..M` effectors & `1..K` sensors run autonomous CPG rhythms, subtract ambient baselines (`CheR/CheB`), learn local kinematics online via RLS efference copy, and (`v2.0`) execute per-mode `60 Hz` continuous MOSAIC gain fields $G_m(\psi_t)$ |
+| **2. Action Selection & 3-Factor Habit Loop** | `B1`, `THAL`, `B4`, `B2` | `1–15 Hz` (0.1–2 s) | Multi-scale working-memory traces (`v2.0`), sparse expansion into unlabeled skill modes (`#01..#N`), `D1/D2/STN` disinhibitory selection, U-shaped option latching + two-tier IOR retry (`v2.0`), `AC5` 3-factor eligibility traces, and zero-phase-lag $V(s_{\text{fast}})$ |
 | **3. Homeostatic Drive, Pain & Anti-Reward** | `WORLD`, `B1`, `B2`, `B3` | Continuous (s–min) | Endogenous survival stakes `D(h)`, dynamic drive arbitration, instant `CBF` recoil reflexes, and signed homeostatic TD error (`VTA` vs. `LHb → RMTg`) |
 | **4. 4-Rail Neuromodulatory Bus (Emotion)** | `B3` → all blocks | Continuous + slow meta-plasticity | Slowly plastic `S`, `Inv-U`, `U`, and `W` gain curves broadcasting global `DA`, `NE`, `ACh`, and `5-HT` scalars to align independent subsystems |
-| **5. Long-Horizon Credit & Awake Replay** | `B4 ↔ B5` | s–10 min tags + `50 ms` bursts | Cheap silent trajectory tagging decoupled from permanent writes; `50 ms` awake reverse `SWR` burst replay upon verified `DA` breakthroughs |
+| **5. Long-Horizon Credit & Awake Replay** | `B4 ↔ B5` | s–days (`B5_LTM`) + `50 ms` bursts | Cheap silent trajectory tagging decoupled from permanent writes; `50 ms` awake reverse `SWR` bursts; (`v2.0`) 192-episode cross-day `B5_LTM` cosine recall with Nader–Pedreira reconsolidation extinction |
 | **6. Endocrine, Digestive & Gland-Mass Memory** | `WORLD`, `B0A`, `B2`, `B3`, `B4`, `B1_ACT` | ms (Neuropods) → weeks → lifetime | Two-tier energy vault (`E_f`, `E_s`), anti-reward-hack physical absorption verification, non-synaptic gland masses (`M_stress`, `M_scarcity`), ultradian carriers, and rheostatic setpoints `h*` |
-| **7. Immune Faults, Cardiac Strain & Sleep** | `WORLD`, `B0B_IMM`, `B0B_SLEEP`, `B2`, `B4`, `B5` | Beat-to-beat → hours (NREM/REM) | Self-vs.-non-self fault safe-mode, effort-strain interoception, `Process S` plasticity debt, NREM `SHY` weight renormalization, microglial `C1q/C3` dead-slot recycling, and zero-`NE` REM recombination |
+| **7. Immune Faults, Cardiac Strain & Sleep** | `WORLD`, `B0B_IMM`, `B0B_SLEEP`, `B2`, `B4`, `B5` | Beat-to-beat → hours (NREM/REM) | Self-vs.-non-self fault safe-mode, effort-strain interoception, `Process S` plasticity debt, NREM `SHY` + interleaved `B5_LTM` consolidation (`v2.0`), microglial `C1q/C3` pruning, and zero-`NE` REM recombination |
 | **8. Optional Async Cortex (Removable)** | `B6 ↔ THAL`, `B4`, `B5` | `0.2–2 Hz` async + sleep | Wake-on-surprise semantic advisor and covert counterfactual simulator (compatible with JEPA / VLM / LBM priors) |
 
-> **Current Status & Open Frontiers:** `MVP-Full` provides an autopoietic *survival chassis* (endogenous normativity, online self-calibration, slow ecological memory, and cognitive self-repair via sleep). Paper 07 honestly audits the four remaining bridges needed for open-ended self-growth: **(1)** Learning Progress clue-vs.-noise filtering, **(2)** factorized relational cognitive maps in `B5`, **(3)** bidirectional forward+reverse replay, and **(4)** future-need decoupling across the Bischof-Köhler barrier.
+> **Current Status & Open Frontiers:** `MVP-Full v2.0` adds continuous `60 Hz` MOSAIC reflexes, working-memory traces, event-segmented option latching + IOR retry, and cross-day `B5_LTM` reconsolidation memory—unlocking genuine 7-DoF cyclical finger gaiting (`64.2` verified gait cycles and `37.7` multi-stroke screw completions in Demo 06 `Solo D5`). Comparing `D1 → D6` against `Solo D5` pinpoints the next concrete frontier from Paper 07: **fading sub-goal bridges and bidirectional forward+reverse planning / Successor Representations** to solve unrewarded within-trial phase reversals (`D4 L2`) and full pick-up-to-screw recovery (`D6`).
 
 ---
 
-## Research Corpus (14 Monographs & Papers · ~74,000 Words)
+## Research Corpus (15 Monographs & Papers · ~81,000 Words)
 
 All papers are readable in-browser with KaTeX math and interactive Mermaid diagrams on the **[Research Table of Contents](https://corellialab.github.io/dexterity/research/)**:
 
@@ -60,12 +61,13 @@ All papers are readable in-browser with KaTeX math and interactive Mermaid diagr
 | **12** | [`Triad_System_Architecture_Prompt.md`](./paper/Triad_System_Architecture_Prompt.md) | Actionable 7-section system architecture prompt uniting Neocortex/Cerebellum, Brainstem/Limbic homeostasis, and Adaptive Morphology for extreme open-world autonomy |
 | **13** | [`Coaching_Curricula_for_Autopoietic_Constructs.md`](./paper/Coaching_Curricula_for_Autopoietic_Constructs.md) | World-side coaching curriculum (Curriculum → Classes → Lessons): knee-stopped logarithmic schedules, anchored feed-tube scaffolding, nociception & LIMA ethics audit, bridging-treat caching with fading into accelerated seasons, and a 4-arm falsifiable benchmark |
 | **14** | [`Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md`](./paper/Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md) | 300-day tick-level behavioral forensics autopsy (`13.5M` ticks), 4-arm Tightrope Corridor test (Montessori zero-pain vs. $P^+$ pain), Demo 05 Precision Lab, and `MVP-Full v1.2` motor & plasticity hygiene |
+| **15** | [`Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md`](./paper/Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md) | `MVP-Full v2.0` (per-mode `60 Hz` `B1` MOSAIC reflexes, `THAL` multi-scale working memory + zero-phase-lag `V`, U-shaped `B4` option latching + two-tier IOR, and `B5_LTM` with Nader–Pedreira reconsolidation), Stage 2 benchmarks (`Demo 05` & `Demo 04.3`), and Stage 3 **7-DoF 3-Finger Manipulator & Screw-Turning Rig (`Demo 06`)** |
 
 ### External Consultations & Architecture Design Notes
 | Type | Document | Focus |
 | :---: | :--- | :--- |
 | **Consultation 01** | [`Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md) | Verbatim external behavioral consultation by **GPT-6.3 Astra**: Grade 4.5 disengagement & moving drop rewards outside the burrow, multi-axis relaxation against `0.75²` compounding, controlled Experiments A–F, Grades 6–9, and leaky sensory traces |
-| **Design Note 01** | [`FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md) | Prospective memory & temporal credit-horizon roadmap (**Step 0 PASSED on untouched `v1.1` in Demo 04.3!**): `MVP-Full v1.1` gap audit + staged `v1.2a` leaky traces → `v1.2b` `NE`-gated option latch → `v1.3` sparse slow `B5` landmark ring → `v2.0` Successor Maps |
+| **Design Note 01** | [`FUTURE_MEMORY_NOTES.md`](./architecture/FUTURE_MEMORY_NOTES.md) | Memory & temporal credit-horizon roadmap (**operationalized in `MVP-Full v2.0` / Paper 15**): `THAL` traces + `B4` option latch + `B5_LTM` reconsolidation → future bidirectional Successor Maps (`v2.1/v3.0`) |
 | **Curriculum Spec** | [`CURRICULUM.md`](./CURRICULUM.md) | Implementation-exact world-side coaching specification across Demos `01 → 04.3` (knee-stopped math, exact lesson tables, Option B stereo port, Experiments A–F, anti-CPP lessons) |
 
 ---
@@ -94,8 +96,11 @@ To prevent accidental oracle leaks in either direction—and allow independent b
    - **7 Isolated Grades (`G1 → G6`):** **`G1`** Eat vs. Grab (`30 → 318 px`) → **`G2`** Hold Still (`0.35 → 4.0 s` + Trainer Take-Away) → **`G3`** Stereo Carry to Waypoint (`2×2` + `1×1` zingers + Clean Start-Line Reset) → **`G4`** Single-Trip Burrow Drop (`5` lessons down to `2×2 @ +84 px`, `0` hold snacks) → **`G4.5` Return Journey** (`4.5A` Leave Nest → `4.5B` Drop pays `0` inside & spawns `+0.36` food outside → `4.5C` Fading Bridge Relay) → **`G5R` Relaxed `2×` Relay** (`160×160 @ +24` → `2×2 @ +28/+56/+88` → `1×1 @ +108`, **zero reset, zero outside food**) → **`G6`** The Marshmallow Gate (`1×` now vs. `2×/3×` behind a `0 → 16 s` transparent non-painful gate).
    - **Legacy Revisions Preserved:** `v4.2` (5-grade control without `G4.5`), `v4.1` (Full-World Burrow backward chaining), and `v4.0` (original `85%`-outside cooling hot potato) remain selectable in-place for A/B comparison.
 7. **Blind Test-Bench World 05 — Primitive Precision & Motor Fluency Lab (`Demo 05`, [Live Demo](https://corellialab.github.io/dexterity/demos/precision-lab/) · [`worlds/precision_lab/`](./worlds/precision_lab/)) & `MVP-Full v1.2` ([Paper 14](./paper/Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md) · [300-Day Forensics Observatory](https://corellialab.github.io/dexterity/demos/forensics-observatory/)):**
-   - **Primitive Precision Arena (`PortConfig(M=2, K=4, P=2)`):** Fast zero-cheat diagnostic arena testing **C1 Tightrope Corridor** (`210 px`), **C2 Radius-$R$ Circle Orbit** (`R=115 px`), and **C3 Figure-8 Curvature Reversal** (`CCW ↔ CW`, `2× R=85 px`) across four toggleable world-side feedback regimes (`montessori` zero-pain fading rails, `open` $R^+$, `pain_p_plus` electrified rails, `limited_hold` Galbicka `P65` omission) with a live 2D anchor-drift observer.
+   - **Primitive Precision Arena (`PortConfig(M=2, K=4, P=2)`):** Fast zero-cheat diagnostic arena testing **C1 Tightrope Corridor** (`210 px`), **C2 Radius-$R$ Circle Orbit** (`R=115 px`), and **C3 Figure-8 Curvature Reversal** (`CCW ↔ CW`, `2× R=85 px`) across four toggleable world-side feedback regimes (`montessori` zero-pain fading rails, `open` $R^+$, `pain_p_plus` electrified rails, `limited_hold` Galbicka `P65` omission) with a live 2D anchor-drift & `v2.0` observer.
    - **Opt-In `MVP-Full v1.2` (Motor & Plasticity Hygiene, Paper 14 §6.2):** Keeping `v1.0` and `v1.1` 100% bit-for-bit untouched, `version="1.2"` adds four strictly embodiment-agnostic fixes: **(A)** cardinal anchor protection (`0.26`) + pairwise non-collapse diversity guard (`d_sep`), **(B)** `W_d2 <= 1.90` ceiling + `3.4×` faster overnight NREM `SHY` on `W_d2` vs. `W_d1`, **(C)** Todorov–Jordan progress-gated continuity (`dv > 0.002`), chronic stress-runaway cap, and $\sqrt{\ln 12 / \ln N}$ noise scaling, and **(D)** exponentially decayed recent-use chronic microglial pruning.
+8. **Blind Test-Bench World 06 — 2D/2.5D 3-Finger Manipulator & Screw-Turning Lab (`Demo 06`, [Live Demo](https://corellialab.github.io/dexterity/demos/tri-finger-rig/) · [`worlds/tri_finger_rig/`](./worlds/tri_finger_rig/)) & `MVP-Full v2.0` ([Paper 15](./paper/Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md)):**
+   - **7-DoF Dexterous Workcell (`PortConfig(M=7, K=14, P=7)`):** Three articulated 2-DoF series-elastic fingers (`F0` Thumb, `F1` Index, `F2` Middle) on a mechanically bounded rotating wrist (`±55°` hard stop), Hookean normal contact + Coulomb tangential torque, 2.5D threaded screw depth (`0 → 1`), achieved velocity + isometric-tension proprioceptors (well-conditioned `7×7` Jacobian), LIMA zero-pain coaching (`pain > 0` strictly on `F_n > 0.92` over-crush or hard wrist-stop slam), and a reorderable 6-grade curriculum (**`D1`** Tripod Contact → **`D2`** Floating Hold `75%→0%` → **`D3`** Single-Stroke CW Twist → **`D4`** Regrip & Wrist Reset → **`D5`** Cyclical Multi-Stroke Screwing `90°→360°` → **`D6`** Pick-Up, Seat & Slip Recovery).
+   - **Opt-In `MVP-Full v2.0` (Continuous Reflexes + Option Latching + Long-Range Episodic Memory, Paper 15):** Keeping `v1.0`, `v1.1`, and `v1.2` 100% bit-for-bit untouched, `version="2.0"` adds four strictly embodiment-agnostic pillars: **(1)** `60 Hz` per-mode `B1` MOSAIC reflex gain fields $G_m(\psi_{\text{ref}})$ with score-normalized OU 3-factor learning inside a linear $O(P)$ mode bank (`12 / 18 / 24 / 38` modes); **(2)** multi-scale `THAL` working-memory traces (`2 s`, `10 s`, $\Delta_{\text{mem}}$, `3.5 s` mode recency) paired with a strictly zero-phase-lag critic $V(s_{\text{fast}})$; **(3)** maturity-gated U-shaped `B4` option latching + two-tier interrupt / IOR retry; and **(4)** 192-episode `B5_LTM` cosine recall with Nader–Pedreira labile reconsolidation extinction and 12-episode interleaved NREM sleep consolidation.
 
 ### Automated Verification Suites
 ```bash
@@ -104,14 +109,16 @@ python3 tests/verify_demo02.py            # Demo 02: all 6 ecological invariants
 python3 tests/verify_demo03.py            # Demo 03: Paper 13 LIMA/coaching/season invariants + v1.1/v1.0 parity (< 1e-9)
 python3 tests/verify_demo04.py            # Demo 04.3 / 04.2 / 04.1 / 04.0: G1-G4.5-G5R-G6 invariants & parity (< 1e-9)
 python3 tests/verify_demo05.py            # Demo 05: C1/C2/C3, all 4 feedback regimes, v1.1 & v1.2 parity (< 1e-9)
-python3 tests/verify_blackbox_leak.py     # Static + runtime anti-cheat audit (0 organism/world leaks, v1.0/v1.1/v1.2)
+python3 tests/verify_v20.py               # MVP-Full v2.0: 4-pillar activity + Demo 05/04.3/7-DoF parity (< 1e-9)
+python3 tests/verify_demo06.py            # Demo 06: gait impossibility, LIMA zero-pain, D1/D4/D5/D6 parity (< 1e-9)
+python3 tests/verify_blackbox_leak.py     # Static + runtime anti-cheat audit (0 leaks across Worlds 01-06 & v1.0-v2.0)
 python3 tests/bench_olfactory_2wheel.py   # 6-seed Demo 01 Parental Curriculum vs. Unstructured vs. Random A/B Exam
 python3 tests/bench_coached_caching.py    # 6-seed Paper 13 §5.1 4-arm ablation benchmark (Arms D, C, A, B)
 python3 tests/bench_manipulation_lab.py   # 6-seed Demo 04.3 vs 04.2/04.1/04.0 Return Journey & 2x Relay benchmark
 ```
 
-- **Cross-Language Parity & Invariants:** Demo 01 (`tests/verify_parity.py`) `max_abs_diff = 2.27e-13`; Demo 02 (`tests/verify_demo02.py`) `max_abs_diff = 1.26e-10`; Demo 03 (`tests/verify_demo03.py`) `max_rel_diff = 1.56e-11`; Demo 04.3 (`tests/verify_demo04.py`) `max_rel_diff = 2.73e-12`; Demo 05 (`tests/verify_demo05.py`) `max_rel_diff = 1.32e-14` across `C1/C2/C3`, all `4` feedback modes, and `v1.1` & `v1.2`.
-- **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references in `worlds/`, arbitrary `(M, K, P)` verified across `v1.0`, `v1.1`, and `v1.2`.
+- **Cross-Language Parity & Invariants:** Demo 01 (`verify_parity.py`) `2.27e-13`; Demo 02 (`verify_demo02.py`) `1.26e-10`; Demo 03 (`verify_demo03.py`) `1.56e-11`; Demo 04.3 (`verify_demo04.py`) `2.73e-12`; Demo 05 (`verify_demo05.py`) `1.32e-14`; `MVP-Full v2.0` (`verify_v20.py`) **`9.35e-12`**; Demo 06 7-DoF Rig (`verify_demo06.py`) **`2.90e-11`** (all `< 1e-9`).
+- **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references across Worlds `01–06`, arbitrary `(M, K, P)` including `(7, 14, 7)` verified across `v1.0`, `v1.1`, `v1.2`, and `v2.0`.
 - **6-Seed Blind A/B Benchmark (`300 s` training → `120 s` unseen Full-Arena Exam, seeds `101..606`) & Multi-Day P1→P2 Graduation:**
   - **MVP-Full + Parental Logarithmic Curriculum:** **`6/6`** seeds climb to `C5–C7` in `300 s` (`56.7%` recent training path efficiency), scoring **`10.50`** mean Full-Arena Exam captures @ **`60.0%`** efficiency (up to `83.1%`, **62×** unlearned Random control `0.17` @ `3.8%`). In continuous multi-day runs, organisms seamlessly transition from Program 1 into Program 2 and **graduate all 10 temporal scarcity classes through 3.0-day droughts** (e.g., Seed `202` graduates Day `108` @ `60%` recent eff, `103` sleep cycles; Seed `505` graduates Day `147` @ `56%` recent eff, `124` sleep cycles).
   - **MVP-Full + Unstructured Blank-Slate:** `25.8%` recent training efficiency, `8.33` mean Exam captures @ `41.0%` efficiency (`2/6` seeds fail completely at `0%` exam captures).
@@ -131,6 +138,11 @@ python3 tests/bench_manipulation_lab.py   # 6-seed Demo 04.3 vs 04.2/04.1/04.0 R
   - **4-Arm Corridor Test (`6` seeds × `25`d, untouched `v1.1`):** Electrified rails (`PAIN_P+`) degraded every metric (`59.0%` eff, `25.8%` stray); **Montessori zero-pain fading rails** cut straying in half (`10.9%`, `72.9%` eff, lowest `2.75 Hz` chatter, `‖W1‖ 1.32 > ‖W2‖ 0.85`).
   - **Demo 05 (`C1–C3` × `4` regimes, `6` seeds × `25`d):** `v1.2` cuts max prototype drift **`-55%` to `-92%`** and `NoiseFlip %` in all **`8/8`** pairs, activates genuine microglial pruning (`0.7–4.8` vs. `0.0`), and peaks at **`81.3%` eff / `8.3%` stray** (`C1 Open`), **`156.8` laps** (`C2 Montessori`), and **`0.3%` stray** (`C2 Open`).
   - **300-Day Longitudinal Proof (`Seed 202`, `2.7M` ticks/run):** On `Demo 04.3 Full`, `v1.2` reaches **`G5R L4 (1×1)`** with **`280` deliveries (`+45%`)**, **`83` pure relays (`+84%`, `23` at `1×1` = `5.8×`!)**, **`20.9` grabs/deliv (`-55%`)**, **`‖W1‖/‖W2‖ = 0.997 / 1.614`** (`0/32` at `2.40` cap vs. `32/32` in `v1.1`), pristine `Slot 9` (`drift = 0.044` vs. `1.038`), `+69%` straighter Day 300 carrying (`0.491` vs. `0.291`), and `7` organic REM synergy jumps. On `Demo 01`, `v1.2` lifts famine captures **`215` vs. `175` (`+23%`)**, `65.0%` eff, and `+19%` straighter Day 300 foraging (`0.856` vs. `0.720`) with zero spin-clone collapse.
+- **Paper 15 · `MVP-Full v2.0` Head-to-Head Across Stage 2 (`Demo 05` & `Demo 04.3`) and Stage 3 (`Demo 06` 3-Finger Rig):**
+  - **Demo 05 (`6` seeds × `25`d):** `v2.0` graduates **`36/36` (`100%`)** across all 6 non-punitive arms (`1.28–1.65 Hz`, `8.6–13.0%` NoiseFlip), setting new records of **`171.2` laps / `13.1 px` error** (`C2 Montessori`, `+25%` over `v1.1`) and **`114.7` loops** (`C3 Montessori`, `0` IOR). Under aversive `C1 Pain P+`, `pain_ior` (`5,072` retries) amplifies LIMA punishment suppression (`1/6` grads at `2.12 Hz` vs. `10.33 Hz` in `v1.2`).
+  - **Demo 04.3 (`6` seeds × `75`d):** `v2.0` slashes switching **`2.2–2.3×`** (`1.96 Hz` on `G2–G5R`, `1.85 Hz` on `G1–G6` vs. `4.34–4.39 Hz` in `v1.1/v1.2`), cuts `NoiseFlip %` to `37.4–38.2%` (vs. `57–68%`), matches `4/6` `G4.5` graduation on `G2–G5R` (`s505`: `G5R L4`, `20` relays @ `35.9` g/d), and halves median grabs/deliv vs. `v1.2` on delivering `G1–G6` seeds (`45.6` vs. `93.4`).
+  - **Demo 06 7-DoF 3-Finger Rig (`D1 → D6`, `6` seeds × `45`d):** `v2.0` graduates **`6/6` `D1`, `6/6` `D2` (`0%` free-floating hold!), `6/6` `D3` (CW twist)** and reaches **`6/6` `D4 L2`**, delivering **`349.5` passes (`+104%` vs. `v1.1`)**, **`229.2` clean `D4` disengagement resets (`4.7×` `v1.1`, `4.4×` `v1.2`)**, **`1,091` crush ticks (`7.5×` gentler than `v1.1`)**, and **`7.9%` NoiseFlip (`3.7×` lower)**.
+  - **Demo 06 Direct Cyclical Screwing Proof (`Solo D5`, `6` seeds × `25`d, `90°→360°` past `±55°` wrist limit):** **`5/6` `v2.0` seeds** advance to `D5 L1 (140° / ≥2 gaits)` (`6/6` score `34–42` completions!), averaging **`37.7` full multi-stroke screw completions (`5.0×` `v1.1` `7.5`, `2.43×` `v1.2` `15.5`)**, **`64.2` verified cyclical finger-gait cycles (`4.5×` `v1.1` `14.3`, `2.54×` `v1.2` `25.3`)**, and **`31,523°` CW turn (`100%` max depth)** at `2.31 Hz`.
 
 ---
 
@@ -159,7 +171,7 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 
 ```text
 ├── CURRICULUM.md                         # Master Coaching Curriculum Specification (exact math + Demos 01 -> 04.3)
-├── organism/                             # Self-contained Black-Box MVP-Full Model (v1.0 / v1.1 / v1.2, ZERO world code)
+├── organism/                             # Self-contained Black-Box MVP-Full Model (v1.0 / v1.1 / v1.2 / v2.0, ZERO world code)
 │   ├── INTERFACE.md                      # Black-Box World <-> Organism Contract for blind agents
 │   ├── interface_schema.json             # Machine-readable JSON Schema (PortConfig, Observation, Action)
 │   ├── python/                           # Canonical Python core (mvp_full.py, interface.py, prng.py)
@@ -169,24 +181,26 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   ├── foraging_cache/                   # Blind Test-Bench World 02: Grab/Drop/Eat + 2x2 Cache + 0.5d Decay
 │   ├── coached_caching/                  # Blind Test-Bench World 03: Paper 13 3-Class Coaching -> Summer/Winter Seasons
 │   ├── manipulation_lab/                 # Blind Test-Bench World 04: Demo 04.3 Return Journey & 2x Relay (+ v4.2/4.1/4.0)
-│   └── precision_lab/                    # Blind Test-Bench World 05: Demo 05 C1 Tightrope, C2 Circle, C3 Figure-8 (4 Regimes)
+│   ├── precision_lab/                    # Blind Test-Bench World 05: Demo 05 C1 Tightrope, C2 Circle, C3 Figure-8 (4 Regimes)
+│   └── tri_finger_rig/                   # Blind Test-Bench World 06: Demo 06 7-DoF 3-Finger Manipulator & Screw-Turning Rig (D1-D6)
 ├── demos/
-│   ├── index.html                        # Demos Hub tab (MVP-Full Architecture Demos + Forensics Observatory + Legacy)
+│   ├── index.html                        # Demos Hub tab (6 MVP-Full Architecture Demos + Forensics Observatory + Legacy)
 │   ├── olfactory-2wheel/index.html       # Live 60 FPS Demo 01 UI + toggleable Read-Only Observer
 │   ├── foraging-cache/index.html         # Live 60 FPS Demo 02 UI (Grab/Drop/Eat, 2x2 Cache, 0.5d Decay)
 │   ├── coached-caching/index.html        # Live 60 FPS Demo 03 UI (Paper 13 Coaching, 4-Arm Ablation, Seasons)
-│   ├── manipulation-lab/index.html       # Live 60 FPS Demo 04.3 UI (7-Grade Sequencer, v4.3/4.2/4.1/4.0, v1.1/v1.2 switcher)
-│   ├── precision-lab/index.html          # Live 60 FPS Demo 05 UI (C1/C2/C3, 4 Ethical Regimes, v1.2/v1.1, 2D Drift Map)
+│   ├── manipulation-lab/index.html       # Live 60 FPS Demo 04.3 UI (7-Grade Sequencer, v4.3-v4.0, v2.0/v1.2/v1.1 switcher)
+│   ├── precision-lab/index.html          # Live 60 FPS Demo 05 UI (C1/C2/C3, 4 Ethical Regimes, v2.0/v1.2/v1.1, 2D Drift Map)
+│   ├── tri-finger-rig/index.html         # Live 60 FPS Demo 06 UI (2D/2.5D 3-Finger Rig + Cutaway Screw, D1-D6, v2.0/v1.2/v1.1)
 │   └── forensics-observatory/index.html  # Interactive 6-Tab 300-Day Behavioral & Skill Forensics Observatory (Paper 14)
-├── tests/                                # verify_parity.py, verify_demo02..05.py, verify_blackbox_leak.py, bench_*
+├── tests/                                # verify_parity.py, verify_demo02..06.py, verify_v20.py, verify_blackbox_leak.py, bench_*
 ├── architecture/
 │   ├── index.html                        # Interactive 8-circuit MVP-Full diagram + design note
 │   ├── math.html                         # Interactive Mathematical System Diagram (exact mvp_full.py equations, v1.1/v1.0)
-│   ├── FUTURE_MEMORY_NOTES.md            # Design Note 01: Prospective memory & credit-horizon roadmap (Step 0.5 -> v2.0)
+│   ├── FUTURE_MEMORY_NOTES.md            # Design Note 01: Memory & credit-horizon roadmap (v2.0 operationalized -> SR Maps)
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note
-├── research/                             # GitHub Pages Research TOC & interactive reader (14 papers, consultations & notes)
-├── paper/                                # 14 source Markdown monographs + external consultations (Consultation 01)
+├── research/                             # GitHub Pages Research TOC & interactive reader (15 papers, consultations & notes)
+├── paper/                                # 15 source Markdown monographs + external consultations (Consultation 01)
 ├── index.html, sim.js, verify.js         # Legacy Mouse-in-a-Maze prototype & benchmark
 └── pinch_tpush/                          # Archived 2-finger pinch-and-carry prototype
 ```

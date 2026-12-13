@@ -45,6 +45,11 @@ FORBIDDEN_IN_ORGANISM = [
     r"\bwinter\b",
     r"\bknee_stop\b",
     r"\bcoached_caching\b",
+    r"\bfinger\b",
+    r"\bscrew\b",
+    r"\bwrist\b",
+    r"\bspindle\b",
+    r"\btri_finger\b",
 ]
 
 FORBIDDEN_IN_WORLDS = [
@@ -99,9 +104,9 @@ def verify_runtime_proxy() -> list[str]:
     if any(not (-1.0 <= v <= 1.0) for v in act.actuators):
         failures.append(f"[runtime] Out-of-bounds actuator output: {act.actuators}")
 
-    # Verify arbitrary dimensionality generalization (INV-02: M=1..5, K=1..7, P=1..4) for v1.0, v1.1 & v1.2
-    for ver in ("1.0", "1.1", "1.2"):
-        for m, k, p in [(1, 1, 1), (4, 5, 3), (3, 1, 4), (4, 7, 4), (2, 4, 2)]:
+    # Verify arbitrary dimensionality generalization (INV-02: M=1..7, K=1..14, P=1..7) for v1.0, v1.1, v1.2 & v2.0
+    for ver in ("1.0", "1.1", "1.2", "2.0"):
+        for m, k, p in [(1, 1, 1), (4, 5, 3), (3, 1, 4), (4, 7, 4), (2, 4, 2), (7, 14, 7)]:
             o = MVPFullOrganism(PortConfig(m, k, p, seed=13), version=ver)
             proxy = BlackBoxAgent(o)
             a = proxy.step(Observation(dt=0.02, sensors=[0.2] * k, proprio=[0.1] * p))

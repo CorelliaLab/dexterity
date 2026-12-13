@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 06: 3-Finger Manipulator &amp; Screw-Turning Lab (MVP-Full v2.0) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Live 60 FPS zero-cheat 7-DoF 2D/2.5D 3-finger manipulator & cyclical screw-turning benchmark comparing MVP-Full v2.0 (continuous reflexes + long-range memory) against v1.2 and v1.1 across a 6-grade stacked curriculum." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2310b981'%3ED6%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../research/site.css" />
+  <style>
+    .sim-page {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sim-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .badge-mvp {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.44);
+    }
+
+    .badge-contract {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+
+    .badge-lab {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      background: rgba(249, 115, 22, 0.14);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.44);
+    }
+
+    .sim-header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+      letter-spacing: -0.02em;
+    }
+
+    .sim-sub {
+      margin: 0;
+      max-width: 820px;
+      color: var(--muted);
+      font-size: 0.87rem;
+      line-height: 1.5;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .ctrl-select {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .speed-group {
+      display: inline-flex;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .speed-group button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 6px 9px;
+      cursor: pointer;
+      border-right: 1px solid var(--border);
+    }
+
+    .speed-group button:last-child { border-right: none; }
+    .speed-group button.active {
+      background: var(--accent);
+      color: #08101c;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(350px, 0.92fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sim-grid.blind-only {
+      grid-template-columns: 1fr;
+      max-width: 980px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1080px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Fixed 2-line zero-jitter headers */
+    .panel-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.8rem;
+    }
+
+    .panel-bar-title {
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 7px;
+      min-height: 24px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .panel-bar-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.3;
+      min-height: 16px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .day-pill {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+
+    .gait-pill {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: rgba(249, 115, 22, 0.15);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.45);
+    }
+
+    .arena-wrap {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #rig-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 600 / 440;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Curriculum Card (Fixed 2-line header) */
+    .curr-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .curr-head {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .curr-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      min-height: 20px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .curr-pills {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      align-items: center;
+      min-height: 22px;
+      overflow: hidden;
+    }
+
+    .curr-pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .curr-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .curr-bars { grid-template-columns: 1fr; }
+    }
+
+    .curr-bar-box { display: flex; flex-direction: column; gap: 4px; }
+    .curr-bar-top {
+      display: flex; justify-content: space-between;
+      font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted);
+    }
+    .curr-bar-top strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .curr-track {
+      position: relative; height: 8px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); overflow: hidden;
+    }
+    .curr-thresh {
+      position: absolute; left: 75%; top: 0; bottom: 0; width: 2px; background: #fbbf24; z-index: 2;
+    }
+    .meter-fill { height: 100%; border-radius: 999px; transition: width 0.08s linear; }
+
+    /* Sequencer */
+    .seq-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .seq-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .preset-btn {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .preset-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    .seq-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .seq-row {
+      display: grid;
+      grid-template-columns: 22px 44px 1fr auto auto;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+    }
+    .seq-row.active-cls { border-color: var(--accent); background: rgba(56, 189, 248, 0.07); }
+    .seq-row.done-cls { border-color: rgba(34, 197, 94, 0.45); }
+    .seq-name { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seq-move {
+      display: inline-flex; gap: 3px;
+    }
+    .seq-move button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .seq-delay-sel {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 2px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .seq-apply-btn {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .seq-apply-btn.dirty {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: #f59e0b;
+      color: #fbbf24;
+    }
+
+    /* Wire I/O */
+    .io-box { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 720px) { .io-box { grid-template-columns: 1fr; } }
+    .io-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; }
+    .io-card-title { font-family: var(--font-mono); font-size: 0.67rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+
+    .meter-row {
+      display: grid; grid-template-columns: 76px 1fr 40px; align-items: center; gap: 6px;
+      margin-bottom: 4px; font-family: var(--font-mono); font-size: 0.69rem;
+    }
+    .meter-row:last-child { margin-bottom: 0; }
+    .meter-lbl { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meter-num { text-align: right; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .meter-track { height: 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+    .bi-track { position: relative; height: 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+    .bi-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border-strong); z-index: 2; }
+    .bi-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+
+    /* Observer */
+    .observer-body { padding: 13px; display: flex; flex-direction: column; gap: 10px; }
+    .obs-section { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .obs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+    .obs-title { font-size: 0.78rem; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 7px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .obs-sub { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .mini-stats { display: flex; flex-wrap: wrap; gap: 6px 11px; margin-top: 6px; font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+    .mini-stats strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .sleep-pill {
+      font-family: var(--font-mono); font-size: 0.69rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+    }
+    .sleep-pill.nrem { background: rgba(20, 184, 166, 0.16); border-color: #14b8a6; color: #2dd4bf; }
+    .sleep-pill.rem { background: rgba(168, 85, 247, 0.16); border-color: #a855f7; color: #c084fc; }
+
+    .jac-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; font-family: var(--font-mono); font-size: 0.68rem; }
+    .jac-cell { padding: 4px 6px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); display: flex; justify-content: space-between; }
+
+    .slot-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+    @media (max-width: 520px) { .slot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .slot-chip {
+      padding: 3px 2px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface-2); font-family: var(--font-mono); font-size: 0.6rem;
+      text-align: center; color: var(--muted);
+    }
+    .slot-chip.active { border-color: #10b981; background: rgba(16, 185, 129, 0.16); color: var(--text); font-weight: 700; }
+    .slot-chip .slot-id { display: block; font-size: 0.64rem; }
+
+    .spec-footer {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 13px 16px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px; font-size: 0.81rem; color: var(--muted);
+    }
+    .spec-footer strong { color: var(--text); }
+    .spec-footer-links { display: flex; flex-wrap: wrap; gap: 12px; font-family: var(--font-mono); font-size: 0.74rem; }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../../research/">
+        <span class="brand-mark">Dx</span>
+        <span>V. Simmons with Gemini</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">CorelliaLab · Demo 06</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../../research/">Research TOC</a>
+        <a class="nav-link" href="../../architecture/">System Diagram</a>
+        <a class="nav-link" href="../forensics-observatory/">Forensics Observatory</a>
+        <a class="nav-link active" href="../">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="sim-page">
+    <section class="sim-header">
+      <div>
+        <div class="sim-badges">
+          <span id="badge-org" class="badge-mvp">&#9679; MVP-Full v2.0 (Continuous Reflex + LTM)</span>
+          <span class="badge-contract">Zero-Cheat BlackBoxAgent · Port(M=7, K=14, P=7)</span>
+          <span class="badge-lab">Demo 06 · Paper 15 Dexterous Screw-Turning Rig</span>
+        </div>
+        <h1>Demo 06 — 3-Finger Manipulator &amp; Screw-Turning Lab</h1>
+        <p class="sim-sub">
+          Zero-cheat 7-DoF dexterous manipulation rig (3 articulated 2-DoF fingers + mechanically bounded <code>±55°</code> rotating wrist) testing stacked primitive-to-meta-skill learning (<strong>D1</strong> Tripod Contact → <strong>D2</strong> Free-Float Hold → <strong>D3</strong> Single Twist → <strong>D4</strong> Regrip Reset Bridge → <strong>D5</strong> <code>90°→360°</code> Cyclical Screwing → <strong>D6</strong> Pick-Up, Seat &amp; Slip Recovery) across <strong><code>v2.0</code> vs. <code>v1.2</code> vs. <code>v1.1</code></strong>.
+        </p>
+      </div>
+
+      <div class="sim-controls">
+        <select id="org-select" class="ctrl-select" aria-label="Organism Version">
+          <option value="2.0" selected>Organism: MVP-Full v2.0 (Continuous + LTM)</option>
+          <option value="1.2">Organism: MVP-Full v1.2 (Hygiene)</option>
+          <option value="1.1">Organism: MVP-Full v1.1 (Baseline)</option>
+        </select>
+
+        <select id="seed-select" class="ctrl-select" aria-label="Random Seed">
+          <option value="101" selected>Seed 101</option>
+          <option value="202">Seed 202</option>
+          <option value="303">Seed 303</option>
+          <option value="404">Seed 404</option>
+          <option value="505">Seed 505</option>
+          <option value="606">Seed 606</option>
+        </select>
+
+        <button id="btn-play" class="nav-btn primary" type="button">Pause</button>
+
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button type="button" data-speed="1" class="active">1×</button>
+          <button type="button" data-speed="4">4×</button>
+          <button type="button" data-speed="10">10×</button>
+          <button type="button" data-speed="20">20×</button>
+          <button type="button" data-speed="60">60×</button>
+        </div>
+
+        <button id="btn-reset" class="nav-btn" type="button">Reset Blank Slate</button>
+        <button id="btn-observer" class="nav-btn" type="button">Observer: ON</button>
+      </div>
+    </section>
+
+    <section id="sim-grid" class="sim-grid">
+      <!-- LEFT: Blind Test-Bench World 06 -->
+      <div class="panel">
+        <div class="panel-bar">
+          <span class="panel-bar-title">
+            <span>Blind Test-Bench World 06 (2D/2.5D 3-Finger Screw Rig)</span>
+            <span id="world-day-pill" class="day-pill">Day 0</span>
+            <span id="world-gait-pill" class="gait-pill">GAITS: 0</span>
+          </span>
+          <span id="world-clock" class="panel-bar-tag">Day 0.00 · t = 0.0s · Wrist +0.0° (±55° stop) · Screw +0.0° / 180° · Depth 0%</span>
+        </div>
+
+        <div class="arena-wrap">
+          <canvas id="rig-canvas" width="600" height="440"></canvas>
+
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-label">Screw Rotation · Depth</div>
+              <div id="kpi-screw" class="kpi-val">+0.0°<span id="kpi-depth" class="kpi-sub">Depth 0% · Max 0%</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Cyclical Gait Strokes</div>
+              <div id="kpi-gait" class="kpi-val">0<span id="kpi-comp" class="kpi-sub">Completions: 0 · Cum 0°</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Resets · Seats · Slips</div>
+              <div id="kpi-meta" class="kpi-val">0<span id="kpi-meta-sub" class="kpi-sub">Seats: 0 · Recov: 0</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">LIMA Overload Events</div>
+              <div id="kpi-lima" class="kpi-val">0<span id="kpi-lima-sub" class="kpi-sub">Crush: 0 · Slam: 0</span></div>
+            </div>
+          </div>
+
+          <!-- Curriculum Progress Card -->
+          <div class="curr-card">
+            <div class="curr-head">
+              <div id="curr-title" class="curr-title">Grade D1: Contact &amp; Tripod Opposition</div>
+              <div class="curr-pills">
+                <span id="curr-lsn-pill" class="curr-pill">L0 / L4 · 2-Finger Touch (0.45s)</span>
+                <span id="curr-wl-pill" class="curr-pill">Record: 0P – 0F</span>
+                <span id="curr-grad-pill" class="curr-pill" style="visibility:hidden;background:rgba(34,197,94,0.16);color:#4ade80;border-color:rgba(34,197,94,0.45)">GRADUATED</span>
+              </div>
+            </div>
+            <div class="curr-bars">
+              <div class="curr-bar-box">
+                <div class="curr-bar-top">
+                  <span>Rolling Mastery (≥75%)</span>
+                  <strong id="txt-mastery">0 / 0 (0%)</strong>
+                </div>
+                <div class="curr-track">
+                  <div class="curr-thresh"></div>
+                  <div id="bar-mastery" class="meter-fill" style="width:0%;background:#38bdf8"></div>
+                </div>
+              </div>
+              <div class="curr-bar-box">
+                <div class="curr-bar-top">
+                  <span id="txt-trial-lbl">Active Trial Window</span>
+                  <strong id="txt-trial">0.0 / 12.0s</strong>
+                </div>
+                <div class="curr-track">
+                  <div id="bar-trial" class="meter-fill" style="width:0%;background:#f59e0b"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reorderable 6-Grade Curriculum Sequencer -->
+          <div class="seq-card">
+            <div class="seq-top">
+              <div class="preset-strip" id="preset-strip"></div>
+              <button id="btn-apply-seq" class="seq-apply-btn" type="button">Apply Schedule</button>
+            </div>
+            <div id="seq-rows" class="seq-rows"></div>
+          </div>
+
+          <!-- Anonymous Wire I/O -->
+          <div class="io-box">
+            <div class="io-card">
+              <div class="io-card-title">Actuators u[0..6] (7-DoF)</div>
+              <div class="meter-row"><span class="meter-lbl">F0 Rad/Tan</span><div class="bi-track"><div class="bi-center"></div><div id="bar-u0" class="bi-fill"></div></div><span id="val-u0" class="meter-num">+0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">F0 Roll u1</span><div class="bi-track"><div class="bi-center"></div><div id="bar-u1" class="bi-fill"></div></div><span id="val-u1" class="meter-num">+0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">F1 Rad u2</span><div class="bi-track"><div class="bi-center"></div><div id="bar-u2" class="bi-fill"></div></div><span id="val-u2" class="meter-num">+0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">F2 Rad u4</span><div class="bi-track"><div class="bi-center"></div><div id="bar-u4" class="bi-fill"></div></div><span id="val-u4" class="meter-num">+0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">Wrist u6</span><div class="bi-track"><div class="bi-center"></div><div id="bar-u6" class="bi-fill"></div></div><span id="val-u6" class="meter-num">+0.00</span></div>
+            </div>
+            <div class="io-card">
+              <div class="io-card-title">Tactile &amp; Force s[0..13]</div>
+              <div class="meter-row"><span class="meter-lbl">Fn0 Thumb</span><div class="meter-track"><div id="bar-s0" class="meter-fill" style="width:0%;background:#38bdf8"></div></div><span id="val-s0" class="meter-num">0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">Fn1 Index</span><div class="meter-track"><div id="bar-s1" class="meter-fill" style="width:0%;background:#38bdf8"></div></div><span id="val-s1" class="meter-num">0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">Fn2 Middle</span><div class="meter-track"><div id="bar-s2" class="meter-fill" style="width:0%;background:#38bdf8"></div></div><span id="val-s2" class="meter-num">0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">Tripod s11</span><div class="meter-track"><div id="bar-s11" class="meter-fill" style="width:0%;background:#10b981"></div></div><span id="val-s11" class="meter-num">0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">Click s12</span><div class="meter-track"><div id="bar-s12" class="meter-fill" style="width:0%;background:#f59e0b"></div></div><span id="val-s12" class="meter-num">0.00</span></div>
+            </div>
+            <div class="io-card">
+              <div class="io-card-title">Wrist · Depth · Pain</div>
+              <div class="meter-row"><span class="meter-lbl">Wrist CW s9</span><div class="meter-track"><div id="bar-s9" class="meter-fill" style="width:0%;background:#f97316"></div></div><span id="val-s9" class="meter-num">0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">Wrist CCW</span><div class="meter-track"><div id="bar-s10" class="meter-fill" style="width:0%;background:#06b6d4"></div></div><span id="val-s10" class="meter-num">0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">Depth s13</span><div class="meter-track"><div id="bar-s13" class="meter-fill" style="width:0%;background:#a855f7"></div></div><span id="val-s13" class="meter-num">0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">Wrist p6</span><div class="bi-track"><div class="bi-center"></div><div id="bar-p6" class="bi-fill"></div></div><span id="val-p6" class="meter-num">+0.00</span></div>
+              <div class="meter-row"><span class="meter-lbl">Pain (LIMA)</span><div class="meter-track"><div id="bar-pain" class="meter-fill" style="width:0%;background:#f43f5e"></div></div><span id="val-pain" class="meter-num">0.00</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Read-Only Organism Observer -->
+      <aside id="observer-panel" class="panel" aria-label="Read-Only Organism Observer">
+        <div class="panel-bar">
+          <span class="panel-bar-title">
+            <span>Read-Only Organism Observer</span>
+            <span id="obs-ver-pill" class="day-pill">MVP-Full v2.0</span>
+          </span>
+          <span class="panel-bar-tag">organism.inspect() · Hidden from World · 7-DoF Forensics</span>
+        </div>
+
+        <div class="observer-body">
+          <!-- Motor Hygiene & v2.0 Pillars -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#10b981"></span>v2.0 Continuous Reflex, LTM &amp; Hygiene</span>
+              <span id="hyg-ratio" class="obs-sub">W1/W2 = 1.00</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">‖W_d1‖ Go</span>
+              <div class="meter-track"><div id="bar-w1" class="meter-fill" style="width:0%;background:#10b981"></div></div>
+              <span id="val-w1" class="meter-num">0.00</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">‖W_d2‖ NoGo</span>
+              <div class="meter-track"><div id="bar-w2" class="meter-fill" style="width:0%;background:#f43f5e"></div></div>
+              <span id="val-w2" class="meter-num">0.00</span>
+            </div>
+            <div class="mini-stats">
+              <span>SwHz: <strong id="val-swhz">0.00</strong></span>
+              <span>NoiseFlip: <strong id="val-nflip">0.0%</strong></span>
+              <span>Conf: <strong id="val-conf">0%</strong></span>
+              <span>Pruned: <strong id="val-prn">0</strong></span>
+            </div>
+            <div class="mini-stats" style="border-top:1px dashed var(--border);padding-top:5px;">
+              <span>‖G_m‖ B1: <strong id="val-gnorm">0.00</strong></span>
+              <span>B5 LTM: <strong id="val-ltm">0 (0)</strong></span>
+              <span>Latch: <strong id="val-dwell">0.00s</strong></span>
+              <span>IOR: <strong id="val-ior">0</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 1 7x7 Body Model -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#06b6d4"></span>Block 1 · Learned 7×7 Body Jacobian (W_mot)</span>
+              <span id="b1-conf" class="obs-sub">conf 0%</span>
+            </div>
+            <div class="jac-grid">
+              <div class="jac-cell"><span>W0</span><strong id="w0">+0.00</strong></div>
+              <div class="jac-cell"><span>W1</span><strong id="w1">+0.00</strong></div>
+              <div class="jac-cell"><span>W2</span><strong id="w2">+0.00</strong></div>
+              <div class="jac-cell"><span>W3</span><strong id="w3">+0.00</strong></div>
+              <div class="jac-cell"><span>W4</span><strong id="w4">+0.00</strong></div>
+              <div class="jac-cell"><span>W5</span><strong id="w5">+0.00</strong></div>
+              <div class="jac-cell"><span>W6w</span><strong id="w6">+0.00</strong></div>
+              <div class="jac-cell"><span>V(s)</span><strong id="val-vnow">+0.00</strong></div>
+            </div>
+            <div class="mini-stats">
+              <span>Motor Err e_m: <strong id="val-em">0.00</strong></span>
+              <span>Sens Err e_s: <strong id="val-eserr">0.00</strong></span>
+              <span>OU σ_ξ: <strong id="val-ou">0.08</strong></span>
+            </div>
+          </div>
+
+          <!-- Block 3 Neuromodulators -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#f59e0b"></span>Block 3 · 4-Rail Neuromodulatory Bus</span>
+              <span id="b3-recoil" class="obs-sub">Active</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">DA (Credit)</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-da" class="bi-fill"></div></div>
+              <span id="val-da" class="meter-num">+0.00</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">NE (U-Curve)</span>
+              <div class="meter-track"><div id="bar-ne" class="meter-fill" style="width:25%;background:#f59e0b"></div></div>
+              <span id="val-ne" class="meter-num">0.25</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">ACh (Inv-U)</span>
+              <div class="meter-track"><div id="bar-ach" class="meter-fill" style="width:55%;background:#06b6d4"></div></div>
+              <span id="val-ach" class="meter-num">0.55</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">5-HT (W-Cur)</span>
+              <div class="meter-track"><div id="bar-5ht" class="meter-fill" style="width:60%;background:#a855f7"></div></div>
+              <span id="val-5ht" class="meter-num">0.60</span>
+            </div>
+          </div>
+
+          <!-- Blocks 4 & 5 Mode Bank -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#8b5cf6"></span><span id="b4-slot-title">Blocks 4 &amp; 5 · 38 Continuous Modes</span></span>
+              <span id="b5-swr" class="obs-sub">SWR: 0 · Tags: 0</span>
+            </div>
+            <div id="slot-grid" class="slot-grid"></div>
+          </div>
+
+          <!-- Block 0A / 0B -->
+          <div class="obs-section">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#ec4899"></span>Blocks 0A &amp; 0B · Energy Vault &amp; Sleep</span>
+              <span id="sleep-pill" class="sleep-pill">WAKE</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Fast E_f</span>
+              <div class="meter-track"><div id="bar-ef" class="meter-fill" style="width:72%;background:#ec4899"></div></div>
+              <span id="val-ef" class="meter-num">0.72</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Slow E_s</span>
+              <div class="meter-track"><div id="bar-es" class="meter-fill" style="width:78%;background:#db2777"></div></div>
+              <span id="val-es" class="meter-num">0.78</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">Process S</span>
+              <div class="meter-track"><div id="bar-ps" class="meter-fill" style="width:5%;background:#14b8a6"></div></div>
+              <span id="val-ps" class="meter-num">0.05</span>
+            </div>
+            <div class="mini-stats">
+              <span>Cycles: <strong id="val-slp">0</strong></span>
+              <span>SHY: <strong id="val-shy">0</strong></span>
+              <span>Neuropods: <strong id="val-neuro">0</strong></span>
+              <span>M_scarcity: <strong id="val-msc">1.00</strong></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="spec-footer">
+      <div>
+        <strong>Zero-Cheat 7-DoF Contract:</strong> <code>TriFingerRigWorld</code> drives <code>MVPFullOrganism</code> (<code>v2.0</code>, <code>v1.2</code>, or <code>v1.1</code>) strictly behind <code>BlackBoxAgent</code> (<code>M=7, K=14, P=7</code>). Verified Python ↔ JS parity &lt; 10<sup>&minus;9</sup> and gait impossibility via <code>tests/verify_demo06.py</code>.
+      </div>
+      <div class="spec-footer-links">
+        <a href="../../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2">Paper 15 (MVP-Full v2.0)</a>
+        <a href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/tri_finger_rig/README.md" target="_blank" rel="noopener">World 06 Spec</a>
+        <a href="../precision-lab/">Demo 05 (Precision Lab)</a>
+        <a href="../">All Demos</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../../research/papers.js"></script>
+  <script type="module">
+    import { createPortConfig, BlackBoxAgent } from '../../organism/js/interface.js';
+    import { MVPFullOrganism } from '../../organism/js/mvp_full.js';
+    import {
+      BASE_ANGLES,
+      CLASS_META,
+      DEFAULT_SCHEDULE,
+      TriFingerRigWorld,
+      createTriFingerRigConfig,
+    } from '../../worlds/tri_finger_rig/js/world.js';
+
+    window.DexteritySite.initTheme(() => {
+      if (world && lastTel) {
+        renderRig();
+        renderReadouts();
+      }
+    });
+
+    const canvas = document.getElementById('rig-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const DELAY_OPTIONS = [
+      { val: 0, lbl: '0s' },
+      { val: 15, lbl: '15s' },
+      { val: 30, lbl: '30s' },
+      { val: 75, lbl: '75s (0.5d)' },
+      { val: 150, lbl: '150s (1d)' },
+    ];
+
+    const PRESETS = [
+      {
+        label: 'Full 6-Grade (D1→D6)',
+        sched: [
+          { id: 'd1', enabled: true, delay_sec: 0 },
+          { id: 'd2', enabled: true, delay_sec: 0 },
+          { id: 'd3', enabled: true, delay_sec: 0 },
+          { id: 'd4', enabled: true, delay_sec: 0 },
+          { id: 'd5', enabled: true, delay_sec: 0 },
+          { id: 'd6', enabled: true, delay_sec: 0 },
+        ],
+      },
+      {
+        label: 'Twist→Screw (D3→D5)',
+        sched: [
+          { id: 'd1', enabled: false, delay_sec: 0 },
+          { id: 'd2', enabled: false, delay_sec: 0 },
+          { id: 'd3', enabled: true, delay_sec: 0 },
+          { id: 'd4', enabled: true, delay_sec: 0 },
+          { id: 'd5', enabled: true, delay_sec: 0 },
+          { id: 'd6', enabled: false, delay_sec: 0 },
+        ],
+      },
+      {
+        label: 'Reset Bridge (D4→D5)',
+        sched: [
+          { id: 'd1', enabled: false, delay_sec: 0 },
+          { id: 'd2', enabled: false, delay_sec: 0 },
+          { id: 'd3', enabled: false, delay_sec: 0 },
+          { id: 'd4', enabled: true, delay_sec: 0 },
+          { id: 'd5', enabled: true, delay_sec: 0 },
+          { id: 'd6', enabled: false, delay_sec: 0 },
+        ],
+      },
+      {
+        label: 'Solo D5 (360° Screw)',
+        sched: [
+          { id: 'd1', enabled: false, delay_sec: 0 },
+          { id: 'd2', enabled: false, delay_sec: 0 },
+          { id: 'd3', enabled: false, delay_sec: 0 },
+          { id: 'd4', enabled: false, delay_sec: 0 },
+          { id: 'd5', enabled: true, delay_sec: 0 },
+          { id: 'd6', enabled: false, delay_sec: 0 },
+        ],
+      },
+      {
+        label: 'Solo D6 (Seat & Slip)',
+        sched: [
+          { id: 'd1', enabled: false, delay_sec: 0 },
+          { id: 'd2', enabled: false, delay_sec: 0 },
+          { id: 'd3', enabled: false, delay_sec: 0 },
+          { id: 'd4', enabled: false, delay_sec: 0 },
+          { id: 'd5', enabled: false, delay_sec: 0 },
+          { id: 'd6', enabled: true, delay_sec: 0 },
+        ],
+      },
+    ];
+
+    let running = true;
+    let speedMult = 1;
+    let observerVisible = true;
+    let currentOrgVer = '2.0';
+    let currentSeed = 101;
+    let activeSchedule = DEFAULT_SCHEDULE.map((e) => ({ ...e }));
+    let draftSchedule = DEFAULT_SCHEDULE.map((e) => ({ ...e }));
+    let scheduleDirty = false;
+    let lastSeqSig = '';
+
+    let world = null;
+    let organism = null;
+    let blackbox = null;
+    let lastTel = null;
+    let wakeTicks = 0;
+    let noiseFlips = 0;
+
+    const slotGrid = document.getElementById('slot-grid');
+    let slotEls = [];
+    function rebuildSlotGrid(nSlots) {
+      slotGrid.innerHTML = '';
+      slotEls = [];
+      for (let i = 0; i < nSlots; i++) {
+        const el = document.createElement('div');
+        el.className = 'slot-chip';
+        el.innerHTML = `<span class="slot-id">#${String(i).padStart(2, '0')}</span><span class="slot-u">0.15</span>`;
+        slotGrid.appendChild(el);
+        slotEls.push(el);
+      }
+      document.getElementById('b4-slot-title').textContent =
+        currentOrgVer === '2.0'
+          ? `Blocks 4 & 5 · ${nSlots} Continuous Modes`
+          : `Blocks 4 & 5 · ${nSlots} Unlabeled Skills`;
+    }
+
+    const presetStrip = document.getElementById('preset-strip');
+    const seqRowsEl = document.getElementById('seq-rows');
+    const btnApplySeq = document.getElementById('btn-apply-seq');
+
+    PRESETS.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-btn';
+      btn.textContent = p.label;
+      btn.addEventListener('click', () => {
+        draftSchedule = p.sched.map((e) => ({ ...e }));
+        initRun(currentSeed, draftSchedule, currentOrgVer);
+      });
+      presetStrip.appendChild(btn);
+    });
+
+    function renderSequencerUI() {
+      const cur = lastTel ? lastTel.curriculum : null;
+      const doneMap = cur ? cur.class_completed_days : {};
+      const curCid = cur ? cur.current_class : 'd1';
+      const sig = JSON.stringify({ draftSchedule, curCid, doneMap, scheduleDirty });
+      if (sig === lastSeqSig) return;
+      lastSeqSig = sig;
+
+      btnApplySeq.classList.toggle('dirty', scheduleDirty);
+      btnApplySeq.textContent = scheduleDirty ? 'Apply Schedule *' : 'Apply Schedule';
+
+      seqRowsEl.innerHTML = '';
+      draftSchedule.forEach((entry, idx) => {
+        const meta = CLASS_META[entry.id];
+        const row = document.createElement('div');
+        const isCur = entry.id === curCid && entry.enabled;
+        const doneDay = doneMap[entry.id];
+        row.className = 'seq-row' + (isCur ? ' active-cls' : '') + (doneDay != null ? ' done-cls' : '');
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = entry.enabled;
+        cb.addEventListener('change', () => {
+          draftSchedule[idx].enabled = cb.checked;
+          if (!draftSchedule.some((e) => e.enabled)) draftSchedule[idx].enabled = true;
+          scheduleDirty = true;
+          lastSeqSig = '';
+          renderSequencerUI();
+        });
+
+        const badge = document.createElement('span');
+        badge.style.color = meta.color;
+        badge.style.fontWeight = '700';
+        badge.textContent = entry.id.toUpperCase();
+
+        const name = document.createElement('span');
+        name.className = 'seq-name';
+        name.textContent =
+          meta.short + (doneDay != null ? ` (✓ d${doneDay.toFixed(1)})` : (isCur ? ' · ACTIVE' : ''));
+
+        const delSel = document.createElement('select');
+        delSel.className = 'seq-delay-sel';
+        DELAY_OPTIONS.forEach((opt) => {
+          const o = document.createElement('option');
+          o.value = String(opt.val);
+          o.textContent = `Rest ${opt.lbl}`;
+          if (Math.abs(entry.delay_sec - opt.val) < 0.1) o.selected = true;
+          delSel.appendChild(o);
+        });
+        delSel.addEventListener('change', () => {
+          draftSchedule[idx].delay_sec = Number(delSel.value);
+          scheduleDirty = true;
+          lastSeqSig = '';
+          renderSequencerUI();
+        });
+
+        const moveWrap = document.createElement('span');
+        moveWrap.className = 'seq-move';
+        const btnUp = document.createElement('button');
+        btnUp.type = 'button';
+        btnUp.textContent = '↑';
+        btnUp.disabled = idx === 0;
+        btnUp.addEventListener('click', () => {
+          if (idx === 0) return;
+          const tmp = draftSchedule[idx - 1];
+          draftSchedule[idx - 1] = draftSchedule[idx];
+          draftSchedule[idx] = tmp;
+          scheduleDirty = true;
+          lastSeqSig = '';
+          renderSequencerUI();
+        });
+        const btnDn = document.createElement('button');
+        btnDn.type = 'button';
+        btnDn.textContent = '↓';
+        btnDn.disabled = idx === draftSchedule.length - 1;
+        btnDn.addEventListener('click', () => {
+          if (idx >= draftSchedule.length - 1) return;
+          const tmp = draftSchedule[idx + 1];
+          draftSchedule[idx + 1] = draftSchedule[idx];
+          draftSchedule[idx] = tmp;
+          scheduleDirty = true;
+          lastSeqSig = '';
+          renderSequencerUI();
+        });
+        moveWrap.appendChild(btnUp);
+        moveWrap.appendChild(btnDn);
+
+        row.appendChild(cb);
+        row.appendChild(badge);
+        row.appendChild(name);
+        row.appendChild(delSel);
+        row.appendChild(moveWrap);
+        seqRowsEl.appendChild(row);
+      });
+    }
+
+    function setBiBar(el, val, posColor, negColor) {
+      const c = Math.max(-1, Math.min(1, val));
+      const pct = Math.abs(c) * 50;
+      el.style.width = `${pct.toFixed(1)}%`;
+      el.style.left = c >= 0 ? '50%' : `${(50 - pct).toFixed(1)}%`;
+      el.style.background = c >= 0 ? posColor : negColor;
+    }
+
+    function fmtSigned(v) {
+      return `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+    }
+
+    function initRun(seed = currentSeed, sched = activeSchedule, orgVer = currentOrgVer) {
+      currentSeed = seed;
+      currentOrgVer = orgVer;
+      activeSchedule = sched.map((e) => ({ ...e }));
+      draftSchedule = sched.map((e) => ({ ...e }));
+      scheduleDirty = false;
+      wakeTicks = 0;
+      noiseFlips = 0;
+
+      world = new TriFingerRigWorld(
+        createTriFingerRigConfig({ seed: currentSeed, schedule: activeSchedule })
+      );
+      organism = new MVPFullOrganism(
+        createPortConfig({
+          num_actuators: 7,
+          num_sensors: 14,
+          num_proprio: 7,
+          dt: 1.0 / 60.0,
+          seed: currentSeed,
+        }),
+        currentOrgVer
+      );
+      blackbox = new BlackBoxAgent(organism);
+      rebuildSlotGrid(organism.inspect().b4.slot_utility.length);
+      lastTel = world.telemetry();
+      lastSeqSig = '';
+
+      document.getElementById('badge-org').textContent =
+        currentOrgVer === '2.0'
+          ? '● MVP-Full v2.0 (Continuous Reflex + LTM)'
+          : (currentOrgVer === '1.2'
+              ? '● MVP-Full v1.2 (Motor & Plasticity Hygiene)'
+              : '● MVP-Full v1.1 (Untouched Baseline)');
+      document.getElementById('obs-ver-pill').textContent =
+        currentOrgVer === '2.0'
+          ? 'MVP-Full v2.0 (Continuous)'
+          : (currentOrgVer === '1.2' ? 'MVP-Full v1.2 (Hygiene)' : 'MVP-Full v1.1 (Baseline)');
+
+      renderSequencerUI();
+      renderRig();
+      renderReadouts();
+    }
+
+    function renderRig() {
+      const t = lastTel;
+      const rig = t.rig;
+      const rod = t.rod;
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+
+      ctx.fillStyle = isLight ? '#f4f7fb' : '#0b111d';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Left Workcell (430x440) centered at (215, 220)
+      const cx = 215;
+      const cy = 220;
+      const scale = 1.65;
+
+      // Polar backdrop rings
+      ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.10)';
+      ctx.lineWidth = 1;
+      for (const rr of [32, 62, 92]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rr * scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Wrist mechanical stop sector (+/-55 deg from top reference)
+      const ringR = 98 * scale;
+      ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.16)' : 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, -Math.PI / 2 - rig.w_max, -Math.PI / 2 + rig.w_max);
+      ctx.stroke();
+
+      // Mechanical stop ticks at +/-55 deg
+      for (const sgn of [-1, 1]) {
+        const ang = -Math.PI / 2 + sgn * rig.w_max;
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx + (ringR - 9) * Math.cos(ang), cy + (ringR - 9) * Math.sin(ang));
+        ctx.lineTo(cx + (ringR + 9) * Math.cos(ang), cy + (ringR + 9) * Math.sin(ang));
+        ctx.stroke();
+      }
+
+      // Live wrist pointer on top arc
+      const wPtr = -Math.PI / 2 + rig.wrist_angle;
+      ctx.strokeStyle = currentOrgVer === '2.0' ? '#10b981' : (currentOrgVer === '1.2' ? '#38bdf8' : '#a855f7');
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, -Math.PI / 2, wPtr, rig.wrist_angle < 0);
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(cx + ringR * Math.cos(wPtr), cy + ringR * Math.sin(wPtr), 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Threaded socket target ring at (0, 0)
+      ctx.save();
+      ctx.setLineDash(rod.seated ? [] : [5, 5]);
+      ctx.strokeStyle = rod.seated ? 'rgba(16,185,129,0.55)' : 'rgba(245,158,11,0.75)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 33 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Rotatable Slotted Screw / Rod
+      const rx = cx + rod.x * scale;
+      const ry = cy + rod.y * scale;
+      const rPx = rod.radius * scale;
+
+      // Cumulative rotation halo arc around screw
+      const progFrac = Math.max(0, Math.min(1, rod.phi_deg / Math.max(1, rod.target_deg)));
+      ctx.strokeStyle = 'rgba(245,158,11,0.35)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(rx, ry, rPx + 6, -Math.PI / 2, -Math.PI / 2 + progFrac * Math.PI * 2);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(rod.phi);
+
+      const grad = ctx.createRadialGradient(-8, -8, 4, 0, 0, rPx);
+      if (rod.seated) {
+        grad.addColorStop(0, isLight ? '#cbd5e1' : '#64748b');
+        grad.addColorStop(1, isLight ? '#64748b' : '#334155');
+      } else {
+        grad.addColorStop(0, '#fbbf24');
+        grad.addColorStop(1, '#b45309');
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, rPx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = rod.seated ? '#34d399' : '#fbbf24';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Machined Phillips / slotted screw head + directional gold pointer
+      ctx.fillStyle = isLight ? '#1e293b' : '#0f172a';
+      ctx.fillRect(-rPx * 0.72, -5.5, rPx * 1.44, 11);
+      ctx.fillRect(-5.5, -rPx * 0.55, 11, rPx * 1.1);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(rPx * 0.78, 0);
+      ctx.lineTo(rPx * 0.44, -6);
+      ctx.lineTo(rPx * 0.44, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 3 Articulated Fingers on Rotating Wrist Ring
+      const fingerNames = ['F0', 'F1', 'F2'];
+      for (let i = 0; i < 3; i++) {
+        const baseA = BASE_ANGLES[i] + rig.wrist_angle;
+        const bx = cx + ringR * Math.cos(baseA);
+        const by = cy + ringR * Math.sin(baseA);
+        const tx = cx + rig.tip_x[i] * scale;
+        const ty = cy + rig.tip_y[i] * scale;
+
+        // Articulated arm strut
+        ctx.strokeStyle = isLight ? '#475569' : '#94a3b8';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        // Knuckle pin on wrist ring
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Fingertip pad colored by normal force Fn
+        const fn = rig.fn[i];
+        const ft = rig.ft[i];
+        let padCol = isLight ? '#64748b' : '#475569';
+        if (fn > 0.92) padCol = '#f43f5e';
+        else if (fn >= 0.10) padCol = '#10b981';
+        else if (rig.prox[i] > 0.55) padCol = '#38bdf8';
+
+        ctx.fillStyle = padCol;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 11 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(fingerNames[i], tx, ty);
+
+        // Contact force & shear vectors
+        if (fn > 0.06) {
+          const dx = rx - tx;
+          const dy = ry - ty;
+          const d = Math.max(1, Math.hypot(dx, dy));
+          const ux = dx / d;
+          const uy = dy / d;
+          ctx.strokeStyle = fn > 0.92 ? '#f43f5e' : '#34d399';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx + ux * fn * 36, ty + uy * fn * 36);
+          ctx.stroke();
+
+          if (ft > 0.05) {
+            const sx = -uy;
+            const sy = ux;
+            ctx.strokeStyle = rig.slip[i] ? '#fb7185' : '#fbbf24';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx + sx * ft * 32, ty + sy * ft * 32);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Slip alert banner on canvas
+      if (rig.slip_active) {
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.88)';
+        ctx.fillRect(14, 14, 140, 24);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('⚡ FRICTION SLIP!', 22, 26);
+      }
+
+      // Right 2.5D Cutaway Threaded Depth Column (x = 438..588)
+      const gx = 438;
+      ctx.fillStyle = isLight ? 'rgba(15,23,42,0.04)' : 'rgba(15,23,42,0.55)';
+      ctx.fillRect(gx, 14, 148, 412);
+      ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.14)' : 'rgba(148,163,184,0.20)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gx, 14, 148, 412);
+
+      ctx.fillStyle = isLight ? '#334155' : '#94a3b8';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('2.5D THREAD DEPTH', gx + 74, 34);
+
+      // Threaded housing cutaway walls
+      const wellX = gx + 44;
+      const wellW = 60;
+      const wellTop = 128;
+      const wellBot = 344;
+      ctx.fillStyle = isLight ? '#cbd5e1' : '#1e293b';
+      ctx.fillRect(gx + 16, wellTop, 28, wellBot - wellTop);
+      ctx.fillRect(wellX + wellW, wellTop, 28, wellBot - wellTop);
+      ctx.fillRect(gx + 16, wellBot, 116, 18);
+
+      // Animated threaded bolt shaft descending with thread_depth [0..1]
+      const travel = 120;
+      const headY = 66 + rod.depth * travel;
+      ctx.fillStyle = rod.seated ? '#64748b' : '#d97706';
+      ctx.fillRect(wellX - 8, headY, wellW + 16, 22);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(wellX - 8, headY, wellW + 16, 22);
+
+      const shaftTop = headY + 22;
+      const shaftH = 122;
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(wellX + 6, shaftTop, wellW - 12, shaftH);
+
+      // Helical thread ribs scrolling smoothly with rod.phi
+      const pitch = 12;
+      const phasePx = ((rod.phi / (Math.PI * 2)) * pitch) % pitch;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      for (let y = shaftTop + 6 + phasePx; y < shaftTop + shaftH - 4; y += pitch) {
+        ctx.beginPath();
+        ctx.moveTo(wellX + 5, y);
+        ctx.lineTo(wellX + wellW - 5, y + 4);
+        ctx.stroke();
+      }
+
+      // Depth readout & Wrist bar at bottom of cutaway
+      ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+      ctx.font = '700 13px ui-monospace, monospace';
+      ctx.fillText(`${(rod.depth * 100).toFixed(0)}%`, gx + 74, 384);
+      ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.fillText(`WRIST ${rig.wrist_deg >= 0 ? '+' : ''}${rig.wrist_deg.toFixed(0)}°`, gx + 74, 405);
+    }
+
+    function renderReadouts() {
+      const t = lastTel;
+      const cur = t.curriculum;
+      const m = t.metrics;
+
+      document.getElementById('world-day-pill').textContent = `Day ${Math.floor(t.day)}`;
+      document.getElementById('world-gait-pill').textContent = `GAITS: ${m.gait_cycles}`;
+      document.getElementById('world-clock').textContent =
+        `Day ${t.day.toFixed(2)} · t = ${t.time.toFixed(1)}s · Wrist ${t.rig.wrist_deg >= 0 ? '+' : ''}${t.rig.wrist_deg.toFixed(1)}° (±55° stop) · Screw ${t.rod.phi_deg >= 0 ? '+' : ''}${t.rod.phi_deg.toFixed(1)}° / ${t.rod.target_deg.toFixed(0)}° · Depth ${(t.rod.depth * 100).toFixed(0)}%`;
+
+      document.getElementById('kpi-screw').firstChild.textContent =
+        `${t.rod.phi_deg >= 0 ? '+' : ''}${t.rod.phi_deg.toFixed(1)}°`;
+      document.getElementById('kpi-depth').textContent =
+        `Depth ${(t.rod.depth * 100).toFixed(0)}% · Max ${(m.max_depth_ever * 100).toFixed(0)}%`;
+      document.getElementById('kpi-gait').firstChild.textContent = String(m.gait_cycles);
+      document.getElementById('kpi-comp').textContent =
+        `Screws: ${m.screw_completions} · Cum ${m.cum_cw_deg.toFixed(0)}°`;
+      document.getElementById('kpi-meta').firstChild.textContent = String(m.d4_resets);
+      document.getElementById('kpi-meta-sub').textContent =
+        `Seats: ${m.seats} · Slip Recov: ${m.slip_recoveries}`;
+      document.getElementById('kpi-lima').firstChild.textContent = String(m.crush_ticks + m.slam_ticks);
+      document.getElementById('kpi-lima-sub').textContent =
+        `Crush: ${m.crush_ticks} · Slam: ${m.slam_ticks}`;
+
+      document.getElementById('curr-title').textContent = cur.class_name;
+      document.getElementById('curr-lsn-pill').textContent =
+        `L${cur.lesson_idx} / L${cur.lesson_count - 1} · ${cur.stage}`;
+      document.getElementById('curr-wl-pill').textContent =
+        `Record: ${cur.total_passes}P – ${cur.total_fails}F`;
+      document.getElementById('curr-grad-pill').style.visibility = cur.graduated ? 'visible' : 'hidden';
+
+      document.getElementById('txt-mastery').textContent =
+        `${cur.window_passes} / ${cur.window_len} (${Math.round(cur.window_rate * 100)}%)`;
+      document.getElementById('bar-mastery').style.width = `${(cur.window_rate * 100).toFixed(1)}%`;
+
+      if (cur.in_delay) {
+        document.getElementById('txt-trial-lbl').textContent = 'Post-Grade Rest Delay';
+        document.getElementById('txt-trial').textContent = `${cur.delay_remaining.toFixed(1)}s left`;
+        const p = 100 * (1 - cur.delay_remaining / Math.max(0.1, cur.delay_total));
+        document.getElementById('bar-trial').style.width = `${Math.max(0, Math.min(100, p)).toFixed(1)}%`;
+      } else {
+        document.getElementById('txt-trial-lbl').textContent = 'Active Trial Window';
+        document.getElementById('txt-trial').textContent =
+          `${cur.trial_time.toFixed(1)} / ${cur.trial_time_limit.toFixed(1)}s`;
+        const p = 100 * Math.min(1, cur.trial_time / Math.max(0.1, cur.trial_time_limit));
+        document.getElementById('bar-trial').style.width = `${p.toFixed(1)}%`;
+      }
+
+      // Wire boundary meters
+      setBiBar(document.getElementById('bar-u0'), t.actuators[0], '#10b981', '#f59e0b');
+      document.getElementById('val-u0').textContent = fmtSigned(t.actuators[0]);
+      setBiBar(document.getElementById('bar-u1'), t.actuators[1], '#38bdf8', '#a855f7');
+      document.getElementById('val-u1').textContent = fmtSigned(t.actuators[1]);
+      setBiBar(document.getElementById('bar-u2'), t.actuators[2], '#10b981', '#f59e0b');
+      document.getElementById('val-u2').textContent = fmtSigned(t.actuators[2]);
+      setBiBar(document.getElementById('bar-u4'), t.actuators[4], '#10b981', '#f59e0b');
+      document.getElementById('val-u4').textContent = fmtSigned(t.actuators[4]);
+      setBiBar(document.getElementById('bar-u6'), t.actuators[6], '#f97316', '#06b6d4');
+      document.getElementById('val-u6').textContent = fmtSigned(t.actuators[6]);
+
+      for (const idx of [0, 1, 2, 9, 10, 11, 12, 13]) {
+        const v = Math.max(0, Math.min(1, t.sensors[idx]));
+        document.getElementById(`bar-s${idx}`).style.width = `${(v * 100).toFixed(1)}%`;
+        document.getElementById(`val-s${idx}`).textContent = v.toFixed(2);
+      }
+      setBiBar(document.getElementById('bar-p6'), t.proprio[6], '#f97316', '#06b6d4');
+      document.getElementById('val-p6').textContent = fmtSigned(t.proprio[6]);
+      document.getElementById('bar-pain').style.width = `${(Math.min(1, t.pain) * 100).toFixed(1)}%`;
+      document.getElementById('val-pain').textContent = t.pain.toFixed(2);
+
+      renderSequencerUI();
+      if (!observerVisible) return;
+
+      const s = organism.inspect();
+      const w1 = s.b4.mean_w1_norm;
+      const w2 = s.b4.mean_w2_norm;
+      document.getElementById('hyg-ratio').textContent = `W1/W2 = ${(w2 > 0.01 ? w1 / w2 : w1).toFixed(2)}`;
+      document.getElementById('bar-w1').style.width = `${Math.min(100, (w1 / 2.8) * 100).toFixed(1)}%`;
+      document.getElementById('val-w1').textContent = w1.toFixed(2);
+      document.getElementById('bar-w2').style.width = `${Math.min(100, (w2 / 2.4) * 100).toFixed(1)}%`;
+      document.getElementById('val-w2').textContent = w2.toFixed(2);
+
+      const wakeSec = Math.max(1 / 60, wakeTicks / 60.0);
+      document.getElementById('val-swhz').textContent = (s.b4.slot_switches / wakeSec).toFixed(2);
+      document.getElementById('val-nflip').textContent =
+        `${(wakeTicks > 0 ? (100 * noiseFlips) / wakeTicks : 0).toFixed(1)}%`;
+      document.getElementById('val-conf').textContent = `${Math.round(s.b4.policy_conf * 100)}%`;
+      document.getElementById('val-prn').textContent = String(s.b0b.pruned_slots_total);
+      document.getElementById('val-gnorm').textContent = (s.b1.mean_g_norm || 0).toFixed(2);
+      document.getElementById('val-ltm').textContent = `${s.b5.ltm_len || 0} (${s.b5.ltm_recall_hits || 0})`;
+      document.getElementById('val-dwell').textContent = `${(s.b4.dwell_duration || 0).toFixed(2)}s`;
+      document.getElementById('val-ior').textContent = String(s.b4.ior_retries || 0);
+
+      document.getElementById('b1-conf').textContent = `conf ${Math.round(s.b1.mot_conf * 100)}%`;
+      for (let d = 0; d < 7; d++) {
+        document.getElementById(`w${d}`).textContent = fmtSigned(s.b1.w_mot[d][d]);
+      }
+      document.getElementById('val-vnow').textContent = fmtSigned(s.b2.v_now);
+      document.getElementById('val-em').textContent = s.b1.e_m.toFixed(2);
+      document.getElementById('val-eserr').textContent = s.b1.e_s.toFixed(2);
+      document.getElementById('val-ou').textContent = (s.b1.ou_sigma || 0).toFixed(3);
+
+      document.getElementById('b3-recoil').textContent = s.b2.recoil_active ? 'CBF RECOIL' : 'Active';
+      setBiBar(document.getElementById('bar-da'), s.b3.da / 1.8, '#10b981', '#f43f5e');
+      document.getElementById('val-da').textContent = fmtSigned(s.b3.da);
+      document.getElementById('bar-ne').style.width = `${(s.b3.ne * 100).toFixed(1)}%`;
+      document.getElementById('val-ne').textContent = s.b3.ne.toFixed(2);
+      document.getElementById('bar-ach').style.width = `${(s.b3.ach * 100).toFixed(1)}%`;
+      document.getElementById('val-ach').textContent = s.b3.ach.toFixed(2);
+      document.getElementById('bar-5ht').style.width = `${(s.b3.serotonin * 100).toFixed(1)}%`;
+      document.getElementById('val-5ht').textContent = s.b3.serotonin.toFixed(2);
+
+      document.getElementById('b5-swr').textContent = `SWR: ${s.b5.swr_bursts} · Tags: ${s.b5.buffer_len}`;
+      for (let i = 0; i < slotEls.length; i++) {
+        const el = slotEls[i];
+        el.classList.toggle('active', i === s.b4.active_slot);
+        el.querySelector('.slot-u').textContent = s.b4.slot_utility[i].toFixed(2);
+      }
+
+      const sp = document.getElementById('sleep-pill');
+      sp.textContent = s.b0b.sleep_state;
+      sp.className = 'sleep-pill' + (s.b0b.sleep_state === 'NREM' ? ' nrem' : (s.b0b.sleep_state === 'REM' ? ' rem' : ''));
+      document.getElementById('bar-ef').style.width = `${(s.b0a.e_fast * 100).toFixed(1)}%`;
+      document.getElementById('val-ef').textContent = s.b0a.e_fast.toFixed(2);
+      document.getElementById('bar-es').style.width = `${(s.b0a.e_slow * 100).toFixed(1)}%`;
+      document.getElementById('val-es').textContent = s.b0a.e_slow.toFixed(2);
+      document.getElementById('bar-ps').style.width = `${(s.b0b.process_s * 100).toFixed(1)}%`;
+      document.getElementById('val-ps').textContent = s.b0b.process_s.toFixed(2);
+      document.getElementById('val-slp').textContent = String(s.b0b.sleep_cycles);
+      document.getElementById('val-shy').textContent = String(s.b0b.shy_events);
+      document.getElementById('val-neuro').textContent = String(s.b0a.neuropod_events);
+      document.getElementById('val-msc').textContent = s.b0a.m_scarcity.toFixed(2);
+    }
+
+    // Controls
+    const btnPlay = document.getElementById('btn-play');
+    btnPlay.addEventListener('click', () => {
+      running = !running;
+      btnPlay.textContent = running ? 'Pause' : 'Play';
+    });
+
+    document.querySelectorAll('.speed-group button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speedMult = Number(btn.dataset.speed);
+        document.querySelectorAll('.speed-group button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    const orgSelect = document.getElementById('org-select');
+    orgSelect.addEventListener('change', () => initRun(currentSeed, activeSchedule, orgSelect.value));
+    const seedSelect = document.getElementById('seed-select');
+    seedSelect.addEventListener('change', () => initRun(Number(seedSelect.value), activeSchedule, currentOrgVer));
+    document.getElementById('btn-reset').addEventListener('click', () => initRun(currentSeed, activeSchedule, currentOrgVer));
+    btnApplySeq.addEventListener('click', () => initRun(currentSeed, draftSchedule, currentOrgVer));
+
+    const btnObs = document.getElementById('btn-observer');
+    const obsPanel = document.getElementById('observer-panel');
+    const simGrid = document.getElementById('sim-grid');
+    btnObs.addEventListener('click', () => {
+      observerVisible = !observerVisible;
+      obsPanel.style.display = observerVisible ? '' : 'none';
+      simGrid.classList.toggle('blind-only', !observerVisible);
+      btnObs.textContent = observerVisible ? 'Observer: ON' : 'Observer: OFF';
+      if (observerVisible) renderReadouts();
+    });
+
+    function frame() {
+      if (running && world && blackbox) {
+        for (let i = 0; i < speedMult; i++) {
+          const isLast = i === speedMult - 1;
+          const tel = world.step(blackbox, isLast);
+          if (organism._sleep_state === 'WAKE') {
+            wakeTicks += 1;
+            if (organism._last_noise_flipped) noiseFlips += 1;
+          }
+          if (isLast) lastTel = tel;
+        }
+        renderRig();
+        renderReadouts();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    initRun(101, DEFAULT_SCHEDULE, '2.0');
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

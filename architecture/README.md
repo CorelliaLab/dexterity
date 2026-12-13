@@ -2,7 +2,7 @@
 
 - **Interactive Color-Coded Diagram:** https://corellialab.github.io/dexterity/architecture/ ([Math Diagram](./math.html))
 - **Machine-Readable Architecture Spec (XML for AI Agents):** [`./full_organism_architecture.xml`](./full_organism_architecture.xml)
-- **Research Corpus & Monograph Reader (14 Papers):** https://corellialab.github.io/dexterity/research/
+- **Research Corpus & Monograph Reader (15 Papers):** https://corellialab.github.io/dexterity/research/
 
 ---
 
@@ -17,6 +17,7 @@ Building toward that gap in machines does not require wet chemistry or biologica
 1. **Endogenous Normativity (`B0A` + `B2`):** Value is not hand-labeled by an operator. "Good" and "bad" arise directly from keeping internal viability variables (fast fuel `E_f`, slow reserves `E_s`, pain, and physical integrity) inside survival bounds.
 2. **Active Self-Calibration & Self-Defense (`B1` + `B0B_IMM`):** When the body wears down, shifts load, or takes damage, `B1` recalibrates motor-to-sensory kinematics online without an oracle while `B0B_IMM` enforces protective safe-mode before hardware fails catastrophically.
 3. **Cognitive Self-Maintenance (`B0B_SLEEP`):** Standard neural networks saturate or freeze under continuous updates (Loss of Plasticity). By tracking synaptic update debt (`Process S`), sleeping, renormalizing weights (`SHY`), and recycling unused slots (`C1q/C3`), the system actively repairs and regenerates its own plastic learning substrate.
+4. **Continuous Reflexes, Mode Latching & Episodic Memory (`MVP-Full v2.0`, Paper 15):** Extends the frozen `v1.0–v1.2` survival chassis with per-mode `60 Hz` continuous `B1` reflex gain fields (`G_m`), multi-scale `THAL` working-memory traces (`2 s / 10 s / mode recency`), event-segmented `B4` option latching + IOR retry, and a `192`-episode `B5_LTM` associative store with labile reconsolidation extinction and interleaved NREM consolidation—scaling linearly (`O(P)`) to a 7-DoF 3-finger manipulator rig.
 
 ### Three Ceilings Between Surviving and Growing
 
@@ -26,7 +27,7 @@ Building toward that gap in machines does not require wet chemistry or biologica
 
 ### Summary
 
-`MVP-Full` is an early autopoietic *chassis*—covering survival, online body calibration, slow ecological memory, and sleep self-repair. Turning a self-sustaining survivor into a self-sustaining grower is what the open epistemic, relational, and planning bridges target next.
+`MVP-Full` is an early autopoietic *chassis*—covering survival, online body calibration, slow ecological memory, sleep self-repair, and (in `v2.0`) continuous reflexes plus episodic memory. Turning a self-sustaining survivor into a self-sustaining grower is what the open epistemic, relational, and planning bridges target next.
 
 ---
 
@@ -35,7 +36,7 @@ Building toward that gap in machines does not require wet chemistry or biologica
 - [`index.html`](./index.html) — Interactive, embodiment-agnostic SVG diagram across **8 color-coded circuits**, **7 core blocks + 1 optional asynchronous cortex**, live block/circuit inspector, flow animation, zoom, and standalone SVG export.
 - [`math.html`](./math.html) — Interactive Mathematical System Diagram showing the exact implemented `mvp_full.py` / `mvp_full.js` equations (`v1.0 / v1.1 / v1.2`).
 - [`full_organism_architecture.xml`](./full_organism_architecture.xml) — Canonical agent-readable XML specification encoding all 7 architectural invariants, 5 timescale layers, 12 blocks, 8 circuits, 38 typed edges, 6 execution phases, and companion paper links.
-- [`FUTURE_MEMORY_NOTES.md`](./FUTURE_MEMORY_NOTES.md) — Design Note 01: Prospective memory & temporal credit-horizon roadmap (`v1.2` hygiene prerequisite → prospective memory Tiers 1–4).
+- [`FUTURE_MEMORY_NOTES.md`](./FUTURE_MEMORY_NOTES.md) — Design Note 01: Prospective memory & temporal credit-horizon roadmap (`v1.2` hygiene → **`v2.0` implemented in Paper 15** → future Successor / Relational cognitive maps).
 - [`README.md`](./README.md) — This agent- and human-readable design note.
 
 ### Deep-Dive Reading
@@ -43,4 +44,5 @@ Building toward that gap in machines does not require wet chemistry or biologica
 - **Paper 06:** [Architectural Interrogation — Credit Windows, Composition, Workspace & Precedents](../paper/Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md)
 - **Paper 07:** [Dissipative Curiosity, Clue Scaffolding & Long-Horizon Planning (ALife vs. AI Audit)](../paper/Curiosity_Clue_Scaffolding_Planning_ALife_vs_AI.md)
 - **Paper 14:** [Behavioral Forensics, Negative Feedback & Motor Hygiene (`MVP-Full v1.2`)](../paper/Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md)
-- **Full Research Table of Contents (14 Papers):** [`../research/`](../research/)
+- **Paper 15:** [Continuous Reflexes, Event-Segmented Mode Latching & Long-Range Episodic Memory (`MVP-Full v2.0`)](../paper/Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md)
+- **Full Research Table of Contents (15 Papers):** [`../research/`](../research/)

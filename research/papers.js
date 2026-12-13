@@ -349,6 +349,32 @@ window.DexteritySite = (function () {
         { title: 'Part 8 — Conclusion & Next Research Horizon', slug: 'part-8-conclusion-next-research-horizon' },
         { title: 'Primary References', slug: 'primary-references' }
       ]
+    },
+    {
+      num: '15',
+      slug: 'continuous-reflexes-mode-latching-long-range-memory-v2',
+      file: 'Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md',
+      shortTitle: 'Paper 15 · MVP-Full v2.0 & Demo 06',
+      pillar: 'Continuous B1 MOSAIC · THAL Traces · B4 Latch/IOR · B5_LTM Reconsolidation · 7-DoF 3-Finger Rig',
+      title: 'Continuous Reflexes, Event-Segmented Mode Latching, and Long-Range Episodic Memory (MVP-Full v2.0): Scaling Embodied Agency from Wheels to a 3-Finger Manipulator Rig',
+      summary: 'Breaks the twin ceilings of O(P²) discrete chord explosion and stateless perceptual aliasing via strictly embodiment-agnostic MVP-Full v2.0: per-mode 60 Hz B1 MOSAIC gain fields with score-normalized OU 3-factor learning, multi-scale THAL traces with zero-phase-lag V(s_fast), U-shaped B4 option latching with two-tier IOR retry, and 192-episode B5_LTM cosine recall with Nader–Pedreira reconsolidation extinction and interleaved NREM replay. Benchmarks v2.0 against v1.2 and v1.1 across Demo 05 (36/36 non-punitive grads, record 171.2 Circle laps & 114.7 Figure-8 loops), Demo 04.3 (2.2–2.3× calmer at 1.85–1.96 Hz), and a new zero-cheat 7-DoF 3-Finger Manipulator & Screw-Turning Rig (Demo 06: 4.7× more D4 resets, 7.5× gentler contact, and 5.0× more multi-stroke screwings / 64.2 cyclical finger gaits in Solo D5).',
+      words: 7076,
+      readMin: 32,
+      tables: 9,
+      diagrams: 2,
+      highlights: ['60 Hz B1 MOSAIC', 'U-Shaped Latch + IOR', 'B5_LTM Reconsolidation', '7-DoF 3-Finger Rig', '64.2 Cyclical Gaits'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: 'Part 1 — The Two Mirror-Image Ceilings: Quadratic Discrete Chords vs. Stateless Continuous Reservoirs', slug: 'part-1-the-two-mirror-image-ceilings-quadratic-discrete-chords-vs-stateless-continuous-reservoirs' },
+        { title: 'Part 2 — Biological & Control-Theoretic Foundations of the Three-Loop Motor Hierarchy', slug: 'part-2-biological-control-theoretic-foundations-of-the-three-loop-motor-hierarchy' },
+        { title: 'Part 3 — Exact Mathematical Specification of MVP-Full v2.0', slug: 'part-3-exact-mathematical-specification-of-mvp-full-v20' },
+        { title: 'Part 4 — Stage 3 Benchmark Design: Demo 06 (2D/2.5D 3-Finger Manipulator & Screw-Turning Lab)', slug: 'part-4-stage-3-benchmark-design-demo-06-2d25d-3-finger-manipulator-screw-turning-lab' },
+        { title: 'Part 5 — Curriculum Theory for Stacking Multi-Step & Meta-Skills (D1 → D6)', slug: 'part-5-curriculum-theory-for-stacking-multi-step-meta-skills-d1-d6' },
+        { title: 'Part 6 — Implementation & Verification Guardrails', slug: 'part-6-implementation-verification-guardrails' },
+        { title: 'Part 7 — Empirical Benchmarks: Stage 2 (Demo 05 & Demo 04.3) and Stage 3 (Demo 06 3-Finger Rig)', slug: 'part-7-empirical-benchmarks-stage-2-demo-05-demo-043-and-stage-3-demo-06-3-finger-rig' },
+        { title: 'Part 8 — Conclusion & Synthesis: What It Takes to Teach Complex Embodied Skills', slug: 'part-8-conclusion-synthesis-what-it-takes-to-teach-complex-embodied-skills' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
     }
   ];
 
@@ -389,19 +415,19 @@ window.DexteritySite = (function () {
       num: 'N01',
       kind: 'note',
       badge: 'Design Note 01',
-      attribution: 'Architecture Working Note · Prospective Roadmap (Step 0 PASSED on Untouched v1.1 in Demo 04.3)',
+      attribution: 'Architecture Working Note · Ladder Operationalized in MVP-Full v2.0 (Paper 15)',
       slug: 'design-note-01-future-memory-horizons',
       file: 'FUTURE_MEMORY_NOTES.md',
       repoPath: 'architecture/FUTURE_MEMORY_NOTES.md',
       shortTitle: 'Note 01 · Future Memory',
-      pillar: 'Prospective Memory Ladder · v1.2a Traces → v1.2b Latches → v1.3 Landmarks → v2.0 SR Maps',
+      pillar: 'Memory Ladder · Implemented in MVP-Full v2.0 (Traces + Latch + B5_LTM) → Future SR Maps',
       title: 'Design Note 01: Future Memory & Temporal Credit Horizons for MVP-Full',
-      summary: 'Prospective engineering playbook mapping what memory MVP-Full v1.1 already contains, falsifiable decision gates (Step 0 PASSED on untouched v1.1 in Demo 04.3 — confirming burrow linger was a curriculum/w_val imbalance, not a working-memory deficit), and a staged embodiment-agnostic upgrade ladder for future ecological caching: v1.2a leaky traces, v1.2b NE-gated option hysteresis, v1.3 sparse slow B5 landmark ring, and v2.0 Successor Representation maps.',
-      words: 2758,
+      summary: 'Engineering playbook mapping what memory MVP-Full v1.1 contained, falsifiable decision gates (Step 0 PASSED on untouched v1.1 in Demo 04.3), and the staged embodiment-agnostic memory ladder—now operationalized in MVP-Full v2.0 (Paper 15: THAL multi-scale traces, B4 U-shaped option latch + IOR retry, and 192-episode B5_LTM with Nader–Pedreira reconsolidation) while charting bidirectional Successor Maps for v2.1/v3.0.',
+      words: 2924,
       readMin: 13,
       tables: 3,
       diagrams: 1,
-      highlights: ['Step 0 PASSED (v1.1)', 'v1.2a Leaky Traces', 'v1.2b NE Option Latch', 'v1.3 Slow B5 Ring', 'v2.0 Successor Map'],
+      highlights: ['Implemented in v2.0', 'THAL Multi-Scale Traces', 'B4 Latch + IOR', 'B5_LTM Reconsolidation', 'Future SR Maps'],
       sections: [
         { title: '1. Decision Gate: When to Open This Playbook', slug: '1-decision-gate-when-to-open-this-playbook' },
         { title: '2. Baseline Audit: What Memory MVP-Full v1.1 Already Has (and Where the Gaps Live)', slug: '2-baseline-audit-what-memory-mvp-full-v11-already-has-and-where-the-gaps-live' },

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demo 05: Primitive Precision &amp; Motor Fluency Lab (MVP-Full v1.2 vs. v1.1) — V. Simmons with Gemini | CorelliaLab</title>
-  <meta name="description" content="Live 60 FPS zero-cheat diagnostic benchmark comparing MVP-Full v1.2 motor & plasticity hygiene against v1.1 across C1 Tightrope, C2 Circle Orbit, C3 Figure-8, and 4 ethical world-side feedback regimes." />
+  <title>Demo 05: Primitive Precision &amp; Motor Fluency Lab (MVP-Full v2.0 vs. v1.2 vs. v1.1) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Live 60 FPS zero-cheat diagnostic benchmark comparing MVP-Full v2.0 continuous reflexes + LTM against v1.2 hygiene and v1.1 across C1 Tightrope, C2 Circle Orbit, C3 Figure-8, and 4 ethical world-side feedback regimes." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2310b981'%3ED5%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -731,19 +731,20 @@
     <section class="sim-header">
       <div>
         <div class="sim-badges">
-          <span id="badge-org" class="badge-mvp">&#9679; MVP-Full v1.2 (Motor &amp; Plasticity Hygiene)</span>
+          <span id="badge-org" class="badge-mvp">&#9679; MVP-Full v2.0 (Continuous Reflex + LTM)</span>
           <span class="badge-contract">Zero-Cheat BlackBoxAgent · Port(M=2, K=4, P=2)</span>
-          <span class="badge-lab">Demo 05 · Paper 14 Precision &amp; Feedback Lab</span>
+          <span class="badge-lab">Demo 05 · Paper 14 / 15 Precision &amp; Feedback Lab</span>
         </div>
         <h1>Demo 05 — Primitive Precision &amp; Motor Fluency Lab</h1>
         <p class="sim-sub">
-          Fast diagnostic arena isolating smooth continuous steering (<code>C1</code> Tightrope, <code>C2</code> Radius-<em>R</em> Circle Orbit, <code>C3</code> Figure-8 Inflection) while comparing <strong>four ethical world-side feedback regimes</strong> and head-to-head <strong><code>MVP-Full v1.2</code> vs. <code>v1.1</code></strong> behind the identical blind interface.
+          Fast diagnostic arena isolating smooth continuous steering (<code>C1</code> Tightrope, <code>C2</code> Radius-<em>R</em> Circle Orbit, <code>C3</code> Figure-8 Inflection) while comparing <strong>four ethical world-side feedback regimes</strong> and head-to-head <strong><code>MVP-Full v2.0</code> vs. <code>v1.2</code> vs. <code>v1.1</code></strong> behind the identical blind interface.
         </p>
       </div>
 
       <div class="sim-controls">
         <select id="org-select" class="ctrl-select" aria-label="Organism Version">
-          <option value="1.2" selected>Organism: MVP-Full v1.2 (Hygiene)</option>
+          <option value="2.0" selected>Organism: MVP-Full v2.0 (Continuous + LTM)</option>
+          <option value="1.2">Organism: MVP-Full v1.2 (Hygiene)</option>
           <option value="1.1">Organism: MVP-Full v1.1 (Baseline)</option>
         </select>
 
@@ -941,16 +942,16 @@
         <div class="panel-bar">
           <span class="panel-bar-title">
             Read-Only Organism Observer
-            <span id="obs-ver-pill" class="day-pill">MVP-Full v1.2</span>
+            <span id="obs-ver-pill" class="day-pill">MVP-Full v2.0</span>
           </span>
-          <span class="panel-bar-tag">organism.inspect() · Hidden from World · Paper 14 Forensics</span>
+          <span class="panel-bar-tag">organism.inspect() · Hidden from World · Paper 14 / 15 Forensics</span>
         </div>
 
         <div class="observer-body">
-          <!-- Motor Hygiene Forensics (Paper 14 Diagnostics) -->
+          <!-- Motor Hygiene Forensics (Paper 14 / 15 Diagnostics) -->
           <div class="obs-section">
             <div class="obs-head">
-              <span class="obs-title"><span class="dot" style="background:#10b981"></span>Motor &amp; Plasticity Hygiene (Paper 14)</span>
+              <span class="obs-title"><span class="dot" style="background:#10b981"></span>Motor Hygiene &amp; v2.0 Reflex / Memory</span>
               <span id="hyg-ratio" class="obs-sub">W1/W2 = 1.00</span>
             </div>
             <div class="meter-row">
@@ -970,6 +971,12 @@
               <span>Q-Margin: <strong id="val-qmar">0.00</strong></span>
               <span>Conf: <strong id="val-conf">0%</strong></span>
               <span>Pruned: <strong id="val-prn">0</strong></span>
+            </div>
+            <div class="mini-stats" style="border-top:1px dashed var(--border);padding-top:5px;">
+              <span>‖G_m‖ B1: <strong id="val-gnorm">0.00</strong></span>
+              <span>B5 LTM: <strong id="val-ltm">0 (0)</strong></span>
+              <span>Latch: <strong id="val-dwell">0.00s</strong></span>
+              <span>IOR: <strong id="val-ior">0</strong></span>
             </div>
           </div>
 
@@ -1117,7 +1124,7 @@
     let running = true;
     let speedMult = 1;
     let observerVisible = true;
-    let currentOrgVer = '1.2';
+    let currentOrgVer = '2.0';
     let currentMode = 'montessori';
     let currentPreset = 'full';
     let currentSeed = 101;
@@ -1181,11 +1188,15 @@
 
       // Update chrome badges
       document.getElementById('badge-org').textContent =
-        currentOrgVer === '1.2'
-          ? '● MVP-Full v1.2 (Motor & Plasticity Hygiene)'
-          : '● MVP-Full v1.1 (Untouched Baseline)';
+        currentOrgVer === '2.0'
+          ? '● MVP-Full v2.0 (Continuous Reflex + LTM)'
+          : (currentOrgVer === '1.2'
+              ? '● MVP-Full v1.2 (Motor & Plasticity Hygiene)'
+              : '● MVP-Full v1.1 (Untouched Baseline)');
       document.getElementById('obs-ver-pill').textContent =
-        currentOrgVer === '1.2' ? 'MVP-Full v1.2 (Hygiene)' : 'MVP-Full v1.1 (Baseline)';
+        currentOrgVer === '2.0'
+          ? 'MVP-Full v2.0 (Continuous)'
+          : (currentOrgVer === '1.2' ? 'MVP-Full v1.2 (Hygiene)' : 'MVP-Full v1.1 (Baseline)');
       const mInfo = MODE_META[currentMode] || MODE_META.montessori;
       const mp = document.getElementById('world-mode-pill');
       mp.textContent = mInfo.pill;
@@ -1533,7 +1544,7 @@
       // Chassis
       const sleep = organism ? organism._sleep_state : 'WAKE';
       ctx.fillStyle = sleep === 'WAKE'
-        ? (currentOrgVer === '1.2' ? '#38bdf8' : '#a855f7')
+        ? (currentOrgVer === '2.0' ? '#10b981' : (currentOrgVer === '1.2' ? '#38bdf8' : '#a855f7'))
         : (sleep === 'NREM' ? '#6366f1' : '#c084fc');
       ctx.beginPath();
       ctx.arc(0, 0, 14, 0, Math.PI * 2);
@@ -1658,6 +1669,10 @@
       document.getElementById('val-qmar').textContent = snap.b4.last_q_margin.toFixed(2);
       document.getElementById('val-conf').textContent = `${(snap.b4.policy_conf * 100).toFixed(0)}%`;
       document.getElementById('val-prn').textContent = String(snap.b0b.pruned_slots_total);
+      document.getElementById('val-gnorm').textContent = (snap.b1.mean_g_norm || 0).toFixed(2);
+      document.getElementById('val-ltm').textContent = `${snap.b5.ltm_len || 0} (${snap.b5.ltm_recall_hits || 0})`;
+      document.getElementById('val-dwell').textContent = `${(snap.b4.dwell_duration || 0).toFixed(2)}s`;
+      document.getElementById('val-ior').textContent = String(snap.b4.ior_retries || 0);
 
       // Block 4 slots + 2D map
       document.getElementById('b5-swr').textContent =

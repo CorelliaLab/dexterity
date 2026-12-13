@@ -74,8 +74,9 @@ export class MVPFullOrganism {
         : String(version || '1.0');
     this.config = config;
     this.version = resolvedVersion;
-    this._is_v12 = resolvedVersion === '1.2';
-    this._is_v11 = resolvedVersion === '1.1' || resolvedVersion === '1.2';
+    this._is_v20 = resolvedVersion === '2.0';
+    this._is_v12 = resolvedVersion === '1.2' || resolvedVersion === '2.0';
+    this._is_v11 = resolvedVersion === '1.1' || resolvedVersion === '1.2' || resolvedVersion === '2.0';
     this._rng = new Mulberry32(config.seed);
 
     this._m = config.num_actuators;
@@ -121,10 +122,22 @@ export class MVPFullOrganism {
     this._ds = new Array(this._k).fill(0.0);
     this._s_initialized = false;
 
+    this._s_mem_med = new Array(this._k).fill(0.0);
+    this._s_mem_slow = new Array(this._k).fill(0.0);
+    this._s_delta_mem = new Array(this._k).fill(0.0);
+
     this._pairs = [];
-    for (let i = 0; i < this._k; i++) {
-      for (let j = i + 1; j < this._k; j++) {
-        if (this._pairs.length < 12) this._pairs.push([i, j]);
+    if (this._is_v20) {
+      for (let stride = 1; stride < this._k; stride++) {
+        for (let i = 0; i < this._k - stride; i++) {
+          if (this._pairs.length < 18) this._pairs.push([i, i + stride]);
+        }
+      }
+    } else {
+      for (let i = 0; i < this._k; i++) {
+        for (let j = i + 1; j < this._k; j++) {
+          if (this._pairs.length < 12) this._pairs.push([i, j]);
+        }
       }
     }
 
@@ -182,16 +195,32 @@ export class MVPFullOrganism {
     this._curve_w_dip = 0.25;
 
     // THAL + BLOCK 4
-    this._d_z =
-      2 * this._k + this._pairs.length + this._p + 1 + (this._is_v11 ? 3 : 0);
-    this._d_sparse = 48;
-    this._top_k = 10;
-    this._d_phi = this._d_z + this._d_sparse;
-    if (this._is_v11 && this._p > 2) {
+    if (this._is_v20) {
+      if (this._p === 1) {
+        this._n_slots = 4;
+      } else if (this._p === 2) {
+        this._n_slots = 12;
+      } else if (this._p === 3) {
+        this._n_slots = 18;
+      } else {
+        this._n_slots = Math.min(38, 2 * this._p + 4 * Math.max(this._p - 1, 4));
+      }
+    } else if (this._is_v11 && this._p > 2) {
       this._n_slots = Math.min(32, 2 * this._p + 4 * Math.floor((this._p * (this._p - 1)) / 2));
     } else {
       this._n_slots = Math.max(12, 4 * this._p);
     }
+
+    this._d_z =
+      2 * this._k +
+      this._pairs.length +
+      this._p +
+      1 +
+      (this._is_v11 ? 3 : 0) +
+      (this._is_v20 ? 3 * this._k + this._n_slots : 0);
+    this._d_sparse = 48;
+    this._top_k = 10;
+    this._d_phi = this._d_z + this._d_sparse;
 
     const scale = 1.0 / Math.sqrt(this._d_z + 1);
     this._r_proj = [];
@@ -206,9 +235,15 @@ export class MVPFullOrganism {
     this._phi_prev = new Array(this._d_phi).fill(0.0);
     this._phi_sel_prev = new Array(this._d_phi).fill(0.0);
 
-    // Pure sensory-level potential critic V(psi_val) (v1.1 adds general pairwise conjunctions)
+    // Pure sensory-level potential critic V(psi_val)
     this._val_pairs = [];
-    if (this._is_v11) {
+    if (this._is_v20) {
+      for (let stride = 1; stride < this._k; stride++) {
+        for (let i = 0; i < this._k - stride; i++) {
+          if (this._val_pairs.length < 36) this._val_pairs.push([i, i + stride]);
+        }
+      }
+    } else if (this._is_v11) {
       for (let i = 0; i < this._k; i++) {
         for (let j = i + 1; j < this._k; j++) {
           if (this._val_pairs.length < 24) this._val_pairs.push([i, j]);
@@ -224,6 +259,7 @@ export class MVPFullOrganism {
     this._slot_targets = this._initSlotPrototypes();
     this._slot_init_targets = this._slot_targets.map((g) => g.slice());
     this._wtm_target = this._slot_targets[0].slice();
+    this._b_blend = this._slot_targets[0].slice();
 
     this._w_d1 = Array.from({ length: this._n_slots }, () => new Array(this._d_phi).fill(0.0));
     this._w_d2 = Array.from({ length: this._n_slots }, () => new Array(this._d_phi).fill(0.0));
@@ -232,6 +268,36 @@ export class MVPFullOrganism {
     this._slot_uses = new Array(this._n_slots).fill(0);
     this._slot_recent_use = new Array(this._n_slots).fill(1.0);
     this._slot_fatigue = new Array(this._n_slots).fill(0.0);
+
+    // v2.0 Pillars 1-4 state
+    this._d_ref = 2 * this._k + this._pairs.length;
+    this._psi_ref_now = new Array(this._d_ref).fill(0.0);
+    this._g_ref = this._is_v20
+      ? Array.from({ length: this._n_slots }, () =>
+          Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0))
+        )
+      : [];
+    this._e_ref_g = this._is_v20
+      ? Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0))
+      : [];
+    this._e_ref_b = new Array(this._p).fill(0.0);
+    this._ou_xi = new Array(this._p).fill(0.0);
+    this._ou_xi_acc = new Array(this._p).fill(0.0);
+    this._ou_psi_acc = new Array(this._d_ref).fill(0.0);
+    this._ou_acc_n = 0;
+    this._last_ou_sigma = 0.08;
+    this._mode_recency = new Array(this._n_slots).fill(0.0);
+    this._mode_ior = new Array(this._n_slots).fill(0.0);
+    this._prev_slot = 0;
+    this._neg_streak = 0;
+    this._event_cooldown = 0.0;
+    this._ior_retries = 0;
+    this._event_switches = 0;
+    this._ltm_capacity = 192;
+    this._b5_ltm = [];
+    this._ltm_recall_hits = 0;
+    this._last_ltm_bonus = 0.0;
+    this._last_ltm_matched_eps = [];
 
     this._active_slot = 0;
     this._selection_accum = 0.0;
@@ -266,6 +332,64 @@ export class MVPFullOrganism {
   }
 
   _initSlotPrototypes() {
+    if (this._is_v20) {
+      const targetsV2 = [];
+      for (let d = 0; d < this._p; d++) {
+        const pos = new Array(this._p).fill(0.0);
+        const neg = new Array(this._p).fill(0.0);
+        pos[d] = 0.80;
+        neg[d] = -0.80;
+        targetsV2.push(pos, neg);
+      }
+      if (this._p === 1) {
+        while (targetsV2.length < this._n_slots) {
+          targetsV2.push([targetsV2.length % 2 === 0 ? 0.35 : -0.35]);
+        }
+        return targetsV2.slice(0, this._n_slots);
+      }
+      if (this._p === 2) {
+        const extraAngles = [
+          Math.PI / 6.0,
+          Math.PI / 3.0,
+          (2.0 * Math.PI) / 3.0,
+          (5.0 * Math.PI) / 6.0,
+          -Math.PI / 6.0,
+          -Math.PI / 3.0,
+          (-2.0 * Math.PI) / 3.0,
+          (-5.0 * Math.PI) / 6.0,
+        ];
+        for (const ang of extraAngles) {
+          if (targetsV2.length >= this._n_slots) break;
+          targetsV2.push([0.80 * Math.cos(ang), 0.80 * Math.sin(ang)]);
+        }
+        return targetsV2.slice(0, this._n_slots);
+      }
+      const s2 = 0.58;
+      const pairList = [];
+      for (let stride = 1; stride < this._p; stride++) {
+        for (let i = 0; i < this._p - stride; i++) {
+          pairList.push([i, i + stride]);
+        }
+      }
+      const quads = [
+        [1.0, 1.0],
+        [-1.0, -1.0],
+        [1.0, -1.0],
+        [-1.0, 1.0],
+      ];
+      for (const [i, j] of pairList) {
+        if (targetsV2.length >= this._n_slots) break;
+        for (const [si, sj] of quads) {
+          if (targetsV2.length >= this._n_slots) break;
+          const vec = new Array(this._p).fill(0.0);
+          vec[i] = si * s2;
+          vec[j] = sj * s2;
+          targetsV2.push(vec);
+        }
+      }
+      return targetsV2.slice(0, this._n_slots);
+    }
+
     // Embodiment-agnostic balanced motor chord bank in R^P:
     // 2*P cardinal axes (+0.85/-0.85) plus balanced diagonal/antipodal chords.
     const targets = [];
@@ -366,11 +490,23 @@ export class MVPFullOrganism {
       if (!this._s_initialized) {
         this._s_fast = sensors.slice();
         this._s_base = sensors.slice();
+        if (this._is_v20) {
+          this._s_mem_med = sensors.slice();
+          this._s_mem_slow = sensors.slice();
+        }
         this._s_initialized = true;
       } else {
         const aFast = 1.0 - Math.exp(-dt / 0.07);
         for (let k = 0; k < this._k; k++) {
           this._s_fast[k] += (sensors[k] - this._s_fast[k]) * aFast;
+        }
+        if (this._is_v20) {
+          const aMed = 1.0 - Math.exp(-dt / 2.0);
+          const aSlow = 1.0 - Math.exp(-dt / 10.0);
+          for (let k = 0; k < this._k; k++) {
+            this._s_mem_med[k] += (this._s_fast[k] - this._s_mem_med[k]) * aMed;
+            this._s_mem_slow[k] += (this._s_fast[k] - this._s_mem_slow[k]) * aSlow;
+          }
         }
       }
       this._psi_val_now = this._buildPsiVal();
@@ -391,6 +527,19 @@ export class MVPFullOrganism {
     this._stepB1SensorimotorUpdate(dt, sensors, proprio, pain);
 
     this._pain_ema += (pain - this._pain_ema) * Math.min(1.0, dt / 0.25);
+    if (this._is_v20) {
+      const recDec = Math.exp(-dt / 3.5);
+      for (let j = 0; j < this._n_slots; j++) this._mode_recency[j] *= recDec;
+      this._mode_recency[this._active_slot] +=
+        (1.0 - Math.exp(-dt / 1.0)) * (1.0 - this._mode_recency[this._active_slot]);
+      const iorDec = Math.exp(-dt / 1.8);
+      for (let j = 0; j < this._n_slots; j++) this._mode_ior[j] *= iorDec;
+      if (this._event_cooldown > 0.0) {
+        this._event_cooldown = Math.max(0.0, this._event_cooldown - dt);
+      }
+      this._psi_ref_now = this._buildReflexFeatures(proprio);
+    }
+
     const zT = this._buildThalamicState(proprio);
     this._phi_prev = this._phi_now;
     this._phi_now = this._buildB4Features(zT);
@@ -401,6 +550,9 @@ export class MVPFullOrganism {
     const hardBoundary = this._stepB2Homeostasis(dt, neuropodCredit, pain);
     this._stepB3Neuromodulators(dt, pain);
     this._stepB4B5LearningAndSelection(dt, proprio, neuropodCredit, pain, hardBoundary);
+    if (this._is_v20) {
+      this._stepV20B1ContinuousReflex(dt);
+    }
     const uOut = this._synthesizeActuation(dt);
 
     this._wake_plasticity_accum += this._plasticity_burn_step;
@@ -418,6 +570,8 @@ export class MVPFullOrganism {
     let meanW1 = 0.0;
     let meanW2 = 0.0;
     let maxDrift = 0.0;
+    let meanGNorm = 0.0;
+    let activeGNorm = 0.0;
     for (let j = 0; j < this._n_slots; j++) {
       if (this._slot_utility[j] > 0.30) activeLtm += 1;
       let w1Sq = 0.0;
@@ -435,9 +589,20 @@ export class MVPFullOrganism {
       }
       const dr = Math.sqrt(drSq);
       if (dr > maxDrift) maxDrift = dr;
+      if (this._is_v20) {
+        let gsq = 0.0;
+        const gm = this._g_ref[j];
+        for (let p = 0; p < this._p; p++) {
+          for (let d = 0; d < this._d_ref; d++) gsq += gm[p][d] * gm[p][d];
+        }
+        const gn = Math.sqrt(gsq);
+        meanGNorm += gn;
+        if (j === this._active_slot) activeGNorm = gn;
+      }
     }
     meanW1 /= this._n_slots;
     meanW2 /= this._n_slots;
+    if (this._is_v20) meanGNorm /= this._n_slots;
     return {
       version: this.version,
       tick: this._tick,
@@ -470,6 +635,9 @@ export class MVPFullOrganism {
         w_mot: this._w_mot.map((row) => row.slice()),
         s_fast: this._s_fast.slice(),
         ds: this._ds.slice(),
+        mean_g_norm: meanGNorm,
+        active_g_norm: activeGNorm,
+        ou_sigma: this._last_ou_sigma,
       },
       b2: {
         drive: this._drive_now,
@@ -500,11 +668,17 @@ export class MVPFullOrganism {
         last_noise_std: this._last_noise_std,
         last_q_margin: this._last_q_margin,
         last_noise_flipped: this._last_noise_flipped,
+        latch_dwell: this._dwell_duration,
+        ior_retries: this._ior_retries,
+        event_switches: this._event_switches,
       },
       b5: {
         buffer_len: this._b5_buffer.length,
         archive_len: this._b5_archive.length,
         swr_bursts: this._swr_bursts,
+        ltm_len: this._b5_ltm.length,
+        ltm_recall_hits: this._ltm_recall_hits,
+        last_ltm_bonus: this._last_ltm_bonus,
       },
     };
   }
@@ -668,6 +842,31 @@ export class MVPFullOrganism {
       }
     }
 
+    if (this._is_v20 && this._b5_ltm.length > 0) {
+      const nLtm = this._b5_ltm.length;
+      const stepK = Math.max(1, Math.floor(nLtm / 12));
+      let replayed = 0;
+      for (let idx = 0; idx < nLtm; idx += stepK) {
+        if (replayed >= 12) break;
+        const ep = this._b5_ltm[idx];
+        const phiE = ep.phi;
+        const psiE = ep.psi_val;
+        const modeE = ep.mode;
+        const wE = ep.val_gain;
+        const vEst = this._predictValue(psiE);
+        const vErr = clamp(wE - vEst, -0.4, 1.0);
+        if (vErr > 0.0) {
+          for (let k = 0; k < this._d_val; k++) this._w_val[k] += 0.025 * vErr * psiE[k];
+          const lrL = 0.032 * vErr;
+          for (let d = 0; d < this._d_phi; d++) {
+            if (phiE[d] !== 0.0) this._w_d1[modeE][d] += lrL * phiE[d];
+          }
+        }
+        this._slot_utility[modeE] = Math.min(1.5, this._slot_utility[modeE] + 0.02 * wE);
+        replayed += 1;
+      }
+    }
+
     // Activity-dependent SHY: downscale proportional to waking plasticity accrued since last sleep
     // (quiet barren fasting days preserve consolidated survival skills across multi-day droughts!)
     const shyFrac = clamp(this._wake_plasticity_accum / 12.0, 0.0, 1.0);
@@ -684,6 +883,17 @@ export class MVPFullOrganism {
         }
         this._slot_utility[j] *= utilDecay;
         this._slot_recent_use[j] *= 0.84;
+      }
+      if (this._is_v20) {
+        const shyG = 1.0 - 0.012 * shyFrac;
+        for (let j = 0; j < this._n_slots; j++) {
+          const gm = this._g_ref[j];
+          for (let p = 0; p < this._p; p++) {
+            for (let d = 0; d < this._d_ref; d++) {
+              gm[p][d] *= shyG;
+            }
+          }
+        }
       }
     } else {
       const shyAlpha = 1.0 - 0.035 * shyFrac;
@@ -714,6 +924,11 @@ export class MVPFullOrganism {
         this._w_d1[weakest] = new Array(this._d_phi).fill(0.0);
         this._w_d2[weakest] = new Array(this._d_phi).fill(0.0);
         this._e_trace[weakest] = new Array(this._d_phi).fill(0.0);
+        if (this._is_v20) {
+          this._g_ref[weakest] = Array.from({ length: this._p }, () =>
+            new Array(this._d_ref).fill(0.0)
+          );
+        }
         let bestVec = new Array(this._p).fill(0.0);
         let bestMinD = -1.0;
         for (let cIdx = 0; cIdx < 12; cIdx++) {
@@ -827,6 +1042,13 @@ export class MVPFullOrganism {
           if (minD >= dSep) {
             this._slot_targets[weak] = vec;
             this._slot_init_targets[weak] = vec.slice();
+            if (this._is_v20) {
+              const ga = this._g_ref[a];
+              const gb = this._g_ref[b];
+              this._g_ref[weak] = Array.from({ length: this._p }, (_, p) =>
+                Array.from({ length: this._d_ref }, (__, d) => 0.45 * (ga[p][d] + gb[p][d]))
+              );
+            }
             this._slot_utility[weak] = 0.22;
             this._slot_recent_use[weak] = 0.60;
           }
@@ -926,11 +1148,18 @@ export class MVPFullOrganism {
       this._s_fast = sensors.slice();
       this._s_prev = sensors.slice();
       this._s_base = sensors.slice();
+      if (this._is_v20) {
+        this._s_mem_med = sensors.slice();
+        this._s_mem_slow = sensors.slice();
+        this._s_delta_mem = new Array(this._k).fill(0.0);
+      }
       this._s_initialized = true;
     }
 
     const aFast = 1.0 - Math.exp(-dt / 0.07);
     const aBase = 1.0 - Math.exp(-dt / 2.20);
+    const aMed = this._is_v20 ? 1.0 - Math.exp(-dt / 2.0) : 0.0;
+    const aSlow = this._is_v20 ? 1.0 - Math.exp(-dt / 10.0) : 0.0;
     const deltaS = new Array(this._k).fill(0.0);
     for (let k = 0; k < this._k; k++) {
       const prev = this._s_fast[k];
@@ -938,6 +1167,11 @@ export class MVPFullOrganism {
       this._s_base[k] += (this._s_fast[k] - this._s_base[k]) * aBase;
       this._ds[k] = Math.tanh(8.0 * (this._s_fast[k] - this._s_base[k]));
       deltaS[k] = clamp((this._s_fast[k] - prev) / Math.max(dt, 1e-3), -3.0, 3.0);
+      if (this._is_v20) {
+        this._s_mem_med[k] += (this._s_fast[k] - this._s_mem_med[k]) * aMed;
+        this._s_mem_slow[k] += (this._s_fast[k] - this._s_mem_slow[k]) * aSlow;
+        this._s_delta_mem[k] = Math.tanh(4.0 * (this._s_fast[k] - this._s_mem_med[k]));
+      }
     }
     this._s_prev = sensors.slice();
 
@@ -975,6 +1209,236 @@ export class MVPFullOrganism {
     this._mot_conf = clamp(Math.sqrt(frob) / 0.55, 0.0, 1.0);
   }
 
+  _buildReflexFeatures(proprio) {
+    const psi = [];
+    for (let k = 0; k < this._k; k++) {
+      psi.push(this._ds[k]);
+    }
+    for (const [i, j] of this._pairs) {
+      const ai = Math.abs(this._s_fast[i]);
+      const aj = Math.abs(this._s_fast[j]);
+      const denom = ai + aj + 0.012;
+      const contrast = Math.tanh((18.0 * (this._s_fast[i] - this._s_fast[j])) / denom);
+      const gateD = ai + aj + 0.02;
+      const coact = (4.0 * ai * aj) / (gateD * gateD);
+      psi.push(contrast * coact);
+    }
+    for (let k = 0; k < this._k; k++) {
+      psi.push(this._s_delta_mem[k]);
+    }
+    let n2 = 0.0;
+    for (let idx = 0; idx < psi.length; idx++) n2 += psi[idx] * psi[idx];
+    if (n2 > 4.0) {
+      const sc = 2.0 / Math.sqrt(n2);
+      for (let idx = 0; idx < psi.length; idx++) psi[idx] *= sc;
+    }
+    return psi;
+  }
+
+  _evalV20ModeBase(modeIdx, psiRef, bOverride = null) {
+    const bm = bOverride !== null ? bOverride : this._slot_targets[modeIdx];
+    const gm = this._g_ref[modeIdx];
+    const out = new Array(this._p).fill(0.0);
+    for (let p = 0; p < this._p; p++) {
+      let refRaw = 0.0;
+      const rowM = gm[p];
+      for (let d = 0; d < this._d_ref; d++) refRaw += rowM[d] * psiRef[d];
+      out[p] = 0.95 * Math.tanh(1.25 * bm[p] + 0.65 * Math.tanh(refRaw));
+    }
+    return out;
+  }
+
+  _capGRef(modeIdx) {
+    const gm = this._g_ref[modeIdx];
+    let sq = 0.0;
+    for (let p = 0; p < this._p; p++) {
+      const row = gm[p];
+      for (let d = 0; d < this._d_ref; d++) sq += row[d] * row[d];
+    }
+    const fn = Math.sqrt(sq);
+    if (fn > 1.15) {
+      const sc = 1.15 / fn;
+      for (let p = 0; p < this._p; p++) {
+        const row = gm[p];
+        for (let d = 0; d < this._d_ref; d++) row[d] *= sc;
+      }
+    }
+  }
+
+  _v20ReflexMaturity(modeIdx) {
+    let msq = 0.0;
+    const gm = this._g_ref[modeIdx];
+    for (let p = 0; p < this._p; p++) {
+      const rm = gm[p];
+      for (let d = 0; d < this._d_ref; d++) {
+        msq += rm[d] * rm[d];
+      }
+    }
+    return clamp(Math.sqrt(msq) / 0.85, 0.0, 1.0);
+  }
+
+  _stepV20B1ContinuousReflex(dt) {
+    const sigmaXi = clamp(
+      0.025 + 0.18 * this._ne * (1.0 - 0.60 * this._policy_conf),
+      0.025,
+      0.22
+    );
+    this._last_ou_sigma = sigmaXi;
+    const aOu = Math.exp(-dt / 0.20);
+    const sOu = sigmaXi * Math.sqrt(Math.max(0.0, 1.0 - aOu * aOu));
+    for (let p = 0; p < this._p; p++) {
+      this._ou_xi[p] = aOu * this._ou_xi[p] + sOu * this._rng.gaussian();
+    }
+
+    const gBase = this._evalV20ModeBase(this._active_slot, this._psi_ref_now, this._b_blend);
+    const target = new Array(this._p);
+    for (let p = 0; p < this._p; p++) {
+      target[p] = clamp(gBase[p] + this._ou_xi[p], -0.95, 0.95);
+    }
+    this._wtm_target = target;
+
+    if (this._recoil_timer <= 0.0) {
+      for (let p = 0; p < this._p; p++) this._ou_xi_acc[p] += this._ou_xi[p];
+      for (let d = 0; d < this._d_ref; d++) this._ou_psi_acc[d] += this._psi_ref_now[d];
+      this._ou_acc_n += 1;
+    }
+  }
+
+  _buildLtmKey(proprio) {
+    const vec = [];
+    for (let k = 0; k < this._k; k++) vec.push(Math.tanh(2.4 * this._s_fast[k]));
+    for (let k = 0; k < this._k; k++) vec.push(0.75 * Math.tanh(2.4 * this._s_mem_med[k]));
+    for (let p = 0; p < this._p; p++) vec.push(0.45 * Math.tanh(1.2 * proprio[p]));
+    let n2 = 0.0;
+    for (let i = 0; i < vec.length; i++) n2 += vec[i] * vec[i];
+    const norm = Math.sqrt(n2);
+    if (norm > 1e-6) {
+      const inv = 1.0 / norm;
+      for (let i = 0; i < vec.length; i++) vec[i] *= inv;
+    }
+    return vec;
+  }
+
+  _queryB5Ltm(key, prevMode) {
+    const bonus = new Array(this._n_slots).fill(0.0);
+    this._last_ltm_matched_eps = [];
+    if (this._b5_ltm.length === 0) {
+      this._last_ltm_bonus = 0.0;
+      return bonus;
+    }
+    const nKey = key.length;
+    let maxB = 0.0;
+    const matchedEps = [];
+    for (const ep of this._b5_ltm) {
+      const ek = ep.key;
+      let dot = 0.0;
+      for (let i = 0; i < nKey; i++) dot += key[i] * ek[i];
+      if (dot > 0.84) {
+        const sim = (dot - 0.84) / 0.16;
+        const seqMult = ep.prev_mode === prevMode ? 1.25 : 1.0;
+        const contrib = 0.30 * sim * sim * ep.val_gain * ep.strength * seqMult;
+        const mId = ep.mode;
+        if (contrib > bonus[mId]) bonus[mId] = contrib;
+        if (bonus[mId] > maxB) maxB = bonus[mId];
+        if (contrib > 0.05) matchedEps.push(ep);
+      }
+    }
+    for (let j = 0; j < this._n_slots; j++) {
+      if (bonus[j] > 0.32) bonus[j] = 0.32;
+    }
+    if (matchedEps.length > 0 && maxB > 0.05) {
+      this._ltm_recall_hits += 1;
+      this._last_ltm_matched_eps = matchedEps;
+    }
+    this._last_ltm_bonus = Math.min(0.32, maxB);
+    return bonus;
+  }
+
+  _destabilizeRecalledLtm(failedMode) {
+    if (this._last_ltm_matched_eps.length === 0) return;
+    let changed = false;
+    for (const ep of this._last_ltm_matched_eps) {
+      if (ep.mode === failedMode) {
+        ep.strength *= 0.75;
+        changed = true;
+      }
+    }
+    if (changed) {
+      this._b5_ltm = this._b5_ltm.filter((ep) => ep.strength >= 0.12);
+    }
+    this._last_ltm_matched_eps = [];
+  }
+
+  _reconsolidateActiveLtm(activeMode, hadCredit, stepPain, daAct, dvPotential) {
+    if (this._last_ltm_matched_eps.length === 0) return;
+    let changed = false;
+    if (hadCredit || daAct > 0.14) {
+      for (const ep of this._last_ltm_matched_eps) {
+        if (ep.mode === activeMode) {
+          ep.strength = Math.min(1.5, ep.strength + 0.03);
+        }
+      }
+      if (hadCredit) {
+        this._last_ltm_matched_eps = [];
+      }
+      return;
+    }
+    const stagnated = this._stagnation_time > 1.5 && dvPotential <= 0.001;
+    if (stepPain > 0.08 || daAct < -0.14 || stagnated) {
+      for (const ep of this._last_ltm_matched_eps) {
+        if (ep.mode === activeMode) {
+          ep.strength *= 0.84;
+          changed = true;
+        }
+      }
+      if (changed) {
+        this._b5_ltm = this._b5_ltm.filter((ep) => ep.strength >= 0.12);
+        this._last_ltm_matched_eps = this._last_ltm_matched_eps.filter(
+          (ep) => ep.strength >= 0.12
+        );
+      }
+    }
+  }
+
+  _storeB5LtmEpisode(key, mode, prevMode, valGain, phi, psiVal) {
+    const nKey = key.length;
+    for (const ep of this._b5_ltm) {
+      if (ep.mode === mode) {
+        const ek = ep.key;
+        let dot = 0.0;
+        for (let i = 0; i < nKey; i++) dot += key[i] * ek[i];
+        if (dot > 0.96) {
+          ep.val_gain = Math.max(ep.val_gain, 0.85 * ep.val_gain + 0.15 * valGain);
+          ep.strength = Math.min(1.5, ep.strength + 0.12);
+          ep.prev_mode = prevMode;
+          return;
+        }
+      }
+    }
+    if (this._b5_ltm.length >= this._ltm_capacity) {
+      let weakIdx = 0;
+      let weakSc = 1e9;
+      for (let idx = 0; idx < this._b5_ltm.length; idx++) {
+        const ep = this._b5_ltm[idx];
+        const sc = ep.strength * ep.val_gain;
+        if (sc < weakSc) {
+          weakSc = sc;
+          weakIdx = idx;
+        }
+      }
+      this._b5_ltm.splice(weakIdx, 1);
+    }
+    this._b5_ltm.push({
+      key: key.slice(),
+      mode,
+      prev_mode: prevMode,
+      val_gain: clamp(valGain, 0.1, 1.5),
+      strength: 1.0,
+      phi: phi.slice(),
+      psi_val: psiVal.slice(),
+    });
+  }
+
   _buildThalamicState(proprio) {
     const trnGain = 0.78 + 0.32 * this._ach;
     const z = [];
@@ -998,6 +1462,21 @@ export class MVPFullOrganism {
       z.push(0.55 * Math.tanh(3.0 * (this._h_star - this._e_fast)));
       z.push(0.35 * Math.tanh(2.0 * (this._e_slow - 0.5)));
       z.push(0.35 * Math.tanh(1.5 * (this._m_scarcity - 1.0)));
+    }
+    if (this._is_v20) {
+      const recScale = 0.22 / Math.sqrt(Math.max(1.0, this._n_slots / 8.0));
+      for (let k = 0; k < this._k; k++) {
+        z.push(0.30 * Math.tanh(2.2 * this._s_mem_med[k]) * trnGain);
+      }
+      for (let k = 0; k < this._k; k++) {
+        z.push(0.18 * Math.tanh(2.2 * this._s_mem_slow[k]) * trnGain);
+      }
+      for (let k = 0; k < this._k; k++) {
+        z.push(0.38 * this._s_delta_mem[k] * trnGain);
+      }
+      for (let j = 0; j < this._n_slots; j++) {
+        z.push(recScale * this._mode_recency[j]);
+      }
     }
     return z;
   }
@@ -1147,9 +1626,28 @@ export class MVPFullOrganism {
     if (this._b5_buffer.length > 0) {
       const tagDecay = Math.exp(-dt / 24.0);
       const kept = [];
-      for (const [phiE, psiE, slotE, tagE, bndE] of this._b5_buffer) {
-        const nt = tagE * tagDecay;
-        if (nt > 0.03) kept.push([phiE, psiE, slotE, nt, bndE]);
+      if (this._is_v20) {
+        for (const entry of this._b5_buffer) {
+          const nt = entry[3] * tagDecay;
+          if (nt > 0.03) {
+            kept.push([
+              entry[0],
+              entry[1],
+              entry[2],
+              nt,
+              entry[4],
+              entry[5],
+              entry[6],
+              entry[7],
+              entry[8],
+            ]);
+          }
+        }
+      } else {
+        for (const [phiE, psiE, slotE, tagE, bndE] of this._b5_buffer) {
+          const nt = tagE * tagDecay;
+          if (nt > 0.03) kept.push([phiE, psiE, slotE, nt, bndE]);
+        }
       }
       this._b5_buffer = kept;
     }
@@ -1157,13 +1655,27 @@ export class MVPFullOrganism {
     if (neuropodCredit > 0.02 && this._time - this._last_swr_time > 0.20) {
       // Ensure the capture-causing state-action pair is at the head of the SWR buffer
       if (this._b5_buffer.length >= this._b5_capacity) this._b5_buffer.shift();
-      this._b5_buffer.push([
-        this._phi_sel_prev.slice(),
-        this._psi_val_sel_prev.slice(),
-        this._active_slot,
-        1.0,
-        false,
-      ]);
+      if (this._is_v20) {
+        this._b5_buffer.push([
+          this._phi_sel_prev.slice(),
+          this._psi_val_sel_prev.slice(),
+          this._active_slot,
+          1.0,
+          false,
+          this._psi_ref_now.slice(),
+          this._wtm_target.slice(),
+          this._buildLtmKey(proprio),
+          this._prev_slot,
+        ]);
+      } else {
+        this._b5_buffer.push([
+          this._phi_sel_prev.slice(),
+          this._psi_val_sel_prev.slice(),
+          this._active_slot,
+          1.0,
+          false,
+        ]);
+      }
       this._fireAwakeReverseSwr(neuropodCredit);
       this._last_swr_time = this._time;
       // Clean hippocampal event boundary: clear short eligibility traces, old buffer & tonic slope expectation
@@ -1171,12 +1683,20 @@ export class MVPFullOrganism {
         this._e_trace[j].fill(0.0);
       }
       this._e_val.fill(0.0);
+      if (this._is_v20) {
+        for (let p = 0; p < this._p; p++) {
+          this._e_ref_b[p] = 0.0;
+          for (let d = 0; d < this._d_ref; d++) {
+            this._e_ref_g[p][d] = 0.0;
+          }
+        }
+      }
       this._b5_buffer = [];
       this._dv_bar = 0.0;
     }
 
     this._selection_accum += dt;
-    if (this._selection_accum < this._selection_dt && !hardBoundary) return;
+    if (this._selection_accum < this._selection_dt && !(hardBoundary && !this._is_v20)) return;
 
     const stepDt = this._selection_accum;
     this._selection_accum = 0.0;
@@ -1231,6 +1751,16 @@ export class MVPFullOrganism {
       this._dv_ema += (dvPotential - this._dv_ema) * Math.min(1.0, stepDt / 0.55);
     }
 
+    if (this._is_v20 && this._last_ltm_matched_eps.length > 0) {
+      this._reconsolidateActiveLtm(
+        this._active_slot,
+        hadCredit,
+        stepPain,
+        daAct,
+        dvPotential
+      );
+    }
+
     // Sharp fast eligibility trace (0.14s) for immediate sensorimotor gradient credit;
     // multi-second episodic credit is handled by B5 SWR.
     const decayE = Math.exp(-stepDt / 0.14);
@@ -1250,6 +1780,40 @@ export class MVPFullOrganism {
       }
     }
 
+    // v2.0 Pillar 1: score-normalized OU-perturbation eligibility trace (per-mode G_m)
+    if (this._is_v20) {
+      const lamRef = Math.exp(-stepDt / 0.20);
+      if (this._ou_acc_n > 0 && !inRefract) {
+        const invN = 1.0 / this._ou_acc_n;
+        const invSig = 1.0 / Math.max(0.06, this._last_ou_sigma);
+        const zXi = new Array(this._p);
+        for (let p = 0; p < this._p; p++) {
+          zXi[p] = clamp(this._ou_xi_acc[p] * invN * invSig, -2.5, 2.5);
+        }
+        const psiBar = new Array(this._d_ref);
+        for (let d = 0; d < this._d_ref; d++) psiBar[d] = this._ou_psi_acc[d] * invN;
+        for (let p = 0; p < this._p; p++) {
+          const xp = zXi[p];
+          this._e_ref_b[p] = lamRef * this._e_ref_b[p] + xp;
+          const rowEm = this._e_ref_g[p];
+          for (let d = 0; d < this._d_ref; d++) {
+            rowEm[d] = lamRef * rowEm[d] + xp * psiBar[d];
+          }
+        }
+      } else {
+        for (let p = 0; p < this._p; p++) {
+          this._e_ref_b[p] *= 0.25;
+          const rowEm = this._e_ref_g[p];
+          for (let d = 0; d < this._d_ref; d++) {
+            rowEm[d] *= 0.25;
+          }
+        }
+      }
+      for (let p = 0; p < this._p; p++) this._ou_xi_acc[p] = 0.0;
+      for (let d = 0; d < this._d_ref; d++) this._ou_psi_acc[d] = 0.0;
+      this._ou_acc_n = 0;
+    }
+
     // Caloric incentive critic w_val: calibrated by verified B5 SWR caloric events,
     // with Rescorla-Wagner cue-gated extinction (zero forgetting during barren voids!).
     let burn = 0.0;
@@ -1263,6 +1827,47 @@ export class MVPFullOrganism {
     if (!inRefract && Math.abs(daAct) > 0.015) {
       const consolidation = 1.0 - 0.58 * clamp(this._swr_bursts / 65.0, 0.0, 1.0);
       const lrAct = 0.16 * consolidation * this._ach;
+
+      // v2.0 Pillar 1 online 3-factor continuous per-mode B1 reflex gain-field update (G_m)
+      if (this._is_v20 && Math.abs(daAct) > 0.02) {
+        const signSc = daAct > 0.0 ? 1.0 : 0.35;
+        const lrG = 0.045 * this._ach * signSc;
+        const lrB = 0.010 * consolidation * this._ach * signSc;
+        const actM = this._active_slot;
+        const gm = this._g_ref[actM];
+        const bm = this._slot_targets[actM];
+        for (let p = 0; p < this._p; p++) {
+          const rowGm = gm[p];
+          const rowEm = this._e_ref_g[p];
+          for (let d = 0; d < this._d_ref; d++) {
+            const dgm = lrG * daAct * rowEm[d];
+            rowGm[d] = clamp(rowGm[d] * 0.9997 + dgm, -1.5, 1.5);
+            burn += 0.12 * Math.abs(dgm);
+          }
+        }
+        const candB = new Array(this._p);
+        for (let p = 0; p < this._p; p++) {
+          candB[p] = clamp(bm[p] + lrB * daAct * this._e_ref_b[p], -0.92, 0.92);
+        }
+        if (actM < 2 * this._p) {
+          const b0 = this._slot_init_targets[actM];
+          let dr2 = 0.0;
+          for (let p = 0; p < this._p; p++) {
+            const df = candB[p] - b0[p];
+            dr2 += df * df;
+          }
+          const dr = Math.sqrt(dr2);
+          if (dr > 0.30) {
+            const scA = 0.30 / dr;
+            for (let p = 0; p < this._p; p++) {
+              candB[p] = clamp(b0[p] + (candB[p] - b0[p]) * scA, -0.92, 0.92);
+            }
+          }
+        }
+        for (let p = 0; p < this._p; p++) bm[p] = candB[p];
+        this._capGRef(actM);
+      }
+
       if (daAct > 0.0) {
         for (let j = 0; j < this._n_slots; j++) {
           const tr = this._e_trace[j];
@@ -1288,7 +1893,7 @@ export class MVPFullOrganism {
             }
           }
         }
-        if (daAct > 0.18) {
+        if (daAct > 0.18 && !this._is_v20) {
           const actJ = this._active_slot;
           const g = this._slot_targets[actJ];
           if (this._is_v12) {
@@ -1407,13 +2012,27 @@ export class MVPFullOrganism {
 
     if (!inRefract) {
       if (this._b5_buffer.length >= this._b5_capacity) this._b5_buffer.shift();
-      this._b5_buffer.push([
-        this._phi_now.slice(),
-        this._psi_val_now.slice(),
-        this._active_slot,
-        1.0,
-        hardBoundary || stepPain > 0.08,
-      ]);
+      if (this._is_v20) {
+        this._b5_buffer.push([
+          this._phi_now.slice(),
+          this._psi_val_now.slice(),
+          this._active_slot,
+          1.0,
+          hardBoundary || stepPain > 0.08,
+          this._psi_ref_now.slice(),
+          this._wtm_target.slice(),
+          this._buildLtmKey(proprio),
+          this._prev_slot,
+        ]);
+      } else {
+        this._b5_buffer.push([
+          this._phi_now.slice(),
+          this._psi_val_now.slice(),
+          this._active_slot,
+          1.0,
+          hardBoundary || stepPain > 0.08,
+        ]);
+      }
     }
 
     // Divisive normalization across motor channels (striatal FSI lateral inhibition)
@@ -1440,6 +2059,141 @@ export class MVPFullOrganism {
       qVar += diff * diff;
     }
     const qScale = Math.sqrt(qVar / this._n_slots + 0.09);
+
+    const qSpread = Math.max(0.0, qMax - qMin);
+    this._policy_conf = clamp(qSpread / 0.85, 0.0, 1.0);
+    const exploitGate = this._policy_conf * (1.0 - 0.65 * this._ne);
+
+    if (this._is_v20) {
+      const gMat = this._v20ReflexMaturity(this._active_slot);
+      const targetDwell = (1.0 - exploitGate) * 0.88 + exploitGate * (0.16 + 0.34 * gMat);
+      this._dwell_duration = clamp(targetDwell, 0.16, 0.92);
+      this._dwell_timer += stepDt;
+
+      const activeLoss = !inRefract && dvPotential < -0.008 && daAct < -0.35;
+      if (activeLoss) {
+        this._neg_streak += 1;
+      } else {
+        this._neg_streak = 0;
+      }
+
+      let maxEv = 0.0;
+      for (let k = 0; k < this._k; k++) {
+        const av = Math.abs(this._s_delta_mem[k]);
+        if (av > maxEv) maxEv = av;
+      }
+      const painInterrupt = (hardBoundary || stepPain > 0.08) && this._dwell_timer >= 0.14;
+      const courseCorrect = !inRefract && daAct < -0.10 && this._dwell_timer >= 0.14;
+      const sensoryEvent =
+        maxEv > 0.50 && this._dwell_timer >= 0.20 && this._event_cooldown <= 0.0;
+      const stnSustained = !inRefract && this._neg_streak >= 6;
+      const needSelect =
+        painInterrupt ||
+        courseCorrect ||
+        sensoryEvent ||
+        stnSustained ||
+        this._dwell_timer >= this._dwell_duration;
+
+      if (needSelect) {
+        const painIor = painInterrupt && this._mode_ior[this._active_slot] < 0.25;
+        if (painIor || stnSustained) {
+          this._mode_ior[this._active_slot] = Math.min(
+            1.0,
+            this._mode_ior[this._active_slot] + (painIor ? 0.30 : 0.20)
+          );
+          this._ior_retries += 1;
+          this._destabilizeRecalledLtm(this._active_slot);
+        }
+        if (sensoryEvent) {
+          this._event_cooldown = 0.45;
+          this._event_switches += 1;
+        }
+        this._dwell_timer = 0.0;
+        if (painInterrupt || stnSustained) {
+          this._neg_streak = 0;
+        }
+
+        const ltmKey = this._buildLtmKey(proprio);
+        const ltmBonus = this._queryB5Ltm(ltmKey, this._prev_slot);
+        const progressHyst =
+          dvPotential > 0.001 && !painInterrupt && !courseCorrect && !stnSustained
+            ? 0.18 * (1.0 - this._slot_fatigue[this._active_slot])
+            : 0.0;
+        const qNorm = new Array(this._n_slots);
+        for (let j = 0; j < this._n_slots; j++) {
+          qNorm[j] =
+            (qRaw[j] - qMean) / qScale +
+            ltmBonus[j] -
+            0.72 * this._slot_fatigue[j] -
+            0.60 * this._mode_ior[j] +
+            (j === this._active_slot ? progressHyst : 0.0);
+        }
+
+        let detBest = 0;
+        let top1Q = -1e9;
+        let top2Q = -1e9;
+        for (let j = 0; j < this._n_slots; j++) {
+          const qj = qNorm[j];
+          if (qj > top1Q) {
+            top2Q = top1Q;
+            top1Q = qj;
+            detBest = j;
+          } else if (qj > top2Q) {
+            top2Q = qj;
+          }
+        }
+
+        const dimScale = Math.sqrt(Math.log(12.0) / Math.log(Math.max(4.0, this._n_slots)));
+        const noiseStd = (0.02 + (0.85 - 0.74 * exploitGate) * this._ne) * dimScale;
+        let bestSlot = 0;
+        let bestScore = -1e9;
+        const scoredV2 = [];
+        for (let j = 0; j < this._n_slots; j++) {
+          const sc = qNorm[j] + this._rng.gaussian() * noiseStd;
+          scoredV2.push([sc, j]);
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestSlot = j;
+          }
+        }
+
+        if (bestSlot !== this._active_slot) {
+          this._prev_slot = this._active_slot;
+          this._slot_switches += 1;
+          for (let p = 0; p < this._p; p++) {
+            this._e_ref_b[p] *= 0.20;
+            for (let d = 0; d < this._d_ref; d++) this._e_ref_g[p][d] *= 0.20;
+          }
+        }
+        this._active_slot = bestSlot;
+        this._slot_uses[bestSlot] += 1;
+        this._slot_recent_use[bestSlot] = Math.min(2.0, this._slot_recent_use[bestSlot] + 0.04);
+        this._last_noise_std = noiseStd;
+        this._last_q_margin = Math.max(0.0, top1Q - top2Q);
+        this._last_noise_flipped = bestSlot !== detBest;
+
+        // MOSAIC soft responsibility blending of top-3 mode biases when confident
+        if (this._policy_conf > 0.18 && this._ne < 0.62) {
+          scoredV2.sort((a, b) => b[0] - a[0]);
+          const top3 = scoredV2.slice(0, 3);
+          const beta = 4.0 + 5.0 * this._policy_conf;
+          const mSc = top3[0][0];
+          const ws = top3.map(([sc]) => Math.exp(clamp(beta * (sc - mSc), -10.0, 0.0)));
+          const wSum = ws.reduce((a, b) => a + b, 0.0);
+          const blended = new Array(this._p).fill(0.0);
+          for (let idx = 0; idx < top3.length; idx++) {
+            const wn = ws[idx] / Math.max(wSum, 1e-8);
+            const gj = this._slot_targets[top3[idx][1]];
+            for (let p = 0; p < this._p; p++) blended[p] += wn * gj[p];
+          }
+          this._b_blend = blended.map((v) => clamp(v, -0.92, 0.92));
+        } else {
+          this._b_blend = this._slot_targets[bestSlot].slice();
+        }
+      }
+      return;
+    }
+
     const qNorm = new Array(this._n_slots).fill(0.0);
     if (this._is_v12) {
       const progressHyst =
@@ -1456,11 +2210,8 @@ export class MVPFullOrganism {
       }
     }
 
-    const qSpread = Math.max(0.0, qMax - qMin);
-    this._policy_conf = clamp(qSpread / 0.85, 0.0, 1.0);
     // High policy_conf + low NE -> fast closed-loop steering;
     // High NE (lost/exploring) -> longer ballistic runs to traverse space cleanly!
-    const exploitGate = this._policy_conf * (1.0 - 0.65 * this._ne);
     if (this._is_v12) {
       const targetDwell = 1.12 - 0.98 * exploitGate;
       this._dwell_duration = clamp(targetDwell, 0.13, 1.12);
@@ -1549,10 +2300,16 @@ export class MVPFullOrganism {
     const n = this._b5_buffer.length;
     const start = Math.max(0, n - 56);
     const archivedEp = [];
+    const ltmCandidates = [];
     let burn = 0.0;
 
     for (let idx = n - 1; idx >= start; idx--) {
-      const [phiE, psiE, slotE, tagE, bndE] = this._b5_buffer[idx];
+      const entry = this._b5_buffer[idx];
+      const phiE = entry[0];
+      const psiE = entry[1];
+      const slotE = entry[2];
+      const tagE = entry[3];
+      const bndE = entry[4];
       const eff = targetVal * tagE;
       if (eff < 0.03) break;
 
@@ -1589,11 +2346,49 @@ export class MVPFullOrganism {
             }
           }
         }
+
+        // v2.0: gentle SWR consolidation of winning continuous per-mode B1 reflex trajectory G_m
+        if (this._is_v20) {
+          const psiRefE = entry[5];
+          const gExecE = entry[6];
+          const gPred = this._evalV20ModeBase(slotE, psiRefE);
+          const lrRg = 0.040 * posRpe;
+          const lrRb = 0.010 * posRpe;
+          const gm = this._g_ref[slotE];
+          const bm = this._slot_targets[slotE];
+          for (let p = 0; p < this._p; p++) {
+            const epG = gExecE[p] - gPred[p];
+            const rowGm = gm[p];
+            for (let d = 0; d < this._d_ref; d++) {
+              rowGm[d] = clamp(rowGm[d] + lrRg * epG * psiRefE[d], -1.5, 1.5);
+            }
+            bm[p] = clamp(bm[p] + lrRb * epG, -0.92, 0.92);
+          }
+          if (slotE < 2 * this._p) {
+            const b0 = this._slot_init_targets[slotE];
+            let dr2 = 0.0;
+            for (let p = 0; p < this._p; p++) {
+              const df = bm[p] - b0[p];
+              dr2 += df * df;
+            }
+            const dr = Math.sqrt(dr2);
+            if (dr > 0.30) {
+              const scA = 0.30 / dr;
+              for (let p = 0; p < this._p; p++) {
+                bm[p] = clamp(b0[p] + (bm[p] - b0[p]) * scA, -0.92, 0.92);
+              }
+            }
+          }
+          this._capGRef(slotE);
+        }
       }
 
       this._slot_utility[slotE] = Math.min(1.5, this._slot_utility[slotE] + 0.08 * eff);
       if (archivedEp.length < 16) {
         archivedEp.push([phiE.slice(), psiE.slice(), slotE, Math.min(1.0, eff)]);
+      }
+      if (this._is_v20 && eff > 0.18) {
+        ltmCandidates.push([entry[7], slotE, entry[8], Math.min(1.5, eff), phiE, psiE]);
       }
 
       targetVal *= gammaSwr;
@@ -1603,6 +2398,17 @@ export class MVPFullOrganism {
     if (archivedEp.length > 0) {
       if (this._b5_archive.length >= 8) this._b5_archive.shift();
       this._b5_archive.push(archivedEp);
+    }
+
+    if (this._is_v20 && ltmCandidates.length > 0) {
+      const nc = ltmCandidates.length;
+      const picks = Array.from(
+        new Set([0, Math.floor(nc / 3), Math.floor((2 * nc) / 3), nc - 1])
+      ).sort((a, b) => a - b);
+      for (const pidx of picks) {
+        const [keyC, modeC, prevC, valC, phiC, psiC] = ltmCandidates[pidx];
+        this._storeB5LtmEpisode(keyC, modeC, prevC, valC, phiC, psiC);
+      }
     }
 
     this._plasticity_burn_step += Math.min(burn, 2.0);
@@ -1618,6 +2424,9 @@ export class MVPFullOrganism {
       for (let k = 0; k < this._d_val; k++) this._w_val[k] *= s;
     }
 
+    const maxN1 = this._is_v20 ? 2.8 : 2.4;
+    const maxN2 = this._is_v12 ? 1.90 : 2.4;
+    const maxNnet = this._is_v20 ? 3.0 : 2.6;
     for (let j = 0; j < this._n_slots; j++) {
       let s1 = 0.0;
       let s2 = 0.0;
@@ -1631,20 +2440,19 @@ export class MVPFullOrganism {
         sNet += wn * wn;
       }
       let n1 = Math.sqrt(s1);
-      if (n1 > 2.4) {
-        const s = 2.4 / n1;
+      if (n1 > maxN1) {
+        const s = maxN1 / n1;
         for (let d = 0; d < this._d_phi; d++) this._w_d1[j][d] *= s;
-        n1 = 2.4;
+        n1 = maxN1;
       }
       const n2 = Math.sqrt(s2);
-      const maxN2 = this._is_v12 ? 1.90 : 2.4;
       if (n2 > maxN2) {
         const s = maxN2 / n2;
         for (let d = 0; d < this._d_phi; d++) this._w_d2[j][d] *= s;
       }
       const nNet = Math.sqrt(sNet);
-      if (nNet > 2.6) {
-        const s = 2.6 / nNet;
+      if (nNet > maxNnet) {
+        const s = maxNnet / nNet;
         for (let d = 0; d < this._d_phi; d++) {
           this._w_d1[j][d] *= s;
           this._w_d2[j][d] *= s;

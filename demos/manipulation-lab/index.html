@@ -650,7 +650,7 @@
         </div>
         <h1>Demo 04.3 — Manipulation &amp; Delayed-Gratification Lab</h1>
         <p class="sim-sub">
-          Testing <a href="../../research/reader.html?paper=consultation-01-astra-caching-curriculum">GPT-6.3 Astra's</a> Return Journey &amp; multi-axis relay hypothesis on embodiment-agnostic <code>MVP-Full</code> (<code>v1.1</code> baseline or <code>v1.2</code> motor &amp; plasticity hygiene): <strong>G1</strong> Eat vs. Grab → <strong>G2</strong> Pure Hold → <strong>G3</strong> Stereo Carry → <strong>G4</strong> Single-Trip Drop → <strong>G4.5</strong> Return Journey (<code>4.5A</code> Leave Nest → <code>4.5B</code> Outside Reward → <code>4.5C</code> Fading Bridge) → <strong>G5R</strong> Relaxed <code>2×</code> Relay (<code>0</code> reset, <code>0</code> outside food) → <strong>G6</strong> Marshmallow Gate. Switch <code>v4.3 / v4.2 / v4.1 / v4.0</code> or read <a href="../../research/reader.html?paper=coaching-curriculum-spec">CURRICULUM.md</a>.
+          Testing <a href="../../research/reader.html?paper=consultation-01-astra-caching-curriculum">GPT-6.3 Astra's</a> Return Journey &amp; multi-axis relay hypothesis on embodiment-agnostic <code>MVP-Full</code> (<code>v2.0</code> continuous reflexes + LTM, <code>v1.2</code> hygiene, or <code>v1.1</code> baseline): <strong>G1</strong> Eat vs. Grab → <strong>G2</strong> Pure Hold → <strong>G3</strong> Stereo Carry → <strong>G4</strong> Single-Trip Drop → <strong>G4.5</strong> Return Journey (<code>4.5A</code> Leave Nest → <code>4.5B</code> Outside Reward → <code>4.5C</code> Fading Bridge) → <strong>G5R</strong> Relaxed <code>2×</code> Relay (<code>0</code> reset, <code>0</code> outside food) → <strong>G6</strong> Marshmallow Gate. Switch <code>v4.3 / v4.2 / v4.1 / v4.0</code> or read <a href="../../research/reader.html?paper=coaching-curriculum-spec">CURRICULUM.md</a>.
         </p>
       </div>
 
@@ -664,8 +664,9 @@
           <button type="button" data-speed="60">60×</button>
         </div>
         <select id="org-version-select" class="ctrl-select" aria-label="Organism version">
+          <option value="2.0" selected>Org: v2.0 · Continuous + LTM</option>
           <option value="1.2">Org: v1.2 · Motor Hygiene</option>
-          <option value="1.1" selected>Org: v1.1 · Baseline</option>
+          <option value="1.1">Org: v1.1 · Baseline</option>
         </select>
         <select id="version-select" class="ctrl-select" aria-label="Lab revision">
           <option value="4.3" selected>v4.3 · Return Journey &amp; 2× Relay</option>
@@ -978,7 +979,7 @@
           <!-- Blocks 4 & 5 -->
           <div class="obs-section">
             <div class="obs-head">
-              <span class="obs-title"><span class="dot" style="background:#8b5cf6"></span>Blocks 4 &amp; 5 · 32 Unlabeled Skills &amp; Hygiene</span>
+              <span class="obs-title"><span class="dot" style="background:#8b5cf6"></span><span id="b4-slot-title">Blocks 4 &amp; 5 · 24 Modes &amp; Hygiene</span></span>
               <span id="b5-swr" class="obs-sub">SWR: 0 · Tags: 0</span>
             </div>
             <div class="mini-stats" style="margin-top:0;margin-bottom:4px">
@@ -986,6 +987,12 @@
               <span>Drift: <strong id="val-drift">0.000</strong></span>
               <span>SwHz: <strong id="val-swhz">0.00</strong></span>
               <span>NoiseFlip: <strong id="val-nflip">0.0%</strong></span>
+            </div>
+            <div class="mini-stats" style="margin-top:0;margin-bottom:6px;border-top:1px dashed var(--border);padding-top:4px;">
+              <span>‖G_m‖ B1: <strong id="val-gnorm">0.00</strong></span>
+              <span>B5 LTM: <strong id="val-ltm">0 (0)</strong></span>
+              <span>Latch: <strong id="val-dwell">0.00s</strong></span>
+              <span>IOR: <strong id="val-ior">0</strong></span>
             </div>
             <div id="slot-grid" class="slot-grid"></div>
           </div>
@@ -995,7 +1002,7 @@
 
     <footer class="spec-footer">
       <div>
-        <strong>Zero-Cheat Boundary:</strong> <code>ManipulationLabWorld</code> runs the <strong>untouched <code>MVPFullOrganism v1.1</code></strong> strictly behind <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Verified Python ↔ JS parity &lt; 10<sup>&minus;9</sup> across <code>v4.3 / v4.2 / v4.1 / v4.0</code> via <code>tests/verify_demo04.py</code>.
+        <strong>Zero-Cheat Boundary:</strong> <code>ManipulationLabWorld</code> runs <code>MVPFullOrganism</code> (<code>v2.0</code>, <code>v1.2</code>, or <code>v1.1</code>) strictly behind <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Verified Python ↔ JS parity &lt; 10<sup>&minus;9</sup> via <code>tests/verify_demo04.py</code> &amp; <code>tests/verify_v20.py</code>.
       </div>
       <div class="spec-footer-links">
         <a href="../../research/reader.html?paper=coaching-curriculum-spec">CURRICULUM.md</a>
@@ -1244,7 +1251,7 @@
     let observerVisible = true;
     let currentSeed = 101;
     let currentLabVersion = '4.3';
-    let currentOrgVersion = '1.1';
+    let currentOrgVersion = '2.0';
     let draftSchedule = DEFAULT_SCHEDULE_V43.map((e) => ({ ...e }));
     let activeSchedule = DEFAULT_SCHEDULE_V43.map((e) => ({ ...e }));
     let scheduleDirty = false;
@@ -1262,15 +1269,26 @@
     let wakeTicks = 0;
     let noiseFlips = 0;
 
-    // Build 32 unlabeled skill slots once (untouched MVP-Full v1.1 for P=4)
+    // Dynamic unlabeled mode/skill grid (24 modes for v2.0; 32 skills for v1.2/v1.1)
     const slotGrid = document.getElementById('slot-grid');
-    const slotEls = [];
-    for (let i = 0; i < 32; i++) {
-      const el = document.createElement('div');
-      el.className = 'slot-chip';
-      el.innerHTML = `<span class="slot-id">#${String(i).padStart(2, '0')}</span><span class="slot-u">0.15</span>`;
-      slotGrid.appendChild(el);
-      slotEls.push(el);
+    let slotEls = [];
+    function rebuildSlotGrid(nSlots) {
+      slotGrid.innerHTML = '';
+      slotEls = [];
+      for (let i = 0; i < nSlots; i++) {
+        const el = document.createElement('div');
+        el.className = 'slot-chip';
+        el.innerHTML = `<span class="slot-id">#${String(i).padStart(2, '0')}</span><span class="slot-u">0.15</span>`;
+        slotGrid.appendChild(el);
+        slotEls.push(el);
+      }
+      const titleEl = document.getElementById('b4-slot-title');
+      if (titleEl) {
+        titleEl.textContent =
+          currentOrgVersion === '2.0'
+            ? `Blocks 4 & 5 · ${nSlots} Modes & LTM`
+            : `Blocks 4 & 5 · ${nSlots} Unlabeled Skills & Hygiene`;
+      }
     }
 
     const seqRowsEl = document.getElementById('seq-rows');
@@ -1478,11 +1496,15 @@
 
       syncVersionChrome(currentLabVersion);
       document.getElementById('badge-mvp-org').textContent =
-        currentOrgVersion === '1.2'
-          ? '● MVP-Full v1.2 (Motor & Plasticity Hygiene)'
-          : '● Untouched MVP-Full v1.1 Architecture';
+        currentOrgVersion === '2.0'
+          ? '● MVP-Full v2.0 (Continuous Reflex + LTM)'
+          : (currentOrgVersion === '1.2'
+              ? '● MVP-Full v1.2 (Motor & Plasticity Hygiene)'
+              : '● Untouched MVP-Full v1.1 Architecture');
       document.getElementById('obs-org-pill').textContent =
-        currentOrgVersion === '1.2' ? 'MVP-Full v1.2 (Hygiene)' : 'MVP-Full v1.1 (Untouched)';
+        currentOrgVersion === '2.0'
+          ? 'MVP-Full v2.0 (Continuous)'
+          : (currentOrgVersion === '1.2' ? 'MVP-Full v1.2 (Hygiene)' : 'MVP-Full v1.1 (Untouched)');
 
       world = new ManipulationLabWorld(
         createManipulationLabConfig({ seed, schedule: activeSchedule, lab_version: currentLabVersion }),
@@ -1492,6 +1514,7 @@
         currentOrgVersion,
       );
       blackbox = new BlackBoxAgent(organism);
+      rebuildSlotGrid(organism.inspect().b4.slot_utility.length);
       lastTel = world.telemetry();
       lastSeqSig = '';
       renderSequencerUI();
@@ -2347,7 +2370,11 @@
       document.getElementById('val-drift').textContent = s.b4.max_slot_drift.toFixed(3);
       document.getElementById('val-swhz').textContent = swHz.toFixed(2);
       document.getElementById('val-nflip').textContent = `${nFlipPct.toFixed(1)}%`;
-      for (let i = 0; i < 32; i++) {
+      document.getElementById('val-gnorm').textContent = (s.b1.mean_g_norm || 0).toFixed(2);
+      document.getElementById('val-ltm').textContent = `${s.b5.ltm_len || 0} (${s.b5.ltm_recall_hits || 0})`;
+      document.getElementById('val-dwell').textContent = `${(s.b4.dwell_duration || 0).toFixed(2)}s`;
+      document.getElementById('val-ior').textContent = String(s.b4.ior_retries || 0);
+      for (let i = 0; i < slotEls.length; i++) {
         const el = slotEls[i];
         el.classList.toggle('active', i === s.b4.active_slot);
         el.querySelector('.slot-u').textContent = s.b4.slot_utility[i].toFixed(2);

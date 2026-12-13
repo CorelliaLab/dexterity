@@ -80,8 +80,9 @@ class MVPFullOrganism:
     def __init__(self, config: PortConfig, version: str = "1.0") -> None:
         self.config = config
         self.version: str = version
-        self._is_v12: bool = version == "1.2"
-        self._is_v11: bool = version in ("1.1", "1.2")
+        self._is_v20: bool = version == "2.0"
+        self._is_v12: bool = version in ("1.2", "2.0")
+        self._is_v11: bool = version in ("1.1", "1.2", "2.0")
         self._rng = Mulberry32(config.seed)
 
         self._m = config.num_actuators
@@ -135,12 +136,23 @@ class MVPFullOrganism:
         self._ds: List[float] = [0.0] * self._k
         self._s_initialized: bool = False
 
-        # Pairwise channel contrast indices (up to 12 pairs for arbitrary K)
+        # v2.0 multi-scale working-memory traces (strictly anonymous)
+        self._s_mem_med: List[float] = [0.0] * self._k
+        self._s_mem_slow: List[float] = [0.0] * self._k
+        self._s_delta_mem: List[float] = [0.0] * self._k
+
+        # Pairwise channel contrast indices (v2.0 uses stride-interleaved coverage up to 18)
         self._pairs: List[Tuple[int, int]] = []
-        for i in range(self._k):
-            for j in range(i + 1, self._k):
-                if len(self._pairs) < 12:
-                    self._pairs.append((i, j))
+        if self._is_v20:
+            for stride in range(1, self._k):
+                for i in range(0, self._k - stride):
+                    if len(self._pairs) < 18:
+                        self._pairs.append((i, i + stride))
+        else:
+            for i in range(self._k):
+                for j in range(i + 1, self._k):
+                    if len(self._pairs) < 12:
+                        self._pairs.append((i, j))
 
         # Endogenous CPG oscillators (slow incommensurate sweeping rhythms)
         self._cpg_phase: List[float] = [
@@ -209,16 +221,31 @@ class MVPFullOrganism:
         # ------------------------------------------------------------------
         # THALAMUS + BLOCK 4: Direct e04 + Sparse e07 Expansion, Unlabeled Skills
         # ------------------------------------------------------------------
+        if self._is_v20:
+            if self._p == 1:
+                self._n_slots = 4
+            elif self._p == 2:
+                self._n_slots = 12
+            elif self._p == 3:
+                self._n_slots = 18
+            else:
+                self._n_slots = min(38, 2 * self._p + 4 * max(self._p - 1, 4))
+        elif self._is_v11 and self._p > 2:
+            self._n_slots = min(32, 2 * self._p + 4 * (self._p * (self._p - 1) // 2))
+        else:
+            self._n_slots = max(12, 4 * self._p)
+
         self._d_z: int = (
-            2 * self._k + len(self._pairs) + self._p + 1 + (3 if self._is_v11 else 0)
+            2 * self._k
+            + len(self._pairs)
+            + self._p
+            + 1
+            + (3 if self._is_v11 else 0)
+            + ((3 * self._k + self._n_slots) if self._is_v20 else 0)
         )
         self._d_sparse: int = 48
         self._top_k: int = 10
         self._d_phi: int = self._d_z + self._d_sparse
-        if self._is_v11 and self._p > 2:
-            self._n_slots = min(32, 2 * self._p + 4 * (self._p * (self._p - 1) // 2))
-        else:
-            self._n_slots = max(12, 4 * self._p)
 
         scale = 1.0 / math.sqrt(float(self._d_z + 1))
         self._r_proj: List[List[float]] = [
@@ -229,9 +256,14 @@ class MVPFullOrganism:
         self._phi_prev: List[float] = [0.0] * self._d_phi
         self._phi_sel_prev: List[float] = [0.0] * self._d_phi
 
-        # Pure sensory-level potential critic V(psi_val) (v1.1 adds general pairwise conjunctions s_i*s_j)
+        # Pure sensory-level potential critic V(psi_val)
         self._val_pairs: List[Tuple[int, int]] = []
-        if self._is_v11:
+        if self._is_v20:
+            for stride in range(1, self._k):
+                for i in range(0, self._k - stride):
+                    if len(self._val_pairs) < 36:
+                        self._val_pairs.append((i, i + stride))
+        elif self._is_v11:
             for i in range(self._k):
                 for j in range(i + 1, self._k):
                     if len(self._val_pairs) < 24:
@@ -242,10 +274,11 @@ class MVPFullOrganism:
         self._w_val: List[float] = [0.0] * self._d_val
         self._e_val: List[float] = [0.0] * self._d_val
 
-        # Unlabeled active motor-chord prototypes spanning [-0.95, 0.95]^P
+        # Unlabeled active motor-chord / mode bias seeds spanning [-0.95, 0.95]^P
         self._slot_targets: List[List[float]] = self._init_slot_prototypes()
         self._slot_init_targets: List[List[float]] = [g[:] for g in self._slot_targets]
         self._wtm_target: List[float] = self._slot_targets[0][:]
+        self._b_blend: List[float] = self._slot_targets[0][:]
 
         # D1 Go / D2 No-Go weights + dual-channel AC5 eligibility traces + slot utility
         self._w_d1: List[List[float]] = [
@@ -261,6 +294,40 @@ class MVPFullOrganism:
         self._slot_uses: List[int] = [0] * self._n_slots
         self._slot_recent_use: List[float] = [1.0] * self._n_slots
         self._slot_fatigue: List[float] = [0.0] * self._n_slots
+
+        # v2.0 Pillar 1 (B1 per-mode G_m continuous reflex gain fields + OU tremor),
+        # Pillar 2 (mode recency), Pillar 3 (option latch + IOR retry), Pillar 4 (B5_LTM episodic memory)
+        self._d_ref: int = 2 * self._k + len(self._pairs)
+        self._psi_ref_now: List[float] = [0.0] * self._d_ref
+        self._g_ref: List[List[List[float]]] = (
+            [
+                [[0.0] * self._d_ref for _ in range(self._p)]
+                for _ in range(self._n_slots)
+            ]
+            if self._is_v20
+            else []
+        )
+        self._e_ref_g: List[List[float]] = (
+            [[0.0] * self._d_ref for _ in range(self._p)] if self._is_v20 else []
+        )
+        self._e_ref_b: List[float] = [0.0] * self._p
+        self._ou_xi: List[float] = [0.0] * self._p
+        self._ou_xi_acc: List[float] = [0.0] * self._p
+        self._ou_psi_acc: List[float] = [0.0] * self._d_ref
+        self._ou_acc_n: int = 0
+        self._last_ou_sigma: float = 0.08
+        self._mode_recency: List[float] = [0.0] * self._n_slots
+        self._mode_ior: List[float] = [0.0] * self._n_slots
+        self._prev_slot: int = 0
+        self._neg_streak: int = 0
+        self._event_cooldown: float = 0.0
+        self._ior_retries: int = 0
+        self._event_switches: int = 0
+        self._ltm_capacity: int = 192
+        self._b5_ltm: List[Dict[str, Any]] = []
+        self._ltm_recall_hits: int = 0
+        self._last_ltm_bonus: float = 0.0
+        self._last_ltm_matched_eps: List[Dict[str, Any]] = []
 
         self._active_slot: int = 0
         self._selection_accum: float = 0.0
@@ -279,14 +346,14 @@ class MVPFullOrganism:
         # BLOCK 5: Silent-Tag Episodic Buffer & Awake Reverse SWR Replay
         # ------------------------------------------------------------------
         self._b5_capacity: int = 120
-        # Entries: (phi_copy, psi_val_copy, slot_idx, tag_strength, hard_boundary)
-        self._b5_buffer: List[Tuple[List[float], List[float], int, float, bool]] = []
+        # Entries: (phi_copy, psi_val_copy, slot_idx, tag_strength, hard_boundary[, v20_extra])
+        self._b5_buffer: List[Any] = []
         self._b5_archive: List[List[Tuple[List[float], List[float], int, float]]] = []
         self._swr_bursts: int = 0
         self._last_swr_time: float = -999.0
 
     def _build_psi_val(self) -> List[float]:
-        """Sensory-level potential basis (v1.0 linear; v1.1 adds general pairwise conjunctions)."""
+        """Zero-phase-lag sensory potential basis (v1.0 linear; v1.1+ pairwise conjunctions)."""
         base = [math.tanh(2.4 * self._s_fast[k]) for k in range(self._k)]
         if not self._is_v11:
             return base
@@ -298,7 +365,55 @@ class MVPFullOrganism:
     def _init_slot_prototypes(self) -> List[List[float]]:
         """Embodiment-agnostic balanced motor chord bank in R^P:
         2*P cardinal axes (+0.85/-0.85) plus balanced diagonal/antipodal chords.
+        v2.0 uses a strictly linear O(P) mode bank with full-4-quadrant 2-axis synergies.
         """
+        if self._is_v20:
+            targets_v2: List[List[float]] = []
+            for d in range(self._p):
+                pos = [0.0] * self._p
+                neg = [0.0] * self._p
+                pos[d] = 0.80
+                neg[d] = -0.80
+                targets_v2.append(pos)
+                targets_v2.append(neg)
+            if self._p == 1:
+                while len(targets_v2) < self._n_slots:
+                    targets_v2.append([0.35 if len(targets_v2) % 2 == 0 else -0.35])
+                return targets_v2[: self._n_slots]
+            if self._p == 2:
+                extra_angles = [
+                    math.pi / 6.0,
+                    math.pi / 3.0,
+                    2.0 * math.pi / 3.0,
+                    5.0 * math.pi / 6.0,
+                    -math.pi / 6.0,
+                    -math.pi / 3.0,
+                    -2.0 * math.pi / 3.0,
+                    -5.0 * math.pi / 6.0,
+                ]
+                for ang in extra_angles:
+                    if len(targets_v2) >= self._n_slots:
+                        break
+                    targets_v2.append([0.80 * math.cos(ang), 0.80 * math.sin(ang)])
+                return targets_v2[: self._n_slots]
+            # Pair-outer full-4-quadrant stride-interleaved 2-axis synergies (strictly linear O(P)!)
+            s2 = 0.58
+            pair_list: List[Tuple[int, int]] = []
+            for stride in range(1, self._p):
+                for i in range(0, self._p - stride):
+                    pair_list.append((i, i + stride))
+            for i, j in pair_list:
+                if len(targets_v2) >= self._n_slots:
+                    break
+                for si, sj in ((1.0, 1.0), (-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0)):
+                    if len(targets_v2) >= self._n_slots:
+                        break
+                    vec = [0.0] * self._p
+                    vec[i] = si * s2
+                    vec[j] = sj * s2
+                    targets_v2.append(vec)
+            return targets_v2[: self._n_slots]
+
         targets: List[List[float]] = []
         for d in range(self._p):
             pos = [0.0] * self._p
@@ -347,7 +462,7 @@ class MVPFullOrganism:
         primes = [2, 3, 5, 7, 11, 13, 17, 19]
         idx = 1
         while len(targets) < self._n_slots:
-            vec: List[float] = []
+            vec = []
             for d in range(self._p):
                 base = primes[d % len(primes)]
                 f = 1.0
@@ -396,11 +511,20 @@ class MVPFullOrganism:
             if not self._s_initialized:
                 self._s_fast = sensors[:]
                 self._s_base = sensors[:]
+                if self._is_v20:
+                    self._s_mem_med = sensors[:]
+                    self._s_mem_slow = sensors[:]
                 self._s_initialized = True
             else:
                 a_fast = 1.0 - math.exp(-dt / 0.07)
                 for k in range(self._k):
                     self._s_fast[k] += (sensors[k] - self._s_fast[k]) * a_fast
+                if self._is_v20:
+                    a_med = 1.0 - math.exp(-dt / 2.0)
+                    a_slow = 1.0 - math.exp(-dt / 10.0)
+                    for k in range(self._k):
+                        self._s_mem_med[k] += (self._s_fast[k] - self._s_mem_med[k]) * a_med
+                        self._s_mem_slow[k] += (self._s_fast[k] - self._s_mem_slow[k]) * a_slow
             self._psi_val_now = self._build_psi_val()
             self._v_now = self._predict_value(self._psi_val_now)
             if (self._v_now > 0.10 and self._e_fast < 0.72) or pain > 0.10:
@@ -419,6 +543,20 @@ class MVPFullOrganism:
 
         # 5. Thalamus + Block 4 Feature Expansion & Sensory-Level Potential Critic
         self._pain_ema += (pain - self._pain_ema) * min(1.0, dt / 0.25)
+        if self._is_v20:
+            rec_dec = math.exp(-dt / 3.5)
+            for j in range(self._n_slots):
+                self._mode_recency[j] *= rec_dec
+            self._mode_recency[self._active_slot] += (
+                1.0 - math.exp(-dt / 1.0)
+            ) * (1.0 - self._mode_recency[self._active_slot])
+            ior_dec = math.exp(-dt / 1.8)
+            for j in range(self._n_slots):
+                self._mode_ior[j] *= ior_dec
+            if self._event_cooldown > 0.0:
+                self._event_cooldown = max(0.0, self._event_cooldown - dt)
+            self._psi_ref_now = self._build_reflex_features(proprio)
+
         z_t = self._build_thalamic_state(proprio)
         self._phi_prev = self._phi_now
         self._phi_now = self._build_b4_features(z_t)
@@ -432,12 +570,16 @@ class MVPFullOrganism:
         # 7. Block 3: 4-Rail Neuromodulatory Broadcast (Plastic S / Inv-U / U / W)
         self._step_b3_neuromodulators(dt, pain)
 
-        # 8. Block 4 (5-15 Hz) & Block 5 (Silent Tagging + Awake Reverse SWR Replay)
+        # 8. Block 4 (5-15 Hz / v2.0 Option Latch) & Block 5 (Silent Tagging + SWR + LTM)
         self._step_b4_b5_learning_and_selection(
             dt, proprio, neuropod_credit, pain, hard_boundary
         )
 
-        # 9. Block 1a Actuation Synthesis: Realize B4 WTM Latent Setpoint via W_mot
+        # 8b. v2.0 60 Hz Continuous B1 Reflex Gain-Field Execution + Smooth OU Exploration
+        if self._is_v20:
+            self._step_v20_b1_continuous_reflex(dt)
+
+        # 9. Block 1a Actuation Synthesis: Realize B4/B1 Latent Setpoint via W_mot
         u_out = self._synthesize_actuation(dt)
 
         self._wake_plasticity_accum += self._plasticity_burn_step
@@ -457,6 +599,8 @@ class MVPFullOrganism:
         mean_w1 = 0.0
         mean_w2 = 0.0
         max_drift = 0.0
+        mean_g_norm = 0.0
+        active_g_norm = 0.0
         for j in range(self._n_slots):
             w1_sq = sum(v * v for v in self._w_d1[j])
             w2_sq = sum(v * v for v in self._w_d2[j])
@@ -469,8 +613,20 @@ class MVPFullOrganism:
             dr = math.sqrt(dr_sq)
             if dr > max_drift:
                 max_drift = dr
+            if self._is_v20:
+                gsq = 0.0
+                gm = self._g_ref[j]
+                for p in range(self._p):
+                    for d in range(self._d_ref):
+                        gsq += gm[p][d] * gm[p][d]
+                gn = math.sqrt(gsq)
+                mean_g_norm += gn
+                if j == self._active_slot:
+                    active_g_norm = gn
         mean_w1 /= float(self._n_slots)
         mean_w2 /= float(self._n_slots)
+        if self._is_v20:
+            mean_g_norm /= float(self._n_slots)
         return {
             "version": self.version,
             "tick": self._tick,
@@ -503,6 +659,9 @@ class MVPFullOrganism:
                 "w_mot": [row[:] for row in self._w_mot],
                 "s_fast": self._s_fast[:],
                 "ds": self._ds[:],
+                "mean_g_norm": mean_g_norm,
+                "active_g_norm": active_g_norm,
+                "ou_sigma": self._last_ou_sigma,
             },
             "b2": {
                 "drive": self._drive_now,
@@ -533,11 +692,17 @@ class MVPFullOrganism:
                 "last_noise_std": self._last_noise_std,
                 "last_q_margin": self._last_q_margin,
                 "last_noise_flipped": self._last_noise_flipped,
+                "latch_dwell": self._dwell_duration,
+                "ior_retries": self._ior_retries,
+                "event_switches": self._event_switches,
             },
             "b5": {
                 "buffer_len": len(self._b5_buffer),
                 "archive_len": len(self._b5_archive),
                 "swr_bursts": self._swr_bursts,
+                "ltm_len": len(self._b5_ltm),
+                "ltm_recall_hits": self._ltm_recall_hits,
+                "last_ltm_bonus": self._last_ltm_bonus,
             },
         }
 
@@ -694,6 +859,33 @@ class MVPFullOrganism:
                     1.5, self._slot_utility[slot_idx] + 0.04 * weight
                 )
 
+        if self._is_v20 and self._b5_ltm:
+            # Interleaved NREM consolidation across persistent B5_LTM (anti-catastrophic forgetting)
+            n_ltm = len(self._b5_ltm)
+            step_k = max(1, n_ltm // 12)
+            replayed = 0
+            for idx in range(0, n_ltm, step_k):
+                if replayed >= 12:
+                    break
+                ep = self._b5_ltm[idx]
+                phi_e = ep["phi"]
+                psi_e = ep["psi_val"]
+                mode_e = ep["mode"]
+                w_e = ep["val_gain"]
+                v_est = self._predict_value(psi_e)
+                v_err = _clamp(w_e - v_est, -0.4, 1.0)
+                if v_err > 0.0:
+                    for k in range(self._d_val):
+                        self._w_val[k] += 0.025 * v_err * psi_e[k]
+                    lr_l = 0.032 * v_err
+                    for d in range(self._d_phi):
+                        if phi_e[d] != 0.0:
+                            self._w_d1[mode_e][d] += lr_l * phi_e[d]
+                self._slot_utility[mode_e] = min(
+                    1.5, self._slot_utility[mode_e] + 0.02 * w_e
+                )
+                replayed += 1
+
         # Activity-dependent SHY multiplicative synaptic renormalization (e34)
         shy_frac = _clamp(self._wake_plasticity_accum / 12.0, 0.0, 1.0)
         self._wake_plasticity_accum = 0.0
@@ -709,6 +901,13 @@ class MVPFullOrganism:
                     self._w_d2[j][d] *= shy_d2
                 self._slot_utility[j] *= util_decay
                 self._slot_recent_use[j] *= 0.84
+            if self._is_v20:
+                shy_g = 1.0 - 0.012 * shy_frac
+                for j in range(self._n_slots):
+                    gm = self._g_ref[j]
+                    for p in range(self._p):
+                        for d in range(self._d_ref):
+                            gm[p][d] *= shy_g
         else:
             shy_alpha = 1.0 - 0.035 * shy_frac
             util_decay = 1.0 - 0.08 * shy_frac
@@ -735,6 +934,8 @@ class MVPFullOrganism:
                 self._w_d1[weakest] = [0.0] * self._d_phi
                 self._w_d2[weakest] = [0.0] * self._d_phi
                 self._e_trace[weakest] = [0.0] * self._d_phi
+                if self._is_v20:
+                    self._g_ref[weakest] = [[0.0] * self._d_ref for _ in range(self._p)]
                 best_vec = [0.0] * self._p
                 best_min_d = -1.0
                 for _ in range(12):
@@ -828,6 +1029,13 @@ class MVPFullOrganism:
                     if min_d >= d_sep:
                         self._slot_targets[weak] = vec
                         self._slot_init_targets[weak] = vec[:]
+                        if self._is_v20:
+                            ga = self._g_ref[a]
+                            gb = self._g_ref[b]
+                            self._g_ref[weak] = [
+                                [0.45 * (ga[p][d] + gb[p][d]) for d in range(self._d_ref)]
+                                for p in range(self._p)
+                            ]
                         self._slot_utility[weak] = 0.22
                         self._slot_recent_use[weak] = 0.60
             else:
@@ -918,10 +1126,16 @@ class MVPFullOrganism:
             self._s_fast = sensors[:]
             self._s_prev = sensors[:]
             self._s_base = sensors[:]
+            if self._is_v20:
+                self._s_mem_med = sensors[:]
+                self._s_mem_slow = sensors[:]
+                self._s_delta_mem = [0.0] * self._k
             self._s_initialized = True
 
         a_fast = 1.0 - math.exp(-dt / 0.07)
         a_base = 1.0 - math.exp(-dt / 2.20)
+        a_med = (1.0 - math.exp(-dt / 2.0)) if self._is_v20 else 0.0
+        a_slow = (1.0 - math.exp(-dt / 10.0)) if self._is_v20 else 0.0
         delta_s = [0.0] * self._k
         for k in range(self._k):
             prev = self._s_fast[k]
@@ -929,6 +1143,12 @@ class MVPFullOrganism:
             self._s_base[k] += (self._s_fast[k] - self._s_base[k]) * a_base
             self._ds[k] = math.tanh(8.0 * (self._s_fast[k] - self._s_base[k]))
             delta_s[k] = _clamp((self._s_fast[k] - prev) / max(dt, 1e-3), -3.0, 3.0)
+            if self._is_v20:
+                self._s_mem_med[k] += (self._s_fast[k] - self._s_mem_med[k]) * a_med
+                self._s_mem_slow[k] += (self._s_fast[k] - self._s_mem_slow[k]) * a_slow
+                self._s_delta_mem[k] = math.tanh(
+                    4.0 * (self._s_fast[k] - self._s_mem_med[k])
+                )
         self._s_prev = sensors[:]
 
         u_norm2 = sum(u * u for u in self._u_prev)
@@ -963,6 +1183,230 @@ class MVPFullOrganism:
                 frob += self._w_mot[i][j] * self._w_mot[i][j]
         self._mot_conf = _clamp(math.sqrt(frob) / 0.55, 0.0, 1.0)
 
+    def _build_reflex_features(self, proprio: List[float]) -> List[float]:
+        """v2.0 zero-mean continuous B1 sensory-error feature vector psi_t (strictly embodiment-agnostic)."""
+        psi: List[float] = []
+        for k in range(self._k):
+            psi.append(self._ds[k])
+        for i, j in self._pairs:
+            ai = abs(self._s_fast[i])
+            aj = abs(self._s_fast[j])
+            denom = ai + aj + 0.012
+            contrast = math.tanh(18.0 * (self._s_fast[i] - self._s_fast[j]) / denom)
+            gate_d = ai + aj + 0.02
+            coact = (4.0 * ai * aj) / (gate_d * gate_d)
+            psi.append(contrast * coact)
+        for k in range(self._k):
+            psi.append(self._s_delta_mem[k])
+        n2 = sum(v * v for v in psi)
+        if n2 > 4.0:
+            sc = 2.0 / math.sqrt(n2)
+            psi = [v * sc for v in psi]
+        return psi
+
+    def _eval_v20_mode_base(
+        self, mode_idx: int, psi_ref: List[float], b_override: Optional[List[float]] = None
+    ) -> List[float]:
+        """Evaluate bounded residual B1 reflex g_m(psi) = 0.95*tanh(1.25*b + 0.65*tanh(G_m*psi))."""
+        bm = b_override if b_override is not None else self._slot_targets[mode_idx]
+        gm = self._g_ref[mode_idx]
+        out = [0.0] * self._p
+        for p in range(self._p):
+            ref_raw = 0.0
+            row_m = gm[p]
+            for d in range(self._d_ref):
+                ref_raw += row_m[d] * psi_ref[d]
+            out[p] = 0.95 * math.tanh(1.25 * bm[p] + 0.65 * math.tanh(ref_raw))
+        return out
+
+    def _cap_g_ref(self, mode_idx: int) -> None:
+        """Turrigiano Frobenius norm cap on per-mode B1 gain matrix G_m (||G_m||_F <= 1.15)."""
+        gm = self._g_ref[mode_idx]
+        sq = 0.0
+        for p in range(self._p):
+            row = gm[p]
+            for d in range(self._d_ref):
+                sq += row[d] * row[d]
+        fn = math.sqrt(sq)
+        if fn > 1.15:
+            sc = 1.15 / fn
+            for p in range(self._p):
+                row = gm[p]
+                for d in range(self._d_ref):
+                    row[d] *= sc
+
+    def _v20_reflex_maturity(self, mode_idx: int) -> float:
+        """Return [0, 1] maturity of active mode's continuous B1 reflex G_m for latch gating."""
+        msq = 0.0
+        gm = self._g_ref[mode_idx]
+        for p in range(self._p):
+            rm = gm[p]
+            for d in range(self._d_ref):
+                msq += rm[d] * rm[d]
+        return _clamp(math.sqrt(msq) / 0.85, 0.0, 1.0)
+
+    def _step_v20_b1_continuous_reflex(self, dt: float) -> None:
+        """v2.0 60 Hz continuous B1 reflex execution + smooth Ornstein-Uhlenbeck tremor."""
+        sigma_xi = _clamp(
+            0.025 + 0.18 * self._ne * (1.0 - 0.60 * self._policy_conf), 0.025, 0.22
+        )
+        self._last_ou_sigma = sigma_xi
+        a_ou = math.exp(-dt / 0.20)
+        s_ou = sigma_xi * math.sqrt(max(0.0, 1.0 - a_ou * a_ou))
+        for p in range(self._p):
+            self._ou_xi[p] = a_ou * self._ou_xi[p] + s_ou * self._rng.gaussian()
+
+        g_base = self._eval_v20_mode_base(
+            self._active_slot, self._psi_ref_now, self._b_blend
+        )
+        self._wtm_target = [
+            _clamp(g_base[p] + self._ou_xi[p], -0.95, 0.95) for p in range(self._p)
+        ]
+
+        if self._recoil_timer <= 0.0:
+            for p in range(self._p):
+                self._ou_xi_acc[p] += self._ou_xi[p]
+            for d in range(self._d_ref):
+                self._ou_psi_acc[d] += self._psi_ref_now[d]
+            self._ou_acc_n += 1
+
+    def _build_ltm_key(self, proprio: List[float]) -> List[float]:
+        """Compact L2-normalized key [s_fast, s_mem_med, proprio] for B5_LTM episodic lookup."""
+        vec: List[float] = []
+        for k in range(self._k):
+            vec.append(math.tanh(2.4 * self._s_fast[k]))
+        for k in range(self._k):
+            vec.append(0.75 * math.tanh(2.4 * self._s_mem_med[k]))
+        for p in range(self._p):
+            vec.append(0.45 * math.tanh(1.2 * proprio[p]))
+        norm = math.sqrt(sum(v * v for v in vec))
+        if norm > 1e-6:
+            inv = 1.0 / norm
+            vec = [v * inv for v in vec]
+        return vec
+
+    def _query_b5_ltm(self, key: List[float], prev_mode: int) -> List[float]:
+        """High-precision cosine recall (>0.82) from persistent B5_LTM into B4 mode scores."""
+        bonus = [0.0] * self._n_slots
+        self._last_ltm_matched_eps = []
+        if not self._b5_ltm:
+            self._last_ltm_bonus = 0.0
+            return bonus
+        n_key = len(key)
+        max_b = 0.0
+        matched_eps: List[Dict[str, Any]] = []
+        for ep in self._b5_ltm:
+            ek = ep["key"]
+            dot = 0.0
+            for i in range(n_key):
+                dot += key[i] * ek[i]
+            if dot > 0.84:
+                sim = (dot - 0.84) / 0.16
+                seq_mult = 1.25 if ep["prev_mode"] == prev_mode else 1.0
+                contrib = 0.30 * sim * sim * ep["val_gain"] * ep["strength"] * seq_mult
+                m_id = ep["mode"]
+                if contrib > bonus[m_id]:
+                    bonus[m_id] = contrib
+                if bonus[m_id] > max_b:
+                    max_b = bonus[m_id]
+                if contrib > 0.05:
+                    matched_eps.append(ep)
+        for j in range(self._n_slots):
+            if bonus[j] > 0.32:
+                bonus[j] = 0.32
+        if matched_eps and max_b > 0.05:
+            self._ltm_recall_hits += 1
+            self._last_ltm_matched_eps = matched_eps
+        self._last_ltm_bonus = min(0.32, max_b)
+        return bonus
+
+    def _destabilize_recalled_ltm(self, failed_mode: int) -> None:
+        """Reconsolidation extinction: weaken recalled B5_LTM episodes that triggered active failure."""
+        if not self._last_ltm_matched_eps:
+            return
+        changed = False
+        for ep in self._last_ltm_matched_eps:
+            if ep["mode"] == failed_mode:
+                ep["strength"] *= 0.75
+                changed = True
+        if changed:
+            self._b5_ltm = [ep for ep in self._b5_ltm if ep["strength"] >= 0.12]
+        self._last_ltm_matched_eps = []
+
+    def _reconsolidate_active_ltm(
+        self,
+        active_mode: int,
+        had_credit: bool,
+        step_pain: float,
+        da_act: float,
+        dv_potential: float,
+    ) -> None:
+        """Nader-Pedreira labile reconsolidation: reinforce productive recalls, extinguish stagnant/stale ones."""
+        if not self._last_ltm_matched_eps:
+            return
+        changed = False
+        if had_credit or da_act > 0.14:
+            for ep in self._last_ltm_matched_eps:
+                if ep["mode"] == active_mode:
+                    ep["strength"] = min(1.5, ep["strength"] + 0.03)
+            if had_credit:
+                self._last_ltm_matched_eps = []
+            return
+        stagnated = self._stagnation_time > 1.5 and dv_potential <= 0.001
+        if step_pain > 0.08 or da_act < -0.14 or stagnated:
+            for ep in self._last_ltm_matched_eps:
+                if ep["mode"] == active_mode:
+                    ep["strength"] *= 0.84
+                    changed = True
+            if changed:
+                self._b5_ltm = [ep for ep in self._b5_ltm if ep["strength"] >= 0.12]
+                self._last_ltm_matched_eps = [
+                    ep for ep in self._last_ltm_matched_eps if ep["strength"] >= 0.12
+                ]
+
+    def _store_b5_ltm_episode(
+        self,
+        key: List[float],
+        mode: int,
+        prev_mode: int,
+        val_gain: float,
+        phi: List[float],
+        psi_val: List[float],
+    ) -> None:
+        """Merge or insert a consolidated episodic waypoint into persistent B5_LTM."""
+        n_key = len(key)
+        for ep in self._b5_ltm:
+            if ep["mode"] == mode:
+                ek = ep["key"]
+                dot = 0.0
+                for i in range(n_key):
+                    dot += key[i] * ek[i]
+                if dot > 0.96:
+                    ep["val_gain"] = max(ep["val_gain"], 0.85 * ep["val_gain"] + 0.15 * val_gain)
+                    ep["strength"] = min(1.5, ep["strength"] + 0.12)
+                    ep["prev_mode"] = prev_mode
+                    return
+        if len(self._b5_ltm) >= self._ltm_capacity:
+            weak_idx = 0
+            weak_sc = 1e9
+            for idx, ep in enumerate(self._b5_ltm):
+                sc = ep["strength"] * ep["val_gain"]
+                if sc < weak_sc:
+                    weak_sc = sc
+                    weak_idx = idx
+            self._b5_ltm.pop(weak_idx)
+        self._b5_ltm.append(
+            {
+                "key": key[:],
+                "mode": mode,
+                "prev_mode": prev_mode,
+                "val_gain": _clamp(val_gain, 0.1, 1.5),
+                "strength": 1.0,
+                "phi": phi[:],
+                "psi_val": psi_val[:],
+            }
+        )
+
     def _build_thalamic_state(self, proprio: List[float]) -> List[float]:
         """THAL (e04-e07, e20): precision-gated differentiated state vector z_t."""
         trn_gain = 0.78 + 0.32 * self._ach
@@ -978,7 +1422,6 @@ class MVPFullOrganism:
             denom = ai + aj + 0.012
             contrast = math.tanh(18.0 * (self._s_fast[i] - self._s_fast[j]) / denom)
             if self._is_v11:
-                # Co-activity gate prevents inactive channels from flooding bilateral contrast
                 gate_d = ai + aj + 0.02
                 coact = (4.0 * ai * aj) / (gate_d * gate_d)
                 contrast *= coact
@@ -987,10 +1430,19 @@ class MVPFullOrganism:
             z.append(0.18 * math.tanh(1.2 * proprio[p]))
         z.append(math.tanh(3.0 * self._pain_ema))
         if self._is_v11:
-            # Paper 13 §5.1 embodiment-agnostic interoceptive projection into THAL
             z.append(0.55 * math.tanh(3.0 * (self._h_star - self._e_fast)))
             z.append(0.35 * math.tanh(2.0 * (self._e_slow - 0.5)))
             z.append(0.35 * math.tanh(1.5 * (self._m_scarcity - 1.0)))
+        if self._is_v20:
+            rec_scale = 0.22 / math.sqrt(max(1.0, float(self._n_slots) / 8.0))
+            for k in range(self._k):
+                z.append(0.30 * math.tanh(2.2 * self._s_mem_med[k]) * trn_gain)
+            for k in range(self._k):
+                z.append(0.18 * math.tanh(2.2 * self._s_mem_slow[k]) * trn_gain)
+            for k in range(self._k):
+                z.append(0.38 * self._s_delta_mem[k] * trn_gain)
+            for j in range(self._n_slots):
+                z.append(rec_scale * self._mode_recency[j])
         return z
 
     def _build_b4_features(self, z_t: List[float]) -> List[float]:
@@ -1147,37 +1599,77 @@ class MVPFullOrganism:
         # Decay B5 silent tags continuously (tau_tag ~ 24 s)
         if self._b5_buffer:
             tag_decay = math.exp(-dt / 24.0)
-            kept: List[Tuple[List[float], List[float], int, float, bool]] = []
-            for phi_e, psi_e, slot_e, tag_e, bnd_e in self._b5_buffer:
-                nt = tag_e * tag_decay
-                if nt > 0.03:
-                    kept.append((phi_e, psi_e, slot_e, nt, bnd_e))
+            kept: List[Any] = []
+            if self._is_v20:
+                for entry in self._b5_buffer:
+                    nt = entry[3] * tag_decay
+                    if nt > 0.03:
+                        kept.append(
+                            (
+                                entry[0],
+                                entry[1],
+                                entry[2],
+                                nt,
+                                entry[4],
+                                entry[5],
+                                entry[6],
+                                entry[7],
+                                entry[8],
+                            )
+                        )
+            else:
+                for phi_e, psi_e, slot_e, tag_e, bnd_e in self._b5_buffer:
+                    nt = tag_e * tag_decay
+                    if nt > 0.03:
+                        kept.append((phi_e, psi_e, slot_e, nt, bnd_e))
             self._b5_buffer = kept
 
         # Trigger immediate awake reverse-order SWR replay on verified breakthrough (e17 -> e23)
         if neuropod_credit > 0.02 and (self._time - self._last_swr_time) > 0.20:
             if len(self._b5_buffer) >= self._b5_capacity:
                 self._b5_buffer.pop(0)
-            self._b5_buffer.append(
-                (
-                    self._phi_sel_prev[:],
-                    self._psi_val_sel_prev[:],
-                    self._active_slot,
-                    1.0,
-                    False,
+            if self._is_v20:
+                self._b5_buffer.append(
+                    (
+                        self._phi_sel_prev[:],
+                        self._psi_val_sel_prev[:],
+                        self._active_slot,
+                        1.0,
+                        False,
+                        self._psi_ref_now[:],
+                        self._wtm_target[:],
+                        self._build_ltm_key(proprio),
+                        self._prev_slot,
+                    )
                 )
-            )
+            else:
+                self._b5_buffer.append(
+                    (
+                        self._phi_sel_prev[:],
+                        self._psi_val_sel_prev[:],
+                        self._active_slot,
+                        1.0,
+                        False,
+                    )
+                )
             self._fire_awake_reverse_swr(neuropod_credit)
             self._last_swr_time = self._time
             # Clean hippocampal event boundary: clear short traces, old buffer & tonic slope
             for j in range(self._n_slots):
                 self._e_trace[j] = [0.0] * self._d_phi
             self._e_val = [0.0] * self._d_val
+            if self._is_v20:
+                for p in range(self._p):
+                    self._e_ref_b[p] = 0.0
+                    for d in range(self._d_ref):
+                        self._e_ref_g[p][d] = 0.0
             self._b5_buffer = []
             self._dv_bar = 0.0
 
         self._selection_accum += dt
-        if self._selection_accum < self._selection_dt and not hard_boundary:
+        if self._selection_accum < self._selection_dt and not (
+            hard_boundary and not self._is_v20
+        ):
             return
 
         step_dt = self._selection_accum
@@ -1238,6 +1730,11 @@ class MVPFullOrganism:
         elif not in_refract:
             self._dv_ema += (dv_potential - self._dv_ema) * min(1.0, step_dt / 0.55)
 
+        if self._is_v20 and self._last_ltm_matched_eps:
+            self._reconsolidate_active_ltm(
+                self._active_slot, had_credit, step_pain, da_act, dv_potential
+            )
+
         # 1. Sharp fast eligibility trace (0.14 s) for immediate sensorimotor gradient credit;
         # multi-second episodic credit is handled by B5 SWR.
         decay_e = math.exp(-step_dt / 0.14)
@@ -1255,6 +1752,35 @@ class MVPFullOrganism:
                 for d in range(self._d_phi):
                     tr[d] *= 0.25
 
+        # v2.0 Pillar 1: score-normalized OU-perturbation eligibility trace (per-mode G_m)
+        if self._is_v20:
+            lam_ref = math.exp(-step_dt / 0.20)
+            if self._ou_acc_n > 0 and not in_refract:
+                inv_n = 1.0 / float(self._ou_acc_n)
+                inv_sig = 1.0 / max(0.06, self._last_ou_sigma)
+                z_xi = [
+                    _clamp(self._ou_xi_acc[p] * inv_n * inv_sig, -2.5, 2.5)
+                    for p in range(self._p)
+                ]
+                psi_bar = [self._ou_psi_acc[d] * inv_n for d in range(self._d_ref)]
+                for p in range(self._p):
+                    xp = z_xi[p]
+                    self._e_ref_b[p] = lam_ref * self._e_ref_b[p] + xp
+                    row_em = self._e_ref_g[p]
+                    for d in range(self._d_ref):
+                        row_em[d] = lam_ref * row_em[d] + xp * psi_bar[d]
+            else:
+                for p in range(self._p):
+                    self._e_ref_b[p] *= 0.25
+                    row_em = self._e_ref_g[p]
+                    for d in range(self._d_ref):
+                        row_em[d] *= 0.25
+            for p in range(self._p):
+                self._ou_xi_acc[p] = 0.0
+            for d in range(self._d_ref):
+                self._ou_psi_acc[d] = 0.0
+            self._ou_acc_n = 0
+
         # 2. Caloric incentive critic w_val: calibrated by verified B5 SWR caloric events,
         # with Rescorla-Wagner cue-gated extinction (zero forgetting during barren voids!).
         burn = 0.0
@@ -1268,6 +1794,39 @@ class MVPFullOrganism:
         if not in_refract and abs(da_act) > 0.015:
             consolidation = 1.0 - 0.58 * _clamp(self._swr_bursts / 65.0, 0.0, 1.0)
             lr_act = 0.16 * consolidation * self._ach
+
+            # v2.0 Pillar 1 online 3-factor continuous per-mode B1 reflex gain-field update (G_m)
+            if self._is_v20 and abs(da_act) > 0.02:
+                sign_sc = 1.0 if da_act > 0.0 else 0.35
+                lr_g = 0.045 * self._ach * sign_sc
+                lr_b = 0.010 * consolidation * self._ach * sign_sc
+                act_m = self._active_slot
+                gm = self._g_ref[act_m]
+                bm = self._slot_targets[act_m]
+                for p in range(self._p):
+                    row_gm = gm[p]
+                    row_em = self._e_ref_g[p]
+                    for d in range(self._d_ref):
+                        dgm = lr_g * da_act * row_em[d]
+                        row_gm[d] = _clamp(row_gm[d] * 0.9997 + dgm, -1.5, 1.5)
+                        burn += 0.12 * abs(dgm)
+                cand_b = [
+                    _clamp(bm[p] + lr_b * da_act * self._e_ref_b[p], -0.92, 0.92)
+                    for p in range(self._p)
+                ]
+                if act_m < 2 * self._p:
+                    b0 = self._slot_init_targets[act_m]
+                    dr = math.sqrt(sum((cand_b[p] - b0[p]) ** 2 for p in range(self._p)))
+                    if dr > 0.30:
+                        sc_a = 0.30 / dr
+                        cand_b = [
+                            _clamp(b0[p] + (cand_b[p] - b0[p]) * sc_a, -0.92, 0.92)
+                            for p in range(self._p)
+                        ]
+                for p in range(self._p):
+                    bm[p] = cand_b[p]
+                self._cap_g_ref(act_m)
+
             if da_act > 0.0:
                 for j in range(self._n_slots):
                     tr = self._e_trace[j]
@@ -1291,7 +1850,7 @@ class MVPFullOrganism:
                             self._slot_utility[j] = min(
                                 1.5, self._slot_utility[j] + 0.025 * da_act
                             )
-                if da_act > 0.18:
+                if da_act > 0.18 and not self._is_v20:
                     act_j = self._active_slot
                     g = self._slot_targets[act_j]
                     if self._is_v12:
@@ -1393,15 +1952,30 @@ class MVPFullOrganism:
         if not in_refract:
             if len(self._b5_buffer) >= self._b5_capacity:
                 self._b5_buffer.pop(0)
-            self._b5_buffer.append(
-                (
-                    self._phi_now[:],
-                    self._psi_val_now[:],
-                    self._active_slot,
-                    1.0,
-                    hard_boundary or step_pain > 0.08,
+            if self._is_v20:
+                self._b5_buffer.append(
+                    (
+                        self._phi_now[:],
+                        self._psi_val_now[:],
+                        self._active_slot,
+                        1.0,
+                        hard_boundary or step_pain > 0.08,
+                        self._psi_ref_now[:],
+                        self._wtm_target[:],
+                        self._build_ltm_key(proprio),
+                        self._prev_slot,
+                    )
                 )
-            )
+            else:
+                self._b5_buffer.append(
+                    (
+                        self._phi_now[:],
+                        self._psi_val_now[:],
+                        self._active_slot,
+                        1.0,
+                        hard_boundary or step_pain > 0.08,
+                    )
+                )
 
         # 5. Divisive normalization across motor channels (striatal FSI lateral inhibition)
         q_raw = [0.0] * self._n_slots
@@ -1427,6 +2001,159 @@ class MVPFullOrganism:
             diff = q_raw[j] - q_mean
             q_var += diff * diff
         q_scale = math.sqrt(q_var / float(self._n_slots) + 0.09)
+
+        q_spread = max(0.0, q_max - q_min)
+        self._policy_conf = _clamp(q_spread / 0.85, 0.0, 1.0)
+        exploit_gate = self._policy_conf * (1.0 - 0.65 * self._ne)
+
+        if self._is_v20:
+            # v2.0 Pillar 3: U-shaped dwell — long Levy exploration when lost (0.88s), crisp tracking latched by mature B1 reflex (0.50s)!
+            g_mat = self._v20_reflex_maturity(self._active_slot)
+            target_dwell = (1.0 - exploit_gate) * 0.88 + exploit_gate * (0.16 + 0.34 * g_mat)
+            self._dwell_duration = _clamp(target_dwell, 0.16, 0.92)
+            self._dwell_timer += step_dt
+
+            # Two-tier Pillar 3 interrupt:
+            # 1) Mild suboptimal drift -> clean course re-evaluation (no IOR ban!)
+            # 2) Pain (post-recoil) or 3-tick persistent deterioration -> IOR meta-skill retry + LTM extinction
+            active_loss = (
+                not in_refract
+                and dv_potential < -0.008
+                and da_act < -0.35
+            )
+            if active_loss:
+                self._neg_streak += 1
+            else:
+                self._neg_streak = 0
+
+            max_ev = 0.0
+            for k in range(self._k):
+                av = abs(self._s_delta_mem[k])
+                if av > max_ev:
+                    max_ev = av
+            pain_interrupt = (hard_boundary or step_pain > 0.08) and self._dwell_timer >= 0.14
+            course_correct = (
+                not in_refract
+                and da_act < -0.10
+                and self._dwell_timer >= 0.14
+            )
+            sensory_event = (
+                max_ev > 0.50
+                and self._dwell_timer >= 0.20
+                and self._event_cooldown <= 0.0
+            )
+            stn_sustained = not in_refract and self._neg_streak >= 6
+            need_select = (
+                pain_interrupt
+                or course_correct
+                or sensory_event
+                or stn_sustained
+                or self._dwell_timer >= self._dwell_duration
+            )
+            if need_select:
+                pain_ior = pain_interrupt and self._mode_ior[self._active_slot] < 0.25
+                if pain_ior or stn_sustained:
+                    self._mode_ior[self._active_slot] = min(
+                        1.0,
+                        self._mode_ior[self._active_slot]
+                        + (0.30 if pain_ior else 0.20),
+                    )
+                    self._ior_retries += 1
+                    self._destabilize_recalled_ltm(self._active_slot)
+                if sensory_event:
+                    self._event_cooldown = 0.45
+                    self._event_switches += 1
+                self._dwell_timer = 0.0
+                if pain_interrupt or stn_sustained:
+                    self._neg_streak = 0
+
+                ltm_key = self._build_ltm_key(proprio)
+                ltm_bonus = self._query_b5_ltm(ltm_key, self._prev_slot)
+                progress_hyst = (
+                    0.18 * (1.0 - self._slot_fatigue[self._active_slot])
+                    if (
+                        dv_potential > 0.001
+                        and not pain_interrupt
+                        and not course_correct
+                        and not stn_sustained
+                    )
+                    else 0.0
+                )
+                q_norm = [
+                    (q_raw[j] - q_mean) / q_scale
+                    + ltm_bonus[j]
+                    - 0.72 * self._slot_fatigue[j]
+                    - 0.60 * self._mode_ior[j]
+                    + (progress_hyst if j == self._active_slot else 0.0)
+                    for j in range(self._n_slots)
+                ]
+
+                det_best = 0
+                top1_q = -1e9
+                top2_q = -1e9
+                for j in range(self._n_slots):
+                    qj = q_norm[j]
+                    if qj > top1_q:
+                        top2_q = top1_q
+                        top1_q = qj
+                        det_best = j
+                    elif qj > top2_q:
+                        top2_q = qj
+
+                dim_scale = math.sqrt(
+                    math.log(12.0) / math.log(max(4.0, float(self._n_slots)))
+                )
+                noise_std = (
+                    0.02 + (0.85 - 0.74 * exploit_gate) * self._ne
+                ) * dim_scale
+                best_slot = 0
+                best_score = -1e9
+                scored_v2: List[Tuple[float, int]] = []
+                for j in range(self._n_slots):
+                    sc = q_norm[j] + self._rng.gaussian() * noise_std
+                    scored_v2.append((sc, j))
+                    if sc > best_score:
+                        best_score = sc
+                        best_slot = j
+
+                if best_slot != self._active_slot:
+                    self._prev_slot = self._active_slot
+                    self._slot_switches += 1
+                    for p in range(self._p):
+                        self._e_ref_b[p] *= 0.20
+                        for d in range(self._d_ref):
+                            self._e_ref_g[p][d] *= 0.20
+                self._active_slot = best_slot
+                self._slot_uses[best_slot] += 1
+                self._slot_recent_use[best_slot] = min(
+                    2.0, self._slot_recent_use[best_slot] + 0.04
+                )
+                self._last_noise_std = noise_std
+                self._last_q_margin = max(0.0, top1_q - top2_q)
+                self._last_noise_flipped = best_slot != det_best
+
+                # MOSAIC soft responsibility blending of top-3 mode biases when confident
+                if self._policy_conf > 0.18 and self._ne < 0.62:
+                    scored_v2.sort(key=lambda pair: pair[0], reverse=True)
+                    top3 = scored_v2[:3]
+                    beta = 4.0 + 5.0 * self._policy_conf
+                    m_sc = top3[0][0]
+                    ws = [
+                        math.exp(_clamp(beta * (sc - m_sc), -10.0, 0.0))
+                        for sc, _ in top3
+                    ]
+                    w_sum = sum(ws)
+                    blended = [0.0] * self._p
+                    for weight, (_, slot_j) in zip(ws, top3):
+                        wn = weight / max(w_sum, 1e-8)
+                        gj = self._slot_targets[slot_j]
+                        for p in range(self._p):
+                            blended[p] += wn * gj[p]
+                    self._b_blend = [_clamp(v, -0.92, 0.92) for v in blended]
+                else:
+                    self._b_blend = self._slot_targets[best_slot][:]
+            return
+
         if self._is_v12:
             # Todorov-Jordan progress-gated minimal intervention: continuity only when V is actively rising
             progress_hyst = (
@@ -1446,9 +2173,6 @@ class MVPFullOrganism:
                 for j in range(self._n_slots)
             ]
 
-        q_spread = max(0.0, q_max - q_min)
-        self._policy_conf = _clamp(q_spread / 0.85, 0.0, 1.0)
-        exploit_gate = self._policy_conf * (1.0 - 0.65 * self._ne)
         if self._is_v12:
             target_dwell = 1.12 - 0.98 * exploit_gate
             self._dwell_duration = _clamp(target_dwell, 0.13, 1.12)
@@ -1542,10 +2266,12 @@ class MVPFullOrganism:
         n = len(self._b5_buffer)
         start = max(0, n - 56)
         archived_ep: List[Tuple[List[float], List[float], int, float]] = []
+        ltm_candidates: List[Tuple[List[float], int, int, float, List[float], List[float]]] = []
         burn = 0.0
 
         for idx in range(n - 1, start - 1, -1):
-            phi_e, psi_e, slot_e, tag_e, bnd_e = self._b5_buffer[idx]
+            entry = self._b5_buffer[idx]
+            phi_e, psi_e, slot_e, tag_e, bnd_e = entry[0], entry[1], entry[2], entry[3], entry[4]
             eff = target_val * tag_e
             if eff < 0.03:
                 break
@@ -1576,11 +2302,39 @@ class MVPFullOrganism:
                                 w_d2[d] *= 0.97
                                 burn += abs(da)
 
+                # v2.0: gentle SWR consolidation of winning continuous per-mode B1 reflex trajectory G_m
+                if self._is_v20:
+                    psi_ref_e = entry[5]
+                    g_exec_e = entry[6]
+                    g_pred = self._eval_v20_mode_base(slot_e, psi_ref_e)
+                    lr_rg = 0.040 * pos_rpe
+                    lr_rb = 0.010 * pos_rpe
+                    gm = self._g_ref[slot_e]
+                    bm = self._slot_targets[slot_e]
+                    for p in range(self._p):
+                        ep_g = g_exec_e[p] - g_pred[p]
+                        row_gm = gm[p]
+                        for d in range(self._d_ref):
+                            row_gm[d] = _clamp(row_gm[d] + lr_rg * ep_g * psi_ref_e[d], -1.5, 1.5)
+                        bm[p] = _clamp(bm[p] + lr_rb * ep_g, -0.92, 0.92)
+                    if slot_e < 2 * self._p:
+                        b0 = self._slot_init_targets[slot_e]
+                        dr = math.sqrt(sum((bm[p] - b0[p]) ** 2 for p in range(self._p)))
+                        if dr > 0.30:
+                            sc_a = 0.30 / dr
+                            for p in range(self._p):
+                                bm[p] = _clamp(b0[p] + (bm[p] - b0[p]) * sc_a, -0.92, 0.92)
+                    self._cap_g_ref(slot_e)
+
             self._slot_utility[slot_e] = min(
                 1.5, self._slot_utility[slot_e] + 0.08 * eff
             )
             if len(archived_ep) < 16:
                 archived_ep.append((phi_e[:], psi_e[:], slot_e, min(1.0, eff)))
+            if self._is_v20 and eff > 0.18:
+                ltm_candidates.append(
+                    (entry[7], slot_e, entry[8], min(1.5, eff), phi_e, psi_e)
+                )
 
             target_val *= gamma_swr
             if bnd_e:
@@ -1590,6 +2344,13 @@ class MVPFullOrganism:
             if len(self._b5_archive) >= 8:
                 self._b5_archive.pop(0)
             self._b5_archive.append(archived_ep)
+
+        if self._is_v20 and ltm_candidates:
+            nc = len(ltm_candidates)
+            picks = sorted(set([0, nc // 3, (2 * nc) // 3, nc - 1]))
+            for pidx in picks:
+                key_c, mode_c, prev_c, val_c, phi_c, psi_c = ltm_candidates[pidx]
+                self._store_b5_ltm_episode(key_c, mode_c, prev_c, val_c, phi_c, psi_c)
 
         self._plasticity_burn_step += min(burn, 2.0)
         self._apply_homeostatic_scaling()
@@ -1602,6 +2363,9 @@ class MVPFullOrganism:
             for k in range(self._d_val):
                 self._w_val[k] *= s
 
+        max_n1 = 2.8 if self._is_v20 else 2.4
+        max_n2 = 1.90 if self._is_v12 else 2.4
+        max_nnet = 3.0 if self._is_v20 else 2.6
         for j in range(self._n_slots):
             s1 = 0.0
             s2 = 0.0
@@ -1614,20 +2378,19 @@ class MVPFullOrganism:
                 wn = w1 - w2
                 s_net += wn * wn
             n1 = math.sqrt(s1)
-            if n1 > 2.4:
-                s = 2.4 / n1
+            if n1 > max_n1:
+                s = max_n1 / n1
                 for d in range(self._d_phi):
                     self._w_d1[j][d] *= s
-                n1 = 2.4
+                n1 = max_n1
             n2 = math.sqrt(s2)
-            max_n2 = 1.90 if self._is_v12 else 2.4
             if n2 > max_n2:
                 s = max_n2 / n2
                 for d in range(self._d_phi):
                     self._w_d2[j][d] *= s
             n_net = math.sqrt(s_net)
-            if n_net > 2.6:
-                s = 2.6 / n_net
+            if n_net > max_nnet:
+                s = max_nnet / n_net
                 for d in range(self._d_phi):
                     self._w_d1[j][d] *= s
                     self._w_d2[j][d] *= s
