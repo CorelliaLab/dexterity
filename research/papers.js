@@ -1,11 +1,32 @@
 // ============================================================================
-// CorelliaLab / Dexterity — Shared Research Corpus Manifest & Site Utilities
+// CorelliaLab / Dexterity — Shared Research Corpus Manifest, Lineage Graph &
+// Global ⌘K Full-Text Command Palette (Zero Dependencies · Static GitHub Pages)
 // ============================================================================
 window.DexteritySite = (function () {
   'use strict';
 
   const REPO_BLOB_BASE = 'https://github.com/CorelliaLab/dexterity/blob/main/paper/';
   const REPO_ROOT_BLOB = 'https://github.com/CorelliaLab/dexterity/blob/main/';
+
+  // Resolve repository site root dynamically from this script's own URL (.../research/papers.js -> .../)
+  const SITE_ROOT = (function () {
+    try {
+      const cur = document.currentScript;
+      if (cur && cur.src) {
+        return new URL('../', cur.src).href;
+      }
+    } catch (_) {}
+    return '../';
+  })();
+
+  function resolveSiteUrl(repoRelPath) {
+    const clean = String(repoRelPath || '').replace(/^\.?\//, '');
+    try {
+      return new URL(clean, SITE_ROOT).href;
+    } catch (_) {
+      return '../' + clean;
+    }
+  }
 
   function slugify(text) {
     return String(text || '')
@@ -16,6 +37,237 @@ window.DexteritySite = (function () {
       .replace(/^-+|-+$/g, '');
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Thematic corpus arcs (ordered reading architecture)
+  const ARCS = [
+    {
+      id: 'blueprint',
+      num: 'I',
+      label: 'Biological Blueprint',
+      shortLabel: 'Blueprint (01–05)',
+      range: 'Papers 01–05',
+      color: '#38bdf8',
+      desc: 'From frozen world models to the complete 7+1 block neuro-endocrine-immune-sleep survival chassis (MVP-Full).'
+    },
+    {
+      id: 'audits',
+      num: 'II',
+      label: 'Audits & Boundaries',
+      shortLabel: 'Audits (06–07)',
+      range: 'Papers 06–07',
+      color: '#0ea5e9',
+      desc: 'Non-mutating interrogations of credit windows, workspaces, historical precedents, and the ALife vs. AI divide.'
+    },
+    {
+      id: 'curiosity',
+      num: 'III',
+      label: 'Curiosity & Adaptation',
+      shortLabel: 'Curiosity (08–12)',
+      range: 'Papers 08–12',
+      color: '#f59e0b',
+      desc: 'Five-part cross-disciplinary synthesis spanning Pace-of-Life, free shaping, Dual Control, morphology, and triadic design.'
+    },
+    {
+      id: 'empirical',
+      num: 'IV',
+      label: 'Coaching, Forensics & v2.0',
+      shortLabel: 'Coaching & v2.0 (13–15)',
+      range: 'Papers 13–15',
+      color: '#10b981',
+      desc: 'World-side LIMA coaching curricula (v1.1), 300-day motor hygiene forensics (v1.2), and continuous MOSAIC + LTM scaling to a 7-DoF hand (v2.0).'
+    },
+    {
+      id: 'companions',
+      num: 'V',
+      label: 'Design Notes, Consultations & Specs',
+      shortLabel: 'Notes & Specs (4)',
+      range: 'C01 · N01–N02 · S01',
+      color: '#14b8a6',
+      desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, and implementation-exact specs.'
+    }
+  ];
+
+  // Curated one-click guided reading paths
+  const READING_TRACKS = [
+    {
+      id: 'fast-v2',
+      title: 'Fast Track to MVP-Full v2.0',
+      desc: 'Skip straight from the survival chassis to motor hygiene, continuous reflexes, LTM, and emergent handedness.',
+      slugs: [
+        'immune-autonomic-sleep-mvp',
+        'behavioral-forensics-negative-feedback-motor-hygiene',
+        'design-note-01-future-memory-horizons',
+        'continuous-reflexes-mode-latching-long-range-memory-v2',
+        'design-note-02-emergent-motor-handedness'
+      ]
+    },
+    {
+      id: 'blueprint',
+      title: 'Complete Biological Blueprint',
+      desc: 'Foundational five-paper architecture plus the two structural and ALife-vs.-AI audits.',
+      slugs: [
+        'beyond-frozen-world-models',
+        'systems-biology-atlas',
+        'brain-nuclei-mvp',
+        'endocrine-digestive-mvp',
+        'immune-autonomic-sleep-mvp',
+        'architectural-interrogation',
+        'curiosity-planning-alife-vs-ai'
+      ]
+    },
+    {
+      id: 'curiosity-coaching',
+      title: 'Curiosity & Coaching Curricula',
+      desc: 'Animal science, active learning, LIMA ethics, Astra consultation, and the exact Demo 04.3 coaching protocol.',
+      slugs: [
+        'metabolism-homeostasis-novelty-seeking',
+        'cultivating-curiosity',
+        'engineered-vs-grown-curiosity',
+        'architectures-of-adaptation',
+        'triad-system-architecture-prompt',
+        'coaching-curricula-autopoietic-constructs',
+        'consultation-01-astra-caching-curriculum',
+        'coaching-curriculum-spec'
+      ]
+    },
+    {
+      id: 'forensics-emergence',
+      title: 'Empirical Forensics & Emergent Behavior',
+      desc: '13.5M-tick diagnostics, Montessori vs. Pain P+, cyclical 7-DoF finger gaiting, and spontaneous motor handedness.',
+      slugs: [
+        'consultation-01-astra-caching-curriculum',
+        'behavioral-forensics-negative-feedback-motor-hygiene',
+        'continuous-reflexes-mode-latching-long-range-memory-v2',
+        'design-note-02-emergent-motor-handedness'
+      ]
+    }
+  ];
+
+  // Live interactive demos & architecture diagrams (cross-linked with papers & Evolution Map)
+  const INTERACTIVE_RESOURCES = [
+    {
+      id: 'diagram-conceptual',
+      kind: 'diagram',
+      badge: 'System Map',
+      shortTitle: 'Conceptual Diagram',
+      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v2.0)',
+      repoPath: 'architecture/index.html',
+      version: 'v2.0',
+      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v2.0), circuit soloing, biological homolog inspector, and SVG export.',
+      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2']
+    },
+    {
+      id: 'diagram-math',
+      kind: 'diagram',
+      badge: 'Math Σ',
+      shortTitle: 'Mathematical Diagram',
+      title: 'Interactive Mathematical System Diagram (Exact mvp_full.py Equations)',
+      repoPath: 'architecture/math.html',
+      version: 'v2.0',
+      summary: 'Implementation-exact KaTeX equations for every block (B0A–B5, THAL, MOSAIC G_m, option latch, B5_LTM) synced with the conceptual diagram.',
+      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'behavioral-forensics-negative-feedback-motor-hygiene', 'continuous-reflexes-mode-latching-long-range-memory-v2']
+    },
+    {
+      id: 'demo-01',
+      kind: 'demo',
+      badge: 'Demo 01',
+      shortTitle: 'Demo 01 · Olfactory',
+      title: 'Demo 01 — Blind Olfactory + 2-Wheel Survival Arena',
+      repoPath: 'demos/olfactory-2wheel/index.html',
+      version: 'v1.0',
+      ports: 'M=2, K=2, P=2',
+      summary: 'Foundational blind survival world testing online B1_ACT calibration, olfactory taxis, 3-day fasting reserves (E_s), and sleep SHY renewal.',
+      tags: ['Demo', 'v1.0', 'B1', 'B0A', 'Sleep'],
+      dependsOn: ['immune-autonomic-sleep-mvp']
+    },
+    {
+      id: 'demo-02',
+      kind: 'demo',
+      badge: 'Demo 02',
+      shortTitle: 'Demo 02 · Foraging',
+      title: 'Demo 02 — Foraging, Carrying & 2× Cache Maturation',
+      repoPath: 'demos/foraging-cache/index.html',
+      version: 'v1.0',
+      ports: 'M=4, K=7, P=4',
+      summary: 'Adds jaw grip, eating, and a protected 2× maturation pad behind the same blind interface, exposing multi-effector exploration dilution.',
+      tags: ['Demo', 'v1.0', 'Caching', 'Manipulation'],
+      dependsOn: ['immune-autonomic-sleep-mvp']
+    },
+    {
+      id: 'demo-03',
+      kind: 'demo',
+      badge: 'Demo 03',
+      shortTitle: 'Demo 03 · Coached Cache',
+      title: 'Demo 03 — Coached Caching & Accelerated Seasonal Ecology',
+      repoPath: 'demos/coached-caching/index.html',
+      version: 'v1.1',
+      ports: 'M=4, K=7, P=4',
+      summary: 'Paper 13 world-side coaching curriculum (Anchored Feed Tube, knee-stopped log curve, LIMA zero-pain, Summer/Winter seasons) with v1.1 vs. v1.0 ablation arms.',
+      tags: ['Demo', 'v1.1', 'Curriculum', 'LIMA', 'Seasons'],
+      dependsOn: ['coaching-curricula-autopoietic-constructs']
+    },
+    {
+      id: 'demo-04',
+      kind: 'demo',
+      badge: 'Demo 04.3',
+      shortTitle: 'Demo 04.3 · 2× Relay',
+      title: 'Demo 04.3 — Manipulation, Grade 4.5 Return Journey & 2× Relay Lab',
+      repoPath: 'demos/manipulation-lab/index.html',
+      version: 'v2.0',
+      ports: 'M=4, K=7, P=4',
+      summary: '7-grade manipulation sequencer (G1–G6) with Astra\'s Grade 4.5 Return Journey, relaxed zero-reset 2× relays (G5R), Marshmallow Gate, and v2.0/v1.2/v1.1 switcher.',
+      tags: ['Demo', 'v1.1', 'v1.2', 'v2.0', 'Curriculum', 'Relay', 'G4.5'],
+      dependsOn: ['consultation-01-astra-caching-curriculum', 'coaching-curriculum-spec']
+    },
+    {
+      id: 'demo-forensics',
+      kind: 'demo',
+      badge: 'Observatory',
+      shortTitle: '300-Day Observatory',
+      title: '300-Day Behavioral & Skill Forensics Observatory (13.5M Ticks)',
+      repoPath: 'demos/forensics-observatory/index.html',
+      version: 'v1.2',
+      summary: 'Interactive 6-tab diagnostic workbench inspecting 300-day W_d2 saturation, prototype drift collapse, switching entropy, and v1.1 vs. v1.2 hygiene.',
+      tags: ['Demo', 'Forensics', 'v1.1', 'v1.2', 'Motor Hygiene'],
+      dependsOn: ['behavioral-forensics-negative-feedback-motor-hygiene']
+    },
+    {
+      id: 'demo-05',
+      kind: 'demo',
+      badge: 'Demo 05',
+      shortTitle: 'Demo 05 · Precision Lab',
+      title: 'Demo 05 — Primitive Precision & Motor Fluency Lab (C1/C2/C3)',
+      repoPath: 'demos/precision-lab/index.html',
+      version: 'v2.0',
+      ports: 'M=2, K=4, P=2',
+      summary: 'Diagnostic arena testing C1 Tightrope, C2 Circle Orbit, and C3 Figure-8 across 4 feedback regimes (Montessori, Open R+, Pain P+, Limited Hold) with 2D chord observer.',
+      tags: ['Demo', 'v1.1', 'v1.2', 'v2.0', 'Montessori', 'Handedness', 'Precision'],
+      dependsOn: ['behavioral-forensics-negative-feedback-motor-hygiene', 'continuous-reflexes-mode-latching-long-range-memory-v2']
+    },
+    {
+      id: 'demo-06',
+      kind: 'demo',
+      badge: 'Demo 06',
+      shortTitle: 'Demo 06 · 3-Finger Rig',
+      title: 'Demo 06 — 2D/2.5D 3-Finger Manipulator & Screw-Turning Lab',
+      repoPath: 'demos/tri-finger-rig/index.html',
+      version: 'v2.0',
+      ports: 'M=7, K=14, P=7',
+      summary: 'Zero-cheat 7-DoF 3-finger + ±55° wrist rig with series-elastic contact pads and 6 stacked grades (D1–D6) forcing genuine multi-stroke cyclical finger gaiting.',
+      tags: ['Demo', 'v2.0', '7-DoF', 'Manipulation', 'Finger Gaiting', 'MOSAIC'],
+      dependsOn: ['continuous-reflexes-mode-latching-long-range-memory-v2']
+    }
+  ];
+
   const PAPERS = [
     {
       num: '01',
@@ -23,6 +275,12 @@ window.DexteritySite = (function () {
       file: 'Beyond_Frozen_World_Models.md',
       shortTitle: '01 · Frozen World Models',
       pillar: 'Foundational Position & 4-Timescale Graph',
+      arc: 'blueprint',
+      versions: ['v1.0'],
+      topics: ['Architecture', 'Memory & Replay'],
+      demos: ['diagram-conceptual'],
+      dependsOn: [],
+      orderLatest: 1,
       title: 'Beyond Frozen World Models: Physical Substrates, Impedance-Bounded Memory, and Multi-Timescale Homeostatic Agency',
       summary: 'Diagnoses five structural gaps separating frozen-weight foundation models from living embodied agency, and proposes a 4-timescale nested homeostatic predictive graph grounded in physical reservoir computing, impedance-bounded memory, and falsifiable evaluation.',
       words: 5826,
@@ -49,6 +307,12 @@ window.DexteritySite = (function () {
       file: 'Systems_Biology_Active_Learning_Atlas.md',
       shortTitle: '02 · Systems Biology Atlas',
       pillar: '72-Technique Pool & 10-Tier Living Ladder',
+      arc: 'blueprint',
+      versions: ['v1.0'],
+      topics: ['Architecture'],
+      demos: ['diagram-conceptual'],
+      dependsOn: ['beyond-frozen-world-models'],
+      orderLatest: 2,
       title: 'From Ingredients to Living Recipes: A Systems Biology Atlas of Active Learning, Plasticity, and Credit Assignment',
       summary: 'Catalogs 72 techniques across cybernetics, enactivism, active inference, control theory, ML, modern AI, and robotics; distinguishes active-learner primitives from emergent emotions; maps a 10-tier biological ladder from Virus to Mammal; and synthesizes the 4-stage credit-assignment loop.',
       words: 11212,
@@ -70,6 +334,12 @@ window.DexteritySite = (function () {
       file: 'Brain_Nuclei_System_Architecture_MVP.md',
       shortTitle: '03 · Brain Nuclei & Neural MVP',
       pillar: '72 Mammalian Nuclei & 6-Block Neural MVP',
+      arc: 'blueprint',
+      versions: ['v1.0'],
+      topics: ['Architecture', 'Motor Control', 'Memory & Replay'],
+      demos: ['diagram-conceptual', 'diagram-math'],
+      dependsOn: ['systems-biology-atlas'],
+      orderLatest: 3,
       title: 'Brain Architecture as a Control & Learning System: Complete Nuclei Atlas, Macro Information-Flow Maps, Evolutionary Cross-Reference, and the Irreducible Active-Learning MVP',
       summary: 'Maps 72 major mammalian brain nuclei into 5 canonical closed-loop circuits, cross-references neuroanatomy against evolutionary grand syntheses and the 72 engineering techniques, and distills the 6-block neural active-learning MVP ("Lamprey + Hippocampal-Lite").',
       words: 9062,
@@ -93,6 +363,12 @@ window.DexteritySite = (function () {
       file: 'Endocrine_Digestive_System_Architecture_MVP.md',
       shortTitle: '04 · Endocrine & Metabolic Body',
       pillar: '54 Organs/Hormones & Block 0A Slow Memory',
+      arc: 'blueprint',
+      versions: ['v1.0'],
+      topics: ['Architecture', 'Memory & Replay'],
+      demos: ['diagram-conceptual', 'demo-01'],
+      dependsOn: ['brain-nuclei-mvp'],
+      orderLatest: 4,
       title: 'The Slow-Timescale Body Computer: Endocrine, Digestive, and Metabolic Architecture, Hormonal Memory & Setpoint Dynamics, and the Unified Neuro-Endocrine-Metabolic MVP',
       summary: 'Catalogs 54 endocrine, digestive, and metabolic structures spanning 9 orders of magnitude in time; tests four hypotheses on gland-mass memory, ultradian waves, starvation urgency, and rheostatic setpoint priors; and formalizes Block 0A.',
       words: 6254,
@@ -116,6 +392,12 @@ window.DexteritySite = (function () {
       file: 'Immune_Autonomic_Sleep_Architecture_MVP.md',
       shortTitle: '05 · Immune, Autonomic & Sleep',
       pillar: '42 Maintenance Mechanisms & Full-Organism MVP',
+      arc: 'blueprint',
+      versions: ['v1.0'],
+      topics: ['Architecture', 'Memory & Replay'],
+      demos: ['diagram-conceptual', 'diagram-math', 'demo-01', 'demo-02'],
+      dependsOn: ['endocrine-digestive-mvp'],
+      orderLatest: 5,
       title: 'Self-Maintenance, Risk Sensing, and Offline Renewal: The Immune, Autonomic, and Circadian–Sleep Architecture — Completing the Full-Organism Active-Learning MVP',
       summary: 'Maps 42 immune fault-detection, microglial C1q/C3 pruning, vagal cardiac-risk interoception, and NREM/REM sleep-consolidation mechanisms to defeat lifelong Loss of Plasticity and complete the unified 7+1 Block Full-Organism Architecture (MVP-Full).',
       words: 5590,
@@ -139,6 +421,12 @@ window.DexteritySite = (function () {
       file: 'Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md',
       shortTitle: '06 · Architectural Audit & Precedents',
       pillar: 'Credit Windows, Composition, Workspace & Precedents',
+      arc: 'audits',
+      versions: ['v1.0'],
+      topics: ['Architecture', 'Memory & Replay', 'Motor Control'],
+      demos: ['diagram-conceptual'],
+      dependsOn: ['immune-autonomic-sleep-mvp'],
+      orderLatest: 6,
       title: 'Interrogating the Full-Organism Architecture: Credit Assignment Windows, Behavioral Composition, Emergent Workspaces, Historical Precedents, and Cross-Disciplinary Homologies',
       summary: 'Non-mutating architectural audit of MVP-Full answering five foundational questions: 4-tier credit assignment & event-boundary recording windows, behavioral chunking/vigor/forgetting & resequencing vs. overlaying, emergent Global Workspaces & mid-sequence action cancellation, 10 historical whole-system maps, and homologies across systems biology, Beer\'s VSM, control theory, and OS engineering.',
       words: 7715,
@@ -162,6 +450,12 @@ window.DexteritySite = (function () {
       file: 'Curiosity_Clue_Scaffolding_Planning_ALife_vs_AI.md',
       shortTitle: '07 · Curiosity, Planning & ALife vs. AI',
       pillar: 'Dissipative Curiosity, Clue Scaffolding & Planning Audit',
+      arc: 'audits',
+      versions: ['v1.0', 'v2.0'],
+      topics: ['Curiosity', 'Memory & Replay', 'Architecture'],
+      demos: ['demo-02'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'architectural-interrogation'],
+      orderLatest: 7,
       title: 'Dissipative Curiosity, Clue Scaffolding, and Long-Horizon Planning: Auditing MVP-Full Across the Artificial Life vs. Artificial Intelligence Divide',
       summary: 'Candid audit of MVP-Full across the jagged divide between Artificial Life (autopoietic self-sustaining organisms) and Artificial Intelligence (allopoietic task machines). Grounded in Prigogine dissipative structures, Expected Free Energy, and CorelliaLab/mapping_curiosity, it traces native exploration and B0A rationing while surfacing four concrete gaps: Learning Progress clue-vs-noise filtering, TEM-style relational cognitive maps, bidirectional Mattar–Daw replay, and Bischof-Köhler future-need decoupling.',
       words: 7496,
@@ -185,6 +479,12 @@ window.DexteritySite = (function () {
       file: 'Metabolism_Homeostasis_and_Novelty_Seeking.md',
       shortTitle: '08 · Metabolism & Novelty',
       pillar: 'Pace-of-Life, Coping Styles & 4-Subsystem Agency',
+      arc: 'curiosity',
+      versions: ['v1.1'],
+      topics: ['Curiosity'],
+      demos: ['demo-03'],
+      dependsOn: ['curiosity-planning-alife-vs-ai'],
+      orderLatest: 8,
       title: 'Metabolism, Homeostasis, and the Architecture of Novelty Seeking: A Literature Survey from Animal Science',
       summary: 'Surveys behavioral ecology, comparative ethology, and neuroethology to test whether high metabolic rate drives curiosity. Reconciles Pace-of-Life meta-analyses via Careau Performance vs. Allocation energy-budget models, distinguishes proactive/reactive tempo from neophilia/neophobia direction, and synthesizes a four-subsystem biological architecture of agency gated by a three-regime scarcity switch.',
       words: 1881,
@@ -209,6 +509,12 @@ window.DexteritySite = (function () {
       file: 'Cultivating_Curiosity.md',
       shortTitle: '09 · Cultivating Curiosity',
       pillar: 'Free Shaping, 85% Rule & Curiosity Diagnostics',
+      arc: 'curiosity',
+      versions: ['v1.1'],
+      topics: ['Curiosity', 'Curriculum & LIMA'],
+      demos: ['demo-03'],
+      dependsOn: ['metabolism-homeostasis-novelty-seeking'],
+      orderLatest: 9,
       title: 'Cultivating Curiosity: A Cross-Disciplinary Framework from Animal Training, Education Science, and Neuroethology',
       summary: 'Synthesizes operant animal training (free shaping and behavioral variability reinforcement), developmental psychology (Goldilocks Effect, ZPD, Information-Gap Theory), and Self-Determination Theory into a four-stage curiosity curriculum, an observable diagnostic matrix, and optimal challenge bounds around the 85% Rule—guarding against learned helplessness and compulsive impulsivity.',
       words: 1562,
@@ -233,6 +539,12 @@ window.DexteritySite = (function () {
       file: 'Engineered_vs_Grown_Curiosity.md',
       shortTitle: '10 · Engineered vs. Grown',
       pillar: 'RL, Dual Control, Noisy TVs & Supernormal Stimuli',
+      arc: 'curiosity',
+      versions: ['v1.1'],
+      topics: ['Curiosity'],
+      demos: [],
+      dependsOn: ['cultivating-curiosity'],
+      orderLatest: 10,
       title: 'Engineered vs. Grown Curiosity: Local Minima, Destabilization, and the Limits of Universal Exploration Across Machine Learning, Control Theory, and Animal Science',
       summary: 'Cross-disciplinary survey comparing exploration across RL (Noisy TV traps, detachment/derailment, Learning Progress), adaptive control theory (Feldbaum Dual Control, Rohrs\' counterexample, CBF safe invariant sets), and animal science (No Free Lunch and supernormal stimuli)—dissolving the engineered-vs.-grown binary in favor of engineered safety and learning-progress scaffolds.',
       words: 1683,
@@ -257,6 +569,12 @@ window.DexteritySite = (function () {
       file: 'Architectures_of_Adaptation.md',
       shortTitle: '11 · Architectures of Adaptation',
       pillar: 'Curiosity Workflows, 2×2 Epistemic Matrix & Co-Maturation',
+      arc: 'curiosity',
+      versions: ['v1.1', 'v2.0'],
+      topics: ['Curiosity', 'Architecture'],
+      demos: ['demo-06'],
+      dependsOn: ['engineered-vs-grown-curiosity'],
+      orderLatest: 11,
       title: 'Architectures of Adaptation: Designing Curiosity Policies, Epistemic Regimes, and Morphological Co-Maturation in Artificial and Biological Agents',
       summary: 'Contrasts hardcoded and data-trained curiosity workflows (including active data flywheels and contrastive noise coverage), evaluates deployment regimes where constructed agents and animals cross over, maps adaptive mechanisms onto the 2×2 epistemic matrix highlighting morphological intelligence in unknown knowns, and examines biological co-maturation as a built-in developmental curriculum.',
       words: 2557,
@@ -281,6 +599,12 @@ window.DexteritySite = (function () {
       file: 'Triad_System_Architecture_Prompt.md',
       shortTitle: '12 · Triadic Architecture Prompt',
       pillar: 'Triadic Synthetic Organism Specification Prompt',
+      arc: 'curiosity',
+      versions: ['v1.1'],
+      topics: ['Architecture', 'Curiosity'],
+      demos: [],
+      dependsOn: ['architectures-of-adaptation'],
+      orderLatest: 12,
       title: 'System Architecture Prompt: Designing a Triadic Synthetic Organism for Extreme Open-World Autonomy',
       summary: 'Actionable frontier-agent architecture prompt synthesizing the curiosity and adaptation series into a seven-section technical specification uniting three co-equal pillars: Neocortex & Cerebellum (world modeling & motor fluency), Brainstem & Limbic Core (interoceptive homeostasis, three-regime scarcity gate, and learning-progress curiosity), and Adaptive Morphology (embodied computation & staged childhood maturation).',
       words: 899,
@@ -306,6 +630,12 @@ window.DexteritySite = (function () {
       file: 'Coaching_Curricula_for_Autopoietic_Constructs.md',
       shortTitle: '13 · Coaching Curricula',
       pillar: 'Knee-Stopped Curricula, LIMA Ethics & Seasonal Caching',
+      arc: 'empirical',
+      versions: ['v1.1'],
+      topics: ['Curriculum & LIMA', 'Manipulation'],
+      demos: ['demo-03', 'demo-04'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'cultivating-curiosity', 'triad-system-architecture-prompt'],
+      orderLatest: 13,
       title: 'Coaching Curricula for Autopoietic Constructs: Knee-Stopped Logarithmic Progression, Appendage Scaffolding, Humane Aversive Boundaries, and Seasonal Caching Transfer',
       summary: 'Translates Papers 08–12 into a zero-cheat, world-side coaching curriculum (Curriculum → Classes → Lessons) for embodiment-agnostic MVP-Full organisms. Derives the normalized knee of logarithmic difficulty schedules to keep coaching inside Careau\'s Abundance regime and the 85% Rule; resolves Demo 02 multi-effector dilution via an anchored feed tube (Bernstein / meerkat teaching); audits MVP-Full\'s five nociceptive and pain-free anti-reward circuits under Friedman\'s Humane Hierarchy (LIMA); specifies bridging-treat caching with schedule fading into accelerated seasonal cycles; and lays out a 4-arm falsifiable benchmark.',
       words: 6142,
@@ -328,8 +658,14 @@ window.DexteritySite = (function () {
       num: '14',
       slug: 'behavioral-forensics-negative-feedback-motor-hygiene',
       file: 'Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md',
-      shortTitle: 'Paper 14 · Forensics & v1.2',
+      shortTitle: '14 · Forensics & v1.2',
       pillar: '300-Day Autopsy · Negative Feedback Ethics · Demo 05 · MVP-Full v1.2 Motor Hygiene',
+      arc: 'empirical',
+      versions: ['v1.1', 'v1.2'],
+      topics: ['Forensics', 'Motor Control', 'Curriculum & LIMA'],
+      demos: ['demo-forensics', 'demo-05', 'diagram-math'],
+      dependsOn: ['coaching-curricula-autopoietic-constructs', 'design-note-01-future-memory-horizons'],
+      orderLatest: 17,
       title: 'Behavioral Forensics, Negative Feedback, and Motor Hygiene in MVP-Full: A 300-Day Autopsy of Skill Collapse, Ethical Behavior Reduction, and MVP-Full v1.2',
       summary: 'Tick-level forensic autopsy across 5 × 300-day untouched MVP-Full v1.1 runs (13.5M ticks) uncovering W_d2 ceiling saturation, unconstrained prototype drift collapse, dead lifelong pruning, chronic NE noise overrides, and STN chatter; falsifies aversive P+ punishment in a 4-arm Tightrope Corridor test (Montessori zero-pain fading rails win cleanly); introduces Demo 05 (C1 Tightrope, C2 Circle Orbit, C3 Figure-8) and embodiment-agnostic MVP-Full v1.2 motor & plasticity hygiene verified across Demo 05, Demo 04.3, and 300-day longitudinal runs.',
       words: 6410,
@@ -354,8 +690,14 @@ window.DexteritySite = (function () {
       num: '15',
       slug: 'continuous-reflexes-mode-latching-long-range-memory-v2',
       file: 'Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md',
-      shortTitle: 'Paper 15 · MVP-Full v2.0 & Demo 06',
+      shortTitle: '15 · MVP-Full v2.0 & Demo 06',
       pillar: 'Continuous B1 MOSAIC · THAL Traces · B4 Latch/IOR · B5_LTM Reconsolidation · 7-DoF 3-Finger Rig',
+      arc: 'empirical',
+      versions: ['v2.0'],
+      topics: ['Architecture', 'Motor Control', 'Memory & Replay', 'Manipulation'],
+      demos: ['demo-06', 'demo-05', 'demo-04', 'diagram-conceptual', 'diagram-math'],
+      dependsOn: ['behavioral-forensics-negative-feedback-motor-hygiene', 'design-note-01-future-memory-horizons'],
+      orderLatest: 18,
       title: 'Continuous Reflexes, Event-Segmented Mode Latching, and Long-Range Episodic Memory (MVP-Full v2.0): Scaling Embodied Agency from Wheels to a 3-Finger Manipulator Rig',
       summary: 'Breaks the twin ceilings of O(P²) discrete chord explosion and stateless perceptual aliasing via strictly embodiment-agnostic MVP-Full v2.0: per-mode 60 Hz B1 MOSAIC gain fields with score-normalized OU 3-factor learning, multi-scale THAL traces with zero-phase-lag V(s_fast), U-shaped B4 option latching with two-tier IOR retry, and 192-episode B5_LTM cosine recall with Nader–Pedreira reconsolidation extinction and interleaved NREM replay. Benchmarks v2.0 against v1.2 and v1.1 across Demo 05 (36/36 non-punitive grads, record 171.2 Circle laps & 114.7 Figure-8 loops), Demo 04.3 (2.2–2.3× calmer at 1.85–1.96 Hz), and a new zero-cheat 7-DoF 3-Finger Manipulator & Screw-Turning Rig (Demo 06: 4.7× more D4 resets, 7.5× gentler contact, and 5.0× more multi-stroke screwings / 64.2 cyclical finger gaits in Solo D5).',
       words: 7076,
@@ -389,6 +731,12 @@ window.DexteritySite = (function () {
       repoPath: 'paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md',
       shortTitle: 'Consult 01 · GPT-6.3 Astra',
       pillar: 'External Consultation · Disengagement (Grade 4.5), Burrow Mechanics & Memory Diagnostics',
+      arc: 'companions',
+      versions: ['v1.1'],
+      topics: ['Curriculum & LIMA', 'Memory & Replay', 'Manipulation'],
+      demos: ['demo-04'],
+      dependsOn: ['coaching-curricula-autopoietic-constructs'],
+      orderLatest: 15,
       title: 'External Consultation 01 (GPT-6.3 Astra): Caching Curricula, Grade 4.5 Disengagement, Burrow Mechanics, and Memory Diagnostics',
       summary: 'Verbatim external behavioral consultation from GPT-6.3 Astra reviewing our Demo 04.2 five-grade caching curriculum and post-delivery burrow linger. Identifies Start-Line Reset as a prosthetic skill, proposes Grade 4.5 (Disengagement & moving drop rewards outside the burrow), multi-axis relaxation against 0.75² mastery compounding, controlled Experiments A–F, Grades 6–9 (food preservation, retrieval before famine, Scrub-Jay two-burrow test), and generic leaky sensory traces if memory is eventually added.',
       words: 4311,
@@ -421,6 +769,12 @@ window.DexteritySite = (function () {
       repoPath: 'architecture/FUTURE_MEMORY_NOTES.md',
       shortTitle: 'Note 01 · Future Memory',
       pillar: 'Memory Ladder · Implemented in MVP-Full v2.0 (Traces + Latch + B5_LTM) → Future SR Maps',
+      arc: 'companions',
+      versions: ['v1.2', 'v2.0'],
+      topics: ['Memory & Replay', 'Architecture'],
+      demos: ['demo-04', 'diagram-math'],
+      dependsOn: ['curiosity-planning-alife-vs-ai', 'consultation-01-astra-caching-curriculum'],
+      orderLatest: 16,
       title: 'Design Note 01: Future Memory & Temporal Credit Horizons for MVP-Full',
       summary: 'Engineering playbook mapping what memory MVP-Full v1.1 contained, falsifiable decision gates (Step 0 PASSED on untouched v1.1 in Demo 04.3), and the staged embodiment-agnostic memory ladder—now operationalized in MVP-Full v2.0 (Paper 15: THAL multi-scale traces, B4 U-shaped option latch + IOR retry, and 192-episode B5_LTM with Nader–Pedreira reconsolidation) while charting bidirectional Successor Maps for v2.1/v3.0.',
       words: 2924,
@@ -446,6 +800,12 @@ window.DexteritySite = (function () {
       repoPath: 'architecture/EMERGENT_HANDEDNESS_NOTES.md',
       shortTitle: 'Note 02 · Handedness',
       pillar: 'Emergent Handedness · Concave Rail Subsidy · B4 Symmetry Breaking · Per-Actuator W_mot Hygiene',
+      arc: 'companions',
+      versions: ['v2.0'],
+      topics: ['Forensics', 'Motor Control', 'Curriculum & LIMA'],
+      demos: ['demo-05', 'demo-06'],
+      dependsOn: ['continuous-reflexes-mode-latching-long-range-memory-v2', 'behavioral-forensics-negative-feedback-motor-hygiene'],
+      orderLatest: 19,
       title: 'Design Note 02: Emergent Motor Handedness, Rail-Subsidized Symmetry Breaking, and Bilateral Plasticity in MVP-Full v2.0',
       summary: 'Investigates spontaneous bilateral symmetry breaking ("handedness") observed live in Demo 05 C3 Figure-8 on strictly mirror-symmetric MVP-Full v2.0 agents. Uncovers the concave outer-rail bobsled vs. convex inner-rail K-turn geometric inversion, proves 45–52% L0 handedness across both hands with 75% L0→L4 open-transfer persistence (r=0.55), isolates B4 asymmetric 2-slot crystallization + Montessori rail subsidization (52% vs. 9% in Open R+) + scalar W_mot RLS freezing (halving lobe-time asymmetry when symmetrized) via controlled ablations, contrasts v2.0\'s calm lateralized specialization (0.88 Hz) against v1.2\'s handedness stall, and derives world-side and future v2.1 per-actuator W_mot hygiene levers.',
       words: 4277,
@@ -473,6 +833,12 @@ window.DexteritySite = (function () {
       repoPath: 'CURRICULUM.md',
       shortTitle: 'Spec · Curriculum',
       pillar: 'Implementation-Exact Coaching Spec · Demo 04.3 G4.5 Return Journey, G5R 2× Relay & Exp A–F',
+      arc: 'companions',
+      versions: ['v1.1'],
+      topics: ['Curriculum & LIMA', 'Manipulation'],
+      demos: ['demo-03', 'demo-04'],
+      dependsOn: ['coaching-curricula-autopoietic-constructs', 'consultation-01-astra-caching-curriculum'],
+      orderLatest: 14,
       title: 'CorelliaLab Coaching Curriculum Specification (Demos 01 → 04.3)',
       summary: 'Complete implementation-exact reference for the world-side coaching curriculum: normalized knee-stopped logarithmic curves, anti-overfitting trial mix, full Demo 04.3 7-grade tables (G1–G4, G4.5 Return Journey, G5R Multi-Axis Relaxed 2× Relay, G6 Marshmallow Gate), Option B stereo burrow port, Experiments A–F diagnostics, 75-day benchmark results, Demos 01–04.2 lineage, and runnable Python schedules.',
       words: 5448,
@@ -497,7 +863,13 @@ window.DexteritySite = (function () {
   }
 
   function getDocUrl(doc) {
-    return `../${getDocPath(doc)}`;
+    return resolveSiteUrl(getDocPath(doc));
+  }
+
+  function getReaderUrl(docOrSlug, hash) {
+    const slug = typeof docOrSlug === 'string' ? docOrSlug : docOrSlug.slug;
+    const base = resolveSiteUrl(`research/reader.html?paper=${encodeURIComponent(slug)}`);
+    return hash ? `${base}#${hash.replace(/^#/, '')}` : base;
   }
 
   function getGithubUrl(doc) {
@@ -511,6 +883,18 @@ window.DexteritySite = (function () {
   function getPaperByFile(filename) {
     const clean = String(filename || '').split('/').pop().split('#')[0];
     return ALL_DOCS.find(p => p.file === clean) || null;
+  }
+
+  function getArcById(arcId) {
+    return ARCS.find(a => a.id === arcId) || ARCS[0];
+  }
+
+  function getResourceById(resId) {
+    return INTERACTIVE_RESOURCES.find(r => r.id === resId) || null;
+  }
+
+  function getDownstreamDocs(slug) {
+    return ALL_DOCS.filter(d => Array.isArray(d.dependsOn) && d.dependsOn.includes(slug));
   }
 
   function getTheme() {
@@ -528,6 +912,534 @@ window.DexteritySite = (function () {
     if (btn) btn.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
   }
 
+  // ==========================================================================
+  // Global ⌘K / '/' Full-Text Search & Quick-Jump Command Palette
+  // Auto-initializes across all 12 site pages loading research/papers.js
+  // ==========================================================================
+  let cmdIndexData = null;
+  let cmdIndexPromise = null;
+  let cmdModalEl = null;
+  let cmdInputEl = null;
+  let cmdListEl = null;
+  let cmdStatusEl = null;
+  let cmdScope = 'all';
+  let cmdActiveIdx = 0;
+  let cmdRenderedItems = [];
+  let cmdInitialized = false;
+
+  function loadSearchIndex() {
+    if (cmdIndexData) return Promise.resolve(cmdIndexData);
+    if (cmdIndexPromise) return cmdIndexPromise;
+    const url = resolveSiteUrl('research/search-index.json');
+    cmdIndexPromise = fetch(url)
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        cmdIndexData = data;
+        return data;
+      })
+      .catch(() => null);
+    return cmdIndexPromise;
+  }
+
+  function highlightTerms(text, terms) {
+    let out = escapeHtml(text);
+    for (const term of terms) {
+      if (term.length < 2) continue;
+      const esc = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out.replace(new RegExp(`(${esc})`, 'gi'), '<mark>$1</mark>');
+    }
+    return out;
+  }
+
+  function extractSnippet(body, terms) {
+    if (!body) return '';
+    const lower = body.toLowerCase();
+    let bestPos = -1;
+    for (const t of terms) {
+      const idx = lower.indexOf(t);
+      if (idx !== -1 && (bestPos === -1 || idx < bestPos)) bestPos = idx;
+    }
+    if (bestPos === -1) return body.slice(0, 145) + (body.length > 145 ? '…' : '');
+    const start = Math.max(0, bestPos - 48);
+    const end = Math.min(body.length, bestPos + 115);
+    let snip = body.slice(start, end).trim();
+    if (start > 0) snip = '…' + snip;
+    if (end < body.length) snip = snip + '…';
+    return snip;
+  }
+
+  function buildQuickJumpDefaults() {
+    return [
+      {
+        group: 'Latest & Flagship',
+        badge: 'Design Note 02',
+        badgeCls: 'badge-note',
+        title: 'Emergent Motor Handedness & Bilateral Plasticity (v2.0)',
+        sub: 'Demo 05 Figure-8 concave rail bobsled, K-turns & causal ablations',
+        href: getReaderUrl('design-note-02-emergent-motor-handedness')
+      },
+      {
+        group: 'Latest & Flagship',
+        badge: 'Paper 15',
+        badgeCls: '',
+        title: 'MVP-Full v2.0: Continuous MOSAIC Reflexes, Latch & 7-DoF Hand',
+        sub: 'B1 G_m gain fields, THAL traces, B5_LTM reconsolidation & Demo 06',
+        href: getReaderUrl('continuous-reflexes-mode-latching-long-range-memory-v2')
+      },
+      {
+        group: 'Latest & Flagship',
+        badge: 'Paper 14',
+        badgeCls: '',
+        title: '300-Day Behavioral Forensics & MVP-Full v1.2 Motor Hygiene',
+        sub: '13.5M-tick autopsy, Montessori vs. Pain P+ & Demo 05 Precision Lab',
+        href: getReaderUrl('behavioral-forensics-negative-feedback-motor-hygiene')
+      },
+      {
+        group: 'Latest & Flagship',
+        badge: 'Design Note 01',
+        badgeCls: 'badge-note',
+        title: 'Future Memory & Temporal Credit Horizons for MVP-Full',
+        sub: 'Memory ladder (Tiers 1–3 shipped in v2.0 → Tier 4 Successor Maps)',
+        href: getReaderUrl('design-note-01-future-memory-horizons')
+      },
+      {
+        group: 'Interactive Maps & Labs',
+        badge: 'Corpus Map',
+        badgeCls: 'badge-spec',
+        title: 'Visual Corpus Evolution & Dependency Map',
+        sub: 'Interactive 3-lane subway map linking Papers 01–15, Notes & Demos 01–06',
+        href: resolveSiteUrl('research/?view=map')
+      },
+      {
+        group: 'Interactive Maps & Labs',
+        badge: 'Demo 06',
+        badgeCls: 'badge-demo',
+        title: 'Demo 06 — 3-Finger Manipulator & Screw-Turning Lab (7-DoF)',
+        sub: 'Cyclical finger gaiting · v2.0 vs. v1.2 vs. v1.1',
+        href: resolveSiteUrl('demos/tri-finger-rig/index.html')
+      },
+      {
+        group: 'Interactive Maps & Labs',
+        badge: 'Demo 05',
+        badgeCls: 'badge-demo',
+        title: 'Demo 05 — Primitive Precision & Motor Fluency Lab',
+        sub: 'C1 Tightrope · C2 Circle · C3 Figure-8 · 4 Feedback Regimes',
+        href: resolveSiteUrl('demos/precision-lab/index.html')
+      },
+      {
+        group: 'Interactive Maps & Labs',
+        badge: 'System Map',
+        badgeCls: 'badge-demo',
+        title: 'Conceptual & Mathematical Full-Organism Diagrams (v1.0–v2.0)',
+        sub: '8 color-coded circuits + exact mvp_full.py equations',
+        href: resolveSiteUrl('architecture/index.html')
+      }
+    ];
+  }
+
+  function runCommandSearch(rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    if (!q) {
+      return { items: buildQuickJumpDefaults(), fullTextCount: 0, totalMatches: 0 };
+    }
+
+    const terms = q.split(/\s+/).filter(Boolean);
+    const results = [];
+
+    const allowDoc = (d) => {
+      if (cmdScope === 'all') return true;
+      if (cmdScope === 'papers') return !d.kind;
+      if (cmdScope === 'notes') return d.kind === 'note' || d.kind === 'consultation' || d.kind === 'spec';
+      return false;
+    };
+
+    // 1. Score Documents & Section Headings (instant, zero latency)
+    if (cmdScope !== 'demos' && cmdScope !== 'fulltext') {
+      for (const d of ALL_DOCS) {
+        if (!allowDoc(d)) continue;
+        const badgeLabel = d.badge || `Paper ${d.num}`;
+        const badgeCls = d.kind === 'consultation' ? 'badge-consultation'
+          : d.kind === 'note' ? 'badge-note'
+            : d.kind === 'spec' ? 'badge-spec' : '';
+
+        const titleL = d.title.toLowerCase();
+        const metaL = [badgeLabel, d.shortTitle, d.pillar, d.summary, ...(d.highlights || []), ...(d.versions || []), ...(d.topics || [])].join(' ').toLowerCase();
+
+        let docScore = 0;
+        let allInDoc = true;
+        for (const t of terms) {
+          let hit = 0;
+          if (titleL.includes(t)) hit += 16;
+          if (badgeLabel.toLowerCase().includes(t) || d.shortTitle.toLowerCase().includes(t)) hit += 14;
+          if ((d.highlights || []).some(h => h.toLowerCase().includes(t))) hit += 10;
+          if ((d.versions || []).some(v => v.toLowerCase() === t)) hit += 12;
+          if (metaL.includes(t)) hit += 5;
+          if (hit === 0) allInDoc = false;
+          docScore += hit;
+        }
+        if (allInDoc && docScore > 0) {
+          if (titleL.includes(q)) docScore += 18;
+          results.push({
+            score: docScore + 20,
+            group: d.kind ? 'Design Notes, Consultations & Specs' : 'Monographs & Papers',
+            badge: badgeLabel,
+            badgeCls,
+            title: d.title,
+            sub: d.pillar,
+            href: getReaderUrl(d.slug),
+            terms
+          });
+        }
+
+        // Section heading hits
+        let secHits = 0;
+        for (const sec of d.sections) {
+          const secL = sec.title.toLowerCase();
+          if (terms.every(t => secL.includes(t) || titleL.includes(t)) && terms.some(t => secL.includes(t))) {
+            let sScore = secL.includes(q) ? 26 : 14;
+            if (secHits < 3) {
+              results.push({
+                score: sScore,
+                group: 'Matching Sections',
+                badge: badgeLabel,
+                badgeCls,
+                title: sec.title,
+                sub: d.shortTitle,
+                href: getReaderUrl(d.slug, sec.slug),
+                terms
+              });
+              secHits++;
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Score Interactive Demos & Diagrams
+    if (cmdScope === 'all' || cmdScope === 'demos') {
+      const mapEntry = {
+        id: 'corpus-map',
+        badge: 'Corpus Map',
+        title: 'Visual Corpus Evolution & Dependency Map',
+        summary: 'Interactive 3-lane lineage subway map connecting Papers 01–15, Design Notes 01–02, Consultation 01, and Demos 01–06.',
+        tags: ['map', 'lineage', 'graph', 'evolution', 'subway', 'timeline', 'navigation'],
+        repoPath: 'research/?view=map'
+      };
+      for (const r of [mapEntry, ...INTERACTIVE_RESOURCES]) {
+        const hay = [r.badge, r.shortTitle || '', r.title, r.summary, r.ports || '', ...(r.tags || [])].join(' ').toLowerCase();
+        if (terms.every(t => hay.includes(t))) {
+          let sc = 22;
+          if (r.title.toLowerCase().includes(q) || r.badge.toLowerCase().includes(q)) sc += 18;
+          results.push({
+            score: sc,
+            group: 'Interactive Maps & Live Demos',
+            badge: r.badge,
+            badgeCls: r.id === 'corpus-map' ? 'badge-spec' : 'badge-demo',
+            title: r.title,
+            sub: r.ports ? `${r.ports} · ${r.summary}` : r.summary,
+            href: resolveSiteUrl(r.repoPath),
+            terms
+          });
+        }
+      }
+    }
+
+    // 3. Full-Text Body Search over research/search-index.json
+    let fullTextCount = 0;
+    if (cmdIndexData && (cmdScope === 'all' || cmdScope === 'fulltext' || cmdScope === 'papers' || cmdScope === 'notes')) {
+      const ftHits = [];
+      for (const docRec of cmdIndexData.docs) {
+        const metaDoc = getPaperBySlug(docRec.slug);
+        if (cmdScope === 'papers' && metaDoc.kind) continue;
+        if (cmdScope === 'notes' && !metaDoc.kind) continue;
+        const badgeCls = docRec.kind === 'consultation' ? 'badge-consultation'
+          : docRec.kind === 'note' ? 'badge-note'
+            : docRec.kind === 'spec' ? 'badge-spec' : '';
+
+        let perDoc = 0;
+        for (const ch of docRec.chunks) {
+          const hL = ch.h.toLowerCase();
+          const tL = ch.t.toLowerCase();
+          if (terms.every(t => tL.includes(t) || hL.includes(t))) {
+            let sc = 0;
+            if (tL.includes(q)) sc += 14;
+            if (hL.includes(q)) sc += 16;
+            for (const t of terms) {
+              if (hL.includes(t)) sc += 6;
+              // Count occurrences lightly for relevance
+              const idx = tL.indexOf(t);
+              if (idx !== -1) sc += 4;
+            }
+            fullTextCount++;
+            if (perDoc < (cmdScope === 'fulltext' ? 4 : 2)) {
+              ftHits.push({
+                score: sc,
+                group: 'Full-Text Excerpts',
+                badge: docRec.badge,
+                badgeCls,
+                title: `${docRec.short} — ${ch.h}`,
+                sub: extractSnippet(ch.t, terms),
+                href: getReaderUrl(docRec.slug, ch.id),
+                terms
+              });
+              perDoc++;
+            }
+          }
+        }
+      }
+      ftHits.sort((a, b) => b.score - a.score);
+      results.push(...ftHits.slice(0, cmdScope === 'fulltext' ? 28 : 10));
+    }
+
+    // Deduplicate by href while preserving highest score
+    const seen = new Set();
+    const dedup = [];
+    results.sort((a, b) => b.score - a.score);
+    for (const item of results) {
+      if (seen.has(item.href)) continue;
+      seen.add(item.href);
+      dedup.push(item);
+      if (dedup.length >= 30) break;
+    }
+
+    return { items: dedup, fullTextCount, totalMatches: dedup.length };
+  }
+
+  function renderCommandResults() {
+    if (!cmdListEl || !cmdInputEl) return;
+    const rawQ = cmdInputEl.value;
+    const { items, fullTextCount } = runCommandSearch(rawQ);
+    cmdRenderedItems = items;
+    if (cmdActiveIdx >= items.length) cmdActiveIdx = 0;
+
+    if (!items.length) {
+      cmdListEl.innerHTML = `
+        <div class="cmdk-empty">
+          No matches for "<strong>${escapeHtml(rawQ)}</strong>"${!cmdIndexData ? ' (still loading full-text index…)' : ''}.
+          <div style="margin-top:6px;font-size:0.78rem;color:var(--muted);">Try terms like <code>handedness</code>, <code>W_mot</code>, <code>B5_LTM</code>, <code>G4.5</code>, <code>MOSAIC</code>, <code>SHY</code>, or <code>Demo 06</code>.</div>
+        </div>
+      `;
+    } else {
+      // Preserve logical group order
+      const groups = new Map();
+      items.forEach((it, idx) => {
+        if (!groups.has(it.group)) groups.set(it.group, []);
+        groups.get(it.group).push({ it, idx });
+      });
+
+      let html = '';
+      for (const [grpName, entries] of groups.entries()) {
+        html += `<div class="cmdk-group-label">${escapeHtml(grpName)}</div>`;
+        for (const { it, idx } of entries) {
+          const titleHtml = it.terms ? highlightTerms(it.title, it.terms) : escapeHtml(it.title);
+          const subHtml = it.terms ? highlightTerms(it.sub, it.terms) : escapeHtml(it.sub);
+          html += `
+            <a class="cmdk-item ${idx === cmdActiveIdx ? 'active' : ''}" data-idx="${idx}" href="${it.href}">
+              <span class="paper-num ${it.badgeCls || ''}">${escapeHtml(it.badge)}</span>
+              <span class="cmdk-item-body">
+                <span class="cmdk-item-title">${titleHtml}</span>
+                <span class="cmdk-item-sub">${subHtml}</span>
+              </span>
+              <span class="cmdk-enter-hint">↵</span>
+            </a>
+          `;
+        }
+      }
+      cmdListEl.innerHTML = html;
+
+      cmdListEl.querySelectorAll('.cmdk-item').forEach(el => {
+        el.addEventListener('mouseenter', () => {
+          const i = Number(el.getAttribute('data-idx'));
+          if (!Number.isNaN(i)) {
+            cmdActiveIdx = i;
+            updateCommandActive();
+          }
+        });
+        el.addEventListener('click', () => closeCommandPalette());
+      });
+    }
+
+    if (cmdStatusEl) {
+      const idxBadge = cmdIndexData
+        ? `Full-text index ready (${cmdIndexData.docs.length} docs · 352 sections)`
+        : 'Loading full-text index…';
+      cmdStatusEl.textContent = rawQ.trim()
+        ? `${items.length} shown${fullTextCount > 0 ? ` · ${fullTextCount} full-text section hits` : ''} · ${idxBadge}`
+        : `↑↓ navigate · ↵ open · Esc close · ${idxBadge}`;
+    }
+  }
+
+  function updateCommandActive() {
+    if (!cmdListEl) return;
+    cmdListEl.querySelectorAll('.cmdk-item').forEach(el => {
+      const active = Number(el.getAttribute('data-idx')) === cmdActiveIdx;
+      el.classList.toggle('active', active);
+      if (active) el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  function openCommandPalette(initialQuery) {
+    ensureCommandPalette();
+    if (!cmdModalEl) return;
+    cmdModalEl.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (typeof initialQuery === 'string') cmdInputEl.value = initialQuery;
+    cmdActiveIdx = 0;
+    renderCommandResults();
+    setTimeout(() => {
+      if (cmdInputEl) {
+        cmdInputEl.focus();
+        cmdInputEl.select();
+      }
+    }, 10);
+    loadSearchIndex().then(() => {
+      if (cmdModalEl && cmdModalEl.classList.contains('open')) {
+        renderCommandResults();
+      }
+    });
+  }
+
+  function closeCommandPalette() {
+    if (!cmdModalEl) return;
+    cmdModalEl.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function ensureCommandPalette() {
+    if (cmdModalEl || typeof document === 'undefined' || !document.body) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'cmdk-overlay';
+    wrap.className = 'cmdk-overlay';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-label', 'Search CorelliaLab corpus, sections, and live demos');
+    wrap.innerHTML = `
+      <div class="cmdk-dialog">
+        <div class="cmdk-input-row">
+          <span class="cmdk-search-ico" aria-hidden="true">⌘</span>
+          <input
+            id="cmdk-input"
+            class="cmdk-input"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search 19 docs, 352 sections, symbols (W_mot, B5_LTM, handedness, G4.5) or Demos 01–06…"
+          />
+          <button type="button" class="cmdk-esc" id="cmdk-close">Esc</button>
+        </div>
+        <div class="cmdk-scope-bar" role="tablist" aria-label="Search scope">
+          <button type="button" class="cmdk-scope active" data-scope="all">All</button>
+          <button type="button" class="cmdk-scope" data-scope="papers">Monographs (15)</button>
+          <button type="button" class="cmdk-scope" data-scope="notes">Notes &amp; Specs (4)</button>
+          <button type="button" class="cmdk-scope" data-scope="demos">Demos &amp; Maps (10)</button>
+          <button type="button" class="cmdk-scope" data-scope="fulltext">Full-Text Excerpts</button>
+        </div>
+        <div id="cmdk-list" class="cmdk-list"></div>
+        <div id="cmdk-status" class="cmdk-footer"></div>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+    cmdModalEl = wrap;
+    cmdInputEl = wrap.querySelector('#cmdk-input');
+    cmdListEl = wrap.querySelector('#cmdk-list');
+    cmdStatusEl = wrap.querySelector('#cmdk-status');
+
+    wrap.addEventListener('click', (e) => {
+      if (e.target === wrap) closeCommandPalette();
+    });
+    wrap.querySelector('#cmdk-close').addEventListener('click', closeCommandPalette);
+
+    wrap.querySelectorAll('.cmdk-scope').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cmdScope = btn.getAttribute('data-scope') || 'all';
+        wrap.querySelectorAll('.cmdk-scope').forEach(b => b.classList.toggle('active', b === btn));
+        cmdActiveIdx = 0;
+        renderCommandResults();
+        cmdInputEl.focus();
+      });
+    });
+
+    cmdInputEl.addEventListener('input', () => {
+      cmdActiveIdx = 0;
+      renderCommandResults();
+    });
+
+    cmdInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (cmdRenderedItems.length) {
+          cmdActiveIdx = (cmdActiveIdx + 1) % cmdRenderedItems.length;
+          updateCommandActive();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (cmdRenderedItems.length) {
+          cmdActiveIdx = (cmdActiveIdx - 1 + cmdRenderedItems.length) % cmdRenderedItems.length;
+          updateCommandActive();
+        }
+      } else if (e.key === 'Enter') {
+        if (cmdRenderedItems[cmdActiveIdx]) {
+          e.preventDefault();
+          const href = cmdRenderedItems[cmdActiveIdx].href;
+          closeCommandPalette();
+          window.location.href = href;
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCommandPalette();
+      }
+    });
+  }
+
+  function initGlobalSearch() {
+    if (cmdInitialized || typeof document === 'undefined') return;
+    cmdInitialized = true;
+
+    // Auto-inject compact Search ⌘K button into the top nav bar on every site page
+    const navLinks = document.querySelector('.site-nav .nav-links');
+    if (navLinks && !document.getElementById('nav-cmdk-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'nav-cmdk-btn';
+      btn.type = 'button';
+      btn.className = 'nav-btn nav-search-btn';
+      btn.title = 'Search corpus, sections, symbols, and demos (⌘K or /)';
+      btn.innerHTML = `<span class="nav-search-lbl">Search</span><kbd class="nav-kbd">⌘K</kbd>`;
+      btn.addEventListener('click', () => openCommandPalette());
+      const themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn && themeBtn.parentNode === navLinks) {
+        navLinks.insertBefore(btn, themeBtn);
+      } else {
+        navLinks.appendChild(btn);
+      }
+    }
+
+    // Bind global ⌘K / Ctrl+K / '/' shortcut
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (cmdModalEl && cmdModalEl.classList.contains('open')) closeCommandPalette();
+        else openCommandPalette();
+        return;
+      }
+      if (e.key === 'Escape' && cmdModalEl && cmdModalEl.classList.contains('open')) {
+        e.preventDefault();
+        closeCommandPalette();
+        return;
+      }
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        const isEditable = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+        if (!isEditable) {
+          e.preventDefault();
+          openCommandPalette();
+        }
+      }
+    });
+  }
+
   function initTheme(onChange) {
     const initial = getTheme();
     applyTheme(initial);
@@ -539,21 +1451,35 @@ window.DexteritySite = (function () {
         if (typeof onChange === 'function') onChange(next);
       });
     }
+    initGlobalSearch();
     return initial;
   }
 
   return {
     REPO_BLOB_BASE,
     REPO_ROOT_BLOB,
+    SITE_ROOT,
+    ARCS,
+    READING_TRACKS,
+    INTERACTIVE_RESOURCES,
     PAPERS,
     COMPANION_DOCS,
     ALL_DOCS,
     slugify,
+    escapeHtml,
+    resolveSiteUrl,
     getDocPath,
     getDocUrl,
+    getReaderUrl,
     getGithubUrl,
     getPaperBySlug,
     getPaperByFile,
+    getArcById,
+    getResourceById,
+    getDownstreamDocs,
+    openCommandPalette,
+    closeCommandPalette,
+    loadSearchIndex,
     getTheme,
     applyTheme,
     initTheme

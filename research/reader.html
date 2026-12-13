@@ -34,10 +34,23 @@
     </div>
   </header>
 
-  <!-- Paper Switcher & Reading Controls -->
+  <!-- Compact Document Breadcrumb & Reading Controls -->
   <div class="reader-subbar">
     <div class="reader-subbar-inner">
-      <nav id="paper-tabs" class="paper-tabs" aria-label="Switch research monograph"></nav>
+      <div class="reader-crumb-bar">
+        <a class="nav-btn reader-back-btn" id="link-back-hub" href="./">&larr; Library</a>
+        <a class="nav-btn reader-back-btn" id="link-doc-map" href="./?view=map">Evolution Map</a>
+        <span class="tab-divider" aria-hidden="true"></span>
+        <button id="btn-doc-switcher" type="button" class="reader-doc-pill" title="Browse all 19 corpus documents or press ⌘K">
+          <span id="crumb-badge" class="paper-num">01</span>
+          <span id="crumb-title" class="reader-doc-pill-title">Loading…</span>
+          <span class="reader-doc-pill-chev">&#9662;</span>
+        </button>
+        <div class="reader-step-arrows">
+          <a id="btn-prev-doc" class="nav-btn" href="#" title="Previous document">&larr;</a>
+          <a id="btn-next-doc" class="nav-btn" href="#" title="Next document">&rarr;</a>
+        </div>
+      </div>
       <div class="reader-controls">
         <button id="btn-font" class="nav-btn" type="button" title="Toggle serif / sans-serif reading font">Serif</button>
         <button id="btn-size-down" class="nav-btn" type="button" title="Decrease font size">A−</button>
@@ -50,14 +63,37 @@
 
   <!-- Main Reader Workspace -->
   <main class="reader-layout">
-    <aside class="reader-sidebar" aria-label="Document table of contents">
-      <div class="sidebar-heading">On This Page</div>
-      <ul id="sidebar-toc" class="sidebar-toc">
-        <li style="color:var(--muted);font-size:0.82rem;">Loading sections…</li>
-      </ul>
-      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
-        <a class="btn" href="./" style="justify-content:center;font-size:0.8rem;">&larr; All Papers (TOC)</a>
-        <a class="btn" href="../architecture/" style="justify-content:center;font-size:0.8rem;">Interactive System Diagram &rarr;</a>
+    <aside class="reader-sidebar" aria-label="Document outline and corpus library">
+      <div class="sidebar-mode-tabs" role="tablist" aria-label="Sidebar view">
+        <button id="tab-sb-outline" type="button" class="sidebar-mode-btn active" role="tab" aria-selected="true" data-sb="outline">
+          On This Page
+        </button>
+        <button id="tab-sb-corpus" type="button" class="sidebar-mode-btn" role="tab" aria-selected="false" data-sb="corpus">
+          All Docs (19)
+        </button>
+      </div>
+
+      <div id="sb-pane-outline" class="sb-pane">
+        <ul id="sidebar-toc" class="sidebar-toc">
+          <li style="color:var(--muted);font-size:0.82rem;">Loading sections…</li>
+        </ul>
+      </div>
+
+      <div id="sb-pane-corpus" class="sb-pane" hidden>
+        <input
+          id="sb-corpus-filter"
+          class="wb-rail-input"
+          type="search"
+          placeholder="Filter docs…"
+          aria-label="Filter corpus documents"
+          style="margin-bottom:8px;"
+        />
+        <div id="sb-corpus-list" class="sb-corpus-list"></div>
+      </div>
+
+      <div class="sidebar-footer-links">
+        <a id="sb-link-hub" class="btn" href="./" style="justify-content:center;font-size:0.79rem;">&larr; Library Workbench</a>
+        <a id="sb-link-map" class="btn" href="./?view=map" style="justify-content:center;font-size:0.79rem;">Evolution Map &rarr;</a>
       </div>
     </aside>
 
@@ -90,15 +126,18 @@
 
       const {
         REPO_ROOT_BLOB,
+        ARCS,
         PAPERS,
         COMPANION_DOCS,
         ALL_DOCS,
         slugify,
+        escapeHtml,
         getDocPath,
         getDocUrl,
         getGithubUrl,
         getPaperBySlug,
         getPaperByFile,
+        openCommandPalette,
         initTheme
       } = window.DexteritySite;
 
@@ -145,19 +184,90 @@
         applyTypography();
       });
 
-      // Top document switcher tabs (Papers + divider + Consultations & Design Notes)
-      const tabsEl = document.getElementById('paper-tabs');
-      const tabHtml = (p) => `
-        <a class="paper-tab ${p.slug === paper.slug ? 'active' : ''}" href="./reader.html?paper=${encodeURIComponent(p.slug)}">
-          ${p.shortTitle}
-        </a>
-      `;
-      tabsEl.innerHTML =
-        PAPERS.map(tabHtml).join('') +
-        `<span class="tab-divider" aria-hidden="true"></span>` +
-        COMPANION_DOCS.map(tabHtml).join('');
-      const activeTabEl = tabsEl.querySelector('.paper-tab.active');
-      if (activeTabEl) activeTabEl.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      // Breadcrumb & Prev/Next document controls
+      const badgeClsFor = (p) => p.kind === 'consultation'
+        ? 'badge-consultation'
+        : (p.kind === 'note' ? 'badge-note' : (p.kind === 'spec' ? 'badge-spec' : ''));
+
+      const crumbBadge = document.getElementById('crumb-badge');
+      crumbBadge.className = `paper-num ${badgeClsFor(paper)}`;
+      crumbBadge.textContent = paper.num;
+      document.getElementById('crumb-title').textContent = paper.shortTitle.replace(/^\d+\s*·\s*/, '');
+
+      const hubHref = `./?doc=${encodeURIComponent(paper.slug)}`;
+      const mapHref = `./?view=map&node=${encodeURIComponent(paper.slug)}`;
+      document.getElementById('link-back-hub').href = hubHref;
+      document.getElementById('link-doc-map').href = mapHref;
+      document.getElementById('sb-link-hub').href = hubHref;
+      document.getElementById('sb-link-map').href = mapHref;
+
+      const prevDocNav = docIdx > 0 ? ALL_DOCS[docIdx - 1] : null;
+      const nextDocNav = docIdx < ALL_DOCS.length - 1 ? ALL_DOCS[docIdx + 1] : null;
+      const prevBtnEl = document.getElementById('btn-prev-doc');
+      const nextBtnEl = document.getElementById('btn-next-doc');
+      if (prevDocNav) {
+        prevBtnEl.href = `./reader.html?paper=${encodeURIComponent(prevDocNav.slug)}`;
+        prevBtnEl.title = `Previous: ${prevDocNav.shortTitle}`;
+      } else {
+        prevBtnEl.classList.add('disabled');
+        prevBtnEl.removeAttribute('href');
+      }
+      if (nextDocNav) {
+        nextBtnEl.href = `./reader.html?paper=${encodeURIComponent(nextDocNav.slug)}`;
+        nextBtnEl.title = `Next: ${nextDocNav.shortTitle}`;
+      } else {
+        nextBtnEl.classList.add('disabled');
+        nextBtnEl.removeAttribute('href');
+      }
+
+      // Dual-mode left sidebar: On This Page | All Docs (19)
+      const sbPaneOutline = document.getElementById('sb-pane-outline');
+      const sbPaneCorpus = document.getElementById('sb-pane-corpus');
+      const sbCorpusList = document.getElementById('sb-corpus-list');
+      const sbCorpusFilter = document.getElementById('sb-corpus-filter');
+
+      function setSidebarMode(mode) {
+        const showCorpus = mode === 'corpus';
+        sbPaneOutline.hidden = showCorpus;
+        sbPaneCorpus.hidden = !showCorpus;
+        document.querySelectorAll('.sidebar-mode-btn').forEach(btn => {
+          const act = btn.dataset.sb === mode;
+          btn.classList.toggle('active', act);
+          btn.setAttribute('aria-selected', act ? 'true' : 'false');
+        });
+        if (showCorpus) {
+          const activeLink = sbCorpusList.querySelector('.sb-doc-row.active');
+          if (activeLink) activeLink.scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function renderSidebarCorpus(filterText) {
+        const q = (filterText || '').trim().toLowerCase();
+        let html = '';
+        for (const arc of ARCS) {
+          const docs = ALL_DOCS.filter(d => d.arc === arc.id && (!q || [d.num, d.badge || '', d.shortTitle, d.title, d.pillar].join(' ').toLowerCase().includes(q)));
+          if (!docs.length) continue;
+          html += `
+            <div class="sb-arc-section">
+              <div class="sb-arc-lbl"><span class="wb-arc-dot" style="background:${arc.color}"></span>${escapeHtml(arc.shortLabel)}</div>
+              ${docs.map(d => `
+                <a class="sb-doc-row ${d.slug === paper.slug ? 'active' : ''}" href="./reader.html?paper=${encodeURIComponent(d.slug)}">
+                  <span class="paper-num wb-row-badge ${badgeClsFor(d)}">${escapeHtml(d.num)}</span>
+                  <span class="sb-doc-name">${escapeHtml(d.shortTitle.replace(/^\d+\s*·\s*/, ''))}</span>
+                </a>
+              `).join('')}
+            </div>
+          `;
+        }
+        sbCorpusList.innerHTML = html || `<div style="padding:10px 6px;font-size:0.8rem;color:var(--muted);">No docs matched. Press ⌘K for full-text search.</div>`;
+      }
+
+      renderSidebarCorpus('');
+      document.querySelectorAll('.sidebar-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setSidebarMode(btn.dataset.sb));
+      });
+      sbCorpusFilter.addEventListener('input', () => renderSidebarCorpus(sbCorpusFilter.value));
+      document.getElementById('btn-doc-switcher').addEventListener('click', () => openCommandPalette());
 
       document.getElementById('link-raw').href = docUrl;
       document.getElementById('link-gh').href = ghUrl;
@@ -263,9 +373,11 @@
         for (const wrap of wraps) {
           const src = wrap.getAttribute('data-mermaid-src');
           if (!src) continue;
+          // Mermaid v11 interprets leading "1. " inside quoted node labels as an unsupported Markdown list
+          const safeSrc = src.replace(/(\[\s*"|\(\s*"|\{\s*")(\d+)\.\s+/g, '$1($2) ');
           const id = `mmd-${paper.slug}-${Date.now()}-${idx++}`;
           try {
-            const { svg } = await window.mermaid.render(id, src);
+            const { svg } = await window.mermaid.render(id, safeSrc);
             wrap.innerHTML = svg;
             wrap.onclick = () => {
               modalBody.innerHTML = wrap.innerHTML;
@@ -370,9 +482,22 @@
 
       // Build sticky sidebar TOC & scroll-spy
       function setupTOCAndLinks() {
-        // Wrap tables for clean horizontal scrolling
+        // Wrap tables for clean horizontal scrolling and prevent narrow skyscraper prose columns
         bodyEl.querySelectorAll('table').forEach(tbl => {
           if (tbl.parentElement && tbl.parentElement.classList.contains('table-scroll')) return;
+          const ths = Array.from(tbl.querySelectorAll('thead th'));
+          if (ths.length >= 5) {
+            const rows = Array.from(tbl.querySelectorAll('tbody tr'));
+            ths.forEach((th, colIdx) => {
+              const maxLen = rows.reduce((mx, r) => {
+                const cell = r.children[colIdx];
+                return Math.max(mx, cell ? (cell.textContent || '').trim().length : 0);
+              }, 0);
+              if (maxLen >= 55) {
+                th.style.minWidth = '260px';
+              }
+            });
+          }
           const wrap = document.createElement('div');
           wrap.className = 'table-scroll';
           tbl.parentNode.insertBefore(wrap, tbl);

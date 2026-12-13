@@ -122,10 +122,10 @@ To avoid attributing handedness to the wrong subsystem, we ran four targeted cau
 
 ```mermaid
 flowchart LR
-  C1["1. Primary Driver · B4 Asymmetric 2-Slot Crystallization — Trial-0 SWR stamps first viable pair (#8+#2, #4+#3, or #0+#9)"] --> HAND["Emergent Motor Handedness (45-52% L0 -> 40% L4 Persistence)"]
-  C2["2. Environmental Subsidy · Concave Outer Montessori Rail — zero-pain radial slide bends off-hand lobe free (5.8x L0 boost)"] --> HAND
-  C3["3. Secondary Amplifier · B1_ACT Scalar mot_conf > 0.95 Freeze — 98% RLS damping preserves early CPG wheel-gain skew (2x lobe-time asym)"] --> HAND
-  C4["4. v2.0 Stabilizer · Low NoiseFlip (8.7%) + 0.50s Latch + B5_LTM — turns 1-handed pair into calm 0.88 Hz gait (vs. v1.2 stall)"] --> HAND
+  C1["Layer 1 · Primary Driver<br/>B4 Asymmetric 2-Slot Crystallization — Trial-0 SWR stamps first viable pair (#8+#2, #4+#3, or #0+#9)"] --> HAND["Emergent Motor Handedness<br/>(45-52% L0 -> 40% L4 Persistence)"]
+  C2["Layer 2 · Environmental Subsidy<br/>Concave Outer Montessori Rail — zero-pain radial slide bends off-hand lobe free (5.8x L0 boost)"] --> HAND
+  C3["Layer 3 · Secondary Amplifier<br/>B1_ACT Scalar mot_conf > 0.95 Freeze — 98% RLS damping preserves early CPG wheel-gain skew (2x lobe-time asym)"] --> HAND
+  C4["Layer 4 · v2.0 Stabilizer<br/>Low NoiseFlip (8.7%) + 0.50s Latch + B5_LTM — turns 1-handed pair into calm 0.88 Hz gait (vs. v1.2 stall)"] --> HAND
 
   style HAND fill:#1e293b,stroke:#a855f7,color:#f8fafc
 ```

@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Research Table of Contents — V. Simmons with Gemini | CorelliaLab Dexterity</title>
-  <meta name="description" content="Complete table of contents, section index, interactive reader, and color-coded full-organism system diagram for the CorelliaLab Dexterity continual learning research corpus by V. Simmons with Gemini." />
+  <title>Research Corpus Workbench &amp; Evolution Map — V. Simmons with Gemini | CorelliaLab Dexterity</title>
+  <meta name="description" content="Zero-scroll split-pane research workbench, interactive 3-lane corpus evolution map, and global full-text search across all 15 CorelliaLab Dexterity monographs, design notes, consultations, specs, and 9 live demos." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./site.css" />
 </head>
-<body>
+<body class="workbench-page">
   <!-- Shared Top Navigation -->
   <header class="site-nav">
     <div class="site-nav-inner">
@@ -22,7 +22,7 @@
         <span class="brand-sub">CorelliaLab · Research Corpus</span>
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
-        <a class="nav-link active" href="./">Research TOC</a>
+        <a class="nav-link active" href="./">Research Hub</a>
         <a class="nav-link" href="../architecture/">System Diagram</a>
         <a class="nav-link" href="../demos/">Demos</a>
         <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
@@ -31,93 +31,109 @@
     </div>
   </header>
 
-  <main class="toc-container">
-    <!-- Hero Header -->
-    <section class="hero-header">
-      <div class="hero-kicker">V. Simmons with Gemini · CorelliaLab · Continual Embodied Agency Research Archive</div>
-      <h1 class="hero-title">Research Table of Contents</h1>
-      <p class="hero-lead">
-        A fifteen-paper synthesis tracing how living organisms update their own systems online across nine orders of magnitude in time—combining systems biology, mammalian brain nuclei, endocrine–digestive slow memory, immune–autonomic–sleep renewal, architectural and ALife-vs.-AI audits, a five-part curiosity &amp; adaptation series, a world-side coaching curriculum grounded in knee-stopped logarithmic progression and LIMA ethics, a 300-day motor-hygiene forensics audit (<code>MVP-Full v1.2</code>), and continuous sensor-to-motor reflexes, event-segmented option latching, and long-range episodic memory scaling from wheels to a 7-DoF 3-finger screw-turning rig (<code>MVP-Full v2.0</code>).
-      </p>
-      <div class="corpus-stats" id="corpus-stats"></div>
-    </section>
-
-    <!-- Featured Interactive Architecture Diagram -->
-    <section class="featured-diagram" aria-labelledby="featured-diagram-heading">
-      <div class="featured-top">
-        <div>
-          <div class="featured-label">Interactive Reference Map · 8 Color-Coded Circuits</div>
-          <h2 id="featured-diagram-heading">Full-Organism Continual Learning Architecture (General MVP-Full)</h2>
-          <p>
-            Explore all 7 core blocks plus the optional asynchronous cortex in one embodiment-agnostic interactive diagram. Solo or overlay individual circuits, inspect biological homologs and control rules, or export a standalone SVG.
-          </p>
+  <main class="wb-shell">
+    <!-- Compact Masthead & View Switcher -->
+    <section class="wb-masthead" aria-label="Research corpus controls">
+      <div class="wb-masthead-left">
+        <div class="wb-title-row">
+          <h1 class="wb-title">Research Corpus</h1>
+          <span id="wb-stats" class="wb-stats-inline"></span>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <a class="btn btn-primary" href="../architecture/">Open Interactive Diagram &rarr;</a>
-          <a class="btn" href="../architecture/math.html">Mathematical Diagram (&Sigma;) &rarr;</a>
-          <a class="btn" href="../demos/tri-finger-rig/">Demo 06: 3-Finger Rig &rarr;</a>
-          <a class="btn" href="../demos/forensics-observatory/">300-Day Forensics Observatory &rarr;</a>
-          <a class="btn" href="../architecture/full_organism_architecture.xml" target="_blank" rel="noopener">Agent Spec (.xml)</a>
+        <p class="wb-subtitle">
+          Continual embodied agency across nine orders of magnitude in time — browse all 19 monographs, design notes &amp; specs without scrolling, trace dependencies on the Evolution Map, or press <kbd class="inline-kbd">/</kbd> to search all <span id="wb-subtitle-words">~98k</span> words.
+        </p>
+      </div>
+
+      <div class="wb-masthead-right">
+        <div class="wb-view-switch" role="tablist" aria-label="Corpus view mode">
+          <button id="btn-view-library" type="button" class="wb-view-btn active" role="tab" aria-selected="true" data-view="library">
+            Library Workbench
+          </button>
+          <button id="btn-view-map" type="button" class="wb-view-btn" role="tab" aria-selected="false" data-view="map">
+            Evolution Map
+          </button>
+        </div>
+
+        <div class="wb-tracks-wrap">
+          <button id="btn-tracks" type="button" class="nav-btn" aria-expanded="false" aria-haspopup="true">
+            Reading Tracks &#9662;
+          </button>
+          <div id="tracks-menu" class="wb-popover" role="menu" aria-label="Curated reading tracks"></div>
+        </div>
+
+        <button id="btn-wb-search" type="button" class="nav-btn wb-search-trigger">
+          <span>Full-Text Search</span>
+          <kbd class="nav-kbd">⌘K</kbd>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 1: SPLIT-PANE RESEARCH WORKBENCH                            -->
+    <!-- ================================================================ -->
+    <section id="view-library" class="wb-view-pane active" aria-label="Split-pane research library">
+      <!-- Compact Faceted Filter & Sort Bar -->
+      <div class="wb-filter-bar">
+        <div id="wb-filter-chips" class="wb-filter-chips" role="group" aria-label="Filter documents by type, version, or topic"></div>
+        <div class="wb-sort-group" role="group" aria-label="Sort order">
+          <button type="button" class="wb-sort-btn active" data-sort="reading">Reading Order</button>
+          <button type="button" class="wb-sort-btn" data-sort="latest">Latest First</button>
         </div>
       </div>
-      <div class="circuit-swatch-row" aria-label="Eight color-coded architectural circuits">
-        <div class="circuit-swatch"><span class="swatch-dot" style="background:#06b6d4"></span>1. Fast Actuation &amp; Sensing</div>
-        <div class="circuit-swatch"><span class="swatch-dot" style="background:#22c55e"></span>2. Basal Ganglia &amp; Thalamus</div>
-        <div class="circuit-swatch"><span class="swatch-dot" style="background:#ef4444"></span>3. Homeostasis &amp; Anti-Reward</div>
-        <div class="circuit-swatch"><span class="swatch-dot" style="background:#f59e0b"></span>4. 4-Rail Neuromodulators</div>
-        <div class="circuit-swatch"><span class="swatch-dot" style="background:#a855f7"></span>5. Hippocampus &amp; Replay</div>
-        <div class="circuit-swatch"><span class="swatch-dot" style="background:#ec4899"></span>6. Endocrine &amp; Metabolism</div>
-        <div class="circuit-swatch"><span class="swatch-dot" style="background:#14b8a6"></span>7. Immune, Autonomic &amp; Sleep</div>
-        <div class="circuit-swatch"><span class="swatch-dot" style="background:#3b82f6"></span>8. Optional Async Cortex</div>
+
+      <div id="wb-track-banner" class="wb-track-banner" hidden></div>
+
+      <!-- Master-Detail Split Container -->
+      <div class="wb-split">
+        <!-- Left Compact Library Rail -->
+        <aside class="wb-rail" aria-label="Document list">
+          <div class="wb-rail-search-wrap">
+            <input
+              id="wb-rail-filter"
+              class="wb-rail-input"
+              type="search"
+              placeholder="Quick-filter list (titles, tags)…"
+              aria-label="Quick-filter corpus list"
+            />
+            <span id="wb-rail-count" class="wb-rail-count">19</span>
+          </div>
+          <div id="wb-rail-list" class="wb-rail-list" role="listbox" aria-label="Corpus documents"></div>
+        </aside>
+
+        <!-- Right Editorial Document Inspector -->
+        <article id="wb-inspector" class="wb-inspector" aria-live="polite" aria-label="Selected document brief"></article>
       </div>
     </section>
 
-    <!-- Papers Table of Contents -->
-    <section aria-labelledby="papers-heading">
-      <div class="toc-toolbar">
-        <h2 class="section-heading" id="papers-heading">Monographs &amp; Section Index (Recommended Reading Order)</h2>
-        <input
-          id="toc-search"
-          class="search-input"
-          type="search"
-          placeholder="Filter papers or sections (e.g. sleep, nuclei, curiosity, forensics, montessori, gaiting)..."
-          aria-label="Filter papers or sections"
-        />
+    <!-- ================================================================ -->
+    <!-- VIEW 2: VISUAL CORPUS EVOLUTION & DEPENDENCY MAP                 -->
+    <!-- ================================================================ -->
+    <section id="view-map" class="wb-view-pane" aria-label="Interactive corpus evolution map" hidden>
+      <div class="map-toolbar">
+        <div class="map-era-pills" role="group" aria-label="Highlight architectural generation">
+          <button type="button" class="wb-chip active" data-era="all">All Generations</button>
+          <button type="button" class="wb-chip" data-era="v1.0">v1.0 Blueprint</button>
+          <button type="button" class="wb-chip" data-era="v1.1">v1.1 Coaching</button>
+          <button type="button" class="wb-chip" data-era="v1.2">v1.2 Forensics</button>
+          <button type="button" class="wb-chip" data-era="v2.0">v2.0 Continuous + Hand</button>
+        </div>
+        <div class="map-legend">
+          <span class="map-leg-item"><span class="map-leg-dot" style="background:#38bdf8"></span>Upstream</span>
+          <span class="map-leg-item"><span class="map-leg-dot" style="background:#22c55e"></span>Downstream</span>
+          <span class="map-leg-sep" aria-hidden="true"></span>
+          <span class="map-leg-item"><span class="map-leg-bar" style="background:#14b8a6"></span>Notes &amp; Specs</span>
+          <span class="map-leg-item"><span class="map-leg-bar" style="background:#f59e0b"></span>Live Labs</span>
+          <button id="btn-map-reset" type="button" class="nav-btn" style="padding:4px 9px;font-size:0.74rem;">Clear Pin</button>
+        </div>
       </div>
 
-      <div id="paper-list" class="paper-list"></div>
-    </section>
-
-    <!-- External Consultations & Architecture Design Notes -->
-    <section class="companion-section" aria-labelledby="companion-heading">
-      <div class="toc-toolbar">
-        <h2 class="section-heading" id="companion-heading">External Consultations &amp; Architecture Design Notes</h2>
-        <span style="font-size:0.84rem;color:var(--muted);">Verbatim external reviews, prospective design playbooks &amp; implementation specs</span>
+      <div class="map-stage-wrap">
+        <div class="map-svg-scroll">
+          <svg id="corpus-map-svg" viewBox="0 0 1460 444" role="img" aria-label="Three-lane corpus evolution map connecting monographs, design notes, and live demos"></svg>
+        </div>
       </div>
-      <div id="companion-list" class="paper-list"></div>
-    </section>
 
-    <!-- Interactive Demos & Earlier Prototypes -->
-    <section class="prototypes-section" aria-labelledby="prototypes-heading">
-      <h2 class="section-heading" id="prototypes-heading">Interactive Demos &amp; Forensics Workbenches</h2>
-      <div class="proto-grid">
-        <a class="proto-card" href="../demos/tri-finger-rig/">
-          <h3>Demo 06 — 3-Finger Manipulator &amp; Screw-Turning Lab (v2.0 vs. v1.2 vs. v1.1) &rarr;</h3>
-          <p>Zero-cheat 7-DoF 2D/2.5D hand rig with ±55° mechanical wrist stop, cutaway thread depth, and 6 stacked primitive-to-meta-skill grades (D1–D6) forcing cyclical finger gaiting.</p>
-        </a>
-        <a class="proto-card" href="../demos/precision-lab/">
-          <h3>Demo 05 — Primitive Precision &amp; Motor Fluency Lab (v2.0 / v1.2 / v1.1) &rarr;</h3>
-          <p>Compare Montessori zero-pain fading guide rails, Open R+, Pain P+, and Limited-Hold omission across C1 Tightrope, C2 Circle Orbit, and C3 Figure-8 with a live 2D anchor-drift &amp; v2.0 observer.</p>
-        </a>
-        <a class="proto-card" href="../demos/manipulation-lab/">
-          <h3>Demo 04.3 — Manipulation &amp; 2× Relay Lab (v2.0 / v1.2 / v1.1) &rarr;</h3>
-          <p>7-grade curriculum testing Return Journey (G4.5), zero-reset 2-object relays (G5R), and the Marshmallow Gate (G6) behind the Option B stereo burrow port.</p>
-        </a>
-        <a class="proto-card" href="../demos/">
-          <h3>All Demos &amp; Forensics Observatory &rarr;</h3>
-          <p>Browse all six MVP-Full architecture demos, the 300-Day Behavioral Forensics Observatory, and earlier Mouse-in-a-Maze &amp; 2-Finger prototypes.</p>
-        </a>
-      </div>
+      <div id="map-inspector" class="map-inspector" aria-live="polite"></div>
     </section>
   </main>
 
@@ -125,128 +141,987 @@
   <script>
     (function () {
       'use strict';
-      const { PAPERS, COMPANION_DOCS, ALL_DOCS, getDocUrl, getGithubUrl, initTheme } = window.DexteritySite;
+
+      const {
+        ARCS,
+        READING_TRACKS,
+        INTERACTIVE_RESOURCES,
+        PAPERS,
+        COMPANION_DOCS,
+        ALL_DOCS,
+        escapeHtml,
+        resolveSiteUrl,
+        getDocUrl,
+        getReaderUrl,
+        getGithubUrl,
+        getPaperBySlug,
+        getArcById,
+        getResourceById,
+        getDownstreamDocs,
+        openCommandPalette,
+        initTheme
+      } = window.DexteritySite;
+
       initTheme();
 
-      // Aggregate corpus stats
+      // Aggregate compact stats in masthead
       const totalWords = ALL_DOCS.reduce((s, p) => s + p.words, 0);
-      const totalRead = ALL_DOCS.reduce((s, p) => s + p.readMin, 0);
-      const totalTables = ALL_DOCS.reduce((s, p) => s + p.tables, 0);
-      const totalDiagrams = ALL_DOCS.reduce((s, p) => s + p.diagrams, 0);
-      const consultCount = COMPANION_DOCS.filter(d => d.kind === 'consultation').length;
-      const noteSpecCount = COMPANION_DOCS.length - consultCount;
-      document.getElementById('corpus-stats').innerHTML = `
-        <span><strong>${PAPERS.length}</strong> Papers</span>
-        <span><strong>${consultCount}</strong> Consultation &middot; <strong>${noteSpecCount}</strong> Design Notes &amp; Specs</span>
-        <span><strong>${totalWords.toLocaleString()}</strong> Words (~${totalRead} min total)</span>
-        <span><strong>${totalTables}</strong> Tables &middot; <strong>${totalDiagrams}</strong> Diagrams + 2 Interactive Maps</span>
-      `;
+      const totalWordsK = Math.round(totalWords / 1000);
+      document.getElementById('wb-stats').innerHTML =
+        `<strong>${PAPERS.length}</strong> Papers · <strong>${COMPANION_DOCS.length}</strong> Notes &amp; Specs · <strong>${totalWordsK}k</strong> Words · <strong>${INTERACTIVE_RESOURCES.length}</strong> Live Labs`;
+      const subtitleWordsEl = document.getElementById('wb-subtitle-words');
+      if (subtitleWordsEl) subtitleWordsEl.textContent = `~${totalWordsK}k`;
 
-      const listEl = document.getElementById('paper-list');
-      const companionEl = document.getElementById('companion-list');
-      const searchEl = document.getElementById('toc-search');
+      // State
+      const urlParams = new URLSearchParams(window.location.search);
+      let activeView = urlParams.get('view') === 'map' ? 'map' : 'library';
+      let activeFilter = 'all';
+      let activeSort = 'reading'; // 'reading' | 'latest'
+      let activeTrackId = null;
+      let railQuery = '';
+      let selectedSlug = urlParams.get('doc') || 'design-note-02-emergent-motor-handedness';
+      if (!ALL_DOCS.some(d => d.slug === selectedSlug)) {
+        selectedSlug = 'design-note-02-emergent-motor-handedness';
+      }
+      const collapsedArcs = new Set();
 
-      function matchesQuery(p, q) {
-        if (!q) return true;
-        const hay = [
-          p.title,
-          p.badge || '',
-          p.attribution || '',
-          p.pillar,
-          p.summary,
-          ...(p.highlights || []),
-          ...p.sections.map(s => s.title)
-        ].join(' ').toLowerCase();
-        return hay.includes(q);
+      // Map state
+      let mapEra = 'all';
+      let mapPinnedId = urlParams.get('node') || 'continuous-reflexes-mode-latching-long-range-memory-v2';
+      let mapHoverId = null;
+
+      // DOM elements
+      const viewLibraryEl = document.getElementById('view-library');
+      const viewMapEl = document.getElementById('view-map');
+      const filterChipsEl = document.getElementById('wb-filter-chips');
+      const trackBannerEl = document.getElementById('wb-track-banner');
+      const railFilterEl = document.getElementById('wb-rail-filter');
+      const railCountEl = document.getElementById('wb-rail-count');
+      const railListEl = document.getElementById('wb-rail-list');
+      const inspectorEl = document.getElementById('wb-inspector');
+      const tracksBtn = document.getElementById('btn-tracks');
+      const tracksMenu = document.getElementById('tracks-menu');
+      const mapSvgEl = document.getElementById('corpus-map-svg');
+      const mapInspectorEl = document.getElementById('map-inspector');
+
+      // Filter chip definitions (concise labels so toolbar + sort fit on one row at 1440px)
+      const FILTERS = [
+        { id: 'all', label: `All (${ALL_DOCS.length})` },
+        { id: 'v2.0', label: 'MVP-Full v2.0' },
+        { id: 'v1.2', label: 'v1.2 Hygiene' },
+        { id: 'v1.1', label: 'v1.1 Coaching' },
+        { id: 'papers', label: `Monographs (${PAPERS.length})` },
+        { id: 'companions', label: `Notes (${COMPANION_DOCS.length})` },
+        { id: 'Memory & Replay', label: 'Memory' },
+        { id: 'Motor Control', label: 'Motor' },
+        { id: 'Curriculum & LIMA', label: 'Curriculum' },
+        { id: 'Curiosity', label: 'Curiosity' },
+        { id: 'Forensics', label: 'Forensics' }
+      ];
+
+      function badgeClassFor(doc) {
+        if (doc.kind === 'consultation') return 'badge-consultation';
+        if (doc.kind === 'note') return 'badge-note';
+        if (doc.kind === 'spec') return 'badge-spec';
+        return '';
       }
 
-      function renderCard(p) {
-        const readerUrl = `./reader.html?paper=${encodeURIComponent(p.slug)}`;
-        const rawUrl = getDocUrl(p);
-        const ghUrl = getGithubUrl(p);
+      function badgeShortCode(doc) {
+        return doc.num;
+      }
 
-        const assetParts = [];
-        if (p.tables > 0) assetParts.push(`${p.tables} ${p.tables === 1 ? 'table' : 'tables'}`);
-        if (p.diagrams > 0) assetParts.push(`${p.diagrams} ${p.diagrams === 1 ? 'diagram' : 'diagrams'}`);
-        const assetChip = assetParts.length
-          ? `<span class="meta-chip">${assetParts.join(' · ')}</span>`
-          : `<span class="meta-chip">${p.sections.length} sections</span>`;
+      function badgeFullLabel(doc) {
+        return doc.badge || `Paper ${doc.num}`;
+      }
 
-        const badgeClass = p.kind === 'consultation'
-          ? 'paper-num badge-consultation'
-          : p.kind === 'note'
-            ? 'paper-num badge-note'
-            : p.kind === 'spec'
-              ? 'paper-num badge-spec'
-              : 'paper-num';
-        const badgeLabel = p.badge || `Paper ${p.num}`;
-        const readCta = p.kind === 'consultation'
-          ? 'Read Consultation &rarr;'
-          : p.kind === 'note'
-            ? 'Read Design Note &rarr;'
-            : p.kind === 'spec'
-              ? 'Read Spec &rarr;'
-              : 'Read Monograph &rarr;';
+      function setView(view, focusNodeId) {
+        activeView = view === 'map' ? 'map' : 'library';
+        viewLibraryEl.hidden = activeView !== 'library';
+        viewLibraryEl.classList.toggle('active', activeView === 'library');
+        viewMapEl.hidden = activeView !== 'map';
+        viewMapEl.classList.toggle('active', activeView === 'map');
 
-        const secHtml = p.sections.map(sec => `
-          <li>
-            <a href="${readerUrl}#${sec.slug}">${sec.title}</a>
-          </li>
+        document.querySelectorAll('.wb-view-btn').forEach(btn => {
+          const isAct = btn.dataset.view === activeView;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+
+        if (activeView === 'map') {
+          if (focusNodeId) mapPinnedId = focusNodeId;
+          renderEvolutionMap();
+        }
+        syncUrl();
+      }
+
+      function syncUrl() {
+        try {
+          const u = new URL(window.location.href);
+          if (activeView === 'map') {
+            u.searchParams.set('view', 'map');
+            if (mapPinnedId) u.searchParams.set('node', mapPinnedId);
+            else u.searchParams.delete('node');
+            u.searchParams.delete('doc');
+          } else {
+            u.searchParams.delete('view');
+            u.searchParams.delete('node');
+            if (selectedSlug) u.searchParams.set('doc', selectedSlug);
+          }
+          window.history.replaceState(null, '', u.toString());
+        } catch (_) {}
+      }
+
+      // Render filter chips
+      function renderFilterChips() {
+        filterChipsEl.innerHTML = FILTERS.map(f => `
+          <button type="button" class="wb-chip ${activeFilter === f.id ? 'active' : ''}" data-filter="${escapeHtml(f.id)}">
+            ${escapeHtml(f.label)}
+          </button>
         `).join('');
+        filterChipsEl.querySelectorAll('.wb-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeFilter = btn.dataset.filter;
+            activeTrackId = null;
+            renderFilterChips();
+            renderTrackBanner();
+            renderLibrary();
+          });
+        });
+      }
 
+      // Reading tracks popover
+      function renderTracksMenu() {
+        tracksMenu.innerHTML = READING_TRACKS.map(t => `
+          <button type="button" class="wb-track-opt ${activeTrackId === t.id ? 'active' : ''}" data-track="${t.id}" role="menuitem">
+            <span class="wb-track-opt-head">
+              <strong>${escapeHtml(t.title)}</strong>
+              <span class="meta-chip">${t.slugs.length} docs</span>
+            </span>
+            <span class="wb-track-opt-desc">${escapeHtml(t.desc)}</span>
+          </button>
+        `).join('') + (activeTrackId
+          ? `<button type="button" class="wb-track-clear" data-clear="1">Show full corpus (clear track)</button>`
+          : '');
+
+        tracksMenu.querySelectorAll('[data-track]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeTrackId = btn.dataset.track;
+            activeFilter = 'all';
+            const tr = READING_TRACKS.find(x => x.id === activeTrackId);
+            if (tr && tr.slugs.length) selectedSlug = tr.slugs[0];
+            closeTracksMenu();
+            renderFilterChips();
+            renderTrackBanner();
+            setView('library');
+            renderLibrary();
+          });
+        });
+        const clr = tracksMenu.querySelector('[data-clear]');
+        if (clr) {
+          clr.addEventListener('click', () => {
+            activeTrackId = null;
+            closeTracksMenu();
+            renderTrackBanner();
+            renderLibrary();
+          });
+        }
+      }
+
+      function closeTracksMenu() {
+        tracksMenu.classList.remove('open');
+        tracksBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      function renderTrackBanner() {
+        if (!activeTrackId) {
+          trackBannerEl.hidden = true;
+          trackBannerEl.innerHTML = '';
+          return;
+        }
+        const tr = READING_TRACKS.find(x => x.id === activeTrackId);
+        if (!tr) return;
+        trackBannerEl.hidden = false;
+        trackBannerEl.innerHTML = `
+          <div>
+            <span class="wb-track-tag">GUIDED TRACK</span>
+            <strong>${escapeHtml(tr.title)}</strong> — ${escapeHtml(tr.desc)}
+          </div>
+          <button type="button" class="nav-btn" id="btn-clear-track" style="padding:4px 9px;font-size:0.76rem;">Exit Track</button>
+        `;
+        trackBannerEl.querySelector('#btn-clear-track').addEventListener('click', () => {
+          activeTrackId = null;
+          renderTrackBanner();
+          renderTracksMenu();
+          renderLibrary();
+        });
+      }
+
+      function getFilteredDocs() {
+        let list;
+        if (activeTrackId) {
+          const tr = READING_TRACKS.find(x => x.id === activeTrackId);
+          list = tr ? tr.slugs.map(s => getPaperBySlug(s)).filter(Boolean) : ALL_DOCS.slice();
+        } else {
+          list = ALL_DOCS.filter(d => {
+            if (activeFilter === 'all') return true;
+            if (activeFilter === 'papers') return !d.kind;
+            if (activeFilter === 'companions') return Boolean(d.kind);
+            if (activeFilter.startsWith('v')) return (d.versions || []).includes(activeFilter);
+            return (d.topics || []).includes(activeFilter);
+          });
+        }
+
+        const q = railQuery.trim().toLowerCase();
+        if (q) {
+          list = list.filter(d => {
+            const hay = [
+              d.num, d.badge || '', d.shortTitle, d.title, d.pillar,
+              ...(d.highlights || []), ...(d.versions || []), ...(d.topics || []),
+              ...d.sections.map(s => s.title)
+            ].join(' ').toLowerCase();
+            return hay.includes(q);
+          });
+        }
+
+        if (!activeTrackId && activeSort === 'latest') {
+          list = list.slice().sort((a, b) => (b.orderLatest || 0) - (a.orderLatest || 0));
+        }
+        return list;
+      }
+
+      let currentVisibleDocs = [];
+
+      function renderRailRow(d, stepIdx) {
+        const isSel = d.slug === selectedSlug;
+        const verTag = (d.versions || []).includes('v2.0')
+          ? '<span class="wb-row-ver v2">v2.0</span>'
+          : ((d.versions || []).includes('v1.2') ? '<span class="wb-row-ver v12">v1.2</span>' : '');
+        const shortName = d.shortTitle.replace(/^\d+\s*·\s*/, '');
+        const prefix = stepIdx !== null ? `<span class="wb-step-num">${stepIdx + 1}</span>` : '';
         return `
-          <article class="paper-entry">
-            <div class="paper-head">
-              <div class="paper-index-row">
-                <span class="${badgeClass}">${badgeLabel}</span>
-                <span class="paper-pillar">${p.pillar}</span>
-              </div>
-              <div class="paper-metrics">
-                <span class="meta-chip">${p.words.toLocaleString()} words · ~${p.readMin}m</span>
-                ${assetChip}
-              </div>
-            </div>
-            <h3 class="paper-title"><a href="${readerUrl}">${p.title}</a></h3>
-            <p class="paper-summary">${p.summary}</p>
-            <div class="paper-sections-label">Sections (click to jump directly)</div>
-            <ul class="section-toc-grid">${secHtml}</ul>
-            <div class="paper-actions">
-              <a class="btn btn-primary" href="${readerUrl}">${readCta}</a>
-              <a class="btn" href="${rawUrl}" target="_blank" rel="noopener">Raw Markdown (.md)</a>
-              <a class="btn" href="${ghUrl}" target="_blank" rel="noopener">View on GitHub</a>
-            </div>
-          </article>
+          <button
+            type="button"
+            class="wb-row ${isSel ? 'selected' : ''}"
+            data-slug="${d.slug}"
+            role="option"
+            aria-selected="${isSel ? 'true' : 'false'}"
+          >
+            ${prefix}
+            <span class="paper-num wb-row-badge ${badgeClassFor(d)}">${escapeHtml(badgeShortCode(d))}</span>
+            <span class="wb-row-title">${escapeHtml(shortName)}</span>
+            ${verTag}
+            <span class="wb-row-time">${d.readMin}m</span>
+          </button>
         `;
       }
 
-      function renderList(query) {
-        const q = (query || '').trim().toLowerCase();
-        const filteredPapers = PAPERS.filter(p => matchesQuery(p, q));
-        const filteredCompanions = COMPANION_DOCS.filter(p => matchesQuery(p, q));
+      function renderLibrary() {
+        const docs = getFilteredDocs();
+        currentVisibleDocs = docs;
+        railCountEl.textContent = String(docs.length);
 
-        if (filteredPapers.length === 0) {
-          listEl.innerHTML = `
-            <div class="paper-entry" style="text-align:center;color:var(--muted);">
-              No numbered monographs matched "<strong>${query.replace(/</g, '&lt;')}</strong>".
-            </div>
-          `;
-        } else {
-          listEl.innerHTML = filteredPapers.map(renderCard).join('');
+        if (docs.length > 0 && !docs.some(d => d.slug === selectedSlug)) {
+          selectedSlug = docs[0].slug;
         }
 
-        if (filteredCompanions.length === 0) {
-          companionEl.innerHTML = `
-            <div class="paper-entry" style="text-align:center;color:var(--muted);">
-              No consultations or design notes matched "<strong>${query.replace(/</g, '&lt;')}</strong>".
+        if (!docs.length) {
+          railListEl.innerHTML = `
+            <div class="wb-rail-empty">
+              No matching documents in this view.
+              <button type="button" class="nav-btn" id="btn-rail-open-cmdk" style="margin-top:8px;">Search full text (⌘K)</button>
             </div>
           `;
-        } else {
-          companionEl.innerHTML = filteredCompanions.map(renderCard).join('');
+          const b = railListEl.querySelector('#btn-rail-open-cmdk');
+          if (b) b.addEventListener('click', () => openCommandPalette(railQuery));
+          renderInspector(null);
+          return;
         }
+
+        const useFlat = Boolean(activeTrackId) || activeSort === 'latest' || railQuery.trim().length > 0 || activeFilter !== 'all';
+
+        if (useFlat) {
+          railListEl.innerHTML = `<div class="wb-rail-flat">${docs.map((d, i) => renderRailRow(d, activeTrackId ? i : null)).join('')}</div>`;
+        } else {
+          // Group into 5 clean collapsible thematic arcs
+          let html = '';
+          for (const arc of ARCS) {
+            const arcDocs = docs.filter(d => d.arc === arc.id);
+            if (!arcDocs.length) continue;
+            const isCol = collapsedArcs.has(arc.id);
+            html += `
+              <div class="wb-arc-group ${isCol ? 'collapsed' : ''}" data-arc="${arc.id}">
+                <button type="button" class="wb-arc-head" data-toggle-arc="${arc.id}" aria-expanded="${isCol ? 'false' : 'true'}">
+                  <span class="wb-arc-dot" style="background:${arc.color}"></span>
+                  <span class="wb-arc-name">${escapeHtml(arc.label)}</span>
+                  <span class="wb-arc-cnt">${arcDocs.length}</span>
+                  <span class="wb-arc-chev" aria-hidden="true">${isCol ? '▸' : '▾'}</span>
+                </button>
+                <div class="wb-arc-items" ${isCol ? 'hidden' : ''}>
+                  ${arcDocs.map(d => renderRailRow(d, null)).join('')}
+                </div>
+              </div>
+            `;
+          }
+          railListEl.innerHTML = html;
+
+          railListEl.querySelectorAll('[data-toggle-arc]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.toggleArc;
+              if (collapsedArcs.has(id)) collapsedArcs.delete(id);
+              else collapsedArcs.add(id);
+              renderLibrary();
+            });
+          });
+        }
+
+        railListEl.querySelectorAll('.wb-row').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedSlug = btn.dataset.slug;
+            railListEl.querySelectorAll('.wb-row').forEach(r => {
+              const s = r.dataset.slug === selectedSlug;
+              r.classList.toggle('selected', s);
+              r.setAttribute('aria-selected', s ? 'true' : 'false');
+            });
+            renderInspector(getPaperBySlug(selectedSlug));
+            syncUrl();
+          });
+          btn.addEventListener('dblclick', () => {
+            window.location.href = getReaderUrl(btn.dataset.slug);
+          });
+        });
+
+        renderInspector(getPaperBySlug(selectedSlug));
       }
 
-      renderList('');
-      searchEl.addEventListener('input', (e) => renderList(e.target.value));
+      function renderInspector(doc) {
+        if (!doc) {
+          inspectorEl.innerHTML = `<div class="wb-insp-empty">Select a document from the library rail to inspect its summary, sections, demos, and lineage.</div>`;
+          return;
+        }
+        const arc = getArcById(doc.arc);
+        const readerUrl = getReaderUrl(doc.slug);
+        const rawUrl = getDocUrl(doc);
+        const ghUrl = getGithubUrl(doc);
+        const curIdx = currentVisibleDocs.findIndex(d => d.slug === doc.slug);
+        const prevDoc = curIdx > 0 ? currentVisibleDocs[curIdx - 1] : null;
+        const nextDoc = curIdx >= 0 && curIdx < currentVisibleDocs.length - 1 ? currentVisibleDocs[curIdx + 1] : null;
+
+        const assetParts = [];
+        if (doc.tables > 0) assetParts.push(`${doc.tables} ${doc.tables === 1 ? 'table' : 'tables'}`);
+        if (doc.diagrams > 0) assetParts.push(`${doc.diagrams} ${doc.diagrams === 1 ? 'diagram' : 'diagrams'}`);
+
+        const versionsHtml = (doc.versions || []).map(v =>
+          `<span class="meta-chip wb-ver-chip">${escapeHtml(v)}</span>`
+        ).join('');
+
+        const highlightsHtml = (doc.highlights || []).map(h =>
+          `<span class="wb-hl-chip">${escapeHtml(h)}</span>`
+        ).join('');
+
+        const sectionsHtml = doc.sections.map(sec => `
+          <li>
+            <a href="${getReaderUrl(doc.slug, sec.slug)}">${escapeHtml(sec.title)}</a>
+          </li>
+        `).join('');
+
+        const linkedRes = (doc.demos || []).map(id => getResourceById(id)).filter(Boolean);
+        const demosHtml = linkedRes.length ? `
+          <div class="wb-insp-block">
+            <div class="wb-block-label">Connected Live Demos &amp; Interactive Maps</div>
+            <div class="wb-demo-strip">
+              ${linkedRes.map(r => `
+                <a class="wb-demo-pill" href="${resolveSiteUrl(r.repoPath)}">
+                  <span class="paper-num badge-demo">${escapeHtml(r.badge)}</span>
+                  <span class="wb-demo-pill-text">
+                    <strong>${escapeHtml(r.shortTitle)}</strong>
+                    <span>${escapeHtml(r.ports || r.version || 'Interactive')}</span>
+                  </span>
+                  <span class="wb-demo-arrow">&rarr;</span>
+                </a>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        const upstream = (doc.dependsOn || []).map(s => getPaperBySlug(s)).filter(Boolean);
+        const downstream = getDownstreamDocs(doc.slug);
+        const lineageHtml = (upstream.length || downstream.length) ? `
+          <div class="wb-insp-block">
+            <div class="wb-block-head-row">
+              <span class="wb-block-label" style="margin:0;">Corpus Lineage</span>
+              <button type="button" class="wb-inline-link" id="btn-show-on-map">Trace on Evolution Map &rarr;</button>
+            </div>
+            <div class="wb-lineage-cols">
+              <div class="wb-lineage-col">
+                <span class="wb-lineage-dir">&larr; Builds On</span>
+                <div class="wb-lineage-pills">
+                  ${upstream.length
+                    ? upstream.map(u => `<button type="button" class="wb-lin-btn" data-jump-doc="${u.slug}"><span class="paper-num ${badgeClassFor(u)}">${escapeHtml(u.num)}</span> ${escapeHtml(u.shortTitle.replace(/^\d+\s*·\s*/, ''))}</button>`).join('')
+                    : `<span class="wb-lin-none">Foundational entry point</span>`}
+                </div>
+              </div>
+              <div class="wb-lineage-col">
+                <span class="wb-lineage-dir">Leads To &rarr;</span>
+                <div class="wb-lineage-pills">
+                  ${downstream.length
+                    ? downstream.map(u => `<button type="button" class="wb-lin-btn" data-jump-doc="${u.slug}"><span class="paper-num ${badgeClassFor(u)}">${escapeHtml(u.num)}</span> ${escapeHtml(u.shortTitle.replace(/^\d+\s*·\s*/, ''))}</button>`).join('')
+                    : `<span class="wb-lin-none">Current frontier leaf</span>`}
+                </div>
+              </div>
+            </div>
+          </div>
+        ` : '';
+
+        const readCta = doc.kind === 'consultation' ? 'Open Full Consultation →'
+          : doc.kind === 'note' ? 'Open Full Design Note →'
+            : doc.kind === 'spec' ? 'Open Full Spec →'
+              : 'Open Full Monograph →';
+
+        inspectorEl.innerHTML = `
+          <div class="wb-insp-top">
+            <div class="wb-insp-badges">
+              <span class="paper-num ${badgeClassFor(doc)}">${escapeHtml(badgeFullLabel(doc))}</span>
+              <span class="wb-arc-pill"><span class="wb-arc-dot" style="background:${arc.color}"></span>Arc ${arc.num} · ${escapeHtml(arc.label)}</span>
+              ${versionsHtml}
+            </div>
+            <div class="wb-insp-nav-arrows">
+              <button type="button" class="nav-btn" id="btn-insp-prev" ${prevDoc ? '' : 'disabled'} title="${prevDoc ? escapeHtml(prevDoc.shortTitle) : ''}">&larr;</button>
+              <button type="button" class="nav-btn" id="btn-insp-next" ${nextDoc ? '' : 'disabled'} title="${nextDoc ? escapeHtml(nextDoc.shortTitle) : ''}">&rarr;</button>
+            </div>
+          </div>
+
+          <h2 class="wb-insp-title"><a href="${readerUrl}">${escapeHtml(doc.title)}</a></h2>
+          <div class="wb-insp-pillar">${escapeHtml(doc.pillar)}</div>
+
+          <div class="wb-insp-metrics">
+            <span class="meta-chip">${doc.words.toLocaleString()} words · ~${doc.readMin}m read</span>
+            ${assetParts.length ? `<span class="meta-chip">${assetParts.join(' · ')}</span>` : ''}
+            <span class="meta-chip">${doc.sections.length} sections</span>
+          </div>
+
+          <div class="wb-insp-actions">
+            <a class="btn btn-primary" href="${readerUrl}">${readCta}</a>
+            <a class="btn" href="${rawUrl}" target="_blank" rel="noopener">Raw Markdown</a>
+            <a class="btn" href="${ghUrl}" target="_blank" rel="noopener">GitHub</a>
+          </div>
+
+          <p class="wb-insp-summary">${escapeHtml(doc.summary)}</p>
+
+          ${highlightsHtml ? `<div class="wb-hl-row">${highlightsHtml}</div>` : ''}
+
+          <div class="wb-insp-block">
+            <div class="wb-block-label">Jump Directly to Section</div>
+            <ul class="section-toc-grid wb-sec-grid">${sectionsHtml}</ul>
+          </div>
+
+          ${demosHtml}
+          ${lineageHtml}
+        `;
+
+        inspectorEl.scrollTop = 0;
+
+        const prevBtn = inspectorEl.querySelector('#btn-insp-prev');
+        const nextBtn = inspectorEl.querySelector('#btn-insp-next');
+        if (prevBtn && prevDoc) prevBtn.addEventListener('click', () => selectDocInRail(prevDoc.slug));
+        if (nextBtn && nextDoc) nextBtn.addEventListener('click', () => selectDocInRail(nextDoc.slug));
+
+        const showMapBtn = inspectorEl.querySelector('#btn-show-on-map');
+        if (showMapBtn) showMapBtn.addEventListener('click', () => setView('map', doc.slug));
+
+        inspectorEl.querySelectorAll('[data-jump-doc]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.jumpDoc;
+            // Ensure target is visible even if filtered out
+            if (!currentVisibleDocs.some(d => d.slug === target)) {
+              activeFilter = 'all';
+              activeTrackId = null;
+              railQuery = '';
+              railFilterEl.value = '';
+              renderFilterChips();
+              renderTrackBanner();
+            }
+            selectDocInRail(target);
+          });
+        });
+      }
+
+      function selectDocInRail(slug) {
+        selectedSlug = slug;
+        const doc = getPaperBySlug(slug);
+        if (doc && collapsedArcs.has(doc.arc)) collapsedArcs.delete(doc.arc);
+        renderLibrary();
+        const activeRow = railListEl.querySelector(`.wb-row[data-slug="${slug}"]`);
+        if (activeRow) activeRow.scrollIntoView({ block: 'nearest' });
+        syncUrl();
+      }
+
+      // ======================================================================
+      // VISUAL CORPUS EVOLUTION & DEPENDENCY MAP (3-Lane Interactive SVG DAG)
+      // ======================================================================
+      const MAP_NODES = [
+        // Lane 1: Monographs (y = 86)
+        { id: 'beyond-frozen-world-models', type: 'paper', code: '01', label: 'Frozen Models', x: 158, y: 86, w: 72, h: 44, era: 'v1.0', color: '#38bdf8' },
+        { id: 'systems-biology-atlas', type: 'paper', code: '02', label: 'Bio Atlas', x: 242, y: 86, w: 72, h: 44, era: 'v1.0', color: '#38bdf8' },
+        { id: 'brain-nuclei-mvp', type: 'paper', code: '03', label: '72 Nuclei', x: 326, y: 86, w: 72, h: 44, era: 'v1.0', color: '#38bdf8' },
+        { id: 'endocrine-digestive-mvp', type: 'paper', code: '04', label: 'Endocrine', x: 410, y: 86, w: 72, h: 44, era: 'v1.0', color: '#38bdf8' },
+        { id: 'immune-autonomic-sleep-mvp', type: 'paper', code: '05', label: 'MVP-Full', x: 494, y: 86, w: 76, h: 44, era: 'v1.0', color: '#38bdf8' },
+
+        { id: 'architectural-interrogation', type: 'paper', code: '06', label: 'Arch Audit', x: 588, y: 86, w: 72, h: 44, era: 'v1.0', color: '#0ea5e9' },
+        { id: 'curiosity-planning-alife-vs-ai', type: 'paper', code: '07', label: 'ALife vs AI', x: 672, y: 86, w: 74, h: 44, era: 'v1.0', color: '#0ea5e9' },
+
+        { id: 'metabolism-homeostasis-novelty-seeking', type: 'paper', code: '08', label: 'POLS', x: 762, y: 86, w: 60, h: 44, era: 'v1.1', color: '#f59e0b' },
+        { id: 'cultivating-curiosity', type: 'paper', code: '09', label: 'Shaping', x: 830, y: 86, w: 62, h: 44, era: 'v1.1', color: '#f59e0b' },
+        { id: 'engineered-vs-grown-curiosity', type: 'paper', code: '10', label: 'Dual Ctrl', x: 899, y: 86, w: 62, h: 44, era: 'v1.1', color: '#f59e0b' },
+        { id: 'architectures-of-adaptation', type: 'paper', code: '11', label: 'Adapt', x: 966, y: 86, w: 58, h: 44, era: 'v1.1', color: '#f59e0b' },
+        { id: 'triad-system-architecture-prompt', type: 'paper', code: '12', label: 'Triad', x: 1031, y: 86, w: 56, h: 44, era: 'v1.1', color: '#f59e0b' },
+
+        { id: 'coaching-curricula-autopoietic-constructs', type: 'paper', code: '13', label: 'Coaching', x: 1114, y: 86, w: 78, h: 44, era: 'v1.1', color: '#22c55e' },
+        { id: 'behavioral-forensics-negative-feedback-motor-hygiene', type: 'paper', code: '14', label: 'Forensics v1.2', x: 1224, y: 86, w: 94, h: 44, era: 'v1.2', color: '#22c55e' },
+        { id: 'continuous-reflexes-mode-latching-long-range-memory-v2', type: 'paper', code: '15', label: 'MVP-Full v2.0', x: 1352, y: 86, w: 104, h: 44, era: 'v2.0', color: '#22c55e' },
+
+        // Lane 2: Design Notes, Consultations & Specs (y = 222)
+        { id: 'consultation-01-astra-caching-curriculum', type: 'companion', code: 'C01', label: 'Astra Review', x: 876, y: 222, w: 112, h: 44, era: 'v1.1', color: '#14b8a6' },
+        { id: 'coaching-curriculum-spec', type: 'companion', code: 'S01', label: 'Curriculum Spec', x: 1016, y: 222, w: 120, h: 44, era: 'v1.1', color: '#14b8a6' },
+        { id: 'design-note-01-future-memory-horizons', type: 'companion', code: 'N01', label: 'Future Memory', x: 1176, y: 222, w: 120, h: 44, era: 'v2.0', color: '#14b8a6' },
+        { id: 'design-note-02-emergent-motor-handedness', type: 'companion', code: 'N02', label: 'Handedness', x: 1352, y: 222, w: 116, h: 44, era: 'v2.0', color: '#14b8a6' },
+
+        // Lane 3: Live Interactive Labs & System Maps (y = 374)
+        { id: 'demo-01', type: 'resource', code: 'D01', label: 'Olfactory', x: 204, y: 374, w: 96, h: 44, era: 'v1.0', color: '#f59e0b' },
+        { id: 'demo-02', type: 'resource', code: 'D02', label: 'Foraging 2×', x: 326, y: 374, w: 104, h: 44, era: 'v1.0', color: '#f59e0b' },
+        { id: 'diagram-conceptual', type: 'resource', code: 'MAP', label: 'System Map', x: 454, y: 374, w: 108, h: 44, era: 'v2.0', color: '#38bdf8' },
+        { id: 'diagram-math', type: 'resource', code: 'Σ', label: 'Math Diagram', x: 586, y: 374, w: 108, h: 44, era: 'v2.0', color: '#38bdf8' },
+        { id: 'demo-03', type: 'resource', code: 'D03', label: 'Seasons v1.1', x: 874, y: 374, w: 108, h: 44, era: 'v1.1', color: '#f59e0b' },
+        { id: 'demo-04', type: 'resource', code: 'D04.3', label: '2× Relay Lab', x: 1004, y: 374, w: 108, h: 44, era: 'v2.0', color: '#f59e0b' },
+        { id: 'demo-forensics', type: 'resource', code: 'OBS', label: '300d Forensics', x: 1136, y: 374, w: 114, h: 44, era: 'v1.2', color: '#f59e0b' },
+        { id: 'demo-05', type: 'resource', code: 'D05', label: 'Precision Lab', x: 1260, y: 374, w: 104, h: 44, era: 'v2.0', color: '#f59e0b' },
+        { id: 'demo-06', type: 'resource', code: 'D06', label: '3-Finger 7-DoF', x: 1382, y: 374, w: 112, h: 44, era: 'v2.0', color: '#f59e0b' }
+      ];
+
+      const MAP_EDGES = [
+        // Blueprint spine
+        ['beyond-frozen-world-models', 'systems-biology-atlas'],
+        ['systems-biology-atlas', 'brain-nuclei-mvp'],
+        ['brain-nuclei-mvp', 'endocrine-digestive-mvp'],
+        ['endocrine-digestive-mvp', 'immune-autonomic-sleep-mvp'],
+        // Audits
+        ['immune-autonomic-sleep-mvp', 'architectural-interrogation'],
+        ['architectural-interrogation', 'curiosity-planning-alife-vs-ai'],
+        // Curiosity arc
+        ['curiosity-planning-alife-vs-ai', 'metabolism-homeostasis-novelty-seeking'],
+        ['metabolism-homeostasis-novelty-seeking', 'cultivating-curiosity'],
+        ['cultivating-curiosity', 'engineered-vs-grown-curiosity'],
+        ['engineered-vs-grown-curiosity', 'architectures-of-adaptation'],
+        ['architectures-of-adaptation', 'triad-system-architecture-prompt'],
+        // Coaching -> Forensics -> v2.0
+        ['triad-system-architecture-prompt', 'coaching-curricula-autopoietic-constructs'],
+        ['coaching-curricula-autopoietic-constructs', 'behavioral-forensics-negative-feedback-motor-hygiene'],
+        ['behavioral-forensics-negative-feedback-motor-hygiene', 'continuous-reflexes-mode-latching-long-range-memory-v2'],
+        // Companion notes & consultations
+        ['coaching-curricula-autopoietic-constructs', 'consultation-01-astra-caching-curriculum'],
+        ['coaching-curricula-autopoietic-constructs', 'coaching-curriculum-spec'],
+        ['consultation-01-astra-caching-curriculum', 'coaching-curriculum-spec'],
+        ['consultation-01-astra-caching-curriculum', 'design-note-01-future-memory-horizons'],
+        ['curiosity-planning-alife-vs-ai', 'design-note-01-future-memory-horizons'],
+        ['design-note-01-future-memory-horizons', 'behavioral-forensics-negative-feedback-motor-hygiene'],
+        ['design-note-01-future-memory-horizons', 'continuous-reflexes-mode-latching-long-range-memory-v2'],
+        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'design-note-02-emergent-motor-handedness'],
+        ['demo-05', 'design-note-02-emergent-motor-handedness'],
+        // Live labs & diagrams
+        ['immune-autonomic-sleep-mvp', 'demo-01'],
+        ['immune-autonomic-sleep-mvp', 'demo-02'],
+        ['immune-autonomic-sleep-mvp', 'diagram-conceptual'],
+        ['immune-autonomic-sleep-mvp', 'diagram-math'],
+        ['coaching-curricula-autopoietic-constructs', 'demo-03'],
+        ['coaching-curriculum-spec', 'demo-04'],
+        ['consultation-01-astra-caching-curriculum', 'demo-04'],
+        ['behavioral-forensics-negative-feedback-motor-hygiene', 'demo-forensics'],
+        ['behavioral-forensics-negative-feedback-motor-hygiene', 'demo-05'],
+        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'demo-05'],
+        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'demo-06'],
+        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'diagram-math'],
+        ['continuous-reflexes-mode-latching-long-range-memory-v2', 'diagram-conceptual']
+      ];
+
+      const nodeById = new Map(MAP_NODES.map(n => [n.id, n]));
+
+      function getAncestors(startId) {
+        const vis = new Set();
+        const stack = [startId];
+        while (stack.length) {
+          const cur = stack.pop();
+          for (const [u, v] of MAP_EDGES) {
+            if (v === cur && !vis.has(u)) {
+              vis.add(u);
+              stack.push(u);
+            }
+          }
+        }
+        return vis;
+      }
+
+      function getDescendants(startId) {
+        const vis = new Set();
+        const stack = [startId];
+        while (stack.length) {
+          const cur = stack.pop();
+          for (const [u, v] of MAP_EDGES) {
+            if (u === cur && !vis.has(v)) {
+              vis.add(v);
+              stack.push(v);
+            }
+          }
+        }
+        return vis;
+      }
+
+      // Route an edge cleanly through horizontal bus corridors / vertical inter-node gaps
+      function smoothCorridorVertical(x1, y1, chX, yMid1, yMid2, x2, y2) {
+        return `M ${x1} ${y1} C ${x1} ${yMid1}, ${chX} ${yMid1 - 8}, ${chX} ${yMid1 + 14} L ${chX} ${yMid2 - 14} C ${chX} ${yMid2 + 8}, ${x2} ${yMid2}, ${x2} ${y2}`;
+      }
+
+      function mapEdgePath(a, b) {
+        // Same lane
+        if (Math.abs(a.y - b.y) < 10) {
+          const x1 = a.x + a.w / 2;
+          const x2 = b.x - b.w / 2;
+          const mx = (x1 + x2) / 2;
+          return `M ${x1} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${x2} ${b.y}`;
+        }
+
+        const goingDown = b.y > a.y;
+        const y1 = goingDown ? (a.y + a.h / 2) : (a.y - a.h / 2);
+        const y2 = goingDown ? (b.y - b.h / 2) : (b.y + b.h / 2);
+
+        // Long Lane 1 -> Lane 3 edges sweeping into the open left half: hug the empty bus corridor between Lane 1 & Lane 2
+        if (a.y < 140 && b.y > 320 && a.x > 800 && b.x < 780) {
+          const busY = b.id === 'diagram-math' ? 142 : 153;
+          const r = 18;
+          const xDrop = b.x + 10; // slight offset from Paper 05's direct line
+          return `M ${a.x - 16} ${y1} C ${a.x - 16} ${busY}, ${a.x - 16} ${busY}, ${a.x - 16 - r} ${busY} L ${xDrop + r} ${busY} C ${xDrop} ${busY}, ${xDrop} ${busY}, ${xDrop} ${busY + r} L ${xDrop} ${y2 - 12} C ${xDrop} ${y2 - 4}, ${b.x + 6} ${y2 - 4}, ${b.x + 6} ${y2}`;
+        }
+
+        // Lane 1 -> Lane 3 edges on the right half: thread through exact vertical gaps between Lane 2 nodes
+        if (a.y < 140 && b.y > 320 && a.x > 800 && b.x >= 800) {
+          if (a.id === 'coaching-curricula-autopoietic-constructs' && b.id === 'demo-03') {
+            return smoothCorridorVertical(a.x, y1, 1094, 152, 294, b.x, y2);
+          }
+          if (a.id === 'behavioral-forensics-negative-feedback-motor-hygiene' && b.id === 'demo-forensics') {
+            return smoothCorridorVertical(a.x, y1, 1254, 152, 294, b.x, y2);
+          }
+          if (a.id === 'behavioral-forensics-negative-feedback-motor-hygiene' && b.id === 'demo-05') {
+            return smoothCorridorVertical(a.x + 12, y1, 1264, 152, 294, b.x - 6, y2);
+          }
+          if (a.id === 'continuous-reflexes-mode-latching-long-range-memory-v2' && b.id === 'demo-05') {
+            return smoothCorridorVertical(a.x - 20, y1, 1276, 152, 294, b.x + 6, y2);
+          }
+          if (a.id === 'continuous-reflexes-mode-latching-long-range-memory-v2' && b.id === 'demo-06') {
+            return smoothCorridorVertical(a.x + 26, y1, 1428, 152, 294, b.x, y2);
+          }
+        }
+
+        const dy = (y2 - y1) * 0.52;
+        return `M ${a.x} ${y1} C ${a.x} ${y1 + dy}, ${b.x} ${y2 - dy}, ${b.x} ${y2}`;
+      }
+
+      let mapSvgBuilt = false;
+
+      function ensureEvolutionMapBuilt() {
+        if (mapSvgBuilt) return;
+        mapSvgBuilt = true;
+
+        const lanesHtml = `
+          <defs>
+            <marker id="arr-base" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M0,1 L7,4 L0,7 z" fill="currentColor" opacity="0.55" />
+            </marker>
+            <marker id="arr-up" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L7,4 L0,7 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arr-down" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L7,4 L0,7 z" fill="#22c55e" />
+            </marker>
+          </defs>
+
+          <!-- Swimlane background bands -->
+          <rect x="12" y="18" width="1436" height="114" rx="12" class="map-lane-bg" />
+          <rect x="12" y="166" width="1436" height="110" rx="12" class="map-lane-bg" />
+          <rect x="12" y="308" width="1436" height="122" rx="12" class="map-lane-bg" />
+
+          <!-- Lane labels -->
+          <text x="28" y="48" class="map-lane-kicker">LANE 1</text>
+          <text x="28" y="68" class="map-lane-title">Monographs</text>
+          <text x="28" y="86" class="map-lane-sub">Papers 01–15</text>
+
+          <text x="28" y="196" class="map-lane-kicker">LANE 2</text>
+          <text x="28" y="216" class="map-lane-title">Design Notes</text>
+          <text x="28" y="234" class="map-lane-sub">&amp; Reviews</text>
+
+          <text x="28" y="342" class="map-lane-kicker">LANE 3</text>
+          <text x="28" y="362" class="map-lane-title">Live Labs</text>
+          <text x="28" y="380" class="map-lane-sub">&amp; Diagrams</text>
+
+          <!-- Era header markers -->
+          <text x="326" y="38" text-anchor="middle" class="map-era-label">I · BIOLOGICAL BLUEPRINT (v1.0)</text>
+          <text x="630" y="38" text-anchor="middle" class="map-era-label">II · AUDITS</text>
+          <text x="896" y="38" text-anchor="middle" class="map-era-label">III · CURIOSITY &amp; ADAPTATION</text>
+          <text x="1240" y="38" text-anchor="middle" class="map-era-label">IV · COACHING (v1.1) → FORENSICS (v1.2) → v2.0</text>
+        `;
+
+        const edgesHtml = MAP_EDGES.map(([u, v], idx) => {
+          const a = nodeById.get(u);
+          const b = nodeById.get(v);
+          if (!a || !b) return '';
+          return `<path d="${mapEdgePath(a, b)}" class="map-edge" data-edge-idx="${idx}" data-u="${u}" data-v="${v}" marker-end="url(#arr-base)" />`;
+        }).join('');
+
+        const nodesHtml = MAP_NODES.map(n => {
+          const rx = n.x - n.w / 2;
+          const ry = n.y - n.h / 2;
+          return `
+            <g class="map-node node-${n.type}" data-node="${n.id}" tabindex="0" role="button" aria-label="${escapeHtml(n.code + ' ' + n.label)}">
+              <rect x="${rx}" y="${ry}" width="${n.w}" height="${n.h}" rx="8" class="map-node-box" />
+              <rect x="${rx}" y="${ry}" width="${n.w}" height="3" rx="1.5" fill="${n.color}" class="map-node-bar" />
+              <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" class="map-node-code">${escapeHtml(n.code)}</text>
+              <text x="${n.x}" y="${n.y + 13}" text-anchor="middle" class="map-node-lbl">${escapeHtml(n.label)}</text>
+            </g>
+          `;
+        }).join('');
+
+        mapSvgEl.innerHTML = lanesHtml + `<g class="map-edges-layer">${edgesHtml}</g><g class="map-nodes-layer">${nodesHtml}</g>`;
+
+        mapSvgEl.querySelectorAll('.map-node').forEach(g => {
+          const id = g.getAttribute('data-node');
+          g.addEventListener('mouseenter', () => {
+            if (mapHoverId !== id) {
+              mapHoverId = id;
+              renderEvolutionMap();
+            }
+          });
+          g.addEventListener('mouseleave', () => {
+            if (mapHoverId !== null) {
+              mapHoverId = null;
+              renderEvolutionMap();
+            }
+          });
+          g.addEventListener('click', () => {
+            mapPinnedId = id;
+            mapHoverId = null;
+            renderEvolutionMap();
+            syncUrl();
+          });
+          g.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              mapPinnedId = id;
+              renderEvolutionMap();
+              syncUrl();
+            }
+          });
+        });
+      }
+
+      function renderEvolutionMap() {
+        ensureEvolutionMapBuilt();
+
+        const focusId = mapHoverId || mapPinnedId;
+        const ancestors = focusId ? getAncestors(focusId) : new Set();
+        const descendants = focusId ? getDescendants(focusId) : new Set();
+
+        const eraMatch = (n) => {
+          if (mapEra === 'all') return true;
+          if (n.type === 'resource') {
+            const r = getResourceById(n.id);
+            return r && (r.tags || []).includes(mapEra);
+          }
+          const d = getPaperBySlug(n.id);
+          return d && (d.versions || []).includes(mapEra);
+        };
+
+        // Update edges in-place (zero DOM teardown)
+        mapSvgEl.querySelectorAll('.map-edge').forEach(path => {
+          const u = path.getAttribute('data-u');
+          const v = path.getAttribute('data-v');
+          const a = nodeById.get(u);
+          const b = nodeById.get(v);
+          let cls = 'map-edge';
+          let marker = 'url(#arr-base)';
+          if (focusId) {
+            const isUp = (v === focusId || ancestors.has(v)) && (ancestors.has(u) || u === focusId);
+            const isDown = (u === focusId || descendants.has(u)) && (descendants.has(v) || v === focusId);
+            if (isUp) { cls += ' edge-up'; marker = 'url(#arr-up)'; }
+            else if (isDown) { cls += ' edge-down'; marker = 'url(#arr-down)'; }
+            else cls += ' edge-dim';
+          } else if (mapEra !== 'all') {
+            if (a && b && !eraMatch(a) && !eraMatch(b)) cls += ' edge-dim';
+          }
+          path.setAttribute('class', cls);
+          path.setAttribute('marker-end', marker);
+        });
+
+        // Update nodes in-place
+        mapSvgEl.querySelectorAll('.map-node').forEach(g => {
+          const id = g.getAttribute('data-node');
+          const n = nodeById.get(id);
+          if (!n) return;
+          let cls = `map-node node-${n.type}`;
+          const isFocus = focusId === id;
+          const isPinned = mapPinnedId === id;
+          const isUp = ancestors.has(id);
+          const isDown = descendants.has(id);
+          if (isFocus) cls += ' is-focus';
+          if (isPinned) cls += ' is-pinned';
+          if (isUp) cls += ' is-up';
+          if (isDown) cls += ' is-down';
+          if (focusId && !isFocus && !isUp && !isDown) cls += ' is-dim';
+          else if (!focusId && mapEra !== 'all' && !eraMatch(n)) cls += ' is-dim';
+          g.setAttribute('class', cls);
+        });
+
+        renderMapInspector(focusId || 'continuous-reflexes-mode-latching-long-range-memory-v2');
+      }
+
+      function renderMapInspector(id) {
+        const node = nodeById.get(id);
+        if (!node) return;
+        const isRes = node.type === 'resource';
+        const data = isRes ? getResourceById(id) : getPaperBySlug(id);
+        if (!data) return;
+
+        const directUp = MAP_EDGES.filter(([, v]) => v === id).map(([u]) => nodeById.get(u)).filter(Boolean);
+        const directDown = MAP_EDGES.filter(([u]) => u === id).map(([, v]) => nodeById.get(v)).filter(Boolean);
+
+        const openHref = isRes ? resolveSiteUrl(data.repoPath) : getReaderUrl(data.slug);
+        const openLabel = isRes ? 'Launch Live Lab / Map →' : 'Open in Full Reader →';
+        const badgeLbl = data.badge || `Paper ${data.num}`;
+        const badgeCls = isRes ? 'badge-demo' : badgeClassFor(data);
+
+        mapInspectorEl.innerHTML = `
+          <div class="map-insp-main">
+            <div class="map-insp-head">
+              <span class="paper-num ${badgeCls}">${escapeHtml(badgeLbl)}</span>
+              ${data.ports ? `<span class="meta-chip">${escapeHtml(data.ports)}</span>` : ''}
+              ${data.words ? `<span class="meta-chip">${data.words.toLocaleString()} words · ~${data.readMin}m</span>` : ''}
+              ${(data.versions || (data.version ? [data.version] : [])).map(v => `<span class="meta-chip wb-ver-chip">${escapeHtml(v)}</span>`).join('')}
+            </div>
+            <h3 class="map-insp-title">${escapeHtml(data.title)}</h3>
+            <p class="map-insp-desc">${escapeHtml(data.summary)}</p>
+            <div class="map-insp-actions">
+              <a class="btn btn-primary" href="${openHref}">${openLabel}</a>
+              ${!isRes ? `<button type="button" class="btn" id="btn-map-to-lib">Inspect Sections in Library</button>` : ''}
+            </div>
+          </div>
+          <div class="map-insp-links">
+            <div>
+              <div class="wb-lineage-dir">&larr; Direct Prerequisites (${directUp.length})</div>
+              <div class="wb-lineage-pills">
+                ${directUp.length
+                  ? directUp.map(u => `<button type="button" class="wb-lin-btn" data-pin="${u.id}"><strong>${escapeHtml(u.code)}</strong> ${escapeHtml(u.label)}</button>`).join('')
+                  : '<span class="wb-lin-none">Starting root</span>'}
+              </div>
+            </div>
+            <div>
+              <div class="wb-lineage-dir">Direct Descendants (${directDown.length}) &rarr;</div>
+              <div class="wb-lineage-pills">
+                ${directDown.length
+                  ? directDown.map(d => `<button type="button" class="wb-lin-btn" data-pin="${d.id}"><strong>${escapeHtml(d.code)}</strong> ${escapeHtml(d.label)}</button>`).join('')
+                  : '<span class="wb-lin-none">Current frontier</span>'}
+              </div>
+            </div>
+          </div>
+        `;
+
+        const toLib = mapInspectorEl.querySelector('#btn-map-to-lib');
+        if (toLib) {
+          toLib.addEventListener('click', () => {
+            selectedSlug = data.slug;
+            setView('library');
+            selectDocInRail(data.slug);
+          });
+        }
+        mapInspectorEl.querySelectorAll('[data-pin]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            mapPinnedId = btn.dataset.pin;
+            mapHoverId = null;
+            renderEvolutionMap();
+            syncUrl();
+          });
+        });
+      }
+
+      // Wire controls
+      document.querySelectorAll('.wb-view-btn').forEach(btn => {
+        btn.addEventListener('click', () => setView(btn.dataset.view));
+      });
+
+      document.querySelectorAll('.wb-sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeSort = btn.dataset.sort;
+          document.querySelectorAll('.wb-sort-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderLibrary();
+        });
+      });
+
+      document.getElementById('btn-wb-search').addEventListener('click', () => openCommandPalette());
+
+      tracksBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = !tracksMenu.classList.contains('open');
+        if (open) renderTracksMenu();
+        tracksMenu.classList.toggle('open', open);
+        tracksBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (!tracksMenu.contains(e.target) && e.target !== tracksBtn) closeTracksMenu();
+      });
+
+      railFilterEl.addEventListener('input', () => {
+        railQuery = railFilterEl.value;
+        renderLibrary();
+      });
+
+      // Keyboard Up/Down navigation inside the library workbench
+      document.addEventListener('keydown', (e) => {
+        if (activeView !== 'library') return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        const overlay = document.getElementById('cmdk-overlay');
+        if (overlay && overlay.classList.contains('open')) return;
+
+        if (e.key === 'ArrowDown' || e.key === 'j') {
+          e.preventDefault();
+          const idx = currentVisibleDocs.findIndex(d => d.slug === selectedSlug);
+          if (idx >= 0 && idx < currentVisibleDocs.length - 1) selectDocInRail(currentVisibleDocs[idx + 1].slug);
+        } else if (e.key === 'ArrowUp' || e.key === 'k') {
+          e.preventDefault();
+          const idx = currentVisibleDocs.findIndex(d => d.slug === selectedSlug);
+          if (idx > 0) selectDocInRail(currentVisibleDocs[idx - 1].slug);
+        }
+      });
+
+      document.querySelectorAll('.map-era-pills .wb-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          mapEra = btn.dataset.era;
+          mapPinnedId = null;
+          document.querySelectorAll('.map-era-pills .wb-chip').forEach(b => b.classList.toggle('active', b === btn));
+          renderEvolutionMap();
+        });
+      });
+
+      document.getElementById('btn-map-reset').addEventListener('click', () => {
+        mapPinnedId = null;
+        mapHoverId = null;
+        mapEra = 'all';
+        document.querySelectorAll('.map-era-pills .wb-chip').forEach(b => b.classList.toggle('active', b.dataset.era === 'all'));
+        renderEvolutionMap();
+        syncUrl();
+      });
+
+      // Initial render
+      renderFilterChips();
+      renderTracksMenu();
+      renderTrackBanner();
+      renderLibrary();
+      setView(activeView);
     })();
   </script>
 </body>
