@@ -360,6 +360,10 @@ class MVPFullOrganism:
         self._b6_active: bool = False
         self._b6_accum: float = 0.0
         self._b6_target: Optional[List[float]] = None
+        self._b6_prev_target: Optional[List[float]] = None
+        self._b6_ref_weights: List[Tuple[int, float]] = [(0, 1.0)]
+        self._b6_g_eff: List[List[float]] = []
+        self._b6_e_g: List[List[float]] = []
         self._last_stored_gain: float = 0.0
         if self._is_v30:
             from .block6_cortex import Block6Cortex
@@ -371,6 +375,8 @@ class MVPFullOrganism:
                 pairs=self._pairs,
                 seed=config.seed,
             )
+            self._b6_g_eff = [[0.0] * self._d_ref for _ in range(self._p)]
+            self._b6_e_g = [[0.0] * self._d_ref for _ in range(self._p)]
 
     def _build_psi_val(self) -> List[float]:
         """Zero-phase-lag sensory potential basis (v1.0 linear; v1.1+ pairwise conjunctions)."""
@@ -599,7 +605,7 @@ class MVPFullOrganism:
         # 7. Block 3: 4-Rail Neuromodulatory Broadcast (Plastic S / Inv-U / U / W)
         self._step_b3_neuromodulators(dt, pain)
 
-        # 8. Block 4/5 (subcortical) + Optional Block 6 (corticospinal continuous planner, v3.0)
+        # 8. Block 4/5 (subcortical) + Optional Block 6 (5.5 Hz cortex atop 60 Hz B1 spinal reflex)
         if self._b6 is not None:
             self._b6.accumulate_tick(
                 dt=dt,
@@ -619,6 +625,11 @@ class MVPFullOrganism:
                 or neuropod_credit > 0.02
             ):
                 self._b6_accum = 0.0
+                exec_sp = (
+                    self._b6_target
+                    if (self._b6_active and self._b6_target is not None)
+                    else self._wtm_target
+                )
                 g_ctx, is_active = self._b6.step_control(
                     now_time=self._time,
                     s_fast=self._s_fast,
@@ -629,12 +640,16 @@ class MVPFullOrganism:
                     e_fast=self._e_fast,
                     e_slow=self._e_slow,
                     h_star=self._h_star,
-                    executed_setpoint=self._wtm_target,
+                    executed_setpoint=exec_sp,
                 )
+                if self._b6_active and abs(self._b6.last_td_error) > 0.015:
+                    self._update_b6_spinal_reflex_weights(
+                        self._b6.last_td_error, lr_base=0.030
+                    )
                 self._b6_active = is_active
                 if is_active and g_ctx is not None:
                     self._b6_target = g_ctx
-                    self._wtm_target = g_ctx[:]
+                    self._refresh_b6_spinal_reflex_blend(g_ctx)
                     self._policy_conf = min(
                         0.95, max(self._policy_conf, self._b6.total_updates / 300.0)
                     )
@@ -646,8 +661,8 @@ class MVPFullOrganism:
                         for k in range(self._d_val):
                             self._w_val[k] += 0.08 * v_err * self._psi_val_now[k]
                     self._plasticity_burn_step += 0.008
-            elif self._b6_active and self._b6_target is not None:
-                self._wtm_target = self._b6_target[:]
+            if self._b6_active and self._b6_target is not None:
+                self._step_b6_spinal_reflex_60hz(dt, pain)
                 self._v_now = max(
                     self._v_now, _clamp(0.15 * self._b6.last_v_est, 0.0, 1.0)
                 )
@@ -1361,6 +1376,116 @@ class MVPFullOrganism:
             for d in range(self._d_ref):
                 self._ou_psi_acc[d] += self._psi_ref_now[d]
             self._ou_acc_n += 1
+
+    def _reblend_b6_g_eff(self) -> None:
+        """Recompute pre-blended P x D_ref spinal feedback matrix G_eff from active top-3 weights."""
+        g_eff = self._b6_g_eff
+        d_ref = self._d_ref
+        for p in range(self._p):
+            row = g_eff[p]
+            for d in range(d_ref):
+                row[d] = 0.0
+        for idx, w in self._b6_ref_weights:
+            gm = self._g_ref[idx]
+            for p in range(self._p):
+                row = g_eff[p]
+                src = gm[p]
+                for d in range(d_ref):
+                    row[d] += w * src[d]
+
+    def _refresh_b6_spinal_reflex_blend(self, g_ctx: List[float]) -> None:
+        """Gate B1 per-mode MOSAIC gain matrices softly by Block 6's continuous intention vector."""
+        if self._b6_prev_target is not None:
+            jump_sq = 0.0
+            for p in range(self._p):
+                df = g_ctx[p] - self._b6_prev_target[p]
+                jump_sq += df * df
+            if jump_sq > 0.42:
+                for p in range(self._p):
+                    eg_row = self._b6_e_g[p]
+                    for d in range(self._d_ref):
+                        eg_row[d] *= 0.30
+        self._b6_prev_target = g_ctx[:]
+
+        g_norm = math.sqrt(sum(v * v for v in g_ctx))
+        if g_norm < 1e-4:
+            self._b6_ref_weights = [(0, 1.0)]
+            self._reblend_b6_g_eff()
+            return
+
+        scored: List[Tuple[float, int]] = []
+        for j in range(self._n_slots):
+            bj = self._slot_targets[j]
+            dot = 0.0
+            bn2 = 0.0
+            for p in range(self._p):
+                dot += g_ctx[p] * bj[p]
+                bn2 += bj[p] * bj[p]
+            cos_sim = dot / (g_norm * math.sqrt(max(bn2, 1e-8)))
+            scored.append((cos_sim, j))
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        top3 = scored[:3]
+        m_sc = top3[0][0]
+        ws = [math.exp(_clamp(5.0 * (sc - m_sc), -10.0, 0.0)) for sc, _ in top3]
+        w_sum = max(sum(ws), 1e-8)
+        self._b6_ref_weights = [(j, w / w_sum) for w, (_, j) in zip(ws, top3)]
+        self._reblend_b6_g_eff()
+
+    def _update_b6_spinal_reflex_weights(
+        self, da_signal: float, lr_base: float = 0.030
+    ) -> None:
+        """Local 3-factor update to cortically-gated B1 MOSAIC gain matrices (zero backprop)."""
+        s_sign = 1.0 if da_signal > 0.0 else 0.55
+        lr_eff = lr_base * self._ach * s_sign * da_signal
+        d_ref = self._d_ref
+        for idx, w in self._b6_ref_weights:
+            lr_j = lr_eff * w
+            gm = self._g_ref[idx]
+            for p in range(self._p):
+                row = gm[p]
+                eg_row = self._b6_e_g[p]
+                for d in range(d_ref):
+                    row[d] = _clamp(0.9997 * row[d] + lr_j * eg_row[d], -1.5, 1.5)
+            self._cap_g_ref(idx)
+        self._reblend_b6_g_eff()
+
+    def _step_b6_spinal_reflex_60hz(self, dt: float, pain: float) -> None:
+        """Execute 60 Hz zero-mean B1 residual stabilizer underneath 5.5 Hz Block 6 setpoint."""
+        assert self._b6_target is not None
+        sigma_f = _clamp(
+            0.020 + 0.055 * self._ne * (1.0 - 0.65 * self._policy_conf), 0.020, 0.075
+        )
+        self._last_ou_sigma = sigma_f
+        a_ou = math.exp(-dt / 0.10)
+        s_ou = sigma_f * math.sqrt(max(0.0, 1.0 - a_ou * a_ou))
+        for p in range(self._p):
+            self._ou_xi[p] = a_ou * self._ou_xi[p] + s_ou * self._rng.gaussian()
+
+        psi = self._psi_ref_now
+        g_eff = self._b6_g_eff
+        d_ref = self._d_ref
+        g_cmd = [0.0] * self._p
+        for p in range(self._p):
+            row = g_eff[p]
+            raw = 0.0
+            for d in range(d_ref):
+                raw += row[d] * psi[d]
+            delta_ref = 0.42 * math.tanh(raw)
+            g_cmd[p] = _clamp(self._b6_target[p] + delta_ref + self._ou_xi[p], -0.95, 0.95)
+        self._wtm_target = g_cmd
+
+        if self._recoil_timer <= 0.0:
+            lam_f = math.exp(-dt / 0.14)
+            inv_sig = 1.0 / max(0.03, sigma_f)
+            for p in range(self._p):
+                z_p = _clamp(self._ou_xi[p] * inv_sig, -2.5, 2.5)
+                eg_row = self._b6_e_g[p]
+                for d in range(d_ref):
+                    eg_row[d] = lam_f * eg_row[d] + z_p * psi[d]
+
+        # Golgi tendon organ Ib 60 Hz autogenic pain-limiting reflex
+        if pain > 0.01:
+            self._update_b6_spinal_reflex_weights(-0.22 * pain, lr_base=0.045)
 
     def _build_ltm_key(self, proprio: List[float]) -> List[float]:
         """Compact L2-normalized key [s_fast, s_mem_med, proprio] for B5_LTM episodic lookup."""

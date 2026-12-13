@@ -377,6 +377,7 @@ class Block6Cortex:
         # Diagnostics
         self.last_action = np.zeros((self.p,), dtype=np.float32)
         self.last_v_est: float = 0.0
+        self.last_td_error: float = 0.0
         self.last_epistemic: float = 0.0
         self.last_wm_loss: float = 0.5
         self.last_q_loss: float = 0.0
@@ -1012,27 +1013,31 @@ class Block6Cortex:
         self._update_frontier_archive(s_now, delta_s_max, now_time, credit)
 
         # Store transition from the PREVIOUS step using the ACTUAL executed setpoint
+        self.last_td_error = 0.0
         if self._has_prev and self._prev_x is not None and self._prev_s is not None and self._prev_p is not None and self._prev_a is not None:
             if credit > 0.0:
                 hunger = max(0.0, h_star - e_fast) + 0.45 * max(0.0, h_star - e_slow)
-                # Strict B0A satiety alliesthesia: when both E_f and E_s are saturated (>= 0.96)
-                # with near-zero storage, wasted overflow drops to 0.0 without slowing C1/G1/G4
+                # Biological alliesthesia: satiety attenuates incentive salience without
+                # blinding the organism to positive reinforcement under abundance
                 satiety_sat = min(
                     1.0,
                     max(0.0, (e_fast - 0.90) / 0.06) * max(0.0, (e_slow - 0.90) / 0.06),
                 )
-                taste_gain = 2.8 * (1.0 - satiety_sat)
+                taste_gain = 0.65 + 2.15 * (1.0 - satiety_sat)
                 r_ext = (
                     taste_gain * credit
                     + 5.2 * stored_gain
                     + 2.2 * credit * min(1.0, hunger / 0.35)
                     + 2.0 * drive_drop
                 )
-                if satiety_sat >= 0.95 and stored_gain < 0.025:
-                    r_ext = 0.0
             else:
                 r_ext = 0.0
-            r_ext -= 0.005 * pain
+            r_ext -= 0.12 * pain
+
+            # Cortical TD error broadcast for 60 Hz B1 spinal-cerebellar reflex plasticity
+            v_prev_t = float(self.v_tgt.forward(self._prev_x[None, :], cache=False)[0, 0])
+            v_now_t = float(self.v_tgt.forward(x_now[None, :], cache=False)[0, 0])
+            self.last_td_error = max(-0.6, min(1.4, r_ext + float(self.GAMMA) * v_now_t - v_prev_t))
 
             idx = self.buf_ptr
             self.buf_x[idx] = self._prev_x
@@ -1048,7 +1053,7 @@ class Block6Cortex:
             self.buf_done[idx] = False
             self.buf_time[idx] = np.float32(now_time)
 
-            salient_win = r_ext > 0.16
+            salient_win = r_ext > 0.14
             if salient_win:
                 if idx not in self.pos_indices:
                     self.pos_indices.append(idx)
@@ -1072,7 +1077,7 @@ class Block6Cortex:
 
             sated = (e_fast >= 0.90 and e_slow >= 0.90)
             stalled = (self._dwell_time >= 4.5 and self._no_credit_time >= 8.0) or (self._no_credit_time >= 16.0)
-            cur_scale = 0.08 if (sated or stalled) else 0.008
+            cur_scale = 0.04 if (sated or stalled) else 0.008
             h_tgt = (-0.25 * float(self.p)) if (stalled or sated) else self.base_target_entropy
 
             if salient_win:
@@ -1115,7 +1120,7 @@ class Block6Cortex:
                     self._dwell_time = 0.0
                     self._dwell_anchor_s = s_now.copy()
 
-        if self.active_goal_idx < 0 and (true_deadlock or (deeply_sated and not urgent_hungry and self.rng.random() < 0.06)) and self.frontier_count >= 3:
+        if self.active_goal_idx < 0 and (true_deadlock or (deeply_sated and not urgent_hungry and self.rng.random() < 0.04)) and self.frontier_count >= 3:
             self.active_goal_idx = self._select_frontier_goal(
                 s_now, require_rare=(deeply_sated and not true_deadlock)
             )
@@ -1177,7 +1182,7 @@ class Block6Cortex:
                 q_plan = (np.float32(1.0) - w_mb) * q_mf + w_mb * q_mb
                 self.last_v_est = float(np.max(q_plan))
 
-                beta_e = 0.40 if deeply_sated else (0.02 if urgent_hungry else 0.05)
+                beta_e = 0.12 if deeply_sated else (0.02 if urgent_hungry else 0.05)
                 sc_c = q_plan + np.float32(beta_e) * u_epi
 
                 q_spread = float(np.max(q_plan) - np.min(q_plan))
