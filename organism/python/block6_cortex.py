@@ -223,18 +223,29 @@ class _MLP:
 
 
 class _ResidualValueNet:
-    """Fast linear-skip sensory critic + nonlinear contextual MLP: V(x) = w_lin . s_fast + MLP(x)."""
+    """Satiety-modulated linear-skip sensory critic + nonlinear MLP: V(x) = g_need(E_f,E_s)*(w_lin . s_fast) + MLP(x)."""
 
     def __init__(self, d_x: int, k_sensors: int, h_dim: int, rng: np.random.Generator) -> None:
         self.k = k_sensors
         self.lin = _AdamLinear(k_sensors, 1, rng, scale=0.05, wd=2e-4)
         self.mlp = _MLP(d_x, h_dim, h_dim, 1, rng, out_scale=0.08, wd=2e-4)
+        self._last_need_gate: Optional[np.ndarray] = None
+
+    def _compute_need_gate(self, x: np.ndarray) -> np.ndarray:
+        # Last two features of x are (h* - E_f) and (h* - E_s); negative values indicate fullness
+        sat_f = np.clip((-x[:, -2] - np.float32(0.11)) / np.float32(0.07), np.float32(0.0), np.float32(1.0))
+        sat_s = np.clip((-x[:, -1] - np.float32(0.11)) / np.float32(0.07), np.float32(0.0), np.float32(1.0))
+        return (np.float32(1.0) - np.float32(0.75) * sat_f * sat_s)[:, None]
 
     def forward(self, x: np.ndarray, cache: bool = False) -> np.ndarray:
-        return self.lin.forward(x[:, : self.k], cache=cache) + self.mlp.forward(x, cache=cache)
+        ng = self._compute_need_gate(x)
+        if cache:
+            self._last_need_gate = ng
+        return ng * self.lin.forward(x[:, : self.k], cache=cache) + self.mlp.forward(x, cache=cache)
 
     def backward_and_step(self, grad_out: np.ndarray, lr_lin: float, lr_mlp: float) -> None:
-        _, gw_l, gb_l = self.lin.backward(grad_out)
+        assert self._last_need_gate is not None
+        _, gw_l, gb_l = self.lin.backward(grad_out * self._last_need_gate)
         self.lin.apply_adam(gw_l, gb_l, lr_lin)
         self.mlp.backward_and_step(grad_out, lr_mlp)
 
@@ -346,13 +357,22 @@ class Block6Cortex:
         self.active_goal_timer: float = 0.0
         self.frontier_goals_reached: int = 0
 
-        # 8. Multi-Minute Salient Macro-Event Log (512 state-flip events spanning up to 600 s = 4 sim days)
+        # 8. Multi-Minute Salient Macro-Event Log & Hippocampal Delayed-Payoff Schema Bank (Branch 2)
         self.event_log: List[Dict[str, Any]] = []
         self.event_log_cap = 512
         self.mean_meal_credit: float = 0.0
         self.meal_count: int = 0
         self.last_meal_time: float = -999.0
         self.delayed_credit_links: int = 0
+        self.delayed_schemas: List[Dict[str, Any]] = []
+        self.delayed_schema_cap: int = 16
+        self.pending_verifications: List[Dict[str, Any]] = []
+        self.windfall_indices: List[int] = []
+        self.prospective_schema_hits: int = 0
+        self.schema_falsifications: int = 0
+        self._last_prosp_time: float = -999.0
+        self._ch_onset_s = np.zeros((self.k, self.k), dtype=np.float32)
+        self._ch_onset_valid = np.zeros((self.k,), dtype=np.bool_)
 
         # 9. Correlated OU Exploration Processes (smooth arcs, zero Brownian tremor)
         self._ou_noise = np.zeros((self.p,), dtype=np.float32)
@@ -649,46 +669,207 @@ class Block6Cortex:
                 self.active_goal_timer = 0.0
         return idx
 
+    def _upsert_delayed_schema(
+        self,
+        s_prev: np.ndarray,
+        s_now: np.ndarray,
+        ds: np.ndarray,
+        a_rel: np.ndarray,
+        bonus: float,
+        delay: float,
+    ) -> Dict[str, Any]:
+        bg_mask = np.abs(ds) < 0.25
+        bg_vec = np.where(bg_mask, s_now, np.float32(0.0))
+        ds_norm = float(np.linalg.norm(ds)) + 1e-8
+        ds_unit = (ds / np.float32(ds_norm)).astype(np.float32)
+        bg_norm = float(np.linalg.norm(bg_vec)) + 1e-8
+
+        for sch in self.delayed_schemas:
+            s_bg = sch["bg_vec"]
+            bg_sim = float(np.dot(bg_vec, s_bg) / (bg_norm * (float(np.linalg.norm(s_bg)) + 1e-8)))
+            ds_sim = float(np.dot(ds_unit, sch["ds_unit"]))
+            if bg_sim > 0.85 and ds_sim > 0.72:
+                sch["s_prev"] = np.float32(0.80) * sch["s_prev"] + np.float32(0.20) * s_prev
+                sch["bg_vec"] = np.float32(0.80) * sch["bg_vec"] + np.float32(0.20) * bg_vec
+                sch["a_rel"] = np.float32(0.80) * sch["a_rel"] + np.float32(0.20) * a_rel
+                sch["bonus"] = 0.75 * sch["bonus"] + 0.25 * bonus
+                sch["mean_delay"] = 0.75 * sch["mean_delay"] + 0.25 * delay
+                sch["count"] += 1
+                sch["confidence"] = min(1.0, sch["confidence"] + 0.20)
+                return sch
+
+        sch = {
+            "s_prev": s_prev.copy(),
+            "bg_mask": bg_mask.copy(),
+            "bg_vec": bg_vec.copy(),
+            "ds_unit": ds_unit.copy(),
+            "a_rel": a_rel.copy(),
+            "bonus": float(bonus),
+            "mean_delay": float(delay),
+            "count": 1,
+            "confidence": 0.68,
+        }
+        if len(self.delayed_schemas) >= self.delayed_schema_cap:
+            worst = min(range(len(self.delayed_schemas)), key=lambda i: self.delayed_schemas[i]["confidence"])
+            self.delayed_schemas.pop(worst)
+        self.delayed_schemas.append(sch)
+        return sch
+
+    def _match_delayed_schema(
+        self, s_prev: np.ndarray, s_now: np.ndarray, ds: np.ndarray
+    ) -> Optional[Dict[str, Any]]:
+        if not self.delayed_schemas:
+            return None
+        ds_norm = float(np.linalg.norm(ds)) + 1e-8
+        ds_unit = ds / np.float32(ds_norm)
+        sp_norm = float(np.linalg.norm(s_prev)) + 1e-8
+        best_sch = None
+        best_score = 0.0
+        for sch in self.delayed_schemas:
+            if sch["confidence"] < 0.30:
+                continue
+            bg_mask = sch["bg_mask"]
+            bg_now = np.where(bg_mask, s_now, np.float32(0.0))
+            bn_now = float(np.linalg.norm(bg_now))
+            bn_sch = float(np.linalg.norm(sch["bg_vec"]))
+            if bn_now < 0.40 or bn_sch < 0.40:
+                continue
+            # Strict L_inf gate on every active background channel (> 0.35):
+            # prevents open-floor releases from matching when a key context channel is 0.0!
+            active_bg = bg_mask & (sch["bg_vec"] > 0.35)
+            if int(np.sum(active_bg)) >= 1:
+                if float(np.max(np.abs(s_now[active_bg] - sch["bg_vec"][active_bg]))) > 0.28:
+                    continue
+            active_sp = sch["s_prev"] > 0.45
+            if int(np.sum(active_sp)) >= 1:
+                if float(np.max(np.abs(s_prev[active_sp] - sch["s_prev"][active_sp]))) > 0.30:
+                    continue
+            bg_sim = float(np.dot(bg_now, sch["bg_vec"]) / (bn_now * bn_sch + 1e-8))
+            if bg_sim < 0.84:
+                continue
+            sp_sim = float(np.dot(s_prev, sch["s_prev"]) / (sp_norm * (float(np.linalg.norm(sch["s_prev"])) + 1e-8)))
+            if sp_sim < 0.80:
+                continue
+            ds_sim = float(np.dot(ds_unit, sch["ds_unit"]))
+            if ds_sim < 0.72:
+                continue
+            sc = sch["confidence"] * (0.5 * bg_sim + 0.3 * sp_sim + 0.2 * ds_sim)
+            if sc > best_score:
+                best_score = sc
+                best_sch = sch
+        return best_sch
+
+    def _sweep_pending_verifications(self, now_time: float) -> None:
+        """Nader-Pedreira reconsolidation falsification: gently decay schemas if predicted windfalls expire."""
+        if not self.pending_verifications:
+            return
+        keep: List[Dict[str, Any]] = []
+        for pv in self.pending_verifications:
+            if pv["confirmed"]:
+                continue
+            if now_time > pv["deadline"]:
+                sch = pv["schema"]
+                floor_c = 0.55 if sch["count"] >= 3 else (0.35 if sch["count"] >= 2 else 0.12)
+                decay_c = 0.92 if sch["count"] >= 2 else 0.72
+                sch["confidence"] = max(floor_c, sch["confidence"] * decay_c)
+                r_idx = pv["replay_idx"]
+                if abs(float(self.buf_time[r_idx]) - pv["time"]) < 1.0:
+                    self.buf_delayed[r_idx] = np.float32(0.0)
+                self.schema_falsifications += 1
+            else:
+                keep.append(pv)
+        self.pending_verifications = keep
+
     def _record_and_link_macro_events(
         self,
         now_time: float,
         replay_idx: int,
         s_prev: np.ndarray,
         s_now: np.ndarray,
+        a_prev: np.ndarray,
         credit: float,
         frontier_prev_idx: int,
     ) -> Optional[int]:
-        """Track discrete state flips; return linked replay_idx if a 2x windfall links."""
+        """Track net-transport releases; link >1.55x windfalls; prospectively bootstrap verified schemas."""
+        self._sweep_pending_verifications(now_time)
         ds = s_now - s_prev
-        max_abs = float(np.max(np.abs(ds)))
         min_ds = float(np.min(ds))
+        max_ds = float(np.max(ds))
         linked_idx: Optional[int] = None
 
-        max_ds = float(np.max(ds))
-        if min_ds < -0.45 and (credit <= 0.02 or max_ds > 0.35):
-            self.event_log.append(
-                {
-                    "time": now_time,
-                    "replay_idx": replay_idx,
-                    "s_prev": s_prev.copy(),
-                    "s_now": s_now.copy(),
-                    "ds": ds.copy(),
-                    "min_ds": min_ds,
-                    "frontier_prev": frontier_prev_idx,
-                    "credited": False,
-                }
-            )
-            if len(self.event_log) > self.event_log_cap:
-                self.event_log.pop(0)
+        # Per-channel onset memory: record exact anonymous background state whenever channel c flips ON (> +0.45)
+        for ch_i in range(self.k):
+            if float(ds[ch_i]) > 0.45:
+                self._ch_onset_s[ch_i] = s_prev
+                self._ch_onset_valid[ch_i] = True
 
-        if credit >= 0.18:
-            is_windfall = self.meal_count >= 3 and credit > 1.50 * max(0.24, self.mean_meal_credit)
+        if min_ds < -0.45 and (credit <= 0.02 or max_ds > 0.35):
+            c_rel = int(np.argmin(ds))
+            # Net-Transport Conservation check: did channel c_rel originate in a DIFFERENT
+            # static background context than its release context? (Blocks same-spot re-drop wireheading!)
+            bg_mask_cur = np.abs(ds) < 0.25
+            active_bg_cur = bg_mask_cur & (s_now > 0.35)
+            is_net_transport = True
+            if bool(self._ch_onset_valid[c_rel]) and int(np.sum(active_bg_cur)) >= 1:
+                bg_diff = float(np.max(np.abs(s_now[active_bg_cur] - self._ch_onset_s[c_rel][active_bg_cur])))
+                is_net_transport = bg_diff > 0.35
+            self._ch_onset_valid[c_rel] = False
+
+            ev = {
+                "time": now_time,
+                "replay_idx": replay_idx,
+                "s_prev": s_prev.copy(),
+                "s_now": s_now.copy(),
+                "ds": ds.copy(),
+                "a_rel": a_prev.copy(),
+                "min_ds": min_ds,
+                "frontier_prev": frontier_prev_idx,
+                "credited": False,
+                "prosp_schema": None,
+                "net_transport": is_net_transport,
+            }
+            # Prospective skip-step episodic bootstrapping strictly for genuine net-transport
+            # releases matching a verified delayed-payoff schema (wireheading-proof!)
+            if is_net_transport:
+                sch = self._match_delayed_schema(s_prev, s_now, ds)
+                if sch is not None and credit <= 0.24 and (now_time - self._last_prosp_time) >= 8.0:
+                    p_bonus = float(min(4.8, sch["confidence"] * 0.85 * sch["bonus"]))
+                    self.buf_delayed[replay_idx] = max(float(self.buf_delayed[replay_idx]), p_bonus)
+                    if replay_idx not in self.pos_indices:
+                        self.pos_indices.append(replay_idx)
+                    if replay_idx not in self.windfall_indices:
+                        self.windfall_indices.append(replay_idx)
+                        if len(self.windfall_indices) > 128:
+                            self.windfall_indices.pop(0)
+                    ev["prosp_schema"] = sch
+                    self._last_prosp_time = now_time
+                    self.pending_verifications.append(
+                        {
+                            "schema": sch,
+                            "replay_idx": replay_idx,
+                            "time": now_time,
+                            "deadline": now_time + max(450.0, 3.0 * sch["mean_delay"]),
+                            "confirmed": False,
+                        }
+                    )
+                    if len(self.pending_verifications) > 32:
+                        self.pending_verifications.pop(0)
+                    self.prospective_schema_hits += 1
+                    linked_idx = replay_idx
+
+                self.event_log.append(ev)
+                if len(self.event_log) > self.event_log_cap:
+                    self.event_log.pop(0)
+
+        if credit >= 0.25:
+            baseline_ref = max(0.30, self.mean_meal_credit)
+            is_windfall = self.meal_count >= 3 and credit > 1.55 * baseline_ref
             if is_windfall and self.event_log:
                 best_ev = None
                 best_sim = 0.72
                 for ev in reversed(self.event_log):
                     age = now_time - ev["time"]
-                    if age < 14.0:
+                    if age < 12.0:
                         continue
                     if age > 600.0:
                         break
@@ -696,37 +877,62 @@ class Block6Cortex:
                         continue
                     mask = np.abs(ev["ds"]) < 0.25
                     c_ev = ev["s_now"][mask]
-                    c_now = s_now[mask]
                     if int(np.sum(c_ev > 0.30)) < 2:
                         continue
                     n_ev = float(np.linalg.norm(c_ev))
-                    n_now = float(np.linalg.norm(c_now))
-                    if n_ev < 0.45 or n_now < 0.45:
+                    if n_ev < 0.45:
                         continue
-                    sim = float(np.dot(c_ev, c_now) / (n_ev * n_now + 1e-8))
-                    if sim > best_sim:
-                        best_sim = sim
+                    # Check both s_prev (item still present at bite tick) and s_now (post-absorption tick)
+                    best_local = 0.0
+                    for cand_s in (s_prev, s_now):
+                        c_cur = cand_s[mask]
+                        n_cur = float(np.linalg.norm(c_cur))
+                        if n_cur >= 0.45:
+                            s_val = float(np.dot(c_ev, c_cur) / (n_ev * n_cur + 1e-8))
+                            if s_val > best_local:
+                                best_local = s_val
+                    if best_local > best_sim:
+                        best_sim = best_local
                         best_ev = ev
                 if best_ev is not None:
                     best_ev["credited"] = True
+                    delay = now_time - best_ev["time"]
                     r_idx = best_ev["replay_idx"]
+                    bonus = float(min(5.8, 7.2 * credit))
+                    sch = self._upsert_delayed_schema(
+                        best_ev["s_prev"],
+                        best_ev["s_now"],
+                        best_ev["ds"],
+                        best_ev["a_rel"],
+                        bonus,
+                        delay,
+                    )
+                    for pv in self.pending_verifications:
+                        if not pv["confirmed"] and (pv["replay_idx"] == r_idx or pv["schema"] is sch):
+                            pv["confirmed"] = True
+                            break
                     if abs(float(self.buf_time[r_idx]) - best_ev["time"]) < 1.0:
-                        bonus = float(min(5.5, 6.5 * credit))
                         self.buf_delayed[r_idx] = max(float(self.buf_delayed[r_idx]), bonus)
                         if r_idx not in self.pos_indices:
                             self.pos_indices.append(r_idx)
+                        if r_idx not in self.windfall_indices:
+                            self.windfall_indices.append(r_idx)
+                            if len(self.windfall_indices) > 128:
+                                self.windfall_indices.pop(0)
                         fp = best_ev["frontier_prev"]
                         if 0 <= fp < self.frontier_count:
-                            self.frontier_yield[fp] = min(3.5, float(self.frontier_yield[fp]) + 1.6 * credit)
+                            self.frontier_yield[fp] = min(3.5, float(self.frontier_yield[fp]) + 1.8 * credit)
                         self.delayed_credit_links += 1
                         linked_idx = r_idx
 
-            self.meal_count += 1
-            self.last_meal_time = now_time
-            if self.meal_count == 1:
-                self.mean_meal_credit = credit
-            else:
-                self.mean_meal_credit = 0.90 * self.mean_meal_credit + 0.10 * credit
+            # Track non-windfall baseline meal magnitude so bridge treats never dilute baseline
+            if not is_windfall:
+                self.meal_count += 1
+                self.last_meal_time = now_time
+                if self.meal_count == 1:
+                    self.mean_meal_credit = credit
+                else:
+                    self.mean_meal_credit = 0.90 * self.mean_meal_credit + 0.10 * credit
         return linked_idx
 
     def _select_frontier_goal(
@@ -757,13 +963,26 @@ class Block6Cortex:
     def _sample_critic_batch(self, batch_size: int) -> np.ndarray:
         n = self.buf_size
         idx = np.empty((batch_size,), dtype=np.int32)
-        n_rec = int(batch_size * 0.45)
+        n_wf = int(batch_size * 0.15) if len(self.windfall_indices) >= 1 else 0
+        n_rec = int(batch_size * 0.40)
         n_pos = int(batch_size * 0.25) if len(self.pos_indices) >= 2 else 0
-        n_uni = batch_size - n_rec - n_pos
+        n_uni = batch_size - n_wf - n_rec - n_pos
+
+        pos_off = 0
+        if n_wf > 0:
+            wf_arr = np.asarray(self.windfall_indices, dtype=np.int32)
+            chosen_w = wf_arr[self.rng.integers(0, len(wf_arr), size=(n_wf,))]
+            back_w = self.rng.integers(0, 28, size=(n_wf,))
+            cand_w = (chosen_w - back_w) % self.cap
+            if n < self.cap:
+                cand_w = np.clip(cand_w, 0, n - 1)
+            idx[0:n_wf] = cand_w
+            pos_off = n_wf
 
         rec_win = min(n, 2400)
         offs = self.rng.integers(1, rec_win + 1, size=(n_rec,))
-        idx[:n_rec] = (self.buf_ptr - offs) % self.cap
+        idx[pos_off : pos_off + n_rec] = (self.buf_ptr - offs) % self.cap
+        pos_off += n_rec
 
         if n_pos > 0:
             p_arr = np.asarray(self.pos_indices, dtype=np.int32)
@@ -781,10 +1000,11 @@ class Block6Cortex:
             cand = (chosen - back) % self.cap
             if n < self.cap:
                 cand = np.clip(cand, 0, n - 1)
-            idx[n_rec : n_rec + n_pos] = cand
+            idx[pos_off : pos_off + n_pos] = cand
+            pos_off += n_pos
 
         if n_uni > 0:
-            idx[n_rec + n_pos :] = self.rng.integers(0, n, size=(n_uni,))
+            idx[pos_off:] = self.rng.integers(0, n, size=(n_uni,))
         return idx
 
     def _train_v_q_actor_on_indices(
@@ -1015,8 +1235,11 @@ class Block6Cortex:
         if self._has_prev and self._prev_x is not None and self._prev_s is not None and self._prev_p is not None and self._prev_a is not None:
             if credit > 0.0:
                 hunger = max(0.0, h_star - e_fast) + 0.45 * max(0.0, h_star - e_slow)
-                # Strict B0A satiety alliesthesia: when both E_f and E_s are saturated (>= 0.96)
-                # with near-zero storage, wasted overflow drops to 0.0 without slowing C1/G1/G4
+                baseline_ref = max(0.30, self.mean_meal_credit)
+                is_windfall_now = self.meal_count >= 3 and credit > 1.55 * baseline_ref
+                # Homeostatic surplus alliesthesia aligned to B0A setpoint h*:
+                # Below h* -> full hungry drive; above h* + 0.12 with full E_s -> surplus regime
+                # where immediate baseline intake attenuates while >1.55x windfalls stay prized.
                 satiety_sat = min(
                     1.0,
                     max(0.0, (e_fast - 0.90) / 0.06) * max(0.0, (e_slow - 0.90) / 0.06),
@@ -1028,7 +1251,31 @@ class Block6Cortex:
                     + 2.2 * credit * min(1.0, hunger / 0.35)
                     + 2.0 * drive_drop
                 )
-                if satiety_sat >= 0.95 and stored_gain < 0.025:
+                # Conservation-of-value accounting: if a non-windfall intake immediately destroys a
+                # pending verified delayed-payoff investment in the same static background (< 12 s),
+                # revoke that investment (zero net gain rather than double-counting!).
+                cannibalized_investment = False
+                if (not is_windfall_now) and credit >= 0.25 and self.pending_verifications:
+                    for pv in reversed(self.pending_verifications):
+                        if pv["confirmed"]:
+                            continue
+                        age_pv = now_time - pv["time"]
+                        if 0.0 < age_pv < 12.0:
+                            sch_pv = pv["schema"]
+                            act_bg = sch_pv["bg_mask"] & (sch_pv["bg_vec"] > 0.35)
+                            if int(np.sum(act_bg)) >= 1 and float(np.max(np.abs(s_now[act_bg] - sch_pv["bg_vec"][act_bg]))) < 0.28:
+                                pv["confirmed"] = True  # revoked by self-consumption, not schema falsification
+                                r_idx_pv = pv["replay_idx"]
+                                if abs(float(self.buf_time[r_idx_pv]) - pv["time"]) < 1.0:
+                                    self.buf_delayed[r_idx_pv] = np.float32(0.0)
+                                cannibalized_investment = True
+                                break
+
+                if is_windfall_now:
+                    r_ext = max(r_ext, 5.0 * credit)
+                elif cannibalized_investment:
+                    r_ext = 0.0
+                elif satiety_sat >= 0.95 and stored_gain < 0.025:
                     r_ext = 0.0
             else:
                 r_ext = 0.0
@@ -1062,6 +1309,7 @@ class Block6Cortex:
                 replay_idx=idx,
                 s_prev=self._prev_s,
                 s_now=s_now,
+                a_prev=self._prev_a,
                 credit=credit,
                 frontier_prev_idx=prev_frontier,
             )
@@ -1142,7 +1390,17 @@ class Block6Cortex:
                 a_cands[2] = self._prev_a if self._prev_a is not None else a_mu
                 a_cands[3] = self._ou_sweep
                 a_cands[7] = -self._ou_sweep
-                if 0 <= self.active_goal_idx < self.frontier_count:
+                top_sch = (
+                    max(self.delayed_schemas, key=lambda s: s["confidence"] * s["bonus"])
+                    if self.delayed_schemas
+                    else None
+                )
+                if top_sch is not None and top_sch["confidence"] >= 0.40:
+                    a_cands[7] = top_sch["a_rel"]
+                    g_vec = top_sch["s_prev"]
+                    g_in = np.concatenate([s_now, p_now, g_vec, g_vec - s_now], axis=-1)[None, :]
+                    a_cands[8] = self.ACT_SCALE * np.tanh(self.gcsl.forward(g_in, cache=False)[0])
+                elif 0 <= self.active_goal_idx < self.frontier_count:
                     g_vec = self.frontier_g[self.active_goal_idx]
                     g_in = np.concatenate([s_now, p_now, g_vec, g_vec - s_now], axis=-1)[None, :]
                     a_cands[8] = self.ACT_SCALE * np.tanh(self.gcsl.forward(g_in, cache=False)[0])
@@ -1234,6 +1492,9 @@ class Block6Cortex:
             "active_goal_idx": self.active_goal_idx,
             "event_log_len": len(self.event_log),
             "delayed_credit_links": self.delayed_credit_links,
+            "delayed_schemas_count": len(self.delayed_schemas),
+            "prospective_schema_hits": self.prospective_schema_hits,
+            "schema_falsifications": self.schema_falsifications,
             "recycled_units": self.recycled_units_total,
             "last_epistemic": self.last_epistemic,
             "last_wm_loss": self.last_wm_loss,
