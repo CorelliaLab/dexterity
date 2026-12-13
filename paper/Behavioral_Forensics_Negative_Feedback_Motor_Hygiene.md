@@ -47,15 +47,15 @@ All five baseline runs executed **untouched `MVP-Full v1.1`** wrapped inside [`B
 
 ```mermaid
 flowchart TD
-  M1["1. High-Frequency STN Chatter\nSTN interrupts on 51-76% of early/mid selections;\nno progress-gated continuity on rising V ridges"]
-  M2["2. Undirected D2 No-Go Ceiling Saturation\nOmission da_act < 0 refills ||W_d2|| -> 2.40 on 32/32 slots\nwhile symmetric SHY erodes ||W_d1|| -> 0.20-0.31 (D2/D1 = 4x-46x)"]
-  M3["3. Chronic NE Saturation + 32-Slot Noise Amplification\nUnbounded M_stress pins NE >= 0.92 (disabling WTM);\nmax of 31 Gaussians overrides policy 85-89% of picks (SNR = 0.15-0.22)"]
-  M4["4. Unconstrained Prototype Drift Collapse\ng += 0.012*(proprio - g) with zero diversity guard\nmelts 8-9 slots (incl. Slot 9 +Fwd/-TurnR) into +Grab clones"]
-  M5["5. Dead Lifelong Pruning\n_slot_uses is monotonic (>20 on Day 1) & utility pins at 1.50;\nC1q/C3 microglial pruning fires 0 times in 300 days"]
+  M1["M1 · High-Frequency STN Chatter — interrupts 51-76% of early/mid picks; no progress-gated continuity on rising V ridges"]
+  M2["M2 · Undirected D2 No-Go Ceiling — omission DA < 0 pins ||W_d2|| to 2.40 (32/32 slots) while SHY erodes ||W_d1|| to 0.20-0.31"]
+  M3["M3 · Chronic NE Saturation + 32-Slot Noise — M_stress pins NE >= 0.92 (disabling WTM); NoiseFlip = 85-89% (SNR = 0.15-0.22)"]
+  M4["M4 · Unconstrained Prototype Drift — zero diversity guard melts 8-9 slots (incl. Slot 9 +Fwd/-TurnR) into +Grab clones"]
+  M5["M5 · Dead Lifelong Pruning — monotonic _slot_uses > 20 on Day 1 & utility = 1.50; C1q/C3 pruning fires 0 times in 300d"]
 
   M2 --> M3
   M4 --> M3
-  M1 --> CHAOS["Observed Macro Behavior in v1.1\n42-74 grab-drop cycles/delivery\nLeft-biased circling & 4 Hz skill chatter\nHc(Sw) = 4.50/4.95 bits (91% uniform)"]
+  M1 --> CHAOS["Observed Macro Behavior in v1.1 · 42-74 grab-drop cycles/deliv · Left-biased circling & 4 Hz chatter · H(Sw) = 4.50/4.95 bits"]
   M3 --> CHAOS
   M5 --> CHAOS
 ```
@@ -77,7 +77,7 @@ Notice the crucial nuance discovered while engineering `v1.2`: **moving from a 2
 
 #### Mechanism 2 — `W_d2` Ceiling Saturation (`2.40`) & Dead Lifelong Pruning (`pruned = 0`)
 
-Whenever value progress lags tonic expectation (`dv_potential < _dv_bar`, ~`60–80%` of waking steps during sparse `G5R` relays or `P2` famines), `da_act < 0` writes into `W_d2` and multiplies `W_d1 *= 0.994`. Because `NREM` `SHY` scales *both* `W_d1` and `W_d2` down equally (`1 - 0.035 · f`), `W_d2` ratchets smoothly to its `2.40` cap across **all `32/32` slots** while `W_d1` erodes to `0.20–0.31` (`D2/D1 = 3.6×` to `46.2×`). Simultaneously, microglial `C1q/C3` pruning requires `_slot_utility[j] < 0.13 and _slot_uses[j] < 20`. Because `_slot_uses` never decays, lifelong pruning shuts off permanently on Day 1.
+Whenever value progress lags tonic expectation ($\Delta V < \overline{\Delta V}$, roughly `60–80%` of waking steps during sparse `G5R` relays or `P2` famines), omission dopamine ($\text{DA}_{\text{act}} < 0$) writes into `W_d2` and multiplies `W_d1` by `0.994`. Because `NREM` `SHY` scales *both* `W_d1` and `W_d2` down equally ($1 - 0.035 f$), `W_d2` ratchets smoothly to its `2.40` cap across **all 32/32 slots** while `W_d1` erodes to `0.20–0.31` (`D2/D1 = 3.6×` to `46.2×`). Simultaneously, microglial `C1q/C3` pruning requires both low utility (`< 0.13`) and low lifetime uses (`< 20`). Because `_slot_uses` is monotonic and never decays, lifelong pruning shuts off permanently on Day 1.
 
 #### Mechanism 3 — `32`-Slot Extreme-Value Noise & Chronic Stress Runaway
 
@@ -160,10 +160,10 @@ Preserving `version="1.0"` and `version="1.1"` **100% bit-for-bit untouched**, `
 
 ```mermaid
 flowchart LR
-  A["Fix A: Anchor Ball (0.26) +\nPairwise Diversity Guard (d_sep)"] --> H["MVP-Full v1.2\nMotor & Plasticity Hygiene\n(0 world semantics, <1e-9 parity)"]
-  B["Fix B: Differential NREM SHY\n(W_d2 3.4x faster decay) + 1.90 Cap"] --> H
-  C["Fix C: Progress-Gated Continuity (dV>0) +\nCapped Chronic Stress + ln(N) Noise Scale"] --> H
-  D["Fix D: Exponentially Decayed Recent Use\n-> Farthest-Point Chronic C1q Pruning"] --> H
+  A["Fix A · Anchor Ball (0.26) + Pairwise Diversity Guard (d_sep)"] --> H["MVP-Full v1.2 · Motor & Plasticity Hygiene · 0 world semantics · <1e-9 parity"]
+  B["Fix B · Differential NREM SHY (W_d2 3.4x faster) + 1.90 Cap"] --> H
+  C["Fix C · Progress-Gated Continuity (dV>0) + Stress Cap + ln(N) Noise"] --> H
+  D["Fix D · Decayed Recent-Use Trace -> Farthest-Point Chronic C1q Pruning"] --> H
 ```
 
 ---
