@@ -87,10 +87,10 @@ window.DexteritySite = (function () {
       id: 'companions',
       num: 'V',
       label: 'Design Notes, Consultations & Specs',
-      shortLabel: 'Notes & Specs (5)',
-      range: 'C01 · N01–N03 · S01',
+      shortLabel: 'Notes & Specs (6)',
+      range: 'C01 · N01–N04 · S01',
       color: '#14b8a6',
-      desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, and implementation-exact specs.'
+      desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, branch outcome audits, and implementation-exact specs.'
     }
   ];
 
@@ -98,8 +98,8 @@ window.DexteritySite = (function () {
   const READING_TRACKS = [
     {
       id: 'fast-v2',
-      title: 'Fast Track to MVP-Full v3.0 (Block 6)',
-      desc: 'Skip straight from the survival chassis through motor hygiene, v2.0 MOSAIC/LTM, the Decorticate Wall audit, and the Block 6 cortex breakthrough.',
+      title: 'Fast Track to MVP-Full v3.0–v3.1 (Block 6)',
+      desc: 'Skip straight from the survival chassis through motor hygiene, v2.0 MOSAIC/LTM, the Decorticate Wall audit, Block 6 cortex (v3.0), and the v3.1 sibling branch breakthroughs.',
       slugs: [
         'immune-autonomic-sleep-mvp',
         'behavioral-forensics-negative-feedback-motor-hygiene',
@@ -108,7 +108,8 @@ window.DexteritySite = (function () {
         'design-note-02-emergent-motor-handedness',
         'hierarchical-skill-chunking-audit-red-team',
         'design-note-03-architectural-wall-block6-horizon',
-        'block6-cortico-hippocampal-cortex-v3'
+        'block6-cortico-hippocampal-cortex-v3',
+        'design-note-04-block6-branch-outcomes-v31'
       ]
     },
     {
@@ -939,6 +940,37 @@ window.DexteritySite = (function () {
         { title: '4. Distance Estimate, Hardware Realities, and the "Grounding Glue" Thesis', slug: '4-distance-estimate-hardware-realities-and-the-grounding-glue-thesis' },
         { title: '5. Three Strategic Forks & Next Research Direction', slug: '5-three-strategic-forks-next-research-direction' },
         { title: 'Primary References', slug: 'primary-references' }
+      ]
+    },
+    {
+      num: 'N04',
+      kind: 'note',
+      badge: 'Design Note 04',
+      attribution: 'Empirical Branch Outcomes Audit · Sibling Branches v3.1-b1 (#2) & v3.1-b2 (#3) off MVP-Full v3.0',
+      slug: 'design-note-04-block6-branch-outcomes-v31',
+      file: 'BLOCK6_BRANCH_OUTCOMES_V31.md',
+      repoPath: 'architecture/BLOCK6_BRANCH_OUTCOMES_V31.md',
+      shortTitle: 'Note 04 · v3.1 Branches',
+      pillar: '60 Hz Cortically-Gated B1 Spinal Reflex · Golgi Ib · 7-DoF D1→D6 · Delayed-Payoff Schema Bank · Demo 03 Ecology Autopsy',
+      arc: 'companions',
+      versions: ['v3.0', 'v3.1'],
+      topics: ['Architecture', 'Motor Control', 'Memory & Replay', 'Manipulation', 'Forensics'],
+      demos: ['demo-06', 'demo-04', 'demo-03', 'diagram-conceptual', 'diagram-math'],
+      dependsOn: ['block6-cortico-hippocampal-cortex-v3'],
+      orderLatest: 23,
+      mapLabel: 'v3.1 Branches',
+      title: 'Design Note 04: Sibling Research Branch Outcomes Beyond MVP-Full v3.0 — Hierarchical 60 Hz Spinal Reflexes (#2) vs. Long-Horizon Caching & Ecological Diagnostics (#3)',
+      summary: 'Candid multi-seed empirical audit of two sibling research branches off MVP-Full v3.0 (1029226). Branch 1 (#2, research/v3.1-b1-reflex-under-b6, d18f079) layers a 60 Hz cortically-gated B1 MOSAIC spinal-cerebellar stabilizer + Golgi Ib pain reflex and smooth alliesthesic floor underneath 5.5 Hz Block 6, achieving a total cross-embodiment breakthrough: 6/6 (100%) full G1→G5 graduation on Demo 04.2 No G4.5 (394 1×1 continuous relays, Es=1.00) AND 6/6 D4 (100%, was 0/6), 5/6 D5 360°, 2/6 full D1→D6 graduation on the 7-DoF 3-Finger Rig (Demo 06, 357.2 gaits, 84.2 screw completions). Branch 2 (#3, research/v3.1-long-horizon-caching, c3fcf83) validates a wireheading-proof Hippocampal Delayed-Payoff Schema Bank with a K×K Net-Transport Conservation Law (Arm B3: 2/2 vs 0/2 P2L5, 71–86% windfall recall) while isolating four interacting world-ecology defects in Demo 03 (instant unseal, 1.0× unmatured odor, mid-carry swallowing, and B0A hibernation surviving 5.5-day Winters).',
+      words: 3402,
+      readMin: 15,
+      tables: 5,
+      diagrams: 1,
+      highlights: ['Demo 06: 6/6 D4 · 5/6 D5 · 2/6 D6', 'Demo 04.2: 6/6 Full G1→G5 (394 1×1)', '60 Hz B1 + Golgi Ib Under B6', 'Wireheading-Proof K×K Schema Bank', '4-Part Demo 03 Ecology Autopsy'],
+      sections: [
+        { title: 'Executive Summary: Two Starkly Different Outcomes', slug: 'executive-summary-two-starkly-different-outcomes' },
+        { title: 'Part 1 — Branch 1 (#2): 60 Hz Cortically-Gated B1 Spinal Reflex Underneath 5.5 Hz Block 6', slug: 'part-1-branch-1-2-60-hz-cortically-gated-b1-spinal-reflex-underneath-55-hz-block-6' },
+        { title: 'Part 2 — Branch 2 (#3): Long-Horizon Caching (150 s P2L5 & Wild Seasons)', slug: 'part-2-branch-2-3-long-horizon-caching-150-s-p2l5-wild-seasons' },
+        { title: 'Part 3 — Comparative Synthesis & Decision Frame Before #4 (Path 2 Analog Local Learning)', slug: 'part-3-comparative-synthesis-decision-frame-before-4-path-2-analog-local-learning' }
       ]
     },
     {
