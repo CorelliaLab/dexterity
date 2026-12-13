@@ -323,6 +323,32 @@ window.DexteritySite = (function () {
         { title: 'Part 6 — Conclusion: Raising Resilient Autopoietic Agents', slug: 'part-6-conclusion-raising-resilient-autopoietic-agents' },
         { title: 'Primary References', slug: 'primary-references' }
       ]
+    },
+    {
+      num: '14',
+      slug: 'behavioral-forensics-negative-feedback-motor-hygiene',
+      file: 'Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md',
+      shortTitle: 'Paper 14 · Forensics & v1.2',
+      pillar: '300-Day Autopsy · Negative Feedback Ethics · Demo 05 · MVP-Full v1.2 Motor Hygiene',
+      title: 'Behavioral Forensics, Negative Feedback, and Motor Hygiene in MVP-Full: A 300-Day Autopsy of Skill Collapse, Ethical Behavior Reduction, and MVP-Full v1.2',
+      summary: 'Tick-level forensic autopsy across 5 × 300-day untouched MVP-Full v1.1 runs (13.5M ticks) uncovering W_d2 ceiling saturation, unconstrained prototype drift collapse, dead lifelong pruning, chronic NE noise overrides, and STN chatter; falsifies aversive P+ punishment in a 4-arm Tightrope Corridor test (Montessori zero-pain fading rails win cleanly); introduces Demo 05 (C1 Tightrope, C2 Circle Orbit, C3 Figure-8) and embodiment-agnostic MVP-Full v1.2 motor & plasticity hygiene verified across Demo 05, Demo 04.3, and 300-day longitudinal runs.',
+      words: 6410,
+      readMin: 29,
+      tables: 7,
+      diagrams: 2,
+      highlights: ['13.5M-Tick Autopsy', '4-Arm Corridor Test', 'Montessori vs. P+ Pain', 'Demo 05 Precision Lab', 'MVP-Full v1.2 Hygiene'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: 'Part 1 — Executive Answers to the Four Diagnostic Questions', slug: 'part-1-executive-answers-to-the-four-diagnostic-questions' },
+        { title: 'Part 2 — Empirical 300-Day Forensic Autopsy of Untouched MVP-Full v1.1 (13.5M Ticks)', slug: 'part-2-empirical-300-day-forensic-autopsy-of-untouched-mvp-full-v11-135m-ticks' },
+        { title: 'Part 3 — Dynamical Systems Audit: Focused Inhibition & Damping vs. Pain', slug: 'part-3-dynamical-systems-audit-focused-inhibition-damping-vs-pain' },
+        { title: 'Part 4 — Behavioral Science, Animal Training, and Ethical Pedagogy', slug: 'part-4-behavioral-science-animal-training-and-ethical-pedagogy' },
+        { title: 'Part 5 — Controlled Empirical Test: 4-Arm Tightrope Corridor Experiment (6 Seeds × 25 Days)', slug: 'part-5-controlled-empirical-test-4-arm-tightrope-corridor-experiment-6-seeds-25-days' },
+        { title: 'Part 6 — Engineering Track C: Demo 05 (PrecisionLabWorld) and MVP-Full v1.2 Motor & Plasticity Hygiene', slug: 'part-6-engineering-track-c-demo-05-precisionlabworld-and-mvp-full-v12-motor-plasticity-hygiene' },
+        { title: 'Part 7 — Head-to-Head Verification: MVP-Full v1.1 vs. v1.2 Across Demo 05, Demo 04.3, and Demo 01', slug: 'part-7-head-to-head-verification-mvp-full-v11-vs-v12-across-demo-05-demo-043-and-demo-01' },
+        { title: 'Part 8 — Conclusion & Next Research Horizon', slug: 'part-8-conclusion-next-research-horizon' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
     }
   ];
 

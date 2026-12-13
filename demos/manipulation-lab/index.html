@@ -644,13 +644,13 @@
     <section class="sim-header">
       <div>
         <div class="sim-badges">
-          <span class="badge-mvp">&#9679; Untouched MVP-Full v1.1 Architecture</span>
+          <span id="badge-mvp-org" class="badge-mvp">&#9679; MVP-Full v1.1 Architecture</span>
           <span id="badge-port" class="badge-contract">Zero-Cheat BlackBoxAgent · Option B Stereo Burrow (K=7)</span>
           <span id="badge-lab" class="badge-lab">Demo 04.3 · Return Journey &amp; 2× Relay (7-Grade)</span>
         </div>
         <h1>Demo 04.3 — Manipulation &amp; Delayed-Gratification Lab</h1>
         <p class="sim-sub">
-          Testing <a href="../../research/reader.html?paper=consultation-01-astra-caching-curriculum">GPT-6.3 Astra's</a> Return Journey &amp; multi-axis relay hypothesis on the <strong>untouched</strong> <code>MVP-Full v1.1</code> brain: <strong>G1</strong> Eat vs. Grab → <strong>G2</strong> Pure Hold → <strong>G3</strong> Stereo Carry → <strong>G4</strong> Single-Trip Drop → <strong>G4.5</strong> Return Journey (<code>4.5A</code> Leave Nest → <code>4.5B</code> Outside Reward → <code>4.5C</code> Fading Bridge) → <strong>G5R</strong> Relaxed <code>2×</code> Relay (<code>0</code> reset, <code>0</code> outside food) → <strong>G6</strong> Marshmallow Gate. Switch <code>v4.3 / v4.2 / v4.1 / v4.0</code> or read <a href="../../research/reader.html?paper=coaching-curriculum-spec">CURRICULUM.md</a>.
+          Testing <a href="../../research/reader.html?paper=consultation-01-astra-caching-curriculum">GPT-6.3 Astra's</a> Return Journey &amp; multi-axis relay hypothesis on embodiment-agnostic <code>MVP-Full</code> (<code>v1.1</code> baseline or <code>v1.2</code> motor &amp; plasticity hygiene): <strong>G1</strong> Eat vs. Grab → <strong>G2</strong> Pure Hold → <strong>G3</strong> Stereo Carry → <strong>G4</strong> Single-Trip Drop → <strong>G4.5</strong> Return Journey (<code>4.5A</code> Leave Nest → <code>4.5B</code> Outside Reward → <code>4.5C</code> Fading Bridge) → <strong>G5R</strong> Relaxed <code>2×</code> Relay (<code>0</code> reset, <code>0</code> outside food) → <strong>G6</strong> Marshmallow Gate. Switch <code>v4.3 / v4.2 / v4.1 / v4.0</code> or read <a href="../../research/reader.html?paper=coaching-curriculum-spec">CURRICULUM.md</a>.
         </p>
       </div>
 
@@ -663,6 +663,10 @@
           <button type="button" data-speed="20">20×</button>
           <button type="button" data-speed="60">60×</button>
         </div>
+        <select id="org-version-select" class="ctrl-select" aria-label="Organism version">
+          <option value="1.2">Org: v1.2 · Motor Hygiene</option>
+          <option value="1.1" selected>Org: v1.1 · Baseline</option>
+        </select>
         <select id="version-select" class="ctrl-select" aria-label="Lab revision">
           <option value="4.3" selected>v4.3 · Return Journey &amp; 2× Relay</option>
           <option value="4.2">v4.2 · 5-Grade Primary School</option>
@@ -858,7 +862,7 @@
         <div class="panel-bar">
           <span class="panel-bar-title">
             Read-Only Organism Observer
-            <span class="day-pill">MVP-Full v1.1 (Untouched)</span>
+            <span id="obs-org-pill" class="day-pill">MVP-Full v1.1 (Untouched)</span>
           </span>
           <span class="panel-bar-tag">organism.inspect() · Hidden from World</span>
         </div>
@@ -974,8 +978,14 @@
           <!-- Blocks 4 & 5 -->
           <div class="obs-section">
             <div class="obs-head">
-              <span class="obs-title"><span class="dot" style="background:#8b5cf6"></span>Blocks 4 &amp; 5 · 32 Unlabeled Skills &amp; SWR</span>
+              <span class="obs-title"><span class="dot" style="background:#8b5cf6"></span>Blocks 4 &amp; 5 · 32 Unlabeled Skills &amp; Hygiene</span>
               <span id="b5-swr" class="obs-sub">SWR: 0 · Tags: 0</span>
+            </div>
+            <div class="mini-stats" style="margin-top:0;margin-bottom:4px">
+              <span>‖W1‖/‖W2‖: <strong id="val-w1w2">0.00 / 0.00</strong></span>
+              <span>Drift: <strong id="val-drift">0.000</strong></span>
+              <span>SwHz: <strong id="val-swhz">0.00</strong></span>
+              <span>NoiseFlip: <strong id="val-nflip">0.0%</strong></span>
             </div>
             <div id="slot-grid" class="slot-grid"></div>
           </div>
@@ -1234,6 +1244,7 @@
     let observerVisible = true;
     let currentSeed = 101;
     let currentLabVersion = '4.3';
+    let currentOrgVersion = '1.1';
     let draftSchedule = DEFAULT_SCHEDULE_V43.map((e) => ({ ...e }));
     let activeSchedule = DEFAULT_SCHEDULE_V43.map((e) => ({ ...e }));
     let scheduleDirty = false;
@@ -1243,11 +1254,13 @@
     let blackbox = null;
     let lastTel = null;
 
-    // Observer-only Marshmallow Hunger vs. Patience split
+    // Observer-only Marshmallow Hunger vs. Patience split & Motor Hygiene counters
     let c3SatedDelayed = 0;
     let c3SatedTotal = 0;
     let c3HungryDelayed = 0;
     let c3HungryTotal = 0;
+    let wakeTicks = 0;
+    let noiseFlips = 0;
 
     // Build 32 unlabeled skill slots once (untouched MVP-Full v1.1 for P=4)
     const slotGrid = document.getElementById('slot-grid');
@@ -1444,9 +1457,10 @@
       return sched.length === 3 && sched.every((e) => valid40.has(e.id));
     }
 
-    function initRun(seed, schedule = activeSchedule, labVersion = currentLabVersion) {
+    function initRun(seed, schedule = activeSchedule, labVersion = currentLabVersion, orgVersion = currentOrgVersion) {
       currentSeed = seed;
       currentLabVersion = labVersion;
+      currentOrgVersion = orgVersion;
       const fallbackSched =
         currentLabVersion === '4.3'
           ? DEFAULT_SCHEDULE_V43
@@ -1459,15 +1473,23 @@
       c3SatedTotal = 0;
       c3HungryDelayed = 0;
       c3HungryTotal = 0;
+      wakeTicks = 0;
+      noiseFlips = 0;
 
       syncVersionChrome(currentLabVersion);
+      document.getElementById('badge-mvp-org').textContent =
+        currentOrgVersion === '1.2'
+          ? '● MVP-Full v1.2 (Motor & Plasticity Hygiene)'
+          : '● Untouched MVP-Full v1.1 Architecture';
+      document.getElementById('obs-org-pill').textContent =
+        currentOrgVersion === '1.2' ? 'MVP-Full v1.2 (Hygiene)' : 'MVP-Full v1.1 (Untouched)';
 
       world = new ManipulationLabWorld(
         createManipulationLabConfig({ seed, schedule: activeSchedule, lab_version: currentLabVersion }),
       );
       organism = new MVPFullOrganism(
         createPortConfig({ num_actuators: 4, num_sensors: 7, num_proprio: 4, dt: 1.0 / 60.0, seed }),
-        '1.1',
+        currentOrgVersion,
       );
       blackbox = new BlackBoxAgent(organism);
       lastTel = world.telemetry();
@@ -2318,6 +2340,13 @@
       document.getElementById('val-5ht').textContent = s.b3.serotonin.toFixed(2);
 
       document.getElementById('b5-swr').textContent = `SWR: ${s.b5.swr_bursts} · Tags: ${s.b5.buffer_len}`;
+      const wakeSec = Math.max(1 / 60, wakeTicks / 60.0);
+      const swHz = s.b4.slot_switches / wakeSec;
+      const nFlipPct = wakeTicks > 0 ? (100.0 * noiseFlips) / wakeTicks : 0.0;
+      document.getElementById('val-w1w2').textContent = `${s.b4.mean_w1_norm.toFixed(2)} / ${s.b4.mean_w2_norm.toFixed(2)}`;
+      document.getElementById('val-drift').textContent = s.b4.max_slot_drift.toFixed(3);
+      document.getElementById('val-swhz').textContent = swHz.toFixed(2);
+      document.getElementById('val-nflip').textContent = `${nFlipPct.toFixed(1)}%`;
       for (let i = 0; i < 32; i++) {
         const el = slotEls[i];
         el.classList.toggle('active', i === s.b4.active_slot);
@@ -2340,12 +2369,14 @@
       });
     });
 
+    const orgVersionSelect = document.getElementById('org-version-select');
+    orgVersionSelect.addEventListener('change', () => initRun(currentSeed, activeSchedule, currentLabVersion, orgVersionSelect.value));
     const versionSelect = document.getElementById('version-select');
-    versionSelect.addEventListener('change', () => initRun(currentSeed, null, versionSelect.value));
+    versionSelect.addEventListener('change', () => initRun(currentSeed, null, versionSelect.value, currentOrgVersion));
     const seedSelect = document.getElementById('seed-select');
-    seedSelect.addEventListener('change', () => initRun(Number(seedSelect.value), activeSchedule, currentLabVersion));
-    document.getElementById('btn-reset').addEventListener('click', () => initRun(currentSeed, activeSchedule, currentLabVersion));
-    btnApplySeq.addEventListener('click', () => initRun(currentSeed, draftSchedule, currentLabVersion));
+    seedSelect.addEventListener('change', () => initRun(Number(seedSelect.value), activeSchedule, currentLabVersion, currentOrgVersion));
+    document.getElementById('btn-reset').addEventListener('click', () => initRun(currentSeed, activeSchedule, currentLabVersion, currentOrgVersion));
+    btnApplySeq.addEventListener('click', () => initRun(currentSeed, draftSchedule, currentLabVersion, currentOrgVersion));
 
     const btnObs = document.getElementById('btn-observer');
     const obsPanel = document.getElementById('observer-panel');
@@ -2363,6 +2394,10 @@
         for (let i = 0; i < speedMult; i++) {
           const isLast = i === speedMult - 1;
           const tel = world.step(blackbox, isLast);
+          if (organism._sleep_state === 'WAKE') {
+            wakeTicks += 1;
+            if (organism._last_noise_flipped) noiseFlips += 1;
+          }
           if (isLast) lastTel = tel;
           if (world.last_event === 'chose_delayed' || world.last_event === 'chose_immediate') {
             const ef = organism.inspect().b0a.e_fast;
@@ -2382,7 +2417,7 @@
       requestAnimationFrame(loop);
     }
 
-    initRun(currentSeed, activeSchedule, currentLabVersion);
+    initRun(currentSeed, activeSchedule, currentLabVersion, currentOrgVersion);
     requestAnimationFrame(loop);
   </script>
 </body>

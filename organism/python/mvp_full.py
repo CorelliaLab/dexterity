@@ -80,7 +80,8 @@ class MVPFullOrganism:
     def __init__(self, config: PortConfig, version: str = "1.0") -> None:
         self.config = config
         self.version: str = version
-        self._is_v11: bool = version == "1.1"
+        self._is_v12: bool = version == "1.2"
+        self._is_v11: bool = version in ("1.1", "1.2")
         self._rng = Mulberry32(config.seed)
 
         self._m = config.num_actuators
@@ -243,6 +244,7 @@ class MVPFullOrganism:
 
         # Unlabeled active motor-chord prototypes spanning [-0.95, 0.95]^P
         self._slot_targets: List[List[float]] = self._init_slot_prototypes()
+        self._slot_init_targets: List[List[float]] = [g[:] for g in self._slot_targets]
         self._wtm_target: List[float] = self._slot_targets[0][:]
 
         # D1 Go / D2 No-Go weights + dual-channel AC5 eligibility traces + slot utility
@@ -257,6 +259,7 @@ class MVPFullOrganism:
         ]
         self._slot_utility: List[float] = [0.15] * self._n_slots
         self._slot_uses: List[int] = [0] * self._n_slots
+        self._slot_recent_use: List[float] = [1.0] * self._n_slots
         self._slot_fatigue: List[float] = [0.0] * self._n_slots
 
         self._active_slot: int = 0
@@ -267,6 +270,10 @@ class MVPFullOrganism:
         self._policy_conf: float = 0.0
         self._plasticity_burn_step: float = 0.0
         self._wake_plasticity_accum: float = 0.0
+        self._slot_switches: int = 0
+        self._last_noise_std: float = 0.0
+        self._last_q_margin: float = 0.0
+        self._last_noise_flipped: bool = False
 
         # ------------------------------------------------------------------
         # BLOCK 5: Silent-Tag Episodic Buffer & Awake Reverse SWR Replay
@@ -447,6 +454,23 @@ class MVPFullOrganism:
         NEVER passed to test-bench world physics (hidden by BlackBoxAgent).
         """
         active_ltm = sum(1 for u in self._slot_utility if u > 0.30)
+        mean_w1 = 0.0
+        mean_w2 = 0.0
+        max_drift = 0.0
+        for j in range(self._n_slots):
+            w1_sq = sum(v * v for v in self._w_d1[j])
+            w2_sq = sum(v * v for v in self._w_d2[j])
+            mean_w1 += math.sqrt(w1_sq)
+            mean_w2 += math.sqrt(w2_sq)
+            dr_sq = 0.0
+            for p in range(self._p):
+                df = self._slot_targets[j][p] - self._slot_init_targets[j][p]
+                dr_sq += df * df
+            dr = math.sqrt(dr_sq)
+            if dr > max_drift:
+                max_drift = dr
+        mean_w1 /= float(self._n_slots)
+        mean_w2 /= float(self._n_slots)
         return {
             "version": self.version,
             "tick": self._tick,
@@ -502,6 +526,13 @@ class MVPFullOrganism:
                 "slot_targets": [g[:] for g in self._slot_targets],
                 "slot_utility": self._slot_utility[:],
                 "slot_uses": self._slot_uses[:],
+                "mean_w1_norm": mean_w1,
+                "mean_w2_norm": mean_w2,
+                "max_slot_drift": max_drift,
+                "slot_switches": self._slot_switches,
+                "last_noise_std": self._last_noise_std,
+                "last_q_margin": self._last_q_margin,
+                "last_noise_flipped": self._last_noise_flipped,
             },
             "b5": {
                 "buffer_len": len(self._b5_buffer),
@@ -666,38 +697,92 @@ class MVPFullOrganism:
         # Activity-dependent SHY multiplicative synaptic renormalization (e34)
         shy_frac = _clamp(self._wake_plasticity_accum / 12.0, 0.0, 1.0)
         self._wake_plasticity_accum = 0.0
-        shy_alpha = 1.0 - 0.035 * shy_frac
-        util_decay = 1.0 - 0.08 * shy_frac
+        if self._is_v12:
+            shy_d1 = 1.0 - 0.025 * shy_frac
+            shy_d2 = 1.0 - 0.085 * shy_frac
+            util_decay = 1.0 - 0.10 * shy_frac
+            for k in range(self._d_val):
+                self._w_val[k] *= shy_d1
+            for j in range(self._n_slots):
+                for d in range(self._d_phi):
+                    self._w_d1[j][d] *= shy_d1
+                    self._w_d2[j][d] *= shy_d2
+                self._slot_utility[j] *= util_decay
+                self._slot_recent_use[j] *= 0.84
+        else:
+            shy_alpha = 1.0 - 0.035 * shy_frac
+            util_decay = 1.0 - 0.08 * shy_frac
 
-        for k in range(self._d_val):
-            self._w_val[k] *= shy_alpha
-        for j in range(self._n_slots):
-            for d in range(self._d_phi):
-                self._w_d1[j][d] *= shy_alpha
-                self._w_d2[j][d] *= shy_alpha
-            self._slot_utility[j] *= util_decay
+            for k in range(self._d_val):
+                self._w_val[k] *= shy_alpha
+            for j in range(self._n_slots):
+                for d in range(self._d_phi):
+                    self._w_d1[j][d] *= shy_alpha
+                    self._w_d2[j][d] *= shy_alpha
+                self._slot_utility[j] *= util_decay
         self._shy_events += 1
 
         # Microglial C1q/C3 pruning: recycle weakest unused low-utility slot
         weakest = -1
-        weak_val = 0.13
-        for j in range(self._n_slots):
-            if self._slot_utility[j] < weak_val and self._slot_uses[j] < 20:
-                weak_val = self._slot_utility[j]
-                weakest = j
-        if weakest >= 0:
-            self._w_d1[weakest] = [0.0] * self._d_phi
-            self._w_d2[weakest] = [0.0] * self._d_phi
-            self._e_trace[weakest] = [0.0] * self._d_phi
-            vec = [self._rng.uniform(-0.92, 0.92) for _ in range(self._p)]
-            norm = math.sqrt(sum(v * v for v in vec))
-            if norm < 0.65:
-                sc = 0.72 / max(norm, 1e-4)
-                vec = [_clamp(v * sc, -0.95, 0.95) for v in vec]
-            self._slot_targets[weakest] = vec
-            self._slot_utility[weakest] = 0.16
-            self._slot_uses[weakest] = 0
-            self._pruned_slots_total += 1
+        if self._is_v12:
+            anchor_end = min(self._n_slots, 2 * self._p)
+            weak_val = 0.22
+            for j in range(anchor_end, self._n_slots):
+                if self._slot_utility[j] < weak_val and self._slot_recent_use[j] < 0.12:
+                    weak_val = self._slot_utility[j]
+                    weakest = j
+            if weakest >= 0:
+                self._w_d1[weakest] = [0.0] * self._d_phi
+                self._w_d2[weakest] = [0.0] * self._d_phi
+                self._e_trace[weakest] = [0.0] * self._d_phi
+                best_vec = [0.0] * self._p
+                best_min_d = -1.0
+                for _ in range(12):
+                    cand = [self._rng.uniform(-0.92, 0.92) for _ in range(self._p)]
+                    norm = math.sqrt(sum(v * v for v in cand))
+                    if norm < 0.65:
+                        sc = 0.72 / max(norm, 1e-4)
+                        cand = [_clamp(v * sc, -0.95, 0.95) for v in cand]
+                    min_d = 1e9
+                    for k in range(self._n_slots):
+                        if k == weakest:
+                            continue
+                        d2 = 0.0
+                        gk = self._slot_targets[k]
+                        for p in range(self._p):
+                            df = cand[p] - gk[p]
+                            d2 += df * df
+                        dk = math.sqrt(d2)
+                        if dk < min_d:
+                            min_d = dk
+                    if min_d > best_min_d:
+                        best_min_d = min_d
+                        best_vec = cand
+                self._slot_targets[weakest] = best_vec
+                self._slot_init_targets[weakest] = best_vec[:]
+                self._slot_utility[weakest] = 0.25
+                self._slot_recent_use[weakest] = 0.60
+                self._slot_uses[weakest] = 0
+                self._pruned_slots_total += 1
+        else:
+            weak_val = 0.13
+            for j in range(self._n_slots):
+                if self._slot_utility[j] < weak_val and self._slot_uses[j] < 20:
+                    weak_val = self._slot_utility[j]
+                    weakest = j
+            if weakest >= 0:
+                self._w_d1[weakest] = [0.0] * self._d_phi
+                self._w_d2[weakest] = [0.0] * self._d_phi
+                self._e_trace[weakest] = [0.0] * self._d_phi
+                vec = [self._rng.uniform(-0.92, 0.92) for _ in range(self._p)]
+                norm = math.sqrt(sum(v * v for v in vec))
+                if norm < 0.65:
+                    sc = 0.72 / max(norm, 1e-4)
+                    vec = [_clamp(v * sc, -0.95, 0.95) for v in vec]
+                self._slot_targets[weakest] = vec
+                self._slot_utility[weakest] = 0.16
+                self._slot_uses[weakest] = 0
+                self._pruned_slots_total += 1
 
     def _run_rem_recombination(self) -> None:
         """Zero-NE high-ACh REM dream recombination (e35)."""
@@ -709,19 +794,56 @@ class MVPFullOrganism:
             reverse=True,
         )
         if len(order) >= 3 and self._slot_utility[order[0]] > 0.28:
-            a, b, weak = order[0], order[1], order[-1]
-            if self._slot_utility[weak] < 0.16:
-                vec = []
-                for p in range(self._p):
-                    mid = 0.5 * (self._slot_targets[a][p] + self._slot_targets[b][p])
-                    jitter = self._rng.uniform(-0.18, 0.18)
-                    vec.append(_clamp(mid + jitter, -0.95, 0.95))
-                norm = math.sqrt(sum(v * v for v in vec))
-                if norm < 0.65:
-                    sc = 0.72 / max(norm, 1e-4)
-                    vec = [_clamp(v * sc, -0.95, 0.95) for v in vec]
-                self._slot_targets[weak] = vec
-                self._slot_utility[weak] = 0.18
+            a, b = order[0], order[1]
+            if self._is_v12:
+                anchor_end = min(self._n_slots, 2 * self._p)
+                weak = -1
+                for idx in range(len(order) - 1, -1, -1):
+                    if order[idx] >= anchor_end:
+                        weak = order[idx]
+                        break
+                if weak >= 0 and self._slot_utility[weak] < 0.18:
+                    vec = []
+                    for p in range(self._p):
+                        mid = 0.5 * (self._slot_targets[a][p] + self._slot_targets[b][p])
+                        jitter = self._rng.uniform(-0.18, 0.18)
+                        vec.append(_clamp(mid + jitter, -0.95, 0.95))
+                    norm = math.sqrt(sum(v * v for v in vec))
+                    if norm < 0.65:
+                        sc = 0.72 / max(norm, 1e-4)
+                        vec = [_clamp(v * sc, -0.95, 0.95) for v in vec]
+                    d_sep = 0.40 if self._p > 2 else 0.28
+                    min_d = 1e9
+                    for k in range(self._n_slots):
+                        if k == weak:
+                            continue
+                        d2 = 0.0
+                        gk = self._slot_targets[k]
+                        for p in range(self._p):
+                            df = vec[p] - gk[p]
+                            d2 += df * df
+                        dk = math.sqrt(d2)
+                        if dk < min_d:
+                            min_d = dk
+                    if min_d >= d_sep:
+                        self._slot_targets[weak] = vec
+                        self._slot_init_targets[weak] = vec[:]
+                        self._slot_utility[weak] = 0.22
+                        self._slot_recent_use[weak] = 0.60
+            else:
+                weak = order[-1]
+                if self._slot_utility[weak] < 0.16:
+                    vec = []
+                    for p in range(self._p):
+                        mid = 0.5 * (self._slot_targets[a][p] + self._slot_targets[b][p])
+                        jitter = self._rng.uniform(-0.18, 0.18)
+                        vec.append(_clamp(mid + jitter, -0.95, 0.95))
+                    norm = math.sqrt(sum(v * v for v in vec))
+                    if norm < 0.65:
+                        sc = 0.72 / max(norm, 1e-4)
+                        vec = [_clamp(v * sc, -0.95, 0.95) for v in vec]
+                    self._slot_targets[weak] = vec
+                    self._slot_utility[weak] = 0.18
 
     def _rls_update(
         self,
@@ -964,7 +1086,10 @@ class MVPFullOrganism:
             self._stagnation_time *= math.exp(-dt / 0.45)
         elif self._consume_refract <= 0.0:
             self._stagnation_time = min(8.0, self._stagnation_time + dt)
-        frustration = _clamp((self._stagnation_time - 1.4) / 4.0, 0.0, 0.68)
+        if self._is_v12:
+            frustration = _clamp((self._stagnation_time - 1.4) / 4.0, 0.0, 0.64)
+        else:
+            frustration = _clamp((self._stagnation_time - 1.4) / 4.0, 0.0, 0.68)
 
         signal_level = sum(abs(v) for v in self._ds) / float(self._k)
         boredom = max(0.0, 0.10 - signal_level) * 1.5
@@ -972,7 +1097,11 @@ class MVPFullOrganism:
         u_val = self._curve_u_floor + boredom + frustration + high_err + 0.25 * pain
         if self._sickness_safe_mode:
             u_val *= 0.55
-        self._ne = _clamp(u_val * (0.85 + 0.20 * self._m_stress), 0.05, 1.0)
+        if self._is_v12:
+            stress_mult = 0.85 + 0.20 * min(1.35, self._m_stress)
+            self._ne = _clamp(u_val * stress_mult, 0.05, 0.94)
+        else:
+            self._ne = _clamp(u_val * (0.85 + 0.20 * self._m_stress), 0.05, 1.0)
 
         # Rail 3: ACh (Inverted-U precision/encoding gate)
         diff = self._surprise_ema - self._curve_invu_center
@@ -1153,35 +1282,85 @@ class MVPFullOrganism:
                             slot_dw += abs(dw)
                     if slot_dw > 0.0:
                         burn += slot_dw
-                        self._slot_utility[j] = min(
-                            1.5, self._slot_utility[j] + 0.025 * da_act
-                        )
+                        if self._is_v12:
+                            if j == self._active_slot or self._slot_similarity(j, self._active_slot) > 0.60:
+                                self._slot_utility[j] = min(
+                                    1.5, self._slot_utility[j] + 0.018 * da_act
+                                )
+                        else:
+                            self._slot_utility[j] = min(
+                                1.5, self._slot_utility[j] + 0.025 * da_act
+                            )
                 if da_act > 0.18:
-                    g = self._slot_targets[self._active_slot]
-                    g_norm2 = 0.0
-                    for p in range(self._p):
-                        g[p] = _clamp(
-                            g[p] + 0.012 * consolidation * (proprio[p] - g[p]),
-                            -0.95,
-                            0.95,
-                        )
-                        g_norm2 += g[p] * g[p]
-                    g_norm = math.sqrt(g_norm2)
-                    if g_norm > 1e-4 and g_norm < 0.82:
-                        sc = 0.84 / g_norm
+                    act_j = self._active_slot
+                    g = self._slot_targets[act_j]
+                    if self._is_v12:
+                        is_anchor = act_j < 2 * self._p
+                        eta_g = 0.005 if is_anchor else 0.012
+                        cand = [
+                            _clamp(g[p] + eta_g * consolidation * (proprio[p] - g[p]), -0.95, 0.95)
+                            for p in range(self._p)
+                        ]
+                        if is_anchor:
+                            g0 = self._slot_init_targets[act_j]
+                            dr = math.sqrt(sum((cand[p] - g0[p]) ** 2 for p in range(self._p)))
+                            if dr > 0.26:
+                                sc_a = 0.26 / dr
+                                cand = [
+                                    _clamp(g0[p] + (cand[p] - g0[p]) * sc_a, -0.95, 0.95)
+                                    for p in range(self._p)
+                                ]
+                        g_norm = math.sqrt(sum(v * v for v in cand))
+                        if g_norm > 1e-4 and g_norm < 0.82:
+                            sc = 0.84 / g_norm
+                            cand = [_clamp(v * sc, -0.95, 0.95) for v in cand]
+                        d_sep = 0.46 if self._p > 2 else 0.28
+                        prev_min_d = 1e9
+                        cand_min_d = 1e9
+                        for k in range(self._n_slots):
+                            if k == act_j:
+                                continue
+                            gk = self._slot_targets[k]
+                            dp = math.sqrt(sum((g[p] - gk[p]) ** 2 for p in range(self._p)))
+                            dc = math.sqrt(sum((cand[p] - gk[p]) ** 2 for p in range(self._p)))
+                            if dp < prev_min_d:
+                                prev_min_d = dp
+                            if dc < cand_min_d:
+                                cand_min_d = dc
+                        if cand_min_d >= d_sep or cand_min_d >= prev_min_d:
+                            for p in range(self._p):
+                                g[p] = cand[p]
+                    else:
+                        g_norm2 = 0.0
                         for p in range(self._p):
-                            g[p] = _clamp(g[p] * sc, -0.95, 0.95)
+                            g[p] = _clamp(
+                                g[p] + 0.012 * consolidation * (proprio[p] - g[p]),
+                                -0.95,
+                                0.95,
+                            )
+                            g_norm2 += g[p] * g[p]
+                        g_norm = math.sqrt(g_norm2)
+                        if g_norm > 1e-4 and g_norm < 0.82:
+                            sc = 0.84 / g_norm
+                            for p in range(self._p):
+                                g[p] = _clamp(g[p] * sc, -0.95, 0.95)
             else:
                 neg_mag = -da_act
+                d2_scale = 0.85
+                w1_keep = (
+                    (0.994 if step_pain > 0.08 else 0.996)
+                    if self._is_v12
+                    else 0.994
+                )
                 for j in range(self._n_slots):
                     tr = self._e_trace[j]
                     w_d1 = self._w_d1[j]
                     w_d2 = self._w_d2[j]
                     for d in range(self._d_phi):
                         if abs(tr[d]) > 1e-6:
-                            dw = lr_act * 0.85 * neg_mag * tr[d]
+                            dw = lr_act * d2_scale * neg_mag * tr[d]
                             w_d2[d] += dw
-                            w_d1[d] *= 0.994
+                            w_d1[d] *= w1_keep
                             burn += abs(dw)
 
         if burn > 0.0:
@@ -1195,12 +1374,20 @@ class MVPFullOrganism:
         fat_decay = math.exp(-step_dt / 4.0)
         for j in range(self._n_slots):
             self._slot_fatigue[j] *= fat_decay
-        if dv_potential > 0.006 or had_credit:
-            self._slot_fatigue[self._active_slot] *= 0.15
-        elif not in_refract:
-            self._slot_fatigue[self._active_slot] = min(
-                1.0, self._slot_fatigue[self._active_slot] + 0.42 * step_dt
-            )
+        if self._is_v12:
+            if dv_potential > 0.004 or had_credit:
+                self._slot_fatigue[self._active_slot] *= 0.14
+            elif not in_refract:
+                self._slot_fatigue[self._active_slot] = min(
+                    1.0, self._slot_fatigue[self._active_slot] + 0.42 * step_dt
+                )
+        else:
+            if dv_potential > 0.006 or had_credit:
+                self._slot_fatigue[self._active_slot] *= 0.15
+            elif not in_refract:
+                self._slot_fatigue[self._active_slot] = min(
+                    1.0, self._slot_fatigue[self._active_slot] + 0.42 * step_dt
+                )
 
         # 4. Record silent tag into B5 episodic buffer (e22)
         if not in_refract:
@@ -1240,29 +1427,69 @@ class MVPFullOrganism:
             diff = q_raw[j] - q_mean
             q_var += diff * diff
         q_scale = math.sqrt(q_var / float(self._n_slots) + 0.09)
-        q_norm = [
-            (q_raw[j] - q_mean) / q_scale - 0.85 * self._slot_fatigue[j]
-            for j in range(self._n_slots)
-        ]
+        if self._is_v12:
+            # Todorov-Jordan progress-gated minimal intervention: continuity only when V is actively rising
+            progress_hyst = (
+                0.12 * (1.0 - self._slot_fatigue[self._active_slot])
+                if dv_potential > 0.002
+                else 0.0
+            )
+            q_norm = [
+                (q_raw[j] - q_mean) / q_scale
+                - 0.85 * self._slot_fatigue[j]
+                + (progress_hyst if j == self._active_slot else 0.0)
+                for j in range(self._n_slots)
+            ]
+        else:
+            q_norm = [
+                (q_raw[j] - q_mean) / q_scale - 0.85 * self._slot_fatigue[j]
+                for j in range(self._n_slots)
+            ]
 
         q_spread = max(0.0, q_max - q_min)
         self._policy_conf = _clamp(q_spread / 0.85, 0.0, 1.0)
         exploit_gate = self._policy_conf * (1.0 - 0.65 * self._ne)
-        target_dwell = 1.15 - 1.03 * exploit_gate
-        self._dwell_duration = _clamp(target_dwell, 0.12, 1.20)
+        if self._is_v12:
+            target_dwell = 1.12 - 0.98 * exploit_gate
+            self._dwell_duration = _clamp(target_dwell, 0.13, 1.12)
+        else:
+            target_dwell = 1.15 - 1.03 * exploit_gate
+            self._dwell_duration = _clamp(target_dwell, 0.12, 1.20)
 
         self._dwell_timer += step_dt
-        stn_interrupt = hard_boundary or (
-            not in_refract and da_act < -0.05 and self._dwell_timer >= 0.12
-        )
+        if self._is_v12:
+            stn_interrupt = hard_boundary or (
+                not in_refract and da_act < -0.06 and self._dwell_timer >= 0.12
+            )
+        else:
+            stn_interrupt = hard_boundary or (
+                not in_refract and da_act < -0.05 and self._dwell_timer >= 0.12
+            )
         if self._dwell_timer >= self._dwell_duration or stn_interrupt:
             self._dwell_timer = 0.0
+            det_best = 0
+            top1_q = -1e9
+            top2_q = -1e9
+            for j in range(self._n_slots):
+                qj = q_norm[j]
+                if qj > top1_q:
+                    top2_q = top1_q
+                    top1_q = qj
+                    det_best = j
+                elif qj > top2_q:
+                    top2_q = qj
+
             best_slot = 0
             best_score = -1e9
-            noise_std = (
-                0.03
-                + (1.05 - 0.85 * self._policy_conf * (1.0 - 0.80 * self._ne)) * self._ne
-            )
+            if self._is_v12:
+                dim_scale = math.sqrt(math.log(12.0) / math.log(max(4.0, float(self._n_slots))))
+                exploit_calm = self._policy_conf * (1.0 - 0.65 * self._ne)
+                noise_std = (0.025 + (0.95 - 0.78 * exploit_calm) * self._ne) * dim_scale
+            else:
+                noise_std = (
+                    0.03
+                    + (1.05 - 0.85 * self._policy_conf * (1.0 - 0.80 * self._ne)) * self._ne
+                )
             scored: List[Tuple[float, int]] = []
             for j in range(self._n_slots):
                 sc = q_norm[j] + self._rng.gaussian() * noise_std
@@ -1270,11 +1497,22 @@ class MVPFullOrganism:
                 if sc > best_score:
                     best_score = sc
                     best_slot = j
+            if best_slot != self._active_slot:
+                self._slot_switches += 1
             self._active_slot = best_slot
             self._slot_uses[best_slot] += 1
+            self._slot_recent_use[best_slot] = min(2.0, self._slot_recent_use[best_slot] + 0.02)
+            self._last_noise_std = noise_std
+            self._last_q_margin = max(0.0, top1_q - top2_q)
+            self._last_noise_flipped = best_slot != det_best
 
             # Winner-Take-Most continuous population readout (top-3 soft blend when confident!)
-            if self._policy_conf > 0.20 and self._ne < 0.55:
+            wtm_ok = (
+                (self._policy_conf > 0.18 and self._ne < 0.62)
+                if self._is_v12
+                else (self._policy_conf > 0.20 and self._ne < 0.55)
+            )
+            if wtm_ok:
                 scored.sort(key=lambda pair: pair[0], reverse=True)
                 top3 = scored[:3]
                 beta = 3.2 + 4.8 * self._policy_conf
@@ -1380,9 +1618,11 @@ class MVPFullOrganism:
                 s = 2.4 / n1
                 for d in range(self._d_phi):
                     self._w_d1[j][d] *= s
+                n1 = 2.4
             n2 = math.sqrt(s2)
-            if n2 > 2.4:
-                s = 2.4 / n2
+            max_n2 = 1.90 if self._is_v12 else 2.4
+            if n2 > max_n2:
+                s = max_n2 / n2
                 for d in range(self._d_phi):
                     self._w_d2[j][d] *= s
             n_net = math.sqrt(s_net)

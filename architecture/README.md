@@ -1,8 +1,8 @@
 # Full-Organism Continual Learning Architecture (`MVP-Full`)
 
-- **Interactive Color-Coded Diagram:** https://corellialab.github.io/dexterity/architecture/
+- **Interactive Color-Coded Diagram:** https://corellialab.github.io/dexterity/architecture/ ([Math Diagram](./math.html))
 - **Machine-Readable Architecture Spec (XML for AI Agents):** [`./full_organism_architecture.xml`](./full_organism_architecture.xml)
-- **Research Corpus & Monograph Reader (13 Papers):** https://corellialab.github.io/dexterity/research/
+- **Research Corpus & Monograph Reader (14 Papers):** https://corellialab.github.io/dexterity/research/
 
 ---
 
@@ -33,11 +33,14 @@ Building toward that gap in machines does not require wet chemistry or biologica
 ## Files in This Directory
 
 - [`index.html`](./index.html) — Interactive, embodiment-agnostic SVG diagram across **8 color-coded circuits**, **7 core blocks + 1 optional asynchronous cortex**, live block/circuit inspector, flow animation, zoom, and standalone SVG export.
+- [`math.html`](./math.html) — Interactive Mathematical System Diagram showing the exact implemented `mvp_full.py` / `mvp_full.js` equations (`v1.0 / v1.1 / v1.2`).
 - [`full_organism_architecture.xml`](./full_organism_architecture.xml) — Canonical agent-readable XML specification encoding all 7 architectural invariants, 5 timescale layers, 12 blocks, 8 circuits, 38 typed edges, 6 execution phases, and companion paper links.
+- [`FUTURE_MEMORY_NOTES.md`](./FUTURE_MEMORY_NOTES.md) — Design Note 01: Prospective memory & temporal credit-horizon roadmap (`v1.2` hygiene prerequisite → prospective memory Tiers 1–4).
 - [`README.md`](./README.md) — This agent- and human-readable design note.
 
 ### Deep-Dive Reading
 
 - **Paper 06:** [Architectural Interrogation — Credit Windows, Composition, Workspace & Precedents](../paper/Architectural_Interrogation_Credit_Behavior_Workspace_Precedents.md)
 - **Paper 07:** [Dissipative Curiosity, Clue Scaffolding & Long-Horizon Planning (ALife vs. AI Audit)](../paper/Curiosity_Clue_Scaffolding_Planning_ALife_vs_AI.md)
-- **Full Research Table of Contents (13 Papers):** [`../research/`](../research/)
+- **Paper 14:** [Behavioral Forensics, Negative Feedback & Motor Hygiene (`MVP-Full v1.2`)](../paper/Behavioral_Forensics_Negative_Feedback_Motor_Hygiene.md)
+- **Full Research Table of Contents (14 Papers):** [`../research/`](../research/)

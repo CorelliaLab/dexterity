@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>300-Day Behavioral &amp; Skill Forensics Observatory — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Interactive 6-tab empirical observatory of 300-day MVP-Full v1.1 vs. v1.2 simulations, prototype drift collapse maps, Markov skill-switch matrices, 4-arm corridor test, and Demo 05 precision benchmarks." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='14' font-weight='700' fill='%2338bdf8'%3EFx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../research/site.css" />
+  <style>
+    .obs-page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 56px; display: flex; flex-direction: column; gap: 16px; }
+    .obs-hero { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .obs-hero-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    .obs-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+    .obs-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-secondary); }
+    .obs-badge.accent { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 36%, transparent); }
+    .obs-badge.green { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, transparent); }
+    .obs-hero h1 { margin: 0; font-family: var(--font-serif); font-size: clamp(1.45rem, 2.6vw, 1.95rem); line-height: 1.18; letter-spacing: -0.02em; }
+    .obs-select-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+    .obs-select { font-family: var(--font-mono); font-size: 0.78rem; padding: 7px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 980px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+    .kpi-lbl { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 1.06rem; font-weight: 700; margin-top: 2px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .tab-btn { font-family: var(--font-mono); font-size: 0.76rem; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); cursor: pointer; transition: all 0.14s ease; }
+    .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+    .tab-btn.active { background: var(--accent); color: #0b111d; border-color: var(--accent); }
+    .tab-panel { display: none; flex-direction: column; gap: 16px; }
+    .tab-panel.active { display: flex; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-skills { display: grid; grid-template-columns: minmax(260px, 0.42fr) minmax(0, 0.58fr); gap: 16px; align-items: start; }
+    @media (max-width: 920px) { .grid-skills { grid-template-columns: 1fr; } }
+    .grid-mat { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr); gap: 16px; align-items: start; }
+    @media (max-width: 920px) { .grid-mat { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-head h2 { margin: 0; font-size: 0.96rem; font-weight: 700; letter-spacing: -0.01em; }
+    .card-note { margin: 0; font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+    .mono-tag { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); }
+    canvas.chart-cv { width: 100%; height: 245px; display: block; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+    canvas.tall-cv { width: 100%; height: 300px; display: block; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+    canvas.mat-cv { width: 100%; max-width: 600px; height: 440px; display: block; margin: 0 auto; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+    .skill-list { display: flex; flex-direction: column; gap: 5px; max-height: 540px; overflow-y: auto; padding-right: 4px; }
+    .skill-row { width: 100%; text-align: left; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.78rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+    .skill-row:hover { border-color: var(--accent); }
+    .skill-row.active { border-color: var(--accent); background: var(--accent-soft); }
+    .skill-changed { color: #f59e0b; font-weight: 600; }
+    .info-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.8rem; line-height: 1.55; }
+    .edge-row { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 0.76rem; padding: 3px 0; }
+    .scrub-row { display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: var(--muted); }
+    .scrub-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .tbl-wrap { overflow-x: auto; }
+    table.obs-tbl { width: 100%; border-collapse: collapse; font-size: 0.78rem; font-family: var(--font-mono); }
+    table.obs-tbl th, table.obs-tbl td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    table.obs-tbl th:first-child, table.obs-tbl td:first-child, table.obs-tbl th:nth-child(2), table.obs-tbl td:nth-child(2) { text-align: left; }
+    table.obs-tbl th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; background: var(--surface-2); }
+    table.obs-tbl tr.hl-win td { background: color-mix(in srgb, var(--success) 10%, transparent); font-weight: 600; }
+    table.obs-tbl tr.hl-v12 td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .pill-btn { font-family: var(--font-mono); font-size: 0.74rem; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
+    .pill-btn.active { background: var(--accent); color: #0b111d; border-color: var(--accent); font-weight: 700; }
+    .obs-footer { padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.8rem; color: var(--muted); }
+    .obs-footer-links { display: flex; flex-wrap: wrap; gap: 14px; font-family: var(--font-mono); font-size: 0.76rem; }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../../research/">
+        <span class="brand-mark">Dx</span>
+        <span>V. Simmons with Gemini</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">CorelliaLab · Forensics Observatory</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../../research/">Research TOC</a>
+        <a class="nav-link" href="../../architecture/">System Diagram</a>
+        <a class="nav-link" href="../precision-lab/">Demo 05</a>
+        <a class="nav-link active" href="../">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="obs-page">
+    <section class="obs-hero">
+      <div class="obs-hero-top">
+        <div>
+          <div class="obs-badges">
+            <span class="obs-badge accent">Paper 14 Empirical Atlas</span>
+            <span class="obs-badge green">MVP-Full v1.1 Autopsy vs. v1.2 Motor Hygiene</span>
+            <span class="obs-badge">300 Sim Days · 2.7M Ticks / Run</span>
+          </div>
+          <h1>300-Day Behavioral &amp; Skill-Evolution Forensics Observatory</h1>
+        </div>
+        <div class="obs-select-wrap">
+          <label for="runSelect"><strong>300-Day Dataset:</strong></label>
+          <select id="runSelect" class="obs-select"></select>
+        </div>
+      </div>
+
+      <div id="kpiStrip" class="kpi-grid"></div>
+
+      <nav class="tab-bar" id="tabBar" aria-label="Observatory views">
+        <button data-tab="autopsy" class="tab-btn active">1. 300-Day Autopsy</button>
+        <button data-tab="skills" class="tab-btn">2. Skill Evolution</button>
+        <button data-tab="matrix" class="tab-btn">3. Transition Matrix</button>
+        <button data-tab="trajs" class="tab-btn">4. Trajectories &amp; Heatmaps</button>
+        <button data-tab="corridor" class="tab-btn">5. 4-Arm Corridor Test</button>
+        <button data-tab="compare" class="tab-btn">6. v1.1 vs. v1.2 Head-to-Head</button>
+      </nav>
+    </section>
+
+    <!-- TAB 1: 300-DAY AUTOPSY -->
+    <section id="tab-autopsy" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Selection Noise Override vs. Signal-to-Noise (SNR)</h2>
+            <span class="mono-tag">Day 5 &rarr; 300</span>
+          </div>
+          <p class="card-note">Tracks Norepinephrine (<code>NE</code>), fraction of <code>B4</code> picks overridden by Gaussian noise (<code>NoiseFlip %</code>), fatigue overrides (<code>FatFlip %</code>), and top-1/top-2 Q-margin SNR.</p>
+          <canvas id="cvNoise" class="chart-cv"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>D1 Go vs. D2 No-Go Synaptic Norms &amp; Prototype Drift</h2>
+            <span class="mono-tag">Cap = 2.40 (v1.1) / 1.90 + Diff-SHY (v1.2)</span>
+          </div>
+          <p class="card-note">Mean synaptic weight norms <code>‖W_d1‖</code> (Go) vs. <code>‖W_d2‖</code> (No-Go) across all motor slots plus mean prototype drift (×4) from Day 0.</p>
+          <canvas id="cvWeights" class="chart-cv"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Sequence Switch Entropy H(S_next | S_curr) &amp; Active Skills</h2>
+            <span class="mono-tag">Higher = More Uniform Random</span>
+          </div>
+          <p class="card-note">Conditional switch entropy normalized by theoretical maximum <code>log2(N−1)</code>, effective active skill count <code>N_eff / N</code>, and sequential mutual information (bits).</p>
+          <canvas id="cvEntropy" class="chart-cv"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>3-Second Path Straightness &amp; Switch Frequency</h2>
+            <span class="mono-tag">1.0 = Perfectly Straight</span>
+          </div>
+          <p class="card-note">Compares overall 3-second path straightness, active-task straightness (Carrying / Foraging), and skill-switching frequency (<code>Hz / 7</code>).</p>
+          <canvas id="cvKin" class="chart-cv"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SKILL EVOLUTION -->
+    <section id="tab-skills" class="tab-panel">
+      <div class="grid-skills">
+        <div class="card">
+          <div class="card-head">
+            <h2>Skill Bank (Click Slot)</h2>
+            <select id="skillSort" class="obs-select">
+              <option value="drift">Sort: Prototype Drift</option>
+              <option value="uses">Sort: Total Uses</option>
+              <option value="id">Sort: Slot ID</option>
+            </select>
+          </div>
+          <div id="skillList" class="skill-list"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <div class="card">
+            <div class="card-head">
+              <h2 id="skillTitle">Slot Biography</h2>
+              <span id="skillMeta" class="mono-tag"></span>
+            </div>
+            <p class="card-note">Motor prototype coordinates <code>[v_fwd, ω, grip, eat]</code> and synaptic norms <code>‖W_d1‖</code> vs. <code>‖W_d2‖</code> across Days 0, 30, 90, 180, and 300.</p>
+            <canvas id="cvSkillBio" class="chart-cv"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Prototype Drift Map (Day 0 &rarr; Day 300)</h2>
+              <span id="collapseLabel" class="mono-tag"></span>
+            </div>
+            <p class="card-note">Hollow rings = Day 0 motor chord; arrows point to Day 300 location. Switch between <code>v1.1</code> and <code>v1.2</code> above to watch anchor drift collapse disappear under Fix A.</p>
+            <canvas id="cvCollapse" class="tall-cv"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRANSITION MATRIX -->
+    <section id="tab-matrix" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Markov Skill-Switch Matrix P(Slot_next | Slot_curr) — Top 12 Slots</h2>
+            <p class="card-note">Excludes self-transitions. Bright pockets indicate structured skill chains; a flat ~9% wash indicates uniform random switching.</p>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="matEarlyBtn" class="pill-btn" type="button">Early (Days 0–30)</button>
+            <button id="matLateBtn" class="pill-btn active" type="button">Late (Days 200–300)</button>
+          </div>
+        </div>
+        <div class="grid-mat">
+          <div>
+            <canvas id="cvMatrix" class="mat-cv"></canvas>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div id="matHover" class="info-box">Hover over any cell in the matrix to inspect exact conditional switch probabilities between skill slots.</div>
+            <div id="matTopPairs" class="info-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TRAJECTORIES & HEATMAPS -->
+    <section id="tab-trajs" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Recorded Arena Trajectory (600×420)</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <select id="trajSelect" class="obs-select"></select>
+              <select id="trajColor" class="obs-select">
+                <option value="slot">Color: Active Skill</option>
+                <option value="ne">Color: NE Arousal</option>
+                <option value="spin">Color: Spin |ω|</option>
+              </select>
+            </div>
+          </div>
+          <canvas id="cvTraj" class="tall-cv"></canvas>
+          <div class="scrub-row">
+            <span>Scrub:</span>
+            <input id="trajScrub" type="range" min="2" max="28" value="28" />
+            <span id="trajReadout" class="mono-tag"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Spatial Occupancy Heatmap (10×7 Grid)</h2>
+            <select id="hmSelect" class="obs-select">
+              <option value="hmE">Early Epoch (Days 0–30 · All)</option>
+              <option value="hmL" selected>Late Epoch (Days 200–300 · All)</option>
+              <option value="hmS">Late Epoch (Active Task Only)</option>
+            </select>
+          </div>
+          <canvas id="cvHeatmap" class="tall-cv"></canvas>
+          <p class="card-note">Normalized dwell density across the 600×420 arena. In Demo 04.3, the gold box marks the top-right <code>2×2</code> burrow entrance.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 4-ARM CORRIDOR EXPERIMENT -->
+    <section id="tab-corridor" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>4-Arm Tightrope Corridor Negative-Feedback Test (6 Seeds × 25 Days, Untouched v1.1)</h2>
+            <p class="card-note">Training interventions ran on Days 0–20; Days 20–25 measured open-arena transfer with zero rails, zero pain, and zero timers across all four arms.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <canvas id="cvCorrBars" class="chart-cv"></canvas>
+          <canvas id="cvCorrSyn" class="chart-cv"></canvas>
+        </div>
+        <div class="tbl-wrap">
+          <table class="obs-tbl">
+            <thead>
+              <tr>
+                <th>Training Arm</th>
+                <th>Eval Caps</th>
+                <th>Path Eff %</th>
+                <th>Corridor Stray %</th>
+                <th>Latency</th>
+                <th>NE</th>
+                <th>M_stress</th>
+                <th>Switch Hz</th>
+                <th>‖W1‖ / ‖W2‖</th>
+              </tr>
+            </thead>
+            <tbody id="corrTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: v1.1 vs. v1.2 HEAD-TO-HEAD -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>300-Day Demo 04.3: v1.1 vs. v1.2 Synaptic Hygiene</h2>
+            <span class="mono-tag">Seed 202 · Full G1&rarr;G6</span>
+          </div>
+          <p class="card-note">Direct overlay of <code>‖W_d2‖</code> saturation and <code>NoiseFlip %</code> between untouched <code>v1.1</code> and <code>v1.2</code> Motor &amp; Plasticity Hygiene across 300 days.</p>
+          <canvas id="cvCmpD04" class="chart-cv"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>300-Day Demo 01: v1.1 vs. v1.2 Synaptic Hygiene</h2>
+            <span class="mono-tag">Seed 202 · P1&rarr;P2 Famine</span>
+          </div>
+          <p class="card-note">Direct overlay of <code>‖W_d1‖</code> vs. <code>‖W_d2‖</code> and prototype drift across 300 days of multi-day famine cycles in Demo 01.</p>
+          <canvas id="cvCmpD01" class="chart-cv"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Demo 04.3 75-Day Head-to-Head Shootout (6 Seeds: 101..606)</h2>
+          <span class="mono-tag">Zero Starvation · Embodiment-Agnostic v1.2</span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="obs-tbl">
+            <thead>
+              <tr>
+                <th>Schedule</th>
+                <th>Ver</th>
+                <th>G4 / G4.5</th>
+                <th>Delivs</th>
+                <th>2×2</th>
+                <th>Bridges</th>
+                <th>Pure Relays</th>
+                <th>Grb/Deliv</th>
+                <th>SwHz</th>
+                <th>NoiseFlip %</th>
+                <th>‖W1‖ / ‖W2‖</th>
+                <th>Max Drift</th>
+                <th>Pruned</th>
+              </tr>
+            </thead>
+            <tbody id="cmpD04Table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Demo 05 Primitive Precision Lab Benchmark (6 Seeds × 25 Days)</h2>
+          <span class="mono-tag">C1 Tightrope · C2 Circle Orbit · C3 Figure-8</span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="obs-tbl">
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Feedback Mode</th>
+                <th>Ver</th>
+                <th>Grad</th>
+                <th>Caps/Laps</th>
+                <th>Eff %</th>
+                <th>Stray %</th>
+                <th>Err px</th>
+                <th>Str 3s</th>
+                <th>SwHz</th>
+                <th>NoiseFlip %</th>
+                <th>‖W1‖ / ‖W2‖</th>
+                <th>Max Drift</th>
+              </tr>
+            </thead>
+            <tbody id="cmpD05Table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="obs-footer">
+      <div><strong>CorelliaLab Paper 14 Observatory:</strong> Every number is extracted strictly read-only from deterministic <code>MVP-Full</code> runs behind <code>BlackBoxAgent</code>.</div>
+      <div class="obs-footer-links">
+        <a href="../../research/reader.html?paper=behavioral-forensics-negative-feedback-motor-hygiene">Read Paper 14</a>
+        <a href="../precision-lab/">Launch Demo 05</a>
+        <a href="../manipulation-lab/">Launch Demo 04.3</a>
+        <a href="../">All Demos</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../../research/papers.js"></script>
+  <script>
+  const DATA = {"runs":[{"id":"d04_v11","title":"Demo 04.3 Full (G1→G6) · s202 · v1.1 Baseline","ver":"1.1","n":32,"subA":"Carrying Object","subB":"Empty / Seeking","pruned":0,"finalWorld":{"current_class":"g5r","lesson_idx":3,"graduated":false,"food_eaten":63,"potato_grabs":8878,"potato_drops":8787,"burrow_deliveries":193,"burrow_deliveries_2x2":169,"burrow_deliveries_1x1":13,"g45_leave":7,"g45_out_food":10,"g45_bridge":18,"pure_relays":45,"pure_relays_2x2":41,"pure_relays_1x1":4,"c3_delayed":0,"c3_immediate":0,"wall_bumps":3241},"ck":[0,30,90,180,300],"bins":[[5,"g1_L5",0.51,6.25,32,27,74,1.15,0.59,null,0.59,4.67,0.41,25.18,0.24,1.5,0.02],[20,"g3_L1",0.48,4.67,61,20,53,2.53,0.42,0.58,0.47,4.33,0.74,22.98,0.26,1.78,0.05],[40,"g45_L4",0.58,3.78,67,24,64,0.84,0.41,0.41,0.44,4.51,0.42,28.15,0.34,1.44,0.07],[60,"g45_L5",0.6,4.26,54,26,71,0.59,0.53,0.58,0.55,4.6,0.39,28.08,0.34,1.81,0.09],[80,"g5r_L3",0.78,3.85,28,29,81,0.27,0.52,0.12,0.53,4.51,0.38,25.41,0.27,2.32,0.11],[100,"g5r_L3",0.75,3.49,43,26,80,0.31,0.51,0.61,0.52,4.51,0.39,26.12,0.3,1.85,0.12],[120,"g5r_L3",0.8,3.84,69,25,74,0.48,0.44,0.66,0.48,4.24,0.49,26.1,0.41,2.31,0.14],[140,"g5r_L3",0.87,3.11,56,30,76,0.37,0.47,null,0.5,4.39,0.49,27.55,0.29,2.18,0.17],[160,"g5r_L3",0.99,3.11,9,26,88,0.12,0.59,0.53,0.58,4.53,0.39,29.39,0.73,2.11,0.19],[180,"g5r_L3",0.9,2.35,55,22,73,0.56,0.57,0.69,0.56,4.15,0.58,24.22,0.55,1.99,0.2],[200,"g5r_L3",0.95,2.69,30,25,80,0.28,0.56,0.83,0.57,4.32,0.59,26.86,0.44,2.36,0.2],[220,"g5r_L3",0.86,3.24,51,31,81,0.19,0.52,0.67,0.56,4.32,0.53,27.35,0.34,2.18,0.21],[240,"g5r_L3",0.97,3.5,17,34,90,0.13,0.58,null,0.58,4.58,0.34,27.98,0.26,2.39,0.22],[260,"g5r_L3",1,5.43,4,30,94,0.06,0.62,null,0.62,4.74,0.18,31.54,0.33,2.4,0.22],[280,"g5r_L3",0.81,6.05,34,36,84,0.21,0.49,null,0.53,4.49,0.33,23.83,0.33,1.98,0.24],[300,"g5r_L3",0.93,4.12,30,31,86,0.2,0.51,0.5,0.51,4.54,0.35,27.16,0.29,2.4,0.24]],"skills":[[0,"+Fwd","+Fwd",5851,[[[0.85,0,0,0],0,0,0,0],[[0.84,0.04,-0.06,0.01],0.07,0.2,2,3.62],[[0.82,0.04,-0.03,0],0.06,0.8,1.95,1.54],[[0.83,0.04,-0.01,0],0.04,0.73,2.11,2.26],[[0.83,0.05,-0.03,0],0.06,0.4,2.4,2.07]]],[1,"-Rev","-Rev",4221,[[[-0.85,0,0,0],0,0,0,0],[[-0.83,-0.01,0.03,-0.01],0.03,0.15,2.08,0.51],[[-0.82,0,0.03,0],0.04,0.32,1.85,0.81],[[-0.83,-0.01,0.02,-0.01],0.03,0.14,2.02,0.8],[[-0.83,-0.01,0.03,-0.01],0.03,0.22,2.4,1.95]]],[2,"+TurnL","+TurnL",5013,[[[0,0.85,0,0],0,0,0,0],[[0.01,0.82,0,0.02],0.04,0.19,1.93,2.38],[[0.02,0.84,0.01,0.02],0.03,0.37,1.62,3.22],[[0.02,0.84,0.02,0.03],0.04,0.28,1.96,1.87],[[0.02,0.83,0.03,0.03],0.05,0.06,2.4,2.25]]],[3,"-TurnR","-TurnR",4542,[[[0,-0.85,0,0],0,0,0,0],[[0.03,-0.84,0,0],0.03,0.15,1.87,3.62],[[0.03,-0.84,0.01,0],0.04,0.25,1.72,1.73],[[0.03,-0.82,0.03,0],0.05,0.28,1.76,2.73],[[0.03,-0.82,0.05,0],0.06,0.11,2.4,3.37]]],[4,"+Grab","+Grab",8293,[[[0,0,0.85,0],0,0,0,0],[[-0.01,0.05,0.86,-0.09],0.1,1.14,1.68,13.03],[[0.04,0.07,0.89,-0.14],0.17,1.96,2.11,6.05],[[0.08,-0.02,0.9,-0.17],0.19,1.02,1.85,2.44],[[0.06,0.01,0.89,-0.19],0.21,0.65,2.4,6.17]]],[5,"-Drop","-Drop",6226,[[[0,0,-0.85,0],0,0,0,0],[[-0.01,0.01,-0.83,0.01],0.03,0.47,1.86,3.2],[[-0.08,-0.04,-0.83,0.07],0.12,0.97,2.25,9.69],[[-0.08,0.04,-0.82,0.15],0.18,0.58,2.14,7.31],[[-0.03,0.01,-0.81,0.21],0.22,0.2,2.4,0.88]]],[6,"+Eat","+Eat",4425,[[[0,0,0,0.85],0,0,0,0],[[0,0,0,0.85],0.01,0.18,1.79,4.5],[[0.01,0,0.03,0.83],0.03,1.4,2.34,4.07],[[0,0,0.04,0.83],0.04,0.34,1.91,3.69],[[0.01,0,0.08,0.84],0.08,0.06,2.4,3.21]]],[7,"-UnEat","-UnEat",4531,[[[0,0,0,-0.85],0,0,0,0],[[-0.03,0,0.01,-0.82],0.04,0.34,1.69,4.06],[[-0.03,0,0.02,-0.83],0.04,0.4,1.69,4.85],[[-0.02,-0.02,0.07,-0.83],0.08,0.41,1.87,3.69],[[-0.02,-0.01,0.11,-0.83],0.11,0.1,2.4,2.21]]],[8,"+Fwd +TurnL","+Fwd +TurnL +Grab",7423,[[[0.6,0.6,0,0],0,0,0,0],[[0.6,0.56,0.1,0],0.11,0.1,2.14,3.67],[[0.59,0.56,0.18,-0.01],0.18,1.59,2.34,3.46],[[0.53,0.5,0.42,-0.04],0.44,2.36,2.4,2.93],[[0.34,0.4,0.63,-0.09],0.72,0.47,2.4,5.76]]],[9,"+Fwd -TurnR","+Grab",7552,[[[0.6,-0.6,0,0],0,0,0,0],[[0.6,-0.54,0.21,-0.03],0.22,0.09,2.14,1.21],[[0.44,-0.4,0.57,-0.06],0.63,2.24,2.32,4.4],[[0.26,-0.23,0.82,-0.11],0.97,0.81,1.83,1.2],[[0.19,-0.17,0.84,-0.15],1.04,0.65,2.4,5.45]]],[10,"-Rev +TurnL","-Rev +TurnL",4760,[[[-0.6,0.6,0,0],0,0,0,0],[[-0.61,0.57,-0.02,0],0.04,0.25,2.17,1.25],[[-0.62,0.57,-0.03,0],0.05,0.35,1.89,1.35],[[-0.62,0.56,-0.02,0],0.04,0.15,2.15,0.85],[[-0.62,0.56,-0.01,-0.03],0.06,0.37,2.4,3.65]]],[11,"-Rev -TurnR","-Rev -TurnR",4811,[[[-0.6,-0.6,0,0],0,0,0,0],[[-0.59,-0.59,0,0],0.02,0.1,2.13,1.02],[[-0.58,-0.59,-0.01,0.01],0.03,0.21,1.81,0.49],[[-0.58,-0.6,0.01,0],0.03,0.21,1.89,1.13],[[-0.58,-0.59,0.01,-0.01],0.03,0.1,2.4,2.02]]],[12,"+Fwd +Grab","+Grab",7820,[[[0.6,0,0.6,0],0,0,0,0],[[0.43,0,0.76,-0.04],0.24,1.36,1.93,3.56],[[0.32,0.01,0.86,-0.1],0.4,1.95,2.12,4.57],[[0.21,-0.03,0.91,-0.15],0.52,0.96,1.86,1.5],[[0.13,0,0.88,-0.19],0.58,0.66,2.4,5.64]]],[13,"+Fwd -Drop","+Fwd -Drop",6101,[[[0.6,0,-0.6,0],0,0,0,0],[[0.61,0.02,-0.6,-0.06],0.06,0.4,2.11,3.4],[[0.57,0.01,-0.6,-0.05],0.06,1.72,2.38,1.83],[[0.52,0.01,-0.64,-0.02],0.1,0.19,1.77,4.69],[[0.45,-0.03,-0.7,0],0.19,0.15,2.4,1.4]]],[14,"-Rev +Grab","+Grab",7539,[[[-0.6,0,0.6,0],0,0,0,0],[[-0.42,-0.01,0.75,0],0.23,1.61,1.92,9.04],[[-0.36,-0.01,0.79,-0.01],0.31,1.74,2.38,4.82],[[-0.17,-0.03,0.88,-0.06],0.52,0.85,1.81,1.82],[[-0.14,0,0.88,-0.11],0.55,0.65,2.4,5.45]]],[15,"-Rev -Drop","-Drop",5774,[[[-0.6,0,-0.6,0],0,0,0,0],[[-0.44,0,-0.7,-0.04],0.19,0.42,2.03,0.71],[[-0.3,-0.03,-0.76,-0.02],0.34,0.98,2.35,3.52],[[-0.15,0.06,-0.81,0.09],0.51,0.54,2.24,6.02],[[-0.07,0.03,-0.82,0.14],0.59,0.2,2.4,1.17]]],[16,"+Fwd +Eat","+Fwd +Eat",5897,[[[0.6,0,0,0.6],0,0,0,0],[[0.61,-0.03,-0.05,0.64],0.07,0.15,1.99,3.06],[[0.59,-0.02,-0.03,0.64],0.05,0.87,2.09,1.35],[[0.55,-0.01,-0.02,0.63],0.06,0.18,1.96,1.38],[[0.55,0,0.01,0.64],0.06,0.06,2.4,1.44]]],[17,"+Fwd -UnEat","+Fwd -UnEat",5487,[[[0.6,0,0,-0.6],0,0,0,0],[[0.58,-0.02,0,-0.64],0.05,0.22,2.04,0.98],[[0.55,-0.02,0.05,-0.64],0.09,0.47,1.81,1.61],[[0.53,-0.02,0.08,-0.63],0.11,0.33,2.09,1.12],[[0.51,-0.02,0.13,-0.64],0.17,0.23,2.4,2.31]]],[18,"-Rev +Eat","-Rev +Eat",4988,[[[-0.6,0,0,0.6],0,0,0,0],[[-0.61,0.01,0.03,0.66],0.07,0.08,2.13,0.81],[[-0.59,0.02,0.05,0.66],0.08,0.21,1.79,2.06],[[-0.56,0.02,0.09,0.65],0.11,0.36,2.15,2.35],[[-0.53,0.02,0.11,0.63],0.14,0.06,2.4,1.3]]],[19,"-Rev -UnEat","-Rev -UnEat",4869,[[[-0.6,0,0,-0.6],0,0,0,0],[[-0.59,0,0.01,-0.6],0.02,0.12,2.16,1.4],[[-0.59,0.01,0.02,-0.65],0.05,0.25,1.79,1.27],[[-0.57,0.01,0.05,-0.67],0.09,0.1,1.95,0.85],[[-0.55,0,0.06,-0.67],0.11,0.09,2.4,0.9]]],[20,"+TurnL +Grab","+Grab",7268,[[[0,0.6,0.6,0],0,0,0,0],[[0.02,0.57,0.65,-0.01],0.06,0.95,1.85,3.98],[[0.08,0.42,0.82,-0.08],0.31,1.58,2.22,6.37],[[0.06,0.19,0.89,-0.13],0.52,0.91,1.86,1.39],[[0.04,0.15,0.88,-0.17],0.56,0.66,2.4,5.51]]],[21,"+TurnL -Drop","-Drop",5973,[[[0,0.6,-0.6,0],0,0,0,0],[[0.02,0.59,-0.59,0],0.03,0.19,2.13,1.12],[[0.03,0.57,-0.59,0.01],0.04,0.51,2.05,2.1],[[0.01,0.34,-0.75,0.04],0.3,0.38,2.03,6.23],[[0.02,0.26,-0.78,0.09],0.4,0.16,2.4,1.64]]],[22,"-TurnR +Grab","+Grab",6584,[[[0,-0.6,0.6,0],0,0,0,0],[[0.01,-0.61,0.64,0],0.04,0.1,2.13,1.02],[[0.03,-0.53,0.72,-0.02],0.14,2.4,2.37,3.4],[[0.04,-0.27,0.87,-0.08],0.43,0.84,1.81,1.29],[[0.01,-0.21,0.86,-0.11],0.49,0.65,2.4,5.82]]],[23,"-TurnR -Drop","-TurnR -Drop",5464,[[[0,-0.6,-0.6,0],0,0,0,0],[[0.02,-0.57,-0.61,0],0.04,0.18,2.05,0.89],[[0.01,-0.51,-0.65,0.03],0.11,0.59,2.06,2.32],[[0.01,-0.42,-0.71,0.08],0.22,0.37,1.99,9.35],[[0.01,-0.34,-0.76,0.09],0.32,0.21,2.4,1.68]]],[24,"+TurnL +Eat","+TurnL +Eat",5152,[[[0,0.6,0,0.6],0,0,0,0],[[0,0.6,-0.01,0.62],0.02,0.4,2.07,1.86],[[0,0.59,0,0.61],0.02,0.35,1.79,1.87],[[0,0.57,0.02,0.6],0.04,0.49,2.17,1.38],[[0,0.56,0.03,0.6],0.05,0.05,2.4,2.18]]],[25,"+TurnL -UnEat","+TurnL -UnEat",5307,[[[0,0.6,0,-0.6],0,0,0,0],[[0,0.6,-0.01,-0.6],0.01,0.06,2.05,1.62],[[0,0.58,0,-0.59],0.03,0.47,1.87,2.45],[[0,0.58,0,-0.6],0.03,0.45,1.95,3.85],[[0,0.57,0,-0.6],0.03,0.06,2.4,1.96]]],[26,"-TurnR +Eat","-TurnR +Eat",5124,[[[0,-0.6,0,0.6],0,0,0,0],[[0,-0.58,-0.01,0.59],0.02,0.09,1.96,6.43],[[-0.01,-0.58,0,0.58],0.03,0.36,1.8,3.03],[[-0.01,-0.58,0,0.6],0.02,0.39,1.96,2.15],[[-0.02,-0.57,0.01,0.6],0.04,0.12,2.4,2.93]]],[27,"-TurnR -UnEat","-TurnR -UnEat",5020,[[[0,-0.6,0,-0.6],0,0,0,0],[[0,-0.59,0,-0.6],0.01,0.11,2.07,3.48],[[0.01,-0.58,0.02,-0.6],0.03,0.33,1.79,1.9],[[0.01,-0.57,0.03,-0.6],0.04,0.49,1.94,3.05],[[0.02,-0.56,0.03,-0.6],0.05,0.05,2.4,2.29]]],[28,"+Grab +Eat","+Grab",6329,[[[0,0,0.6,0.6],0,0,0,0],[[0,0,0.6,0.59],0.01,0.07,2.05,1.05],[[0.01,0.01,0.64,0.54],0.07,2.4,2.38,3.96],[[0.01,0,0.77,0.37],0.28,0.65,1.75,1.92],[[0.01,0.02,0.8,0.25],0.4,0.66,2.4,6.15]]],[29,"+Grab -UnEat","+Grab -UnEat",7443,[[[0,0,0.6,-0.6],0,0,0,0],[[0,0,0.61,-0.6],0.01,1.39,1.8,11.87],[[0.01,0.03,0.67,-0.58],0.08,1.29,2.2,3.9],[[0.02,-0.03,0.8,-0.48],0.23,0.93,1.86,4.66],[[0,-0.03,0.81,-0.42],0.27,0.66,2.4,6.79]]],[30,"-Drop +Eat","-Drop +Eat",5691,[[[0,0,-0.6,0.6],0,0,0,0],[[0.01,0,-0.59,0.61],0.01,0.18,2.05,0.72],[[0,0,-0.58,0.59],0.03,0.71,2.15,4.72],[[0,0.01,-0.61,0.56],0.04,0.66,2.36,12.4],[[0,0.01,-0.65,0.53],0.09,0.14,2.4,1.93]]],[31,"-Drop -UnEat","-Drop -UnEat",4975,[[[0,0,-0.6,-0.6],0,0,0,0],[[0.01,0.01,-0.59,-0.59],0.02,0.18,2.18,0.96],[[0.01,0,-0.59,-0.59],0.02,0.3,1.71,1.3],[[0.01,0.01,-0.6,-0.59],0.01,0.19,2.22,1.72],[[0.01,0,-0.58,-0.6],0.02,0.21,2.4,2.52]]]],"topSlots":[4,12,9,14,29,8,20,22,28,5,13,21],"hmE":[5,0,12,8,31,34,23,12,12,28,5,8,9,16,33,50,44,29,30,15,3,7,10,15,37,61,95,76,43,40,24,29,21,14,31,36,89,96,56,99,24,19,26,35,37,33,48,50,37,39,13,13,23,23,39,34,38,38,20,15,13,5,34,10,10,20,58,40,31,7],"hmL":[7,13,17,11,10,9,36,67,57,59,2,8,14,10,7,16,31,88,99,52,3,9,14,13,5,7,30,87,86,47,4,9,16,11,5,6,23,40,45,22,12,11,13,8,6,14,14,11,7,6,17,12,11,6,6,8,10,11,5,2,22,16,8,7,5,6,8,12,4,5],"hmS":[0,0,0,0,0,0,60,37,35,12,0,0,0,0,2,2,34,82,31,24,0,0,0,0,0,0,28,99,60,34,0,0,0,0,0,1,15,46,59,55,0,0,0,0,0,7,5,8,7,9,0,0,0,0,8,5,4,10,1,8,0,0,0,0,0,12,13,18,2,6],"trE":[[0,34,4,19,6,4,6,2,3,7,5,11],[35,0,6,16,7,4,6,6,3,7,4,5],[13,9,0,25,5,12,12,6,4,2,8,5],[25,15,10,0,9,6,10,4,2,3,13,3],[16,14,6,15,0,7,17,6,5,3,9,3],[11,8,14,13,10,0,7,18,2,4,7,5],[11,17,11,16,12,6,0,6,6,3,7,6],[8,9,9,9,6,27,13,0,7,2,4,6],[8,12,8,11,13,6,12,12,0,2,7,8],[29,14,6,12,3,7,6,5,2,0,10,5],[11,7,6,35,7,9,8,2,4,6,0,4],[13,19,8,8,8,8,13,3,5,4,11,0]],"trL":[[0,15,10,10,9,5,14,9,8,8,6,6],[17,0,8,10,10,6,13,10,7,6,7,5],[12,12,0,10,12,5,12,10,8,6,7,5],[11,12,11,0,10,6,10,10,8,8,8,6],[11,10,10,10,0,9,9,10,10,6,9,6],[5,8,6,8,12,0,9,8,15,10,10,9],[12,14,10,10,9,8,0,10,8,7,6,6],[13,10,10,10,10,5,13,0,9,8,7,5],[8,9,7,9,12,12,9,10,0,7,9,8],[10,12,9,9,7,9,10,10,7,0,9,9],[9,10,7,8,10,10,8,9,10,8,0,10],[8,7,9,7,10,11,9,8,10,10,10,0]],"trajs":{"day10":[[455,97,0,7,12,-7],[453,109,0,3,12,-15],[472,139,0,16,12,1],[511,184,0,16,12,1],[531,200,1,27,12,-13],[558,218,0,16,12,1],[571,225,0,27,12,-13],[584,216,0,16,19,-9],[583,211,0,6,41,-1],[580,184,0,16,53,-5],[556,118,0,16,12,0],[533,48,0,16,12,1],[524,20,0,7,30,-9],[523,21,0,6,55,5],[527,27,0,26,78,-17],[532,28,0,29,78,5],[532,28,0,27,79,-21],[533,64,0,16,78,4],[530,87,0,9,78,-10],[530,100,0,24,85,20],[513,118,0,16,78,-3],[498,130,0,19,78,2],[516,99,0,27,78,-22],[527,88,0,27,87,-11],[495,140,0,24,90,1],[496,138,0,7,91,-1],[497,137,0,25,78,24],[454,116,1,12,30,-1]],"day65":[[404,147,0,22,78,-22],[410,115,0,5,78,0],[416,151,0,14,80,-2],[424,155,0,20,78,19],[453,170,0,12,78,2],[469,178,0,20,78,16],[507,189,0,4,78,1],[523,200,0,12,78,5],[515,199,0,11,78,-19],[515,194,0,12,80,0],[568,177,0,6,78,0],[568,178,0,17,78,0],[575,176,0,13,78,2],[554,178,0,5,89,0],[543,178,0,7,84,0],[541,179,0,2,78,30],[515,189,0,20,78,5],[491,184,0,12,78,-1],[469,176,0,4,78,2],[474,180,0,14,78,1],[479,175,0,5,93,4],[488,169,1,29,24,14],[493,169,1,20,12,4],[501,163,1,14,19,-6],[501,162,1,29,43,6],[505,161,0,13,68,7],[522,171,1,20,56,20],[515,181,1,4,81,4]],"day180":[[585,196,1,3,15,-16],[586,196,0,29,49,3],[586,196,0,21,35,-2],[586,196,0,25,63,-6],[586,196,0,2,85,-8],[586,206,0,5,100,-1],[585,206,0,20,100,4],[585,197,0,0,100,1],[585,184,0,19,100,10],[581,186,0,23,100,-11],[583,186,0,23,100,7],[585,184,0,7,100,2],[586,183,0,11,100,-11],[586,184,0,10,100,-5],[561,188,0,8,100,12],[537,179,0,26,100,-17],[540,181,0,26,100,-18],[547,185,0,28,100,5],[529,151,0,18,100,6],[519,81,0,19,100,0],[514,51,0,26,100,-16],[449,38,0,18,100,4],[422,26,0,4,100,1],[407,16,0,15,100,1],[417,29,0,9,100,-7],[430,42,0,20,100,7],[435,53,0,29,100,-2],[434,64,0,25,100,16]],"day285":[[49,237,0,17,100,-1],[48,245,0,27,100,-10],[19,221,0,19,100,-1],[15,217,0,11,100,-9],[14,218,0,30,100,2],[14,218,0,16,100,5],[29,237,0,25,100,10],[34,218,0,1,100,-1],[46,165,0,1,100,-2],[48,148,0,13,100,-1],[50,166,0,26,100,-11],[31,164,0,11,100,-11],[25,166,0,25,100,9],[53,172,0,0,100,2],[99,186,0,16,100,1],[108,190,0,30,100,2],[106,187,0,21,100,5],[104,187,0,3,100,-14],[97,190,0,15,100,0],[95,191,0,2,100,14],[99,196,0,4,100,0],[105,203,0,20,100,2],[113,215,0,12,100,-1],[119,223,0,6,100,0],[133,238,0,16,100,-1],[142,247,0,7,100,-2],[135,242,0,21,100,5],[129,227,0,18,100,2]],"carry_d65":[[430,115,1,22,78,-8],[428,117,1,22,69,-17],[429,117,1,22,52,-19],[428,118,0,13,48,-5],[427,125,0,0,42,1],[426,135,0,0,30,2],[425,139,0,6,26,2],[425,140,0,22,27,-7],[425,139,1,22,31,-11],[425,139,1,22,33,-12],[425,138,1,22,28,-12],[425,138,0,30,35,-3],[424,137,0,22,43,-7],[424,137,0,22,49,-18],[424,136,0,22,46,-19],[424,136,0,22,39,-14],[423,136,1,22,38,-11],[423,136,1,22,47,-11],[423,136,1,22,39,-10],[423,136,1,17,33,-3],[425,136,1,17,29,2],[428,138,1,17,26,5],[429,138,1,23,21,-1],[428,138,0,21,23,2]],"carry_d180":[[504,177,1,22,100,-8],[505,177,1,22,78,-10],[504,177,0,5,62,-5],[504,177,0,5,58,3],[507,177,0,16,44,2],[511,178,0,22,41,-6],[511,178,0,29,47,-8],[511,178,1,29,47,-6],[510,178,1,29,53,-5],[509,178,1,29,48,-5],[509,178,0,30,47,-2],[509,178,0,30,56,2],[509,178,0,29,66,-2],[509,178,0,9,64,-7],[510,178,0,29,59,-6],[510,178,1,29,51,-4],[510,178,1,29,63,-3],[510,178,1,29,56,-2],[510,178,1,6,50,-2],[511,177,1,6,44,-2],[514,176,1,16,37,2],[517,174,1,3,30,-5],[518,174,1,0,22,-4],[520,173,1,0,16,1],[521,172,1,6,15,2],[523,171,0,5,21,3]],"carry_d285":[[419,112,1,14,100,-1],[418,112,1,14,100,0],[416,112,1,14,100,0],[415,112,1,14,100,0],[414,112,0,21,100,5],[413,112,0,21,82,6],[413,112,0,4,64,4],[413,112,0,4,50,2],[414,112,0,20,34,3],[414,112,1,20,41,4],[414,112,0,30,51,2],[415,113,0,30,57,0],[415,113,0,30,47,-1],[415,113,0,4,49,2],[416,113,0,20,47,4],[416,113,1,20,43,5],[416,113,1,20,55,7],[417,113,0,21,59,6],[417,113,0,21,54,5],[417,113,0,21,50,5],[417,113,0,20,51,6]]}},{"id":"d04_v12","title":"Demo 04.3 Full (G1→G6) · s202 · v1.2 Hygiene","ver":"1.2","n":32,"subA":"Carrying Object","subB":"Empty / Seeking","pruned":0,"finalWorld":{"current_class":"g5r","lesson_idx":4,"graduated":false,"food_eaten":62,"potato_grabs":5845,"potato_drops":5756,"burrow_deliveries":280,"burrow_deliveries_2x2":238,"burrow_deliveries_1x1":55,"g45_leave":12,"g45_out_food":12,"g45_bridge":15,"pure_relays":83,"pure_relays_2x2":78,"pure_relays_1x1":23,"c3_delayed":0,"c3_immediate":0,"wall_bumps":6575},"ck":[0,30,90,180,300],"bins":[[5,"g1_L5",0.48,3.99,51,25,61,2.55,0.58,null,0.58,4.38,0.62,20.12,0.3,1.43,0.02],[20,"g3_L1",0.46,5.9,49,28,55,2.06,0.41,0.57,0.5,4.1,0.46,16.34,0.53,1.79,0.05],[40,"g4_L3",0.6,3.43,63,27,53,2.11,0.47,0.68,0.46,3.9,0.78,19.25,0.44,0.99,0.07],[60,"g45_L5",0.61,5.5,38,32,71,0.87,0.51,0.47,0.55,4.63,0.32,25.83,0.7,1.12,0.08],[80,"g5r_L2",0.63,3.41,50,27,58,1.32,0.51,0.55,0.57,4.1,0.65,21.35,0.46,1.41,0.1],[100,"g5r_L2",0.68,5.23,27,37,80,0.53,0.49,0.44,0.49,4.68,0.28,27.26,0.36,1.82,0.1],[120,"g5r_L2",0.67,3.6,37,39,74,0.65,0.51,0.41,0.52,4.55,0.41,27.6,0.39,1.1,0.14],[140,"g5r_L2",0.71,3.52,31,29,73,0.81,0.51,0.43,0.54,4.41,0.52,21.18,0.34,1.41,0.22],[160,"g5r_L3",0.7,4.58,52,28,67,1.02,0.42,0.9,0.46,4.43,0.48,27.59,0.98,1.15,0.24],[180,"g5r_L4",0.71,3.47,32,26,79,0.37,0.44,0.55,0.43,4.55,0.39,29.07,0.3,1.28,0.24],[200,"g5r_L4",0.68,7.44,21,31,82,0.36,0.49,0.52,0.49,4.77,0.18,30.49,0.34,1.7,0.28],[220,"g5r_L4",0.77,6.53,24,29,83,0.32,0.46,0.55,0.46,4.76,0.2,29.54,0.31,1.46,0.29],[240,"g5r_L4",0.78,6.07,21,31,81,0.3,0.62,0.71,0.62,4.65,0.28,27.69,0.27,1.71,0.29],[260,"g5r_L4",0.82,5.51,16,37,87,0.29,0.54,0.43,0.56,4.76,0.2,30.72,0.21,1.86,0.29],[280,"g5r_L4",0.89,4.01,12,31,84,0.28,0.59,0.79,0.58,4.61,0.38,28.44,0.12,1.79,0.29],[300,"g5r_L4",0.75,5.76,32,18,72,0.83,0.47,0.72,0.45,4.63,0.38,28.48,1,1.61,0.29]],"skills":[[0,"+Fwd","+Fwd",7858,[[[0.85,0,0,0],0,0,0,0],[[0.83,-0.03,0.04,0.03],0.06,0.35,1.85,0.44],[[0.84,-0.03,0.05,0.02],0.06,0.26,1.7,3.52],[[0.82,-0.03,0.06,0.03],0.08,0.29,1.07,2.8],[[0.83,-0.04,0.07,0.04],0.09,2.37,1.9,2.86]]],[1,"-Rev","-Rev",6348,[[[-0.85,0,0,0],0,0,0,0],[[-0.82,0.01,0.01,0.01],0.03,0.17,1.76,0.3],[[-0.84,0.01,0,0.01],0.02,0.2,1.7,2.19],[[-0.84,0.01,0,0],0.02,0.14,1.38,1.24],[[-0.83,0.01,0.01,0],0.03,0.12,1.58,2.3]]],[2,"+TurnL","+TurnL",5476,[[[0,0.85,0,0],0,0,0,0],[[-0.01,0.83,-0.01,0],0.02,0.33,1.84,1.33],[[-0.01,0.83,-0.01,0],0.03,0.17,1.77,5.3],[[-0.01,0.82,-0.01,0],0.03,0.08,1.4,4.7],[[-0.01,0.83,-0.02,0],0.03,0.28,1.5,2.29]]],[3,"-TurnR","-TurnR",5870,[[[0,-0.85,0,0],0,0,0,0],[[0,-0.84,0,0],0.01,0.2,1.84,1],[[0,-0.83,0,0],0.02,0.2,1.7,4.04],[[0,-0.83,0,0.01],0.02,0.12,1.04,4.28],[[0,-0.83,0.01,0.01],0.02,0.31,1.37,1.74]]],[4,"+Grab","+Grab",12295,[[[0,0,0.85,0],0,0,0,0],[[0.03,-0.03,0.87,0.01],0.04,1.07,1.89,3.29],[[0.02,-0.02,0.91,0.04],0.08,0.75,1.64,6.93],[[0.01,-0.02,0.9,0.06],0.08,0.82,0.92,6.66],[[0.01,-0.02,0.91,0.06],0.08,1.89,1.84,5.9]]],[5,"-Drop","-Drop",6512,[[[0,0,-0.85,0],0,0,0,0],[[0.02,0.02,-0.83,-0.02],0.04,1.37,1.87,4.32],[[-0.01,0.04,-0.84,0.05],0.06,0.17,1.38,3.95],[[-0.01,0.04,-0.83,0.05],0.06,0.15,1.65,1.85],[[-0.01,0.04,-0.82,0.04],0.06,1.21,1.89,1.61]]],[6,"+Eat","+Eat",5150,[[[0,0,0,0.85],0,0,0,0],[[0,0,0,0.84],0.01,0.37,1.83,1],[[0.01,0,0,0.84],0.01,0.21,1.71,3.11],[[0.01,0,0.01,0.84],0.02,0.1,1.45,4.82],[[0.01,0,0,0.83],0.02,0.23,1.42,2.52]]],[7,"-UnEat","-UnEat",5907,[[[0,0,0,-0.85],0,0,0,0],[[0,0,0,-0.85],0,0.65,1.85,4.99],[[0,0,0,-0.83],0.02,0.23,1.41,4.14],[[0,0,0,-0.83],0.02,0.14,1.02,8.21],[[0,0,0,-0.83],0.02,0.73,1.41,4.9]]],[8,"+Fwd +TurnL","+Fwd +TurnL",7762,[[[0.6,0.6,0,0],0,0,0,0],[[0.58,0.6,-0.01,0],0.02,0.51,1.79,0.45],[[0.58,0.6,0.03,0],0.04,0.5,1.85,3.81],[[0.56,0.61,0.04,0.02],0.06,0.17,1.43,2.25],[[0.54,0.61,0.09,0.02],0.11,0.22,1.5,1.52]]],[9,"+Fwd -TurnR","+Fwd -TurnR",6936,[[[0.6,-0.6,0,0],0,0,0,0],[[0.57,-0.6,0.01,-0.01],0.03,0.22,1.73,1.17],[[0.58,-0.6,0.02,0],0.03,0.42,1.6,4.86],[[0.57,-0.59,0.03,-0.01],0.05,0.11,1.2,2.64],[[0.58,-0.6,0.04,-0.01],0.04,1.34,1.62,1.38]]],[10,"-Rev +TurnL","-Rev +TurnL -Drop",7815,[[[-0.6,0.6,0,0],0,0,0,0],[[-0.56,0.56,-0.2,-0.01],0.21,0.13,1.61,0.2],[[-0.57,0.56,-0.23,-0.04],0.24,0.17,1.73,8.62],[[-0.56,0.55,-0.27,-0.04],0.28,0.06,1.42,3.85],[[-0.52,0.5,-0.4,-0.06],0.42,0.84,1.89,5.57]]],[11,"-Rev -TurnR","-Rev -TurnR",7383,[[[-0.6,-0.6,0,0],0,0,0,0],[[-0.6,-0.58,0,-0.01],0.03,0.14,1.67,1.42],[[-0.59,-0.58,-0.03,-0.01],0.04,0.17,1.7,1.19],[[-0.62,-0.57,-0.04,0],0.06,0.25,1.28,2.07],[[-0.61,-0.56,-0.05,0],0.06,0.1,1.49,1.46]]],[12,"+Fwd +Grab","+Fwd +Grab",9646,[[[0.6,0,0.6,0],0,0,0,0],[[0.47,-0.01,0.75,-0.02],0.2,0.81,1.87,0.87],[[0.47,-0.07,0.88,0],0.32,0.43,1.74,5.28],[[0.47,-0.09,0.91,0.03],0.35,0.57,0.97,1.53],[[0.46,-0.08,0.92,0.03],0.36,2.3,1.89,4.4]]],[13,"+Fwd -Drop","+Fwd -Drop",7593,[[[0.6,0,-0.6,0],0,0,0,0],[[0.6,0.09,-0.61,-0.01],0.09,1.02,1.81,1.99],[[0.61,0.11,-0.66,0],0.12,0.38,1.85,1.47],[[0.59,0.1,-0.64,-0.02],0.11,0.44,1.71,2.24],[[0.52,0.09,-0.63,-0.02],0.13,0.54,1.63,3.38]]],[14,"-Rev +Grab","-Rev +Grab",7716,[[[-0.6,0,0.6,0],0,0,0,0],[[-0.58,0,0.62,0],0.03,0.45,1.65,0.65],[[-0.53,0,0.65,0.03],0.09,0.36,1.81,1.45],[[-0.48,0,0.71,0.02],0.16,0.6,1.05,2.49],[[-0.45,0.02,0.72,0.02],0.2,0.25,1.31,1.11]]],[15,"-Rev -Drop","-Rev -Drop",7103,[[[-0.6,0,-0.6,0],0,0,0,0],[[-0.52,-0.01,-0.65,-0.02],0.09,0.58,1.79,0.21],[[-0.45,-0.02,-0.7,0.01],0.18,0.16,1.87,2.23],[[-0.46,0.01,-0.73,-0.01],0.19,0.14,1.75,2.74],[[-0.46,0.01,-0.72,-0.01],0.19,2.09,1.86,4.39]]],[16,"+Fwd +Eat","+Fwd +Eat",7205,[[[0.6,0,0,0.6],0,0,0,0],[[0.54,-0.02,0.04,0.62],0.07,1.1,1.86,3.45],[[0.5,-0.03,0.15,0.68],0.2,0.59,1.81,1.34],[[0.48,-0.02,0.16,0.67],0.21,0.2,1.58,2.56],[[0.45,-0.03,0.2,0.68],0.26,1.04,1.5,3.89]]],[17,"+Fwd -UnEat","+Fwd -UnEat",7215,[[[0.6,0,0,-0.6],0,0,0,0],[[0.64,-0.04,-0.05,-0.67],0.1,0.46,1.65,2.23],[[0.6,-0.03,-0.01,-0.66],0.07,0.31,1.56,1.28],[[0.59,-0.04,0.02,-0.71],0.12,0.3,1.11,1.29],[[0.54,-0.05,0.06,-0.69],0.14,1.18,1.54,1.9]]],[18,"-Rev +Eat","+Grab",7407,[[[-0.6,0,0,0.6],0,0,0,0],[[-0.61,0,0,0.62],0.02,0.1,1.57,0.39],[[-0.62,0,-0.01,0.66],0.06,0.19,1.9,0.97],[[-0.62,0,-0.01,0.69],0.09,0.1,1.75,2.06],[[0.22,-0.19,0.61,-0.24],1.34,2.31,1.88,4.08]]],[19,"-Rev -UnEat","-Rev -UnEat",6965,[[[-0.6,0,0,-0.6],0,0,0,0],[[-0.61,0.01,0.01,-0.63],0.03,0.12,1.55,0.45],[[-0.59,0,0.03,-0.62],0.04,0.14,1.59,1.22],[[-0.61,0,0.01,-0.65],0.06,0.26,1.43,3.08],[[-0.58,0.01,-0.01,-0.69],0.09,0.32,1.5,4.22]]],[20,"+TurnL +Grab","+TurnL +Grab",8565,[[[0,0.6,0.6,0],0,0,0,0],[[0,0.59,0.63,0.01],0.03,0.44,1.66,1.6],[[0.03,0.42,0.8,-0.01],0.27,0.62,1.67,4.92],[[0.03,0.43,0.84,-0.02],0.3,0.86,1.01,2.71],[[0.04,0.43,0.84,-0.03],0.3,0.48,1.23,1.74]]],[21,"+TurnL -Drop","+Fwd +Grab -UnEat",9113,[[[0,0.6,-0.6,0],0,0,0,0],[[0.06,0.54,-0.64,-0.11],0.15,1.38,1.86,44.89],[[0.05,0.5,-0.65,-0.15],0.19,0.18,1.47,1.69],[[0.66,-0.1,0.39,-0.39],1.44,0.51,0.97,3.59],[[0.59,-0.1,0.42,-0.4],1.43,2.36,1.9,4]]],[22,"-TurnR +Grab","-TurnR +Grab",9240,[[[0,-0.6,0.6,0],0,0,0,0],[[0.02,-0.53,0.69,0.02],0.11,0.75,1.75,1.73],[[0.05,-0.47,0.81,0.03],0.26,0.58,1.68,4.99],[[0.06,-0.47,0.82,0.03],0.27,0.59,1.09,2.38],[[0.06,-0.47,0.81,0.04],0.26,2.24,1.85,5.78]]],[23,"-TurnR -Drop","+Grab -UnEat",7001,[[[0,-0.6,-0.6,0],0,0,0,0],[[0.02,-0.61,-0.6,-0.03],0.03,0.35,1.61,0.6],[[0.02,-0.59,-0.6,-0.02],0.03,0.09,1.73,1.65],[[0.28,-0.13,0.94,-0.52],1.72,0.55,0.94,2.6],[[0.28,-0.13,0.94,-0.51],1.72,1.8,1.83,3.84]]],[24,"+TurnL +Eat","+TurnL +Eat",6561,[[[0,0.6,0,0.6],0,0,0,0],[[0.02,0.59,-0.01,0.61],0.02,0.1,1.57,0.85],[[0.01,0.58,0,0.61],0.03,0.11,1.77,2.36],[[0.01,0.57,0.01,0.61],0.03,0.08,1.5,4.46],[[0.01,0.56,0,0.61],0.04,0.09,1.5,2.24]]],[25,"+TurnL -UnEat","+TurnL -UnEat",6641,[[[0,0.6,0,-0.6],0,0,0,0],[[0,0.59,0,-0.6],0.01,0.13,1.58,1.35],[[0,0.56,0.01,-0.59],0.04,0.09,1.63,2.55],[[0.01,0.57,0.01,-0.59],0.04,0.09,1.39,3.07],[[0.01,0.57,0.02,-0.6],0.04,0.28,1.46,2.37]]],[26,"-TurnR +Eat","-TurnR +Eat",6725,[[[0,-0.6,0,0.6],0,0,0,0],[[0.01,-0.6,0,0.59],0.02,0.1,1.63,0.97],[[0.02,-0.59,0,0.58],0.03,0.11,1.62,2.13],[[0.01,-0.59,0.01,0.59],0.02,0.03,1.44,2.7],[[0.02,-0.58,0.02,0.58],0.04,0.09,1.49,1.33]]],[27,"-TurnR -UnEat","-TurnR -UnEat",6846,[[[0,-0.6,0,-0.6],0,0,0,0],[[0.01,-0.6,0.01,-0.61],0.01,0.13,1.55,0.88],[[0.01,-0.6,0.01,-0.61],0.01,0.19,1.63,2.72],[[0,-0.59,0.01,-0.6],0.02,0.11,1.06,4.55],[[0,-0.58,0.01,-0.59],0.03,0.32,1.46,2.06]]],[28,"+Grab +Eat","+Grab +Eat",8130,[[[0,0,0.6,0.6],0,0,0,0],[[0,0,0.6,0.59],0.01,0.45,1.67,1.01],[[0.04,0,0.78,0.57],0.19,0.62,1.74,5.27],[[0.04,-0.01,0.8,0.55],0.2,0.89,1.22,3.45],[[0.03,-0.01,0.76,0.49],0.19,1.35,1.75,5]]],[29,"+Grab -UnEat","+Grab -UnEat",9759,[[[0,0,0.6,-0.6],0,0,0,0],[[0,0,0.63,-0.63],0.04,1.31,1.87,14],[[0,0.06,0.85,-0.84],0.35,0.21,1.9,1.21],[[0.02,0.07,0.83,-0.77],0.29,0.54,1.37,2.4],[[0.02,0.06,0.83,-0.78],0.3,0.6,1.31,2.39]]],[30,"-Drop +Eat","+Fwd +Grab",6721,[[[0,0,-0.6,0.6],0,0,0,0],[[0.01,0,-0.6,0.6],0.01,0.79,1.85,1.31],[[0,-0.02,-0.6,0.59],0.02,0.17,1.8,0.85],[[0.6,-0.2,0.52,0.23],1.34,0.33,1,2.64],[[0.56,-0.19,0.53,0.22],1.33,2.37,1.9,6.14]]],[31,"-Drop -UnEat","-Drop -UnEat",6588,[[[0,0,-0.6,-0.6],0,0,0,0],[[0,0,-0.6,-0.6],0.01,0.4,1.55,0.65],[[0.01,-0.02,-0.6,-0.57],0.04,0.12,1.42,2.74],[[0.01,-0.01,-0.6,-0.59],0.02,0.06,1.45,2.1],[[0.01,-0.01,-0.59,-0.58],0.03,0.24,1.48,1.7]]]],"topSlots":[4,29,12,22,21,20,28,0,10,8,14,13],"hmE":[50,24,31,28,68,61,23,23,24,11,16,5,16,22,43,50,27,28,26,13,16,22,14,20,37,50,60,55,21,17,14,7,8,18,26,60,99,66,89,34,29,16,20,24,26,22,71,56,38,23,20,23,32,26,31,25,17,29,46,32,13,15,48,26,41,51,39,46,42,43],"hmL":[6,4,5,8,10,12,15,35,74,99,5,6,5,5,4,6,10,32,69,81,8,6,4,3,4,5,8,20,35,37,7,5,5,5,2,1,5,10,12,14,6,3,5,4,2,4,3,3,5,6,4,3,3,2,1,1,1,2,4,7,6,3,3,2,0,1,2,2,3,6],"hmS":[0,0,7,13,30,41,82,95,80,44,0,1,5,4,5,30,39,99,84,85,6,4,3,4,8,10,19,52,75,70,7,1,1,1,1,2,13,21,43,41,1,0,1,1,5,2,5,2,11,14,0,0,1,0,1,1,0,0,7,2,8,11,1,0,0,0,1,1,4,17],"trE":[[0,5,26,19,11,5,3,12,9,4,3,3],[8,0,13,10,18,8,12,4,5,3,9,10],[26,8,0,12,4,7,8,8,14,4,7,3],[22,7,18,0,9,9,8,4,5,4,10,3],[25,18,6,10,0,5,3,10,6,5,2,9],[10,12,13,15,7,0,9,6,7,4,10,7],[10,9,15,17,5,10,0,6,7,6,11,4],[18,5,13,8,8,5,5,0,10,11,6,10],[17,2,29,6,3,4,6,18,0,3,5,7],[17,7,9,6,11,5,7,21,8,0,4,6],[8,9,13,19,4,10,11,7,6,7,0,5],[9,12,7,9,13,7,7,20,5,6,6,0]],"trL":[[0,6,18,15,11,10,12,3,8,4,7,6],[7,0,5,9,11,8,10,6,12,11,10,11],[19,7,0,13,10,9,10,6,8,4,7,6],[13,6,12,0,8,10,11,6,11,8,7,7],[11,9,14,12,0,8,8,9,9,6,7,6],[11,7,10,10,6,0,12,7,8,9,12,9],[12,7,9,11,7,12,0,8,9,8,9,9],[7,9,7,10,9,8,9,0,11,9,11,11],[8,9,8,12,9,9,10,7,0,11,9,8],[6,11,4,9,6,9,11,9,10,0,10,14],[8,9,7,10,7,15,11,7,9,8,0,9],[8,12,8,11,4,10,11,7,9,12,8,0]],"trajs":{"day10":[[340,229,0,4,34,-4],[343,214,1,18,44,4],[343,194,0,4,49,1],[339,189,1,13,28,0],[338,190,1,13,34,15],[322,171,0,22,44,-9],[307,173,1,4,35,4],[277,171,0,4,29,0],[251,173,0,4,34,-1],[246,174,1,4,39,-2],[239,181,1,4,26,-3],[234,186,1,16,30,4],[230,191,0,12,16,0],[215,235,0,22,12,-11],[219,236,0,4,17,-6],[220,239,0,28,41,-4],[209,245,0,22,66,-6],[195,224,0,12,74,3],[168,136,0,12,74,4],[179,47,0,12,74,5],[186,41,0,10,80,17],[168,60,0,28,74,1],[218,45,0,4,74,2],[211,45,0,20,74,24],[216,42,0,12,79,1],[258,58,0,29,74,2],[295,90,0,4,88,2],[310,119,0,12,74,4]],"day65":[[334,143,0,20,31,8],[320,149,1,25,12,8],[355,146,1,18,12,-1],[392,146,1,18,12,6],[435,159,1,18,12,-3],[474,161,1,28,12,-3],[504,147,1,22,21,-10],[504,143,1,4,46,-8],[494,122,1,14,70,4],[491,113,1,28,66,3],[491,115,1,4,74,3],[494,113,1,20,74,20],[473,100,0,12,90,2],[465,92,1,6,39,-8],[501,109,1,14,12,2],[522,125,1,29,12,6],[537,137,1,28,29,-4],[541,139,1,6,54,1],[534,137,1,4,74,-1],[531,136,1,20,74,16],[430,193,0,12,12,-4],[434,192,0,31,25,2],[439,187,1,2,16,13],[406,186,0,30,20,-5],[408,186,1,25,19,7],[403,186,1,20,35,15],[406,191,0,12,28,2],[415,214,1,8,12,14]],"day180":[[574,58,0,23,74,-2],[574,70,0,7,74,2],[575,70,0,4,74,0],[574,71,0,3,74,-29],[584,61,0,12,74,-1],[586,56,0,23,89,0],[586,50,0,20,83,0],[586,45,0,5,82,-1],[586,44,0,14,77,-3],[575,96,0,1,75,-2],[569,148,0,30,75,-3],[529,91,0,27,75,-18],[543,85,0,20,75,0],[550,79,0,20,74,19],[545,73,0,0,74,2],[529,62,0,19,74,0],[523,72,0,9,74,-11],[483,78,0,22,74,-18],[484,84,0,5,74,-2],[483,83,0,29,74,0],[509,115,0,2,74,27],[510,108,0,28,74,-3],[498,107,0,4,74,1],[475,103,0,23,74,0],[442,96,1,3,19,-11],[438,95,1,6,12,-1],[422,92,0,4,21,-6],[416,92,0,11,22,-14]],"day285":[[295,14,0,14,94,-1],[297,14,0,20,94,-3],[297,14,0,9,94,-5],[297,15,0,31,94,-4],[297,15,0,13,94,-1],[297,19,0,16,94,1],[294,29,0,14,94,1],[275,58,0,10,93,10],[290,55,0,30,87,-1],[328,45,0,13,85,1],[288,49,0,1,94,1],[268,50,0,26,85,-12],[252,69,0,10,85,7],[223,83,0,14,85,-1],[223,83,0,4,85,-1],[230,79,0,7,92,0],[233,77,0,23,94,0],[252,65,0,6,94,0],[249,67,0,6,94,0],[245,69,0,4,94,0],[265,57,0,17,92,-1],[267,53,0,25,90,10],[296,63,0,21,85,-2],[312,67,0,4,85,0],[340,86,0,7,85,3],[342,89,0,4,85,-1],[345,93,0,4,85,-1],[365,110,0,30,85,-4]],"carry_d65":[[543,145,1,14,12,-1],[543,145,1,14,12,-2],[545,145,1,14,12,-4],[550,145,1,11,12,-3],[555,145,1,11,12,-6],[557,145,1,16,12,-5],[554,145,1,16,12,-1],[553,146,1,7,14,0],[553,146,1,0,17,0],[553,146,1,16,19,0],[553,146,1,16,22,0],[553,146,1,16,24,0],[553,146,1,16,26,0],[553,146,1,16,29,0],[553,146,1,16,31,0],[553,146,1,16,34,0],[553,146,1,16,36,0],[553,145,1,16,39,0],[553,145,1,16,41,0],[554,145,1,4,44,2],[556,145,1,4,46,2],[557,145,1,4,48,2],[559,145,1,4,51,2],[560,145,1,4,53,2],[562,145,1,4,56,2],[564,145,1,4,58,2],[565,145,1,4,61,2],[567,145,1,4,63,1]],"carry_d180":[[506,32,1,14,79,1],[502,30,1,14,84,1],[499,28,0,17,81,1],[503,30,0,23,91,0],[507,33,0,23,81,-3],[509,34,0,29,75,0],[508,33,0,15,77,0],[503,31,0,4,74,-1],[501,30,1,4,89,-1],[501,30,1,4,81,-1],[500,29,0,15,65,-1],[495,27,0,4,57,-1],[493,26,0,4,64,-2],[495,27,0,17,68,-2],[502,30,0,17,66,-2],[508,32,1,4,64,-2],[511,33,1,4,75,-2],[511,33,1,4,62,-2],[510,33,1,11,47,-10],[507,32,1,29,33,-12],[506,32,1,29,26,-2],[504,32,1,1,21,4],[503,32,1,30,19,4],[504,32,1,2,21,4],[505,32,1,2,16,7],[506,33,1,16,16,-3],[508,33,1,29,15,-6],[507,33,1,19,12,-6]],"carry_d285":[[521,185,1,22,13,11],[522,188,1,22,18,-4],[523,189,1,22,18,-7],[525,190,1,9,20,-10],[527,193,1,1,16,-9],[524,190,1,1,13,-1],[520,187,1,1,13,-1],[516,184,1,1,13,-3],[513,181,1,1,13,-2],[509,179,1,1,13,4],[508,178,1,1,13,7],[509,179,1,0,13,6],[511,181,1,17,13,4],[513,183,1,17,13,2],[514,184,1,8,13,8],[514,185,1,17,13,7],[515,185,1,11,13,3],[514,184,1,11,13,-5],[512,181,0,15,13,-3],[508,175,0,15,17,-2],[503,169,0,8,28,2]]}},{"id":"d01_v11","title":"Demo 01 (P1→P2 Famine) · s202 · v1.1 Baseline","ver":"1.1","n":12,"subA":"Foraging (Cheese Present)","subB":"Famine (Waiting)","pruned":0,"finalWorld":{"program_idx":2,"class_idx":9,"captures":175,"wall_bumps":5008,"mean_eff":0.6274},"ck":[0,30,90,180,300],"bins":[[5,"P1C7",0.28,2.55,26,19,33,2.13,0.77,0.77,null,2.62,0.51,6.95,1.1,1.56,0.05],[20,"P2C2",0.79,3.55,12,41,77,0.32,0.56,0.58,0.56,3.37,0.11,11.6,0.52,2.4,0.07],[40,"P2C5",0.87,3.74,4,76,88,0.13,0.57,0.91,0.55,3.43,0.04,11.93,0.44,2.4,0.07],[60,"P2C7",0.91,3.92,4,84,89,0.04,0.55,0.94,0.54,3.43,0.03,11.88,0.38,2.4,0.07],[80,"P2C8",0.93,2.69,5,74,87,0.07,0.56,0.86,0.55,3.4,0.05,11.87,0.37,2.4,0.08],[100,"P2C9",0.95,3.69,4,71,87,0.05,0.59,0.92,0.57,3.41,0.03,11.66,0.43,2.4,0.09],[120,"P2C9",0.97,3.11,5,72,87,0.04,0.61,0.87,0.59,3.42,0.03,11.67,0.44,2.4,0.09],[140,"P2C9",0.96,2.97,4,66,87,0.05,0.59,0.91,0.58,3.4,0.04,11.46,0.52,1.99,0.09],[160,"P2C9",0.97,1.86,12,59,84,0.08,0.57,0.88,0.57,3.3,0.08,10.99,0.5,2.4,0.1],[180,"P2C9",0.98,5.07,4,77,89,0.03,0.55,0.93,0.54,3.44,0.02,11.83,0.61,2.17,0.1],[200,"P2C9",0.98,6.73,2,82,90,0.02,0.63,0.91,0.63,3.44,0.02,11.92,0.44,2.4,0.1],[220,"P2C9",0.97,2.7,5,74,86,0.04,0.56,0.83,0.56,3.4,0.05,11.61,0.42,2.4,0.11],[240,"P2C9",0.97,4.99,4,83,89,0.03,0.59,0.59,0.59,3.44,0.02,11.92,0.53,2.03,0.1],[260,"P2C9",0.99,5,4,65,88,0.06,0.56,0.35,0.56,3.43,0.03,11.91,0.3,2.4,0.11],[280,"P2C9",0.96,3.92,6,64,87,0.07,0.61,0.69,0.61,3.42,0.04,11.8,0.43,2.4,0.12],[300,"P2C9",0.96,3.21,6,54,86,0.08,0.57,0.63,0.56,3.42,0.03,11.94,0.45,2.17,0.12]],"skills":[[0,"Fwd","Fwd",16843,[[[0.85,0],0,0,0,0],[[0.84,0.07],0.07,0.32,2.4,5.53],[[0.84,0.07],0.07,0.04,2.4,7.98],[[0.82,0.07],0.07,0.57,2.4,6.59],[[0.83,0.1],0.1,0.76,2.16,8.6]]],[1,"Rev","Rev",14571,[[[-0.85,0],0,0,0,0],[[-0.84,0.01],0.02,0.16,2.4,6.25],[[-0.83,0.01],0.02,0.18,2.4,6.21],[[-0.83,0.01],0.03,0.19,2.24,8.94],[[-0.83,0.01],0.02,0.53,2.33,9.28]]],[2,"SpinL","SpinL",16051,[[[0,0.85],0,0,0,0],[[0.09,0.83],0.09,0.79,2.4,10.8],[[0.1,0.83],0.1,0.81,2.4,10.73],[[0.11,0.81],0.12,1.04,2.15,8.44],[[0.14,0.82],0.14,0.37,2.11,7.51]]],[3,"SpinR","SpinR",16821,[[[0,-0.85],0,0,0,0],[[0.2,-0.82],0.2,0.81,2.4,9.49],[[0.22,-0.81],0.22,0.91,2.4,9.37],[[0.21,-0.81],0.22,1.08,2.04,9.06],[[0.2,-0.82],0.2,0.35,2.05,8.2]]],[4,"ArcFL","Fwd",16230,[[[0.76,0.42],0,0,0,0],[[0.79,0.25],0.17,0.51,2.4,8.34],[[0.79,0.25],0.17,0.08,2.4,6.59],[[0.79,0.25],0.18,0.5,2.4,5.62],[[0.79,0.23],0.19,0.65,2.21,6.93]]],[5,"ArcFL","SpinL",16837,[[[0.41,0.73],0,0,0,0],[[0.37,0.74],0.05,0.9,2.4,11.57],[[0.3,0.77],0.12,0.92,2.4,9.76],[[0.18,0.82],0.24,1.05,2.15,11.07],[[0.15,0.82],0.27,0.37,2.11,8.06]]],[6,"ArcBL","ArcBL",14929,[[[-0.44,0.73],0,0,0,0],[[-0.4,0.72],0.04,0.11,2.4,7.64],[[-0.4,0.72],0.04,0.11,2.4,9.17],[[-0.4,0.73],0.04,0.42,2.08,9.5],[[-0.39,0.74],0.05,0.25,2.08,8.26]]],[7,"ArcBL","ArcBL",14539,[[[-0.73,0.41],0,0,0,0],[[-0.74,0.4],0.02,0.11,2.4,6.15],[[-0.73,0.39],0.02,0.12,2.4,8.52],[[-0.73,0.39],0.02,0.08,2.28,7.5],[[-0.72,0.39],0.02,0.43,2.3,8.82]]],[8,"ArcFR","ArcFR",15898,[[[0.74,-0.41],0,0,0,0],[[0.7,-0.46],0.06,0.76,2.4,7.75],[[0.7,-0.46],0.07,0.5,2.4,7.65],[[0.69,-0.46],0.07,0.49,2.04,8.93],[[0.68,-0.46],0.08,0.92,2.17,8]]],[9,"ArcFR","SpinR",17091,[[[0.43,-0.71],0,0,0,0],[[0.41,-0.72],0.02,0.96,2.4,11.93],[[0.35,-0.75],0.09,0.91,2.4,9.83],[[0.25,-0.78],0.19,1.09,2.04,8.85],[[0.21,-0.81],0.24,0.36,2.05,10.14]]],[10,"ArcBR","ArcBR",15528,[[[-0.41,-0.76],0,0,0,0],[[-0.4,-0.73],0.03,0.15,2.4,7.21],[[-0.4,-0.72],0.03,0.11,2.4,7.6],[[-0.4,-0.73],0.03,0.47,1.98,8.45],[[-0.38,-0.74],0.03,0.15,2.23,7.67]]],[11,"ArcBR","ArcBR",14366,[[[-0.73,-0.44],0,0,0,0],[[-0.72,-0.43],0.01,0.16,2.4,7.33],[[-0.72,-0.43],0.02,0.1,2.4,6.58],[[-0.71,-0.43],0.03,0.32,2.24,7.05],[[-0.71,-0.44],0.02,0.28,2.24,8.53]]]],"topSlots":[9,0,5,3,4,2,8,10,6,1,7,11],"hmE":[53,32,56,61,78,58,58,26,24,31,45,43,40,33,44,56,60,45,48,40,71,43,57,56,62,87,73,52,46,26,65,40,49,80,99,73,80,64,61,91,51,37,49,67,99,87,49,60,71,93,24,51,62,62,70,60,67,82,68,72,39,57,54,46,56,83,91,91,68,75],"hmL":[63,44,56,71,58,79,71,82,81,71,49,68,58,82,87,75,82,91,73,79,53,70,80,69,83,99,88,67,64,35,94,57,53,46,68,61,73,73,50,36,76,77,56,41,54,51,55,54,46,31,67,91,56,45,47,48,38,34,39,53,45,51,60,61,42,78,43,25,37,89],"hmS":[13,11,18,27,35,23,45,17,4,38,4,38,5,32,39,44,39,16,14,35,12,45,20,24,69,81,64,50,21,42,46,41,62,40,34,99,98,64,32,19,32,34,24,49,38,49,55,34,53,3,12,29,42,26,43,64,24,3,16,23,12,33,26,5,16,73,8,3,3,43],"trE":[[0,10,15,10,11,10,10,6,7,6,8,8],[8,0,8,8,24,8,9,8,7,6,7,6],[13,10,0,16,10,8,8,8,6,6,7,7],[10,11,17,0,15,8,7,7,6,6,7,6],[7,25,8,12,0,7,10,7,7,6,7,5],[11,11,10,11,10,0,11,7,9,6,7,6],[12,13,8,8,11,11,0,8,7,7,7,8],[8,10,11,9,11,7,9,0,9,9,9,8],[10,13,8,8,11,9,9,9,0,9,8,6],[8,11,8,8,10,10,10,9,7,0,9,10],[7,10,9,7,11,10,10,9,10,8,0,9],[8,11,8,7,11,10,9,10,9,10,8,0]],"trL":[[0,9,10,10,9,9,10,10,9,9,9,8],[9,0,9,9,11,9,9,9,8,8,9,9],[10,9,0,10,8,10,9,9,9,8,8,8],[10,10,9,0,9,9,9,9,9,8,8,9],[9,12,9,10,0,8,8,9,8,9,9,9],[10,9,9,10,9,0,9,8,9,9,9,8],[10,10,9,10,9,9,0,9,8,8,9,9],[9,10,9,10,10,8,10,0,9,9,8,9],[10,10,10,9,9,9,9,9,0,8,8,9],[9,9,9,9,9,9,10,10,8,0,9,9],[10,9,8,9,10,9,9,9,10,10,0,8],[10,9,9,10,8,9,9,10,9,9,8,0]],"trajs":{"day10":[[460,177,0,2,78,18],[427,208,0,4,83,5],[432,221,0,6,86,15],[424,222,0,3,89,-20],[378,257,0,4,90,9],[305,260,0,4,91,9],[285,259,0,7,92,8],[289,307,0,5,92,18],[309,315,0,4,93,8],[328,357,0,5,93,19],[321,365,0,6,93,18],[327,398,0,3,93,-10],[322,374,0,10,93,-17],[341,366,0,10,93,-17],[329,315,0,11,93,-13],[365,350,0,4,93,4],[348,357,0,10,93,-20],[326,402,0,0,93,3],[360,336,0,8,93,-4],[368,272,0,8,93,-8],[329,226,0,8,93,-8],[358,270,0,7,93,11],[362,293,1,4,19,8],[423,216,1,4,12,5],[484,184,1,3,12,-17],[470,153,1,0,12,-2],[400,69,1,0,12,2],[372,24,1,0,12,0]],"day65":[[231,86,0,8,93,-6],[227,150,0,0,93,6],[230,166,0,7,93,9],[273,149,0,0,93,2],[216,142,0,4,93,2],[163,122,0,4,93,4],[152,111,0,2,93,17],[139,127,0,11,93,-10],[143,170,0,1,93,-1],[152,206,0,3,93,-17],[127,204,0,5,93,1],[117,205,0,5,93,15],[101,198,0,9,93,-15],[70,223,0,0,93,4],[30,245,0,9,93,-13],[26,283,0,0,93,6],[14,350,0,3,93,-7],[18,341,0,7,93,-11],[51,310,0,8,93,-9],[31,357,0,8,93,-13],[15,356,0,10,93,0],[14,366,0,10,93,-16],[19,354,0,2,93,-3],[34,352,0,9,93,-10],[61,349,0,9,93,-13],[35,350,0,6,93,17],[26,352,0,5,93,16],[57,353,0,1,93,0]],"day180":[[345,110,1,5,15,26],[356,106,1,2,15,26],[369,100,1,5,15,26],[383,96,1,2,33,10],[394,96,1,3,59,-26],[404,87,1,2,85,27],[413,93,1,9,100,-22],[438,86,0,6,42,0],[425,110,0,1,15,-5],[423,136,0,10,15,-7],[432,162,0,6,24,2],[438,182,0,11,49,-10],[451,189,0,10,75,-13],[471,180,0,10,100,-12],[473,160,0,10,100,-11],[480,169,0,4,100,8],[485,204,0,9,100,-11],[493,216,0,9,100,-12],[462,204,0,1,100,0],[433,195,0,10,100,-14],[417,211,0,7,100,5],[391,238,0,7,100,6],[396,239,0,5,100,13],[404,248,0,5,100,13],[400,262,0,9,100,-13],[402,276,0,9,100,-13],[411,281,0,3,100,-13],[419,276,0,9,100,-13]],"day285":[[281,166,0,11,100,-6],[274,166,0,2,100,8],[246,148,0,4,100,0],[225,136,0,3,100,-12],[210,149,0,8,100,-6],[200,181,0,3,100,-8],[205,192,0,3,100,-8],[176,175,0,11,100,-4],[140,156,0,7,100,6],[128,141,0,9,100,-10],[120,142,0,6,100,9],[98,130,0,11,100,-6],[69,117,0,11,100,-6],[113,128,0,4,100,3],[133,143,0,5,100,10],[135,158,0,3,100,-11],[129,158,0,7,100,4],[99,134,0,6,100,8],[94,109,0,6,100,9],[80,139,0,4,100,4],[81,131,0,10,100,-7],[78,111,0,10,100,-7],[58,96,0,11,100,-4],[30,89,0,3,100,-11],[36,84,0,3,100,-12],[46,46,0,4,100,0],[49,62,0,11,100,-7],[41,53,0,4,100,3]]}},{"id":"d01_v12","title":"Demo 01 (P1→P2 Famine) · s202 · v1.2 Hygiene","ver":"1.2","n":12,"subA":"Foraging (Cheese Present)","subB":"Famine (Waiting)","pruned":0,"finalWorld":{"program_idx":2,"class_idx":9,"captures":215,"wall_bumps":7456,"mean_eff":0.6503},"ck":[0,30,90,180,300],"bins":[[5,"P1C9",0.27,3.5,29,17,39,2.91,0.72,0.72,null,2.91,0.51,8.18,0.41,1.74,0.04],[20,"P2C1",0.57,5.59,20,44,70,0.7,0.59,0.65,0.54,3.32,0.14,10.73,0.53,1.65,0.06],[40,"P2C4",0.81,3.3,12,50,80,0.32,0.57,0.64,0.56,3.4,0.06,11.7,0.42,1.79,0.06],[60,"P2C4",0.85,4.13,6,66,87,0.11,0.57,0.83,0.55,3.42,0.03,11.73,0.71,1.9,0.15],[80,"P2C6",0.91,4.46,5,69,87,0.07,0.6,0.91,0.59,3.43,0.02,11.94,1.07,1.9,0.26],[100,"P2C7",0.91,7,3,76,89,0.05,0.63,0.88,0.62,3.44,0.02,11.83,0.63,1.9,0.26],[120,"P2C8",0.91,5.7,4,72,89,0.08,0.61,0.94,0.6,3.44,0.02,11.93,0.94,1.49,0.26],[140,"P2C9",0.9,2.82,9,74,85,0.08,0.65,0.86,0.64,3.36,0.04,10.46,0.58,1.9,0.27],[160,"P2C9",0.91,7.83,4,78,89,0.06,0.57,0.88,0.56,3.45,0.01,11.96,0.57,1.9,0.27],[180,"P2C9",0.92,3.94,3,73,88,0.08,0.61,0.93,0.61,3.42,0.03,11.89,1.39,1.47,0.26],[200,"P2C9",0.92,4.22,3,73,89,0.12,0.64,0.94,0.64,3.43,0.03,11.78,1.04,1.9,0.26],[220,"P2C9",0.9,3.54,3,62,87,0.13,0.6,0.94,0.59,3.42,0.03,11.86,1.07,1.9,0.26],[240,"P2C9",0.9,4.76,3,75,87,0.15,0.64,0.93,0.63,3.43,0.03,11.63,1.06,1.41,0.26],[260,"P2C9",0.91,4.67,3,75,89,0.1,0.67,0.94,0.66,3.43,0.03,11.93,0.66,1.9,0.26],[280,"P2C9",0.92,4.38,3,78,89,0.12,0.6,0.93,0.59,3.43,0.03,11.97,0.69,1.9,0.26],[300,"P2C9",0.92,6.48,4,83,89,0.06,0.61,0.85,0.61,3.43,0.02,11.46,0.66,1.9,0.26]],"skills":[[0,"Fwd","Fwd",22509,[[[0.85,0],0,0,0,0],[[0.84,-0.03],0.03,1,1.9,10.89],[[0.83,-0.02],0.03,1.09,1.84,9.26],[[0.83,-0.02],0.03,1.25,1.4,7.16],[[0.83,-0.02],0.03,0.55,1.9,5.92]]],[1,"Rev","Rev",19131,[[[-0.85,0],0,0,0,0],[[-0.83,0.01],0.02,0.14,1.9,6.34],[[-0.84,0.01],0.02,0.14,1.71,5.7],[[-0.83,0.01],0.02,0.08,1.7,8.92],[[-0.83,0.01],0.02,0.11,1.9,5]]],[2,"SpinL","SpinL",20181,[[[0,0.85],0,0,0,0],[[0.02,0.84],0.02,0.38,1.9,6.92],[[0.04,0.83],0.04,0.97,1.54,8.03],[[0.05,0.84],0.05,0.65,1.66,9.74],[[0.06,0.82],0.06,0.49,1.9,6.37]]],[3,"SpinR","SpinR",20663,[[[0,-0.85],0,0,0,0],[[0.03,-0.83],0.03,1.01,1.9,8.59],[[0.05,-0.84],0.05,1.91,1.36,9.97],[[0.05,-0.83],0.06,2.1,1.4,8.05],[[0.05,-0.82],0.06,0.71,1.9,11.87]]],[4,"ArcFL","ArcFL",22496,[[[0.76,0.42],0,0,0,0],[[0.79,0.25],0.17,1.13,1.9,13.79],[[0.8,0.26],0.16,1.33,1.57,7.51],[[0.79,0.26],0.16,2.23,1.37,9.31],[[0.79,0.26],0.16,1.04,1.9,6.91]]],[5,"ArcFL","ArcFL",21509,[[[0.41,0.73],0,0,0,0],[[0.38,0.74],0.02,0.63,1.9,8.12],[[0.37,0.74],0.04,1.9,1.52,10.45],[[0.33,0.76],0.08,2.1,1.38,9.39],[[0.33,0.76],0.08,1.04,1.9,8.56]]],[6,"ArcBL","ArcFL",20072,[[[-0.44,0.73],0,0,0,0],[[-0.4,0.73],0.04,0.21,1.9,7.46],[[0.66,0.5],1.12,1.59,1.56,8.89],[[0.66,0.51],1.13,2.33,1.31,10.41],[[0.66,0.51],1.11,1.36,1.9,9.43]]],[7,"ArcBL","ArcBL",18952,[[[-0.73,0.41],0,0,0,0],[[-0.73,0.41],0.01,0.13,1.9,7.14],[[-0.73,0.39],0.03,0.1,1.7,5.61],[[-0.74,0.39],0.02,0.1,1.7,7.46],[[-0.73,0.39],0.03,0.08,1.9,5.68]]],[8,"ArcFR","ArcFR",21703,[[[0.74,-0.41],0,0,0,0],[[0.78,-0.3],0.11,0.87,1.9,7.45],[[0.78,-0.3],0.12,0.6,1.68,7.06],[[0.76,-0.36],0.05,0.85,1.46,6.7],[[0.75,-0.38],0.03,0.43,1.9,6.58]]],[9,"ArcFR","ArcFR",21271,[[[0.43,-0.71],0,0,0,0],[[0.31,-0.78],0.14,0.88,1.9,8.54],[[0.32,-0.78],0.13,1.83,1.36,8.53],[[0.34,-0.76],0.11,2.21,1.4,7.47],[[0.33,-0.76],0.11,0.93,1.9,13.11]]],[10,"ArcBR","ArcBR",19612,[[[-0.41,-0.76],0,0,0,0],[[-0.32,-0.77],0.09,0.74,1.9,7.92],[[-0.31,-0.76],0.1,1.47,1.36,10.72],[[-0.31,-0.77],0.1,0.92,1.4,8.12],[[-0.31,-0.76],0.1,0.26,1.9,10.88]]],[11,"ArcBR","ArcFR",20148,[[[-0.73,-0.44],0,0,0,0],[[-0.7,-0.43],0.03,0.21,1.9,6.85],[[0.56,-0.61],1.3,1.33,1.41,8.28],[[0.57,-0.61],1.32,1.84,1.43,7.28],[[0.57,-0.61],1.31,0.87,1.9,9.69]]]],"topSlots":[0,4,8,5,9,3,2,11,6,10,1,7],"hmE":[20,47,75,45,60,49,52,42,25,46,26,31,22,29,37,42,41,44,21,69,16,29,25,27,35,45,39,56,34,46,32,30,33,51,36,54,61,41,33,55,45,30,33,62,42,57,43,41,46,40,49,43,47,35,49,52,61,49,41,64,99,56,43,55,80,79,80,78,72,57],"hmL":[21,41,61,68,75,47,50,65,60,58,45,36,51,64,63,59,44,47,60,63,65,38,43,47,50,45,51,56,55,60,62,37,47,51,54,49,49,45,47,75,45,39,48,48,48,66,54,56,60,63,43,33,35,40,57,57,68,60,60,79,41,24,38,57,79,55,81,80,99,81],"hmS":[90,17,9,51,9,12,7,0,14,0,58,13,60,41,65,47,38,19,10,2,3,0,62,61,56,57,54,30,23,13,12,36,49,76,68,95,63,31,18,18,13,33,64,73,70,56,99,88,18,3,17,30,15,21,59,59,64,55,52,25,52,5,28,48,8,8,14,25,11,6],"trE":[[0,28,17,8,6,8,6,5,6,5,6,6],[28,0,14,9,7,7,7,5,6,5,6,5],[20,17,0,11,8,7,8,5,7,6,6,5],[13,13,14,0,12,8,9,6,6,7,6,6],[12,12,11,13,0,10,11,6,7,7,7,6],[12,12,9,9,10,0,14,6,7,7,7,7],[12,11,9,9,10,14,0,6,8,7,6,7],[11,10,8,9,9,10,10,0,8,8,9,9],[11,11,10,9,9,8,10,8,0,8,7,8],[12,12,11,9,8,10,8,8,7,0,8,7],[11,12,9,10,9,7,8,9,8,8,0,8],[12,12,10,9,8,9,10,8,9,7,7,0]],"trL":[[0,10,9,9,9,9,9,9,9,9,9,9],[9,0,9,10,9,8,9,9,9,10,9,9],[10,9,0,9,9,9,9,9,9,9,8,9],[9,9,8,0,11,9,10,11,9,8,8,8],[9,8,10,10,0,9,9,10,9,9,9,8],[9,8,9,9,10,0,9,10,9,9,9,8],[8,8,9,9,9,9,0,11,10,9,8,9],[8,9,9,10,10,10,9,0,9,9,9,8],[10,8,9,9,10,9,9,9,0,9,9,9],[9,9,9,10,9,9,9,9,9,0,9,9],[9,9,9,9,10,9,9,10,9,9,0,9],[9,9,10,9,9,9,9,9,9,9,10,0]],"trajs":{"day10":[[225,359,0,3,89,-18],[224,359,0,2,89,14],[233,343,0,1,89,-2],[247,308,0,5,89,13],[205,321,0,10,89,8],[223,315,0,10,89,-14],[228,267,0,11,89,-8],[212,224,0,6,89,14],[228,205,0,2,89,17],[230,220,0,1,89,1],[222,291,0,5,89,6],[250,276,0,5,89,16],[237,250,0,7,89,9],[241,245,0,9,89,-15],[279,242,0,8,89,-9],[307,209,0,10,89,-18],[332,226,0,6,89,-10],[357,233,0,6,89,14],[362,231,0,2,89,18],[404,240,0,0,89,1],[464,263,0,4,89,7],[495,299,0,2,89,18],[498,297,0,10,89,9],[529,273,0,10,89,-15],[537,241,0,6,89,14],[528,230,0,5,89,13],[511,196,0,9,89,-16],[490,189,0,6,89,15]],"day65":[[376,117,0,10,94,-13],[406,158,0,1,94,1],[434,189,0,5,94,14],[439,173,0,10,94,-16],[441,200,0,10,94,-17],[384,176,0,0,94,0],[358,170,0,3,94,-17],[349,196,0,5,94,16],[305,199,0,4,94,5],[258,168,0,11,94,-12],[232,169,0,11,94,-13],[197,182,0,6,94,11],[231,202,0,1,94,1],[252,206,0,5,94,18],[281,184,0,6,94,13],[323,217,0,4,94,7],[329,278,0,4,94,4],[328,282,0,3,94,-19],[320,300,0,10,94,-18],[325,306,0,2,94,14],[337,284,0,6,94,10],[392,274,0,8,94,-3],[449,274,0,8,94,-4],[506,265,0,0,94,1],[548,274,0,6,94,11],[567,312,0,0,94,-1],[585,354,0,4,94,4],[583,376,0,6,94,10]],"day180":[[88,154,0,6,94,8],[119,163,0,10,94,-14],[103,167,0,3,94,-15],[102,168,0,6,94,5],[92,144,0,10,94,-12],[104,159,0,6,94,7],[80,133,0,11,94,-7],[57,109,0,0,94,1],[19,86,0,3,94,-13],[17,88,0,6,94,5],[16,94,0,9,94,-14],[14,94,0,7,94,3],[21,101,0,3,94,-15],[65,98,0,4,94,6],[104,99,0,11,94,-9],[142,87,0,6,94,11],[141,90,0,10,94,-13],[152,82,0,4,94,6],[158,83,0,10,94,-14],[158,86,0,5,94,14],[165,84,0,3,94,-14],[171,65,0,6,94,11],[199,42,0,9,94,-12],[204,14,0,4,94,5],[210,27,0,10,94,-15],[185,31,0,11,94,-11],[150,54,0,4,94,5],[141,56,0,3,94,-14]],"day285":[[240,341,0,10,94,-8],[260,322,0,7,94,6],[265,318,0,0,94,0],[240,322,0,5,94,10],[233,317,0,4,94,4],[219,286,0,4,94,3],[224,290,0,10,94,-9],[204,280,0,6,94,7],[182,256,0,9,94,-10],[156,255,0,8,94,-6],[128,277,0,3,94,-11],[128,277,0,3,94,-12],[132,286,0,5,94,10],[139,263,0,1,94,1],[141,246,0,5,94,12],[124,247,0,5,94,12],[118,231,0,0,94,3],[123,193,0,0,94,0],[134,165,0,6,94,5],[157,138,0,0,94,-2],[172,118,0,2,94,9],[176,116,0,10,94,-10],[170,120,0,3,94,-10],[169,113,0,3,94,-10],[191,135,0,1,94,0],[192,130,0,6,94,7],[192,103,0,4,94,3],[203,75,0,0,94,0]]}}],"corridor":[{"arm":"OPEN_R+","cap":88,"eff":67,"lat":8.29,"stray":21.3,"ne":0.233,"ms":0.65,"sw":2.96,"w1":1.24,"w2":1.28},{"arm":"PAIN_P+","cap":71.8,"eff":59,"lat":8.95,"stray":25.8,"ne":0.257,"ms":0.7,"sw":3.39,"w1":1.2,"w2":1.26},{"arm":"MONTESSORI","cap":88.5,"eff":72.9,"lat":8.29,"stray":10.9,"ne":0.253,"ms":0.65,"sw":2.75,"w1":1.32,"w2":0.85},{"arm":"LIMITED_HOLD","cap":69.2,"eff":68.7,"lat":11.28,"stray":19.1,"ne":0.369,"ms":0.65,"sw":3.51,"w1":0.88,"w2":1.26}],"demo05":{"summary":[{"cid":"c1","mode":"montessori","ver":"1.1","grads":6,"n":6,"mean_lesson":4,"caps":524.8,"eff":73.6,"stray":21.4,"err":31.9,"str3s":0.819,"spin":53.2,"swHz":2.52,"nosF":28.2,"ne":0.12,"w1":1.86,"w2":0.62,"drift":0.568,"pruned":0},{"cid":"c1","mode":"montessori","ver":"1.2","grads":4,"n":6,"mean_lesson":3.17,"caps":442.5,"eff":60.2,"stray":29.3,"err":33.8,"str3s":0.78,"spin":29.8,"swHz":1.99,"nosF":16.4,"ne":0.2,"w1":1.64,"w2":0.62,"drift":0.234,"pruned":1.5},{"cid":"c1","mode":"open","ver":"1.1","grads":6,"n":6,"mean_lesson":4,"caps":560.3,"eff":76.2,"stray":14.8,"err":22.2,"str3s":0.785,"spin":40.6,"swHz":2.74,"nosF":33,"ne":0.19,"w1":1.49,"w2":1.05,"drift":0.696,"pruned":0},{"cid":"c1","mode":"open","ver":"1.2","grads":6,"n":6,"mean_lesson":4,"caps":482.7,"eff":81.3,"stray":8.3,"err":20.4,"str3s":0.861,"spin":51.8,"swHz":2.02,"nosF":19.1,"ne":0.24,"w1":1.6,"w2":0.6,"drift":0.189,"pruned":0.7},{"cid":"c1","mode":"pain_p_plus","ver":"1.1","grads":6,"n":6,"mean_lesson":4,"caps":388.8,"eff":65.4,"stray":19.4,"err":23.7,"str3s":0.815,"spin":32.1,"swHz":9.09,"nosF":64.4,"ne":0.32,"w1":1.72,"w2":1.1,"drift":0.469,"pruned":0},{"cid":"c1","mode":"pain_p_plus","ver":"1.2","grads":5,"n":6,"mean_lesson":3.67,"caps":345.8,"eff":71.4,"stray":11.9,"err":16.7,"str3s":0.847,"spin":50.7,"swHz":10.33,"nosF":63.6,"ne":0.33,"w1":1.43,"w2":0.75,"drift":0.212,"pruned":1},{"cid":"c1","mode":"limited_hold","ver":"1.1","grads":5,"n":6,"mean_lesson":3.67,"caps":386.8,"eff":74.6,"stray":8.9,"err":16.7,"str3s":0.804,"spin":49.1,"swHz":2.41,"nosF":36.6,"ne":0.32,"w1":1.33,"w2":0.91,"drift":0.571,"pruned":0},{"cid":"c1","mode":"limited_hold","ver":"1.2","grads":4,"n":6,"mean_lesson":3.33,"caps":364.5,"eff":74.1,"stray":15.1,"err":22.5,"str3s":0.867,"spin":38.6,"swHz":2.05,"nosF":21,"ne":0.24,"w1":1.5,"w2":0.59,"drift":0.266,"pruned":1.5},{"cid":"c2","mode":"montessori","ver":"1.1","grads":6,"n":6,"mean_lesson":4,"caps":136.8,"eff":0,"stray":1.1,"err":14.5,"str3s":0.884,"spin":36.9,"swHz":2.42,"nosF":21.3,"ne":0.17,"w1":1.71,"w2":0.15,"drift":1.117,"pruned":0},{"cid":"c2","mode":"montessori","ver":"1.2","grads":5,"n":6,"mean_lesson":4,"caps":156.8,"eff":0,"stray":1.8,"err":14.8,"str3s":0.816,"spin":45.1,"swHz":2.12,"nosF":13.8,"ne":0.12,"w1":1.62,"w2":0.19,"drift":0.207,"pruned":4.8},{"cid":"c2","mode":"open","ver":"1.1","grads":6,"n":6,"mean_lesson":4,"caps":150,"eff":0,"stray":1.7,"err":13.1,"str3s":0.868,"spin":61,"swHz":2.57,"nosF":18.3,"ne":0.16,"w1":1.61,"w2":0.25,"drift":1.12,"pruned":0},{"cid":"c2","mode":"open","ver":"1.2","grads":5,"n":6,"mean_lesson":3.33,"caps":129,"eff":0,"stray":0.3,"err":12.8,"str3s":0.873,"spin":56.5,"swHz":2.13,"nosF":13.1,"ne":0.16,"w1":1.62,"w2":0.07,"drift":0.183,"pruned":3.7},{"cid":"c3","mode":"montessori","ver":"1.1","grads":6,"n":6,"mean_lesson":4,"caps":108.2,"eff":0,"stray":15.1,"err":21.3,"str3s":0.805,"spin":43.5,"swHz":2.43,"nosF":17.6,"ne":0.18,"w1":1.57,"w2":0.15,"drift":1.582,"pruned":0},{"cid":"c3","mode":"montessori","ver":"1.2","grads":5,"n":6,"mean_lesson":3.67,"caps":103.5,"eff":0,"stray":11.9,"err":19.1,"str3s":0.836,"spin":33.9,"swHz":2.1,"nosF":15.1,"ne":0.12,"w1":1.62,"w2":0.14,"drift":0.152,"pruned":4.2},{"cid":"c3","mode":"open","ver":"1.1","grads":6,"n":6,"mean_lesson":4,"caps":126.8,"eff":0,"stray":15.1,"err":20.3,"str3s":0.837,"spin":55.6,"swHz":2.48,"nosF":16.9,"ne":0.16,"w1":1.69,"w2":0.12,"drift":1.477,"pruned":0},{"cid":"c3","mode":"open","ver":"1.2","grads":6,"n":6,"mean_lesson":4,"caps":126.2,"eff":0,"stray":14.7,"err":19.7,"str3s":0.868,"spin":55.3,"swHz":2.21,"nosF":12.1,"ne":0.15,"w1":1.69,"w2":0.03,"drift":0.123,"pruned":4.8}]},"demo04":{"manip_1.1":{"n":6,"g3":6,"g4":6,"g45":4,"g5r":0,"starved":0,"delivs":84.33,"delivs_2x2":58.17,"g45_bridges":12.5,"pure_relays":9.33,"pure_relays_2x2":6.33,"grabs_per_deliv":49.05,"sw_hz":4.34,"noise_flip_pct":67.96,"ne":0.69,"w1":0.4,"w2":2.06,"max_drift":0.616,"pruned":0,"min_es":0.67},"manip_1.2":{"n":6,"g3":6,"g4":5,"g45":2,"g5r":0,"starved":0,"delivs":73.67,"delivs_2x2":51.33,"g45_bridges":10.67,"pure_relays":6.17,"pure_relays_2x2":4.83,"grabs_per_deliv":94.11,"sw_hz":4.38,"noise_flip_pct":60.51,"ne":0.69,"w1":0.53,"w2":1.61,"max_drift":0.414,"pruned":0,"min_es":0.71},"full_1.1":{"n":6,"g3":5,"g4":4,"g45":2,"g5r":0,"starved":0,"delivs":63.67,"delivs_2x2":42.5,"g45_bridges":9.33,"pure_relays":3,"pure_relays_2x2":1.67,"grabs_per_deliv":1059.58,"sw_hz":4.26,"noise_flip_pct":64.52,"ne":0.44,"w1":0.38,"w2":2.01,"max_drift":0.653,"pruned":0,"min_es":0.65},"full_1.2":{"n":6,"g3":6,"g4":6,"g45":2,"g5r":0,"starved":0,"delivs":65.33,"delivs_2x2":41.83,"g45_bridges":7.83,"pure_relays":5.67,"pure_relays_2x2":4.17,"grabs_per_deliv":91.45,"sw_hz":4.39,"noise_flip_pct":56.98,"ne":0.59,"w1":0.57,"w2":1.54,"max_drift":0.511,"pruned":0,"min_es":0.74}}};
+
+  let state = {
+    runIdx: 0,
+    tab: 'autopsy',
+    selectedSlot: 9,
+    skillSort: 'drift',
+    matEpoch: 'late',
+    trajKey: 'day65',
+    trajColor: 'slot',
+    trajStep: 28,
+    hmKey: 'hmL',
+  };
+
+  // Populate dataset dropdown
+  const runSel = document.getElementById('runSelect');
+  runSel.innerHTML = DATA.runs.map((r, i) => '<option value="' + i + '">' + r.title + '</option>').join('');
+
+  function isLightTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'light';
+  }
+
+  function themePalette() {
+    const light = isLightTheme();
+    return {
+      fg: light ? '#0f172a' : '#e2e8f0',
+      muted: light ? '#475569' : '#94a3b8',
+      border: light ? 'rgba(15,23,42,0.14)' : 'rgba(148,163,184,0.18)',
+      bg: light ? '#f8fafc' : '#0b111d',
+      c1: '#38bdf8',
+      c2: '#f59e0b',
+      c3: '#10b981',
+      c4: '#f43f5e',
+      c5: '#a855f7',
+      c6: '#ec4899',
+      ok: '#10b981',
+      warn: '#f59e0b',
+      err: '#f43f5e',
+      prim: '#38bdf8',
+    };
+  }
+
+  function prepCanvas(cv) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width));
+    const h = Math.max(180, Math.round(rect.height));
+    cv.width = w * dpr;
+    cv.height = h * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  function drawLineChart(cv, xs, series, opts) {
+    const { ctx, w, h } = prepCanvas(cv);
+    const P = themePalette();
+    const padL = 46, padR = 16, padT = 28, padB = 28;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const yMin = opts.yMin ?? 0, yMax = opts.yMax ?? 1;
+    const xMin = xs[0], xMax = xs[xs.length - 1];
+
+    ctx.strokeStyle = P.border;
+    ctx.lineWidth = 1;
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillStyle = P.muted;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i <= 4; i++) {
+      const f = i / 4;
+      const y = padT + ph * (1 - f);
+      const val = yMin + (yMax - yMin) * f;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+      ctx.fillText(opts.yFmt ? opts.yFmt(val) : val.toFixed(1), padL - 6, y);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (const xm of [0, 60, 120, 180, 240, 300]) {
+      if (xm < xMin - 10 || xm > xMax + 10) continue;
+      const px = padL + ((xm - xMin) / Math.max(1, xMax - xMin)) * pw;
+      ctx.fillText('D' + xm, px, padT + ph + 8);
+    }
+
+    if (opts.refLine !== undefined) {
+      const ry = padT + ph * (1 - (opts.refLine - yMin) / (yMax - yMin));
+      ctx.save();
+      ctx.strokeStyle = P.muted;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, ry); ctx.lineTo(padL + pw, ry); ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const s of series) {
+      ctx.save();
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.width || 2.2;
+      if (s.dash) ctx.setLineDash(s.dash);
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < xs.length; i++) {
+        const yv = s.ys[i];
+        if (yv === null || yv === undefined) continue;
+        const px = padL + ((xs[i] - xMin) / Math.max(1, xMax - xMin)) * pw;
+        const py = padT + ph * (1 - Math.max(0, Math.min(1, (yv - yMin) / (yMax - yMin))));
+        if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    let lx = padL;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '11px Inter, system-ui, sans-serif';
+    for (const s of series) {
+      ctx.fillStyle = s.color;
+      ctx.fillRect(lx, 7, 10, 10);
+      ctx.fillStyle = P.fg;
+      ctx.fillText(s.label, lx + 14, 12);
+      lx += ctx.measureText(s.label).width + 24;
+    }
+  }
+
+  function renderKpis() {
+    const run = DATA.runs[state.runIdx];
+    const last = run.bins[run.bins.length - 1];
+    const first = run.bins[0];
+    const maxDrift = Math.max(...run.skills.map(s => s[4][4][1]));
+    const w2Sat = run.skills.filter(s => s[4][4][3] >= 2.35).length;
+    const cards = [
+      { l: 'Late NoiseFlip', v: last[6] + '%', sub: 'Day 5: ' + first[6] + '%' },
+      { l: 'Late SNR (Q/σ)', v: last[7].toFixed(2), sub: 'Day 5: ' + first[7].toFixed(2) },
+      { l: 'Switch Entropy', v: last[11].toFixed(2) + ' b', sub: 'Max ' + Math.log2(run.n - 1).toFixed(2) + ' b' },
+      { l: 'Active Skills N_eff', v: last[13].toFixed(1) + '/' + run.n, sub: 'Day 5: ' + first[13].toFixed(1) },
+      { l: 'W_d2 Ceiling Hits', v: w2Sat + '/' + run.n, sub: 'W1=' + last[14] + ' / W2=' + last[15] },
+      { l: 'Max Slot Drift', v: maxDrift.toFixed(2), sub: 'Pruned (300d): ' + run.pruned },
+    ];
+    document.getElementById('kpiStrip').innerHTML = cards.map(c =>
+      '<div class="kpi-card"><div class="kpi-lbl">' + c.l + '</div><div class="kpi-val">' + c.v + '</div><div class="kpi-sub">' + c.sub + '</div></div>'
+    ).join('');
+  }
+
+  function renderAutopsy() {
+    const run = DATA.runs[state.runIdx];
+    const P = themePalette();
+    const xs = run.bins.map(b => b[0]);
+
+    drawLineChart(document.getElementById('cvNoise'), xs, [
+      { label: 'NoiseFlip', ys: run.bins.map(b => b[6] / 100), color: P.c4 },
+      { label: 'NE', ys: run.bins.map(b => b[2]), color: P.c2 },
+      { label: 'FatFlip', ys: run.bins.map(b => b[5] / 100), color: P.c5 },
+      { label: 'SNR/2', ys: run.bins.map(b => Math.min(1, b[7] / 2)), color: P.c3 },
+    ], { yMin: 0, yMax: 1, yFmt: v => Math.round(v * 100) + '%', refLine: 0.55 });
+
+    drawLineChart(document.getElementById('cvWeights'), xs, [
+      { label: 'Mean ‖W_d2‖ (NoGo)', ys: run.bins.map(b => b[15]), color: P.c4 },
+      { label: 'Mean ‖W_d1‖ (Go)', ys: run.bins.map(b => b[14]), color: P.c3 },
+      { label: 'Mean Drift ×4', ys: run.bins.map(b => b[16] * 4), color: P.c1 },
+    ], { yMin: 0, yMax: 2.5, yFmt: v => v.toFixed(1), refLine: 2.4 });
+
+    const maxH = Math.log2(run.n - 1);
+    drawLineChart(document.getElementById('cvEntropy'), xs, [
+      { label: 'H(Sw)/Max', ys: run.bins.map(b => b[11] / maxH), color: P.c4 },
+      { label: 'N_eff / N', ys: run.bins.map(b => b[13] / run.n), color: P.c1 },
+      { label: 'MI (bits)', ys: run.bins.map(b => b[12]), color: P.c3 },
+    ], { yMin: 0, yMax: 1, yFmt: v => Math.round(v * 100) + '%' });
+
+    drawLineChart(document.getElementById('cvKin'), xs, [
+      { label: 'Str (All)', ys: run.bins.map(b => b[8]), color: P.c1 },
+      { label: 'Str (' + run.subA.split(' ')[0] + ')', ys: run.bins.map(b => b[9]), color: P.c3 },
+      { label: 'Switch Hz / 7', ys: run.bins.map(b => Math.min(1, b[3] / 7)), color: P.c2 },
+    ], { yMin: 0, yMax: 1, yFmt: v => v.toFixed(2) });
+  }
+
+  function renderSkills() {
+    const run = DATA.runs[state.runIdx];
+    const P = themePalette();
+    if (state.selectedSlot >= run.n) state.selectedSlot = 0;
+
+    const sorted = [...run.skills].sort((a, b) => {
+      if (state.skillSort === 'drift') return b[4][4][1] - a[4][4][1];
+      if (state.skillSort === 'uses') return b[3] - a[3];
+      return a[0] - b[0];
+    });
+
+    const listEl = document.getElementById('skillList');
+    listEl.innerHTML = sorted.map(s => {
+      const active = s[0] === state.selectedSlot;
+      const drift = s[4][4][1];
+      const changed = s[1] !== s[2];
+      return '<button data-slot="' + s[0] + '" class="skill-row' + (active ? ' active' : '') + '">' +
+        '<span><strong style="font-family:var(--font-mono)">S' + s[0] + '</strong> ' + s[1] +
+        (changed ? ' <span class="skill-changed">&rarr; ' + s[2] + '</span>' : '') + '</span>' +
+        '<span class="mono-tag">&Delta;' + drift.toFixed(2) + '</span></button>';
+    }).join('');
+    listEl.querySelectorAll('.skill-row').forEach(btn => {
+      btn.onclick = () => { state.selectedSlot = parseInt(btn.dataset.slot, 10); renderSkills(); };
+    });
+
+    const sl = run.skills[state.selectedSlot];
+    const tl = sl[4];
+    document.getElementById('skillTitle').textContent = 'Slot ' + sl[0] + ': ' + sl[1] + ' → ' + sl[2] + ' (Day 300)';
+    document.getElementById('skillMeta').textContent = 'Uses: ' + sl[3].toLocaleString() + ' · Drift: ' + tl[4][1].toFixed(2) + ' · g=[' + tl[4][0].join(', ') + ']';
+
+    const series = [
+      { label: 'v_fwd', ys: tl.map(t => t[0][0]), color: P.c1 },
+      { label: 'omega', ys: tl.map(t => t[0][1]), color: P.c2 },
+    ];
+    if (sl[4][0][0].length > 2) {
+      series.push({ label: 'grip', ys: tl.map(t => t[0][2]), color: P.c3 });
+      series.push({ label: 'eat', ys: tl.map(t => t[0][3]), color: P.c5 });
+    }
+    series.push({ label: '‖W1‖/2.4', ys: tl.map(t => t[2] / 2.4), color: P.ok, width: 1.8 });
+    series.push({ label: '‖W2‖/2.4', ys: tl.map(t => t[3] / 2.4), color: P.err, width: 1.8 });
+    drawLineChart(document.getElementById('cvSkillBio'), run.ck, series, {
+      yMin: -1.0, yMax: 1.05, yFmt: v => v.toFixed(1), refLine: 0
+    });
+
+    const isD04 = run.n === 32;
+    document.getElementById('collapseLabel').textContent = isD04 ? 'Axes: X = v_fwd, Y = jaw_grip' : 'Axes: X = v_fwd, Y = turn ω';
+    const { ctx, w, h } = prepCanvas(document.getElementById('cvCollapse'));
+    const pad = 38;
+    const size = Math.min(w - pad * 2, h - pad * 2);
+    const ox = (w - size) / 2, oy = (h - size) / 2;
+    const mx = v => ox + ((v + 1) / 2) * size;
+    const my = v => oy + ((1 - v) / 2) * size;
+
+    ctx.strokeStyle = P.border;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ox, oy, size, size);
+    ctx.beginPath(); ctx.moveTo(mx(0), oy); ctx.lineTo(mx(0), oy + size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, my(0)); ctx.lineTo(ox + size, my(0)); ctx.stroke();
+
+    ctx.fillStyle = P.muted;
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(isD04 ? '+Grip (+1)' : '+SpinL (+1)', mx(0), oy - 8);
+    ctx.fillText(isD04 ? '-Drop (-1)' : '-SpinR (-1)', mx(0), oy + size + 16);
+    ctx.textAlign = 'left'; ctx.fillText('+Fwd', ox + size + 6, my(0) + 4);
+    ctx.textAlign = 'right'; ctx.fillText('-Rev', ox - 6, my(0) + 4);
+
+    const yDim = isD04 ? 2 : 1;
+    for (const s of run.skills) {
+      const g0 = s[4][0][0], g3 = s[4][4][0];
+      const x0 = mx(g0[0]), y0 = my(g0[yDim]);
+      const x1 = mx(g3[0]), y1 = my(g3[yDim]);
+      const isSel = s[0] === state.selectedSlot;
+      const bigDrift = s[4][4][1] > 0.35;
+
+      ctx.strokeStyle = isSel ? P.c4 : (bigDrift ? P.c2 : P.border);
+      ctx.lineWidth = isSel ? 2.6 : (bigDrift ? 1.5 : 1);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+
+      ctx.beginPath(); ctx.arc(x0, y0, isSel ? 5 : 3.2, 0, Math.PI * 2);
+      ctx.strokeStyle = isSel ? P.c4 : P.muted;
+      ctx.stroke();
+
+      ctx.beginPath(); ctx.arc(x1, y1, isSel ? 6 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = isSel ? P.c4 : (bigDrift ? P.c2 : P.c1);
+      ctx.fill();
+
+      if (isSel || bigDrift) {
+        ctx.fillStyle = isSel ? P.c4 : P.fg;
+        ctx.font = isSel ? 'bold 11px "JetBrains Mono", monospace' : '11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('S' + s[0], x1 + 7, y1 + 4);
+      }
+    }
+  }
+
+  let matGeom = null;
+  function renderMatrix() {
+    const run = DATA.runs[state.runIdx];
+    const P = themePalette();
+    const mat = state.matEpoch === 'early' ? run.trE : run.trL;
+    const n = run.topSlots.length;
+    document.getElementById('matEarlyBtn').classList.toggle('active', state.matEpoch === 'early');
+    document.getElementById('matLateBtn').classList.toggle('active', state.matEpoch === 'late');
+
+    const { ctx, w, h } = prepCanvas(document.getElementById('cvMatrix'));
+    const padL = 52, padT = 34, padR = 14, padB = 14;
+    const cell = Math.floor(Math.min((w - padL - padR) / n, (h - padT - padB) / n));
+    matGeom = { padL, padT, cell, n };
+
+    ctx.font = '11px "JetBrains Mono", monospace';
+    let maxVal = 1;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (mat[i][j] > maxVal) maxVal = mat[i][j];
+
+    for (let i = 0; i < n; i++) {
+      const sId = run.topSlots[i];
+      ctx.fillStyle = P.muted;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText('S' + sId, padL - 6, padT + i * cell + cell / 2);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText('S' + sId, padL + i * cell + cell / 2, padT - 6);
+
+      for (let j = 0; j < n; j++) {
+        const v = mat[i][j];
+        const alpha = i === j ? 0.06 : Math.max(0.08, v / Math.max(25, maxVal));
+        ctx.fillStyle = i === j ? P.border : (state.matEpoch === 'early'
+          ? 'rgba(56,189,248,' + alpha.toFixed(2) + ')'
+          : 'rgba(245,158,11,' + alpha.toFixed(2) + ')');
+        ctx.fillRect(padL + j * cell + 1, padT + i * cell + 1, cell - 2, cell - 2);
+        if (cell >= 26 && i !== j) {
+          ctx.fillStyle = alpha > 0.55 ? '#0b111d' : P.fg;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(v), padL + j * cell + cell / 2, padT + i * cell + cell / 2);
+        }
+      }
+    }
+
+    const pairs = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) pairs.push([mat[i][j], run.topSlots[i], run.topSlots[j]]);
+    pairs.sort((a, b) => b[0] - a[0]);
+    document.getElementById('matTopPairs').innerHTML =
+      '<div style="font-weight:700;margin-bottom:6px">Top 6 Switch Edges (' + (state.matEpoch === 'early' ? 'Days 0–30' : 'Days 200–300') + ')</div>' +
+      pairs.slice(0, 6).map(([p, a, b]) =>
+        '<div class="edge-row"><span>S' + a + ' (' + run.skills[a][2] + ') &rarr; S' + b + '</span><strong>' + p + '%</strong></div>'
+      ).join('') +
+      '<div class="card-note" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">Uniform baseline across 11 targets = 9.1%.</div>';
+  }
+
+  function renderTrajsAndHeatmap() {
+    const run = DATA.runs[state.runIdx];
+    const P = themePalette();
+    const sel = document.getElementById('trajSelect');
+    const keys = Object.keys(run.trajs);
+    if (!keys.includes(state.trajKey)) state.trajKey = keys[0];
+    sel.innerHTML = keys.map(k => '<option value="' + k + '"' + (k === state.trajKey ? ' selected' : '') + '>' + k + '</option>').join('');
+
+    const pts = run.trajs[state.trajKey] || [];
+    const scrub = document.getElementById('trajScrub');
+    scrub.max = Math.max(2, pts.length);
+    if (state.trajStep > pts.length) state.trajStep = pts.length;
+    scrub.value = state.trajStep;
+
+    const lastPt = pts[Math.min(pts.length - 1, state.trajStep - 1)] || [0, 0, 0, 0, 0, 0];
+    document.getElementById('trajReadout').textContent = 'S' + lastPt[3] + ' · NE=' + (lastPt[4] / 100).toFixed(2) + ' · ω=' + (lastPt[5] / 10).toFixed(1);
+
+    const { ctx, w, h } = prepCanvas(document.getElementById('cvTraj'));
+    const sx = w / 600, sy = h / 420;
+    ctx.strokeStyle = P.border;
+    ctx.lineWidth = 1;
+    for (let gx = 60; gx < 600; gx += 60) { ctx.beginPath(); ctx.moveTo(gx * sx, 0); ctx.lineTo(gx * sx, h); ctx.stroke(); }
+    for (let gy = 60; gy < 420; gy += 60) { ctx.beginPath(); ctx.moveTo(0, gy * sy); ctx.lineTo(w, gy * sy); ctx.stroke(); }
+
+    if (run.n === 32) {
+      ctx.save();
+      ctx.strokeStyle = P.warn; ctx.setLineDash([5, 3]); ctx.lineWidth = 1.5;
+      ctx.strokeRect(480 * sx, 0, 120 * sx, 120 * sy);
+      ctx.fillStyle = P.warn; ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillText('2×2 Burrow', 486 * sx, 16);
+      ctx.restore();
+    }
+
+    const slotCols = [P.c1, P.c2, P.c3, P.c4, P.c5, P.c6];
+    const limit = Math.min(pts.length, state.trajStep);
+    for (let i = 1; i < limit; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 80) continue;
+      let col = slotCols[b[3] % slotCols.length];
+      if (state.trajColor === 'ne') col = b[4] >= 75 ? P.err : (b[4] >= 45 ? P.warn : P.ok);
+      if (state.trajColor === 'spin') col = Math.abs(b[5]) >= 15 ? P.err : (Math.abs(b[5]) >= 8 ? P.warn : P.c1);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = b[2] ? 3.2 : 2.1;
+      ctx.beginPath(); ctx.moveTo(a[0] * sx, a[1] * sy); ctx.lineTo(b[0] * sx, b[1] * sy); ctx.stroke();
+    }
+    if (limit > 0) {
+      const p0 = pts[0], pN = pts[limit - 1];
+      ctx.fillStyle = P.ok; ctx.beginPath(); ctx.arc(p0[0] * sx, p0[1] * sy, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = P.err; ctx.beginPath(); ctx.arc(pN[0] * sx, pN[1] * sy, 6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const hm = run[state.hmKey] || run.hmL;
+    const { ctx: hctx, w: hw, h: hh } = prepCanvas(document.getElementById('cvHeatmap'));
+    const cw = hw / 10, ch = hh / 7;
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 10; x++) {
+        const v = hm[y * 10 + x];
+        const a = Math.max(0.05, v / 99);
+        hctx.fillStyle = state.hmKey === 'hmS'
+          ? 'rgba(16,185,129,' + a.toFixed(2) + ')'
+          : 'rgba(56,189,248,' + a.toFixed(2) + ')';
+        hctx.fillRect(x * cw + 1, y * ch + 1, cw - 2, ch - 2);
+        if (v >= 25) {
+          hctx.fillStyle = a > 0.55 ? '#0b111d' : P.fg;
+          hctx.font = '11px "JetBrains Mono", monospace';
+          hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
+          hctx.fillText(String(v), x * cw + cw / 2, y * ch + ch / 2);
+        }
+      }
+    }
+    if (run.n === 32) {
+      hctx.strokeStyle = P.warn; hctx.lineWidth = 2;
+      hctx.strokeRect(8 * cw, 0, 2 * cw, 2 * ch);
+    }
+  }
+
+  function renderCorridor() {
+    const P = themePalette();
+    const rows = DATA.corridor;
+
+    const { ctx, w, h } = prepCanvas(document.getElementById('cvCorrBars'));
+    const padL = 42, padR = 14, padT = 30, padB = 34;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const grp = pw / rows.length;
+    ctx.font = '11px "JetBrains Mono", monospace';
+
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + ph * (1 - i / 4);
+      ctx.strokeStyle = P.border; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+      ctx.fillStyle = P.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText((i * 25) + '%', padL - 6, y);
+    }
+    rows.forEach((r, i) => {
+      const bx = padL + i * grp + grp * 0.16;
+      const bw = grp * 0.30;
+      const h1 = (r.eff / 100) * ph;
+      const h2 = (r.stray / 100) * ph;
+      ctx.fillStyle = r.arm === 'MONTESSORI' ? P.ok : (r.arm === 'PAIN_P+' ? P.err : P.c1);
+      ctx.fillRect(bx, padT + ph - h1, bw, h1);
+      ctx.fillStyle = P.c2;
+      ctx.fillRect(bx + bw + 4, padT + ph - h2, bw, h2);
+      ctx.fillStyle = P.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText(r.eff.toFixed(0) + '%', bx + bw / 2, padT + ph - h1 - 3);
+      ctx.fillText(r.stray.toFixed(0) + '%', bx + bw + 4 + bw / 2, padT + ph - h2 - 3);
+      ctx.fillStyle = P.muted; ctx.textBaseline = 'top';
+      ctx.fillText(r.arm.replace('_', ' '), bx + bw + 2, padT + ph + 8);
+    });
+    ctx.fillStyle = P.c1; ctx.fillRect(padL, 6, 10, 10);
+    ctx.fillStyle = P.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('Path Eff %', padL + 14, 11);
+    ctx.fillStyle = P.c2; ctx.fillRect(padL + 100, 6, 10, 10);
+    ctx.fillStyle = P.fg; ctx.fillText('Corridor Stray %', padL + 114, 11);
+
+    const { ctx: c2, w: w2, h: h2 } = prepCanvas(document.getElementById('cvCorrSyn'));
+    const pw2 = w2 - padL - padR, ph2 = h2 - padT - padB;
+    const grp2 = pw2 / rows.length;
+    c2.font = '11px "JetBrains Mono", monospace';
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + ph2 * (1 - i / 4);
+      c2.strokeStyle = P.border; c2.beginPath(); c2.moveTo(padL, y); c2.lineTo(padL + pw2, y); c2.stroke();
+      c2.fillStyle = P.muted; c2.textAlign = 'right'; c2.textBaseline = 'middle';
+      c2.fillText((i * 0.5).toFixed(1), padL - 6, y);
+    }
+    rows.forEach((r, i) => {
+      const bx = padL + i * grp2 + grp2 * 0.16;
+      const bw = grp2 * 0.30;
+      const hh1 = (r.w1 / 2.0) * ph2;
+      const hh2 = (r.w2 / 2.0) * ph2;
+      c2.fillStyle = P.ok; c2.fillRect(bx, padT + ph2 - hh1, bw, hh1);
+      c2.fillStyle = P.err; c2.fillRect(bx + bw + 4, padT + ph2 - hh2, bw, hh2);
+      c2.fillStyle = P.fg; c2.textAlign = 'center'; c2.textBaseline = 'bottom';
+      c2.fillText(r.w1.toFixed(2), bx + bw / 2, padT + ph2 - hh1 - 3);
+      c2.fillText(r.w2.toFixed(2), bx + bw + 4 + bw / 2, padT + ph2 - hh2 - 3);
+      c2.fillStyle = P.muted; c2.textBaseline = 'top';
+      c2.fillText(r.arm.replace('_', ' '), bx + bw + 2, padT + ph2 + 8);
+    });
+    c2.fillStyle = P.ok; c2.fillRect(padL, 6, 10, 10);
+    c2.fillStyle = P.fg; c2.textAlign = 'left'; c2.textBaseline = 'middle';
+    c2.fillText('Mean ‖W_d1‖ (Go)', padL + 14, 11);
+    c2.fillStyle = P.err; c2.fillRect(padL + 145, 6, 10, 10);
+    c2.fillStyle = P.fg; c2.fillText('Mean ‖W_d2‖ (No-Go)', padL + 159, 11);
+
+    document.getElementById('corrTable').innerHTML = rows.map(r =>
+      '<tr class="' + (r.arm === 'MONTESSORI' ? 'hl-win' : '') + '">' +
+      '<td>' + r.arm + '</td><td>' + r.cap.toFixed(1) + '</td><td>' + r.eff.toFixed(1) + '%</td><td>' + r.stray.toFixed(1) + '%</td>' +
+      '<td>' + r.lat.toFixed(2) + 's</td><td>' + r.ne.toFixed(2) + '</td><td>' + r.ms.toFixed(2) + '</td><td>' + r.sw.toFixed(2) + '</td>' +
+      '<td>' + r.w1.toFixed(2) + ' / ' + r.w2.toFixed(2) + '</td></tr>'
+    ).join('');
+  }
+
+  function renderCompare() {
+    const P = themePalette();
+    const d04v11 = DATA.runs[0];
+    const d04v12 = DATA.runs[1];
+    const d01v11 = DATA.runs[2];
+    const d01v12 = DATA.runs[3];
+
+    const xs = d04v11.bins.map(b => b[0]);
+    drawLineChart(document.getElementById('cvCmpD04'), xs, [
+      { label: 'v1.1 ‖W_d2‖', ys: d04v11.bins.map(b => b[15]), color: P.err, dash: [5, 3] },
+      { label: 'v1.2 ‖W_d2‖', ys: d04v12.bins.map(b => b[15]), color: P.ok },
+      { label: 'v1.1 NoiseF×2.4', ys: d04v11.bins.map(b => (b[6] / 100) * 2.4), color: P.c2, dash: [5, 3] },
+      { label: 'v1.2 NoiseF×2.4', ys: d04v12.bins.map(b => (b[6] / 100) * 2.4), color: P.c1 },
+    ], { yMin: 0, yMax: 2.5, yFmt: v => v.toFixed(1), refLine: 2.4 });
+
+    drawLineChart(document.getElementById('cvCmpD01'), xs, [
+      { label: 'v1.1 ‖W_d2‖', ys: d01v11.bins.map(b => b[15]), color: P.err, dash: [5, 3] },
+      { label: 'v1.2 ‖W_d2‖', ys: d01v12.bins.map(b => b[15]), color: P.ok },
+      { label: 'v1.1 ‖W_d1‖', ys: d01v11.bins.map(b => b[14]), color: P.c2, dash: [5, 3] },
+      { label: 'v1.2 ‖W_d1‖', ys: d01v12.bins.map(b => b[14]), color: P.c1 },
+    ], { yMin: 0, yMax: 2.5, yFmt: v => v.toFixed(1), refLine: 2.4 });
+
+    // Demo 04.3 75d table
+    const d04Entries = [
+      ['G2→G5R (Manip)', '1.1', DATA.demo04.manip_1_1 || DATA.demo04['manip_1.1']],
+      ['G2→G5R (Manip)', '1.2', DATA.demo04.manip_1_2 || DATA.demo04['manip_1.2']],
+      ['G1→G6 (Full)', '1.1', DATA.demo04.full_1_1 || DATA.demo04['full_1.1']],
+      ['G1→G6 (Full)', '1.2', DATA.demo04.full_1_2 || DATA.demo04['full_1.2']],
+    ].filter(e => e[2]);
+    document.getElementById('cmpD04Table').innerHTML = d04Entries.map(([sched, ver, s]) =>
+      '<tr class="' + (ver === '1.2' ? 'hl-v12' : '') + '">' +
+      '<td>' + sched + '</td><td>v' + ver + '</td><td>' + s.g4 + '/6 · ' + s.g45 + '/6</td>' +
+      '<td>' + s.delivs.toFixed(1) + '</td><td>' + s.delivs_2x2.toFixed(1) + '</td><td>' + s.g45_bridges.toFixed(1) + '</td>' +
+      '<td>' + s.pure_relays.toFixed(1) + ' (' + s.pure_relays_2x2.toFixed(1) + ')</td><td>' + s.grabs_per_deliv.toFixed(1) + '</td>' +
+      '<td>' + s.sw_hz.toFixed(2) + '</td><td>' + s.noise_flip_pct.toFixed(1) + '%</td>' +
+      '<td>' + s.w1.toFixed(2) + ' / ' + s.w2.toFixed(2) + '</td><td>' + s.max_drift.toFixed(3) + '</td><td>' + s.pruned.toFixed(1) + '</td></tr>'
+    ).join('');
+
+    // Demo 05 table
+    const d05Rows = Array.isArray(DATA.demo05) ? DATA.demo05 : (DATA.demo05.summary || []);
+    document.getElementById('cmpD05Table').innerHTML = d05Rows.map(r =>
+      '<tr class="' + (r.ver === '1.2' ? 'hl-v12' : '') + '">' +
+      '<td>' + String(r.cid).toUpperCase() + '</td><td>' + r.mode + '</td><td>v' + r.ver + '</td>' +
+      '<td>' + r.grads + '/' + (r.n || 6) + '</td><td>' + Number(r.caps).toFixed(1) + '</td><td>' + Number(r.eff).toFixed(1) + '%</td>' +
+      '<td>' + Number(r.stray).toFixed(1) + '%</td><td>' + Number(r.err).toFixed(1) + '</td><td>' + Number(r.str3s).toFixed(3) + '</td>' +
+      '<td>' + Number(r.swHz).toFixed(2) + '</td><td>' + Number(r.nosF).toFixed(1) + '%</td>' +
+      '<td>' + Number(r.w1).toFixed(2) + ' / ' + Number(r.w2).toFixed(2) + '</td><td>' + Number(r.drift).toFixed(3) + '</td></tr>'
+    ).join('');
+  }
+
+  function renderAll() {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === state.tab));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + state.tab));
+    renderKpis();
+    if (state.tab === 'autopsy') renderAutopsy();
+    if (state.tab === 'skills') renderSkills();
+    if (state.tab === 'matrix') renderMatrix();
+    if (state.tab === 'trajs') renderTrajsAndHeatmap();
+    if (state.tab === 'corridor') renderCorridor();
+    if (state.tab === 'compare') renderCompare();
+  }
+
+  runSel.onchange = e => {
+    state.runIdx = parseInt(e.target.value, 10);
+    state.selectedSlot = DATA.runs[state.runIdx].n === 32 ? 9 : 5;
+    state.trajKey = 'day65';
+    state.trajStep = 28;
+    renderAll();
+  };
+  document.getElementById('tabBar').addEventListener('click', e => {
+    const btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    state.tab = btn.dataset.tab;
+    renderAll();
+  });
+  document.getElementById('skillSort').onchange = e => { state.skillSort = e.target.value; renderSkills(); };
+  document.getElementById('matEarlyBtn').onclick = () => { state.matEpoch = 'early'; renderMatrix(); };
+  document.getElementById('matLateBtn').onclick = () => { state.matEpoch = 'late'; renderMatrix(); };
+  document.getElementById('trajSelect').onchange = e => { state.trajKey = e.target.value; state.trajStep = 28; renderTrajsAndHeatmap(); };
+  document.getElementById('trajColor').onchange = e => { state.trajColor = e.target.value; renderTrajsAndHeatmap(); };
+  document.getElementById('trajScrub').oninput = e => { state.trajStep = parseInt(e.target.value, 10); renderTrajsAndHeatmap(); };
+  document.getElementById('hmSelect').onchange = e => { state.hmKey = e.target.value; renderTrajsAndHeatmap(); };
+
+  document.getElementById('cvMatrix').addEventListener('mousemove', e => {
+    if (!matGeom) return;
+    const rect = e.target.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const col = Math.floor((mx - matGeom.padL) / matGeom.cell);
+    const row = Math.floor((my - matGeom.padT) / matGeom.cell);
+    if (row >= 0 && row < matGeom.n && col >= 0 && col < matGeom.n && row !== col) {
+      const run = DATA.runs[state.runIdx];
+      const mat = state.matEpoch === 'early' ? run.trE : run.trL;
+      const a = run.topSlots[row], b = run.topSlots[col];
+      document.getElementById('matHover').innerHTML =
+        '<strong>S' + a + ' (' + run.skills[a][2] + ') &rarr; S' + b + ' (' + run.skills[b][2] + ')</strong>' +
+        '<div style="font-family:var(--font-mono);margin-top:4px">Conditional Switch Prob: <strong>' + mat[row][col] + '%</strong></div>' +
+        '<div class="card-note" style="margin-top:4px">Epoch: ' + (state.matEpoch === 'early' ? 'Early (Days 0–30)' : 'Late (Days 200–300)') + '</div>';
+    }
+  });
+
+  window.DexteritySite.initTheme(() => renderAll());
+  window.addEventListener('resize', renderAll);
+  renderAll();
+  </script>
+</body>
+</html>
