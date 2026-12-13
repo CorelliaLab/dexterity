@@ -930,7 +930,7 @@ window.DexteritySite = (function () {
   function loadSearchIndex() {
     if (cmdIndexData) return Promise.resolve(cmdIndexData);
     if (cmdIndexPromise) return cmdIndexPromise;
-    const url = resolveSiteUrl('research/search-index.json');
+    const url = resolveSiteUrl('research/search-index.json?v=20261213-1');
     cmdIndexPromise = fetch(url)
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
