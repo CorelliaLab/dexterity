@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 07: 3D MuJoCo Quadruped Continual Locomotion &amp; Injury-Adaptation Lab (MVP-Full v3.1) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Live 60 FPS 3D MuJoCo 4.1.0 WebAssembly + Three.js quadruped lab powered by the unmodified embodiment-agnostic MVP-Full v3.1 continual-learning organism. Break legs, toggle ice floor or heavy payload mid-life, and compare online continual plasticity against a frozen policy." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3ED7%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../research/site.css?v=20261214-1" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    .sim-page {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 18px 20px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sim-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .badge-mvp {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.44);
+    }
+
+    .badge-mujoco {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.44);
+    }
+
+    .badge-contract {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      background: rgba(168, 85, 247, 0.13);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.40);
+    }
+
+    .sim-header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.25rem, 2.2vw, 1.58rem);
+      letter-spacing: -0.02em;
+    }
+
+    .sim-sub {
+      margin: 0;
+      max-width: 840px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.52;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .ctrl-select {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .speed-group {
+      display: inline-flex;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .speed-group button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 6px 9px;
+      cursor: pointer;
+      border-right: 1px solid var(--border);
+    }
+
+    .speed-group button:last-child { border-right: none; }
+    .speed-group button.active {
+      background: var(--accent);
+      color: #08101c;
+    }
+
+    .plastic-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      transition: all 0.15s ease;
+    }
+
+    .plastic-toggle.frozen {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(350px, 0.86fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sim-grid.blind-only {
+      grid-template-columns: 1fr;
+      max-width: 1020px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1080px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Fixed 2-line zero-jitter headers */
+    .panel-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.8rem;
+    }
+
+    .panel-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 22px;
+    }
+
+    .panel-bar-title {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-height: 20px;
+      align-items: center;
+    }
+
+    .telemetry-strip strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      background: radial-gradient(circle at 50% 35%, #121c2e 0%, #090e1a 100%);
+      overflow: hidden;
+    }
+
+    @media (max-width: 720px) {
+      .viewport-wrap { height: 380px; }
+    }
+
+    #viewport3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #viewport3d:active { cursor: grabbing; }
+
+    .vp-overlay-tl {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .vp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: rgba(9, 14, 26, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+      width: fit-content;
+    }
+
+    .vp-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .vp-pill.warn {
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+    }
+
+    .vp-pill.warn .dot {
+      background: #f43f5e;
+      box-shadow: 0 0 8px #f43f5e;
+    }
+
+    .vp-pill.ice {
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+
+    .vp-pill.ice .dot {
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+    }
+
+    .vp-overlay-tr {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .cam-btn {
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(9, 14, 26, 0.76);
+      backdrop-filter: blur(6px);
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 0.70rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cam-btn.active {
+      border-color: #38bdf8;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .vp-loader {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(9, 14, 26, 0.90);
+      z-index: 10;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    .vp-loader.hidden { display: none; }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 3px solid rgba(56, 189, 248, 0.2);
+      border-top-color: #38bdf8;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .vp-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: rgba(203, 213, 225, 0.65);
+      pointer-events: none;
+    }
+
+    /* Perturbation Deck */
+    .fault-deck {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fault-deck-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+
+    .fault-deck-head strong { color: var(--text); }
+
+    .fault-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .fault-btn {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .fault-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .fault-btn.active-danger {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(244, 63, 94, 0.65);
+      color: #fda4af;
+    }
+
+    .fault-btn.active-warn {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fcd34d;
+    }
+
+    .fault-btn.active-ice {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #7dd3fc;
+    }
+
+    .fault-btn.restore {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.42);
+      color: #34d399;
+    }
+
+    .fault-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* Observer Sidebar */
+    .observer-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .obs-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .obs-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .obs-card-sub {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 0.69rem;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .metric-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-lbl {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wmot-wrap {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .wmot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 34px);
+      gap: 3px;
+    }
+
+    .wmot-cell {
+      height: 26px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.70rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #38bdf8;
+      transition: width 0.08s linear;
+    }
+
+    #sparkCanvas {
+      width: 100%;
+      height: 108px;
+      display: block;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .bench-strip {
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .bench-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bench-item h4 {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent);
+    }
+
+    .bench-item p {
+      margin: 0;
+      font-size: 0.80rem;
+      line-height: 1.48;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../../research/">
+        <span class="brand-mark">Dx</span>
+        <span>V. Simmons with Gemini</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">CorelliaLab · Demo 07</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../../overview/">Overview</a>
+        <a class="nav-link" href="../../research/">Research TOC</a>
+        <a class="nav-link" href="../../architecture/?ver=3.1">System Diagram</a>
+        <a class="nav-link active" href="../">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="sim-page">
+    <section class="sim-header">
+      <div>
+        <div class="sim-badges">
+          <span class="badge-mvp">&#9679; MVP-Full v3.1 (Unmodified Block 6 + 60 Hz B1)</span>
+          <span class="badge-mujoco">MuJoCo 4.1.0 WASM · Three.js 3D</span>
+          <span class="badge-contract">Port: M=4 · K=10 · P=4 (Zero-Oracle)</span>
+        </div>
+        <h1>Demo 07 — 3D MuJoCo Quadruped Continual Locomotion &amp; Injury-Adaptation Lab</h1>
+        <p class="sim-sub">
+          Real 3D rigid-body MuJoCo 4.1.0 physics running live in WebAssembly. The unmodified <code>MVP-Full</code> organism receives only 10 anonymous onboard sensors and 4 muscle-spindle proprioceptors (zero oracle coordinates, zero dense shaping, zero pre-aligned leg polarities). Inject a <strong>broken leg</strong>, <strong>weak motor</strong>, <strong>ice floor</strong>, or <strong>heavy payload</strong> mid-life and compare <strong>Continual Plasticity ON</strong> against the exact same checkpoint with <strong>Plasticity FROZEN</strong> or an <strong>Oracle-Compass Scripted Trot</strong> reference.
+        </p>
+      </div>
+
+      <div class="sim-controls">
+        <select id="modeSelect" class="ctrl-select" aria-label="Agent mode">
+          <option value="trained">Trained Checkpoint (v3.1 · Ready to Perturb)</option>
+          <option value="birth">Blank-Slate Birth (Train Live from t=0)</option>
+          <option value="scripted">Oracle-Compass Scripted Trot (Reference)</option>
+        </select>
+
+        <select id="orgVerSelect" class="ctrl-select" aria-label="Organism version" title="Applies in Blank-Slate Birth mode">
+          <option value="3.1">Org: v3.1 (Block 6 + 60Hz B1)</option>
+          <option value="3.2">Org: v3.2 (+5-HT Anticipation)</option>
+          <option value="2.0">Org: v2.0 (Subcortical Only)</option>
+        </select>
+
+        <select id="lessonSelect" class="ctrl-select" aria-label="Arena curriculum grade">
+          <option value="auto">Grade: Auto (L0 → L5)</option>
+          <option value="0">Lock L0 (0.85 m)</option>
+          <option value="1">Lock L1 (1.25 m)</option>
+          <option value="2">Lock L2 (1.75 m)</option>
+          <option value="3">Lock L3 (2.35 m)</option>
+          <option value="4" selected>Lock L4 (2.95 m · 360°)</option>
+          <option value="5">Lock L5 (3.55 m · 360°)</option>
+        </select>
+
+        <button id="plasticToggle" class="plastic-toggle" type="button" title="Toggle all online RLS, B1 spinal reflex, and Block 6 cortical gradient updates">
+          &#9679; Plasticity: ON
+        </button>
+
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button type="button" data-speed="1" class="active">1&times;</button>
+          <button type="button" data-speed="4">4&times;</button>
+          <button type="button" data-speed="10">10&times;</button>
+          <button type="button" data-speed="20">20&times;</button>
+        </div>
+
+        <button id="pauseBtn" class="btn" type="button">Pause</button>
+        <button id="resetBtn" class="btn" type="button">Reset</button>
+        <button id="toggleObserverBtn" class="btn" type="button">Hide Brain</button>
+      </div>
+    </section>
+
+    <section class="sim-grid" id="simGrid">
+      <!-- Left: 3D MuJoCo Viewport + Live Perturbation Deck -->
+      <div class="panel">
+        <div class="panel-bar">
+          <div class="panel-bar-row">
+            <span class="panel-bar-title">
+              3D MuJoCo 4.1.0 Rigid-Body Arena
+              <span id="lessonBadge" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent);font-weight:600;">L4 · 2.95 m (360°)</span>
+            </span>
+            <span id="dayReadout" style="font-family:var(--font-mono);font-size:0.74rem;color:var(--muted);">Day 0.00 · 0.0 s</span>
+          </div>
+          <div class="telemetry-strip">
+            <span>Captures: <strong id="telCap">0</strong> (<span id="telWR">0%</span>)</span>
+            <span>Approach v: <strong id="telVTow">+0.000</strong> m/s</span>
+            <span>Speed: <strong id="telSpd">0.000</strong> m/s</span>
+            <span>Dist: <strong id="telDist">0.00</strong> m</span>
+            <span>Falls: <strong id="telFalls">0</strong></span>
+            <span>FPS: <strong id="telFps">60</strong></span>
+          </div>
+        </div>
+
+        <div class="viewport-wrap">
+          <div id="vpLoader" class="vp-loader">
+            <div class="spinner"></div>
+            <div id="vpLoaderText">Loading MuJoCo 4.1.0 WebAssembly &amp; trained checkpoint…</div>
+          </div>
+          <canvas id="viewport3d"></canvas>
+
+          <div class="vp-overlay-tl">
+            <div id="statusPill" class="vp-pill">
+              <span class="dot"></span>
+              <span id="statusPillText">Trained v3.1 · Plasticity ON · 4/4 Legs Healthy</span>
+            </div>
+            <div id="faultPill" class="vp-pill warn" style="display:none;">
+              <span class="dot"></span>
+              <span id="faultPillText">FAULT ACTIVE</span>
+            </div>
+          </div>
+
+          <div class="vp-overlay-tr">
+            <button type="button" class="cam-btn active" data-cam="follow">Follow</button>
+            <button type="button" class="cam-btn" data-cam="orbit">Free Orbit</button>
+            <button type="button" class="cam-btn" data-cam="top">Top-Down</button>
+          </div>
+
+          <div class="vp-hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+        </div>
+
+        <div class="fault-deck">
+          <div class="fault-deck-head">
+            <span><strong>Live Mid-Life Perturbations</strong> (injected directly into MuJoCo physics — zero oracle signal to organism!)</span>
+            <span id="activeFaultSummary">Nominal (4/4 legs · μ=1.05 · +0.0 kg)</span>
+          </div>
+          <div class="fault-row">
+            <button type="button" class="fault-btn" id="legBtn0" data-leg="0">FL: 100%</button>
+            <button type="button" class="fault-btn" id="legBtn1" data-leg="1">FR: 100%</button>
+            <button type="button" class="fault-btn" id="legBtn2" data-leg="2">BL: 100%</button>
+            <button type="button" class="fault-btn" id="legBtn3" data-leg="3">BR: 100%</button>
+            <span class="fault-sep"></span>
+            <button type="button" class="fault-btn" id="btnBreakFL">Sever FL Leg (0%)</button>
+            <button type="button" class="fault-btn" id="btnBreakBR">Sever BR Leg (0%)</button>
+            <button type="button" class="fault-btn" id="btnWeakBR">Weak BR (15%)</button>
+            <button type="button" class="fault-btn" id="btnIce">Ice Floor (μ=0.16)</button>
+            <button type="button" class="fault-btn" id="btnPayload">Heavy Payload (+2.5 kg)</button>
+            <button type="button" class="fault-btn restore" id="btnRestore">Restore All</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Read-Only Organism Observer -->
+      <aside class="panel" id="observerPanel">
+        <div class="panel-bar">
+          <div class="panel-bar-row">
+            <span class="panel-bar-title">Read-Only Organism Observer</span>
+            <span id="obsModeBadge" style="font-family:var(--font-mono);font-size:0.71rem;color:#34d399;font-weight:700;">B6 ACTIVE · PLASTIC</span>
+          </div>
+          <div class="telemetry-strip">
+            <span>Boundary: <strong>BlackBoxAgent (0 leaks)</strong></span>
+            <span>Params: <strong id="obsParams">—</strong></span>
+          </div>
+        </div>
+
+        <div class="observer-body">
+          <!-- Sparkline -->
+          <div class="obs-card">
+            <div class="obs-card-head">
+              <span>Live Adaptation Curve (Approach v &amp; Win Rate)</span>
+              <span class="obs-card-sub">Red ticks = mid-life fault injected</span>
+            </div>
+            <canvas id="sparkCanvas" width="440" height="108"></canvas>
+          </div>
+
+          <!-- B1_ACT 4x4 W_mot Jacobian + Motor Surprise -->
+          <div class="obs-card">
+            <div class="obs-card-head">
+              <span>Block 1 · Online Motor Jacobian W<sub>mot</sub> (4&times;4 RLS)</span>
+              <span class="obs-card-sub">e<sub>m</sub> = <strong id="obsEm" style="color:var(--text);">0.000</strong></span>
+            </div>
+            <div class="wmot-wrap">
+              <div class="wmot-grid" id="wmotGrid"></div>
+              <div class="bar-list">
+                <div class="bar-row">
+                  <span>FL</span>
+                  <div class="bar-track"><div class="bar-fill" id="touchBar0" style="width:0%"></div></div>
+                  <span id="touchVal0">0 N</span>
+                </div>
+                <div class="bar-row">
+                  <span>FR</span>
+                  <div class="bar-track"><div class="bar-fill" id="touchBar1" style="width:0%"></div></div>
+                  <span id="touchVal1">0 N</span>
+                </div>
+                <div class="bar-row">
+                  <span>BL</span>
+                  <div class="bar-track"><div class="bar-fill" id="touchBar2" style="width:0%"></div></div>
+                  <span id="touchVal2">0 N</span>
+                </div>
+                <div class="bar-row">
+                  <span>BR</span>
+                  <div class="bar-track"><div class="bar-fill" id="touchBar3" style="width:0%"></div></div>
+                  <span id="touchVal3">0 N</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Block 6 Cortico-Hippocampal World Model -->
+          <div class="obs-card">
+            <div class="obs-card-head">
+              <span>Block 6 · Continual Cortex &amp; TD-MPC2 Planner</span>
+              <span class="obs-card-sub" id="obsB6Sub">5.5 Hz Cortex + 60 Hz B1</span>
+            </div>
+            <div class="metric-grid">
+              <div class="metric-cell">
+                <span class="metric-lbl">Updates</span>
+                <span class="metric-val" id="obsUpd">0</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">Value V(x)</span>
+                <span class="metric-val" id="obsV">0.00</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">Epistemic u</span>
+                <span class="metric-val" id="obsEpi">0.000</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">WM Loss</span>
+                <span class="metric-val" id="obsWm">0.000</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">TD Error</span>
+                <span class="metric-val" id="obsTd">+0.00</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">Replay</span>
+                <span class="metric-val" id="obsBuf">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Blocks 0A / 0B / 3 Homeostasis & Neuromodulators -->
+          <div class="obs-card">
+            <div class="obs-card-head">
+              <span>Blocks 0A / 0B / 3 · Metabolism, Sleep &amp; 4-Rail Bus</span>
+              <span class="obs-card-sub" id="obsSleep">WAKE · S=0.05</span>
+            </div>
+            <div class="bar-list">
+              <div class="bar-row">
+                <span>E_fast</span>
+                <div class="bar-track"><div class="bar-fill" id="barEf" style="width:72%;background:#10b981;"></div></div>
+                <span id="valEf">0.72</span>
+              </div>
+              <div class="bar-row">
+                <span>E_slow</span>
+                <div class="bar-track"><div class="bar-fill" id="barEs" style="width:78%;background:#0ea5e9;"></div></div>
+                <span id="valEs">0.78</span>
+              </div>
+              <div class="bar-row">
+                <span>NE</span>
+                <div class="bar-track"><div class="bar-fill" id="barNe" style="width:35%;background:#f59e0b;"></div></div>
+                <span id="valNe">0.35</span>
+              </div>
+              <div class="bar-row">
+                <span>DA/ACh</span>
+                <div class="bar-track"><div class="bar-fill" id="barAch" style="width:55%;background:#a855f7;"></div></div>
+                <span id="valDaAch">0.0 / 0.55</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="bench-strip" aria-label="Experimental protocol summary">
+      <div class="bench-item">
+        <h4>1. Zero-Oracle Embodiment Agnosticism</h4>
+        <p>Exact same <code>MVP-Full v3.1</code> code used in 2-wheel foraging (Demo 01–04) and 3-finger screw turning (Demo 06), instantiated with <code>PortConfig(M=4, K=10, P=4)</code>. Raw MuJoCo hip signs are never pre-aligned.</p>
+      </div>
+      <div class="bench-item">
+        <h4>2. Genuine Blank-Slate Checkpoint</h4>
+        <p>The default checkpoint was trained from zero in Python <code>mujoco 4.1.0</code> on pure sparse beacon captures (no dense shaping, no gait library), graduating <code>L0 → L5 (3.55 m, 360°)</code> with 0 falls.</p>
+      </div>
+      <div class="bench-item">
+        <h4>3. Live Plastic vs. Frozen A/B Test</h4>
+        <p>Click <strong>Sever BR Leg</strong> or <strong>Ice Floor</strong>, switch to <code>10&times;</code> or <code>20&times;</code> speed, and watch <code>W_mot[BR,BR]</code> recalibrate and the sparkline recover under <strong>Plasticity: ON</strong> vs. <strong>FROZEN Policy</strong>.</p>
+      </div>
+      <div class="bench-item">
+        <h4>4. Watch Birth-to-Mastery Live</h4>
+        <p>Select <strong>Blank-Slate Birth</strong> and set speed to <code>20&times;</code> to watch a newborn 3D quadruped self-calibrate <code>W_mot</code> in seconds and graduate <code>L0 → L5</code> right in your browser.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../research/papers.js?v=20261214-1"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import loadMujoco from 'https://cdn.jsdelivr.net/npm/@mujoco/mujoco@4.1.0/mujoco.js';
+    import { BlackBoxAgent } from '../../organism/js/interface.js';
+    import { MVPFullOrganism } from '../../organism/js/mvp_full.js';
+    import {
+      LESSONS,
+      LEG_NAMES,
+      NOMINAL_FRICTION,
+      MujocoQuadrupedWorld,
+    } from '../../worlds/mujoco_quadruped/js/world.js';
+
+    const params = new URLSearchParams(window.location.search);
+
+    // DOM elements
+    const loaderEl = document.getElementById('vpLoader');
+    const loaderTextEl = document.getElementById('vpLoaderText');
+    const canvas3d = document.getElementById('viewport3d');
+    const modeSelect = document.getElementById('modeSelect');
+    const orgVerSelect = document.getElementById('orgVerSelect');
+    const lessonSelect = document.getElementById('lessonSelect');
+    const plasticToggle = document.getElementById('plasticToggle');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const toggleObserverBtn = document.getElementById('toggleObserverBtn');
+    const simGrid = document.getElementById('simGrid');
+    const observerPanel = document.getElementById('observerPanel');
+    const sparkCanvas = document.getElementById('sparkCanvas');
+    const sparkCtx = sparkCanvas.getContext('2d');
+    const wmotGrid = document.getElementById('wmotGrid');
+
+    // Initialize 4x4 W_mot DOM cells
+    const wmotCells = [];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const div = document.createElement('div');
+        div.className = 'wmot-cell';
+        div.textContent = '0.00';
+        div.title = `W_mot[${LEG_NAMES[r]}, ${LEG_NAMES[c]}]`;
+        wmotGrid.appendChild(div);
+        wmotCells.push(div);
+      }
+    }
+
+    // Parse URL overrides
+    if (['trained', 'birth', 'scripted'].includes(params.get('mode'))) {
+      modeSelect.value = params.get('mode');
+    }
+    if (['3.1', '3.2', '2.0'].includes(params.get('org'))) {
+      orgVerSelect.value = params.get('org');
+    }
+    if (modeSelect.value === 'birth' && !params.has('lesson')) {
+      lessonSelect.value = 'auto';
+    } else if (params.has('lesson')) {
+      lessonSelect.value = params.get('lesson');
+    }
+
+    let speedMult = Math.max(1, Math.min(20, Number(params.get('speed')) || 1));
+    let paused = false;
+    let plasticityFrozen = params.get('frozen') === '1';
+    let camMode = 'follow';
+    let mujoco = null;
+    let xmlText = null;
+    let trainedCkpt = null;
+    let world = null;
+    let org = null;
+    let agent = null;
+    let simMode = modeSelect.value;
+
+    // ------------------------------------------------------------------
+    // Three.js Scene Setup (Shadowed 3D Observatory + Procedural Floor)
+    // ------------------------------------------------------------------
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090f1d);
+    scene.fog = new THREE.FogExp2(0x090f1d, 0.042);
+
+    const camera = new THREE.PerspectiveCamera(44, 16 / 10, 0.05, 80);
+    camera.position.set(-2.2, 1.85, 2.35);
+
+    const controls = new OrbitControls(camera, canvas3d);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 0.85;
+    controls.maxDistance = 14.0;
+    controls.target.set(0, 0.28, 0);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.95);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xf8fafc, 1.85);
+    sunLight.position.set(5.5, 9.5, 4.5);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 1.0;
+    sunLight.shadow.camera.far = 26.0;
+    const sd = 7.0;
+    sunLight.shadow.camera.left = -sd;
+    sunLight.shadow.camera.right = sd;
+    sunLight.shadow.camera.top = sd;
+    sunLight.shadow.camera.bottom = -sd;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+    rimLight.position.set(-5.0, 3.5, -5.0);
+    scene.add(rimLight);
+
+    // MuJoCo Z-up -> Three.js Y-up root
+    const mujocoRoot = new THREE.Group();
+    mujocoRoot.rotation.x = -Math.PI / 2;
+    scene.add(mujocoRoot);
+
+    // Procedural floor textures (Nominal Slate Grid vs. Crystalline Ice)
+    function createGridTexture(isIce) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = isIce ? '#0c2742' : '#0f172a';
+      g.fillRect(0, 0, 512, 512);
+      g.fillStyle = isIce ? '#113558' : '#131f34';
+      g.fillRect(0, 0, 256, 256);
+      g.fillRect(256, 256, 256, 256);
+      g.strokeStyle = isIce ? 'rgba(125, 211, 252, 0.34)' : 'rgba(148, 163, 184, 0.16)';
+      g.lineWidth = 3;
+      g.strokeRect(1.5, 1.5, 509, 509);
+      g.strokeStyle = isIce ? 'rgba(186, 230, 253, 0.18)' : 'rgba(148, 163, 184, 0.08)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(256, 0); g.lineTo(256, 512);
+      g.moveTo(0, 256); g.lineTo(512, 256);
+      g.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(16, 16);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    const nominalFloorTex = createGridTexture(false);
+    const iceFloorTex = createGridTexture(true);
+
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: nominalFloorTex,
+      roughness: 0.78,
+      metalness: 0.10,
+    });
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(32, 32), floorMat);
+    floorMesh.receiveShadow = true;
+    mujocoRoot.add(floorMesh);
+
+    // Arena boundary ring (10m x 10m soft perimeter)
+    const borderPts = [
+      new THREE.Vector3(-5.1, -5.1, 0.01),
+      new THREE.Vector3(5.1, -5.1, 0.01),
+      new THREE.Vector3(5.1, 5.1, 0.01),
+      new THREE.Vector3(-5.1, 5.1, 0.01),
+      new THREE.Vector3(-5.1, -5.1, 0.01),
+    ];
+    const borderLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(borderPts),
+      new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.65 })
+    );
+    mujocoRoot.add(borderLine);
+
+    // Glowing Energy Beacon Group (in MuJoCo Z-up coordinates)
+    const beaconGroup = new THREE.Group();
+    const beaconOrb = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.16, 1),
+      new THREE.MeshStandardMaterial({
+        color: 0x34d399,
+        emissive: 0x10b981,
+        emissiveIntensity: 1.4,
+        roughness: 0.2,
+        metalness: 0.3,
+      })
+    );
+    beaconOrb.position.set(0, 0, 0.34);
+    beaconGroup.add(beaconOrb);
+
+    const beaconRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.44, 0.49, 48),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+    );
+    beaconRing.position.set(0, 0, 0.015);
+    beaconGroup.add(beaconRing);
+
+    const beaconBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.14, 1.4, 18, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+    );
+    beaconBeam.rotation.x = Math.PI / 2;
+    beaconBeam.position.set(0, 0, 0.72);
+    beaconGroup.add(beaconBeam);
+
+    const beaconLight = new THREE.PointLight(0x10b981, 1.8, 3.2);
+    beaconLight.position.set(0, 0, 0.45);
+    beaconGroup.add(beaconLight);
+    mujocoRoot.add(beaconGroup);
+
+    // Trail Ribbon
+    const MAX_TRAIL = 220;
+    const trailPosAttr = new THREE.BufferAttribute(new Float32Array(MAX_TRAIL * 3), 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', trailPosAttr);
+    trailGeo.setDrawRange(0, 0);
+    const trailLine = new THREE.Line(
+      trailGeo,
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+    );
+    mujocoRoot.add(trailLine);
+
+    // Dynamic MuJoCo Body Meshes
+    let geomMeshes = [];
+    let payloadMesh = null;
+    const tmpMat4 = new THREE.Matrix4();
+    const tmpQuat = new THREE.Quaternion();
+    const prevFollowTarget = new THREE.Vector3(0, 0.28, 0);
+
+    function rebuildRobotMeshes() {
+      for (const rec of geomMeshes) {
+        if (rec && rec.mesh) {
+          mujocoRoot.remove(rec.mesh);
+          rec.mesh.geometry.dispose();
+          rec.mesh.material.dispose();
+        }
+      }
+      geomMeshes = [];
+      payloadMesh = null;
+
+      const model = world.model;
+      const ngeom = model.ngeom;
+      for (let g = 1; g < ngeom; g++) {
+        const gType = model.geom_type[g];
+        const sx = model.geom_size[3 * g];
+        const sy = model.geom_size[3 * g + 1];
+        const sz = model.geom_size[3 * g + 2];
+        const r = model.geom_rgba[4 * g];
+        const gr = model.geom_rgba[4 * g + 1];
+        const b = model.geom_rgba[4 * g + 2];
+
+        let geo;
+        const scale = new THREE.Vector3(1, 1, 1);
+        if (gType === 2) {
+          geo = new THREE.SphereGeometry(sx, 20, 16);
+        } else if (gType === 3) {
+          geo = new THREE.CapsuleGeometry(sx, Math.max(0.001, 2 * sy), 10, 18);
+          geo.rotateX(Math.PI / 2);
+        } else if (gType === 4) {
+          geo = new THREE.SphereGeometry(1, 28, 20);
+          scale.set(sx, sy, sz);
+        } else if (gType === 5) {
+          geo = new THREE.CylinderGeometry(sx, sx, 2 * sy, 18);
+          geo.rotateX(Math.PI / 2);
+        } else {
+          geo = new THREE.BoxGeometry(2 * sx, 2 * sy, 2 * sz);
+        }
+
+        const baseColor = new THREE.Color(r, gr, b);
+        const isVisor = g === 2;
+        const legIdx = g >= 4 ? Math.floor((g - 4) / 3) : -1;
+        const isFoot = legIdx >= 0 && (g - 4) % 3 === 2;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: baseColor,
+          roughness: isVisor ? 0.15 : isFoot ? 0.35 : 0.42,
+          metalness: isVisor ? 0.1 : 0.35,
+          emissive: isVisor ? new THREE.Color(0x38bdf8) : new THREE.Color(0x000000),
+          emissiveIntensity: isVisor ? 1.15 : 0.0,
+        });
+
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.scale.copy(scale);
+        mesh.castShadow = !isVisor;
+        mesh.receiveShadow = true;
+
+        if (g === 1) {
+          // Attach visible metallic cargo block to torso (shown when Heavy Payload > 0)
+          const pGeo = new THREE.BoxGeometry(0.24, 0.18, 0.09);
+          const pMat = new THREE.MeshStandardMaterial({
+            color: 0xf59e0b,
+            emissive: 0x92400e,
+            emissiveIntensity: 0.35,
+            roughness: 0.32,
+            metalness: 0.65,
+          });
+          payloadMesh = new THREE.Mesh(pGeo, pMat);
+          payloadMesh.position.set(0, 0, 1.35);
+          payloadMesh.scale.set(1 / sx, 1 / sy, 1 / sz);
+          payloadMesh.castShadow = true;
+          payloadMesh.visible = false;
+          mesh.add(payloadMesh);
+        }
+
+        mujocoRoot.add(mesh);
+        geomMeshes.push({ g, mesh, baseColor, legIdx, isFoot, isVisor });
+      }
+    }
+
+    function syncSceneFromPhysics(animTimeSec) {
+      if (!world) return;
+      const xpos = world.data.geom_xpos;
+      const xmat = world.data.geom_xmat;
+      const touch = world.data.sensordata;
+      const gains = world.legGains;
+
+      for (const rec of geomMeshes) {
+        const g = rec.g;
+        rec.mesh.position.set(xpos[3 * g], xpos[3 * g + 1], xpos[3 * g + 2]);
+        const m = 9 * g;
+        tmpMat4.set(
+          xmat[m],     xmat[m + 1], xmat[m + 2], 0,
+          xmat[m + 3], xmat[m + 4], xmat[m + 5], 0,
+          xmat[m + 6], xmat[m + 7], xmat[m + 8], 0,
+          0,           0,           0,           1
+        );
+        tmpQuat.setFromRotationMatrix(tmpMat4);
+        rec.mesh.quaternion.copy(tmpQuat);
+
+        if (rec.legIdx >= 0) {
+          const lg = gains[rec.legIdx];
+          const mat = rec.mesh.material;
+          if (lg <= 0.01) {
+            // Severed leg pulses crimson
+            const pulse = 0.55 + 0.45 * Math.sin(animTimeSec * 7.0);
+            mat.color.setHex(0xf43f5e);
+            mat.emissive.setHex(0xe11d48);
+            mat.emissiveIntensity = 0.35 + 0.55 * pulse;
+          } else if (lg < 0.99) {
+            // Weakened leg glows amber
+            mat.color.setHex(0xf59e0b);
+            mat.emissive.setHex(0xd97706);
+            mat.emissiveIntensity = 0.35;
+          } else if (rec.isFoot) {
+            // Healthy foot glows vivid emerald on ground contact
+            const fNorm = Math.min(1.0, touch[rec.legIdx] / 18.0);
+            mat.color.copy(rec.baseColor).lerp(new THREE.Color(0x10b981), fNorm);
+            mat.emissive.setHex(0x10b981);
+            mat.emissiveIntensity = fNorm * 1.1;
+          } else {
+            mat.color.copy(rec.baseColor);
+            mat.emissive.setHex(0x000000);
+            mat.emissiveIntensity = 0.0;
+          }
+        }
+      }
+
+      if (payloadMesh) {
+        payloadMesh.visible = world.payloadKg > 0.05;
+      }
+
+      // Ice vs Nominal floor material
+      const isIce = world.floorFriction < 0.45;
+      if (isIce && floorMat.map !== iceFloorTex) {
+        floorMat.map = iceFloorTex;
+        floorMat.roughness = 0.14;
+        floorMat.metalness = 0.25;
+        floorMat.needsUpdate = true;
+      } else if (!isIce && floorMat.map !== nominalFloorTex) {
+        floorMat.map = nominalFloorTex;
+        floorMat.roughness = 0.78;
+        floorMat.metalness = 0.10;
+        floorMat.needsUpdate = true;
+      }
+
+      // Beacon animation
+      beaconGroup.position.set(world.beaconX, world.beaconY, 0);
+      beaconOrb.rotation.z = animTimeSec * 1.8;
+      beaconOrb.rotation.x = animTimeSec * 1.1;
+      beaconOrb.position.z = 0.34 + 0.05 * Math.sin(animTimeSec * 3.2);
+      const pulseScale = 1.0 + 0.28 * world.lastCapturePulse;
+      beaconRing.scale.set(pulseScale, pulseScale, 1);
+
+      // Trail ribbon
+      const tr = world.trail;
+      const nTr = tr.length;
+      for (let i = 0; i < nTr; i++) {
+        trailPosAttr.setXYZ(i, tr[i][0], tr[i][1], 0.025);
+      }
+      trailPosAttr.needsUpdate = true;
+      trailGeo.setDrawRange(0, nTr);
+
+      // Camera tracking (robot world pos in Three.js Y-up: x=qpos[0], y=qpos[2], z=-qpos[1])
+      const rx = world.data.qpos[0];
+      const ry = world.data.qpos[2];
+      const rz = -world.data.qpos[1];
+      if (camMode === 'follow') {
+        const dx = rx - prevFollowTarget.x;
+        const dz = rz - prevFollowTarget.z;
+        camera.position.x += dx * 0.10;
+        camera.position.z += dz * 0.10;
+        controls.target.x += (rx - controls.target.x) * 0.12;
+        controls.target.y += (Math.max(0.24, ry) - controls.target.y) * 0.12;
+        controls.target.z += (rz - controls.target.z) * 0.12;
+        prevFollowTarget.set(controls.target.x, controls.target.y, controls.target.z);
+      } else if (camMode === 'top') {
+        controls.target.set(rx * 0.4, 0, rz * 0.4);
+        camera.position.lerp(new THREE.Vector3(rx * 0.4, 9.2, rz * 0.4 + 0.01), 0.12);
+      }
+      controls.update();
+    }
+
+    function resizeRenderer() {
+      const wrap = canvas3d.parentElement;
+      const w = wrap.clientWidth || 640;
+      const h = wrap.clientHeight || 480;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resizeRenderer);
+    resizeRenderer();
+
+    // ------------------------------------------------------------------
+    // Sparkline Renderer (Approach v_tow + Win Rate + Fault Markers)
+    // ------------------------------------------------------------------
+    function drawSparkline() {
+      const w = sparkCanvas.width;
+      const h = sparkCanvas.height;
+      const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+      sparkCtx.fillStyle = isDark ? '#0b1220' : '#f8fafc';
+      sparkCtx.fillRect(0, 0, w, h);
+
+      // Horizontal reference lines
+      sparkCtx.strokeStyle = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.10)';
+      sparkCtx.lineWidth = 1;
+      for (const frac of [0.25, 0.5, 0.75]) {
+        const y = Math.round(h * frac) + 0.5;
+        sparkCtx.beginPath();
+        sparkCtx.moveTo(0, y);
+        sparkCtx.lineTo(w, y);
+        sparkCtx.stroke();
+      }
+
+      const hist = world ? world.history : [];
+      if (hist.length < 2) {
+        sparkCtx.fillStyle = isDark ? '#64748b' : '#475569';
+        sparkCtx.font = '11px "JetBrains Mono", monospace';
+        sparkCtx.fillText('Collecting 30 s telemetry buckets… (boost to 10× / 20× to watch adaptation curve)', 12, h * 0.54);
+        return;
+      }
+
+      const minDay = hist[0].day;
+      const maxDay = Math.max(minDay + 0.2, hist[hist.length - 1].day);
+      const xOf = (d) => 8 + ((d - minDay) / (maxDay - minDay)) * (w - 16);
+
+      // Fault event vertical markers
+      for (const ev of world.faultEvents) {
+        if (ev.day < minDay || ev.day > maxDay) continue;
+        const ex = xOf(ev.day);
+        sparkCtx.strokeStyle = ev.label === 'RESTORE' ? 'rgba(16,185,129,0.75)' : 'rgba(244,63,94,0.80)';
+        sparkCtx.lineWidth = 1.5;
+        sparkCtx.setLineDash([3, 3]);
+        sparkCtx.beginPath();
+        sparkCtx.moveTo(ex, 4);
+        sparkCtx.lineTo(ex, h - 4);
+        sparkCtx.stroke();
+        sparkCtx.setLineDash([]);
+        sparkCtx.fillStyle = ev.label === 'RESTORE' ? '#34d399' : '#fda4af';
+        sparkCtx.font = '9px "JetBrains Mono", monospace';
+        sparkCtx.fillText(ev.label, Math.min(w - 52, ex + 3), 13);
+      }
+
+      // Win rate curve (emerald, 0..1)
+      sparkCtx.strokeStyle = '#10b981';
+      sparkCtx.lineWidth = 2;
+      sparkCtx.beginPath();
+      hist.forEach((pt, idx) => {
+        const x = xOf(pt.day);
+        const y = h - 10 - pt.wr * (h - 24);
+        if (idx === 0) sparkCtx.moveTo(x, y);
+        else sparkCtx.lineTo(x, y);
+      });
+      sparkCtx.stroke();
+
+      // Approach velocity v_tow curve (cyan, -0.10 .. +0.38 m/s)
+      sparkCtx.strokeStyle = '#38bdf8';
+      sparkCtx.lineWidth = 1.8;
+      sparkCtx.beginPath();
+      hist.forEach((pt, idx) => {
+        const x = xOf(pt.day);
+        const norm = Math.max(0, Math.min(1, (pt.vTow + 0.10) / 0.48));
+        const y = h - 10 - norm * (h - 24);
+        if (idx === 0) sparkCtx.moveTo(x, y);
+        else sparkCtx.lineTo(x, y);
+      });
+      sparkCtx.stroke();
+
+      // Legend
+      sparkCtx.font = '10px "JetBrains Mono", monospace';
+      sparkCtx.fillStyle = '#10b981';
+      sparkCtx.fillText('■ Win%', 8, h - 4);
+      sparkCtx.fillStyle = '#38bdf8';
+      sparkCtx.fillText('■ v_tow', 58, h - 4);
+    }
+
+    // ------------------------------------------------------------------
+    // Simulation Lifecycle
+    // ------------------------------------------------------------------
+    function syncUIControls() {
+      plasticToggle.classList.toggle('frozen', plasticityFrozen);
+      plasticToggle.innerHTML = plasticityFrozen ? '&#9724; Policy: FROZEN' : '&#9679; Plasticity: ON';
+      plasticToggle.disabled = simMode === 'scripted';
+      plasticToggle.style.opacity = simMode === 'scripted' ? '0.45' : '1.0';
+      orgVerSelect.disabled = simMode !== 'birth';
+      orgVerSelect.style.opacity = simMode !== 'birth' ? '0.50' : '1.0';
+
+      document.querySelectorAll('.speed-group button').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.speed) === speedMult);
+      });
+
+      if (!world) return;
+      const g = world.legGains;
+      const faultTags = [];
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById(`legBtn${i}`);
+        const pct = Math.round(g[i] * 100);
+        btn.textContent = `${LEG_NAMES[i]}: ${pct}%`;
+        btn.classList.toggle('active-danger', g[i] <= 0.01);
+        btn.classList.toggle('active-warn', g[i] > 0.01 && g[i] < 0.99);
+        if (g[i] <= 0.01) faultTags.push(`${LEG_NAMES[i]} SEVERED`);
+        else if (g[i] < 0.99) faultTags.push(`${LEG_NAMES[i]} WEAK (${pct}%)`);
+      }
+
+      const btnBreakFL = document.getElementById('btnBreakFL');
+      const btnBreakBR = document.getElementById('btnBreakBR');
+      const btnWeakBR = document.getElementById('btnWeakBR');
+      const btnIce = document.getElementById('btnIce');
+      const btnPayload = document.getElementById('btnPayload');
+
+      btnBreakFL.classList.toggle('active-danger', g[0] <= 0.01);
+      btnBreakBR.classList.toggle('active-danger', g[3] <= 0.01);
+      btnWeakBR.classList.toggle('active-warn', g[3] > 0.01 && g[3] < 0.5);
+      btnIce.classList.toggle('active-ice', world.floorFriction < 0.45);
+      btnPayload.classList.toggle('active-warn', world.payloadKg > 0.5);
+
+      if (world.floorFriction < 0.45) faultTags.push(`ICE FLOOR (μ=${world.floorFriction.toFixed(2)})`);
+      if (world.payloadKg > 0.5) faultTags.push(`PAYLOAD (+${world.payloadKg.toFixed(1)} kg)`);
+
+      const healthyLegs = g.filter((v) => v >= 0.99).length;
+      const modeLbl =
+        simMode === 'scripted'
+          ? 'Oracle-Compass Scripted Trot (Reference)'
+          : simMode === 'trained'
+          ? `Trained v3.1 · ${plasticityFrozen ? 'FROZEN Policy' : 'Plasticity ON'}`
+          : `Blank-Slate v${orgVerSelect.value} · ${plasticityFrozen ? 'FROZEN' : 'Training Live'}`;
+
+      document.getElementById('statusPillText').textContent = `${modeLbl} · ${healthyLegs}/4 Legs Healthy`;
+      const faultPill = document.getElementById('faultPill');
+      if (faultTags.length > 0) {
+        faultPill.style.display = 'inline-flex';
+        faultPill.className = world.floorFriction < 0.45 && healthyLegs === 4 ? 'vp-pill ice' : 'vp-pill warn';
+        document.getElementById('faultPillText').textContent = faultTags.join(' · ');
+      } else {
+        faultPill.style.display = 'none';
+      }
+
+      document.getElementById('activeFaultSummary').textContent =
+        faultTags.length > 0
+          ? faultTags.join(' · ')
+          : `Nominal (4/4 legs · μ=${world.floorFriction.toFixed(2)} · +${world.payloadKg.toFixed(1)} kg)`;
+    }
+
+    function createSimulation() {
+      if (world) world.dispose();
+      simMode = modeSelect.value;
+      const lesVal = lessonSelect.value;
+      const lockLesson = lesVal !== 'auto';
+      const startLesson = lockLesson ? Number(lesVal) : 0;
+
+      world = new MujocoQuadrupedWorld(mujoco, xmlText, {
+        seed: simMode === 'birth' ? 101 : 303,
+        startLesson,
+        lockLesson,
+      });
+
+      if (simMode === 'scripted') {
+        org = null;
+        agent = null;
+      } else if (simMode === 'trained') {
+        org = new MVPFullOrganism(
+          { num_actuators: 4, num_sensors: 10, num_proprio: 4, dt: 1 / 60, seed: 101 },
+          '3.1'
+        );
+        if (trainedCkpt) {
+          org.loadCheckpoint(trainedCkpt, true);
+        }
+        org.setPlasticityFrozen(plasticityFrozen);
+        agent = new BlackBoxAgent(org);
+      } else {
+        org = new MVPFullOrganism(
+          { num_actuators: 4, num_sensors: 10, num_proprio: 4, dt: 1 / 60, seed: 101 },
+          orgVerSelect.value
+        );
+        org.setPlasticityFrozen(plasticityFrozen);
+        agent = new BlackBoxAgent(org);
+      }
+
+      rebuildRobotMeshes();
+      prevFollowTarget.set(0, 0.28, 0);
+      controls.target.set(0, 0.28, 0);
+      camera.position.set(-2.3, 1.95, 2.45);
+      syncSceneFromPhysics(0);
+      syncUIControls();
+      updateHUD(60);
+    }
+
+    function updateHUD(fps) {
+      if (!world) return;
+      const tel = world.getTelemetry();
+      document.getElementById('lessonBadge').textContent = tel.lessonLabel;
+      document.getElementById('dayReadout').textContent = `Day ${tel.day.toFixed(2)} · ${tel.time.toFixed(1)} s`;
+      document.getElementById('telCap').textContent = String(tel.captures);
+      document.getElementById('telWR').textContent = `${Math.round(tel.winRate * 100)}%`;
+      document.getElementById('telVTow').textContent = `${tel.vTowEma >= 0 ? '+' : ''}${tel.vTowEma.toFixed(3)}`;
+      document.getElementById('telSpd').textContent = tel.speedEma.toFixed(3);
+      document.getElementById('telDist').textContent = tel.dist.toFixed(2);
+      document.getElementById('telFalls').textContent = String(tel.falls);
+      document.getElementById('telFps').textContent = String(Math.round(fps));
+
+      // 4-foot contact bars
+      for (let i = 0; i < 4; i++) {
+        const fN = tel.touch[i];
+        const pct = Math.min(100, (fN / 24.0) * 100);
+        const bar = document.getElementById(`touchBar${i}`);
+        bar.style.width = `${pct.toFixed(1)}%`;
+        bar.style.background =
+          tel.legGains[i] <= 0.01 ? '#f43f5e' : tel.legGains[i] < 0.99 ? '#f59e0b' : '#10b981';
+        document.getElementById(`touchVal${i}`).textContent = `${fN.toFixed(0)} N`;
+      }
+
+      drawSparkline();
+
+      if (!org) {
+        document.getElementById('obsModeBadge').textContent = 'SCRIPTED BASELINE (NO BRAIN)';
+        document.getElementById('obsModeBadge').style.color = '#94a3b8';
+        document.getElementById('obsParams').textContent = '0';
+        document.getElementById('obsEm').textContent = '—';
+        for (const cell of wmotCells) {
+          cell.textContent = '—';
+          cell.style.background = 'rgba(51, 65, 85, 0.35)';
+        }
+        return;
+      }
+
+      const sn = org.inspect();
+      const b6 = sn.b6 || null;
+      const obsBadge = document.getElementById('obsModeBadge');
+      if (sn.plasticity_frozen) {
+        obsBadge.textContent = b6 && b6.active ? 'B6 ACTIVE · FROZEN' : `v${sn.version} · FROZEN`;
+        obsBadge.style.color = '#fbbf24';
+      } else {
+        obsBadge.textContent = b6 && b6.active ? 'B6 ACTIVE · PLASTIC' : `v${sn.version} · WARMING UP`;
+        obsBadge.style.color = '#34d399';
+      }
+      document.getElementById('obsParams').textContent = b6 ? b6.param_count.toLocaleString() : 'Subcortical';
+      const em = sn.b1.e_m;
+      const emEl = document.getElementById('obsEm');
+      emEl.textContent = em.toFixed(3);
+      emEl.style.color = em > 0.30 ? '#fda4af' : em > 0.16 ? '#fcd34d' : '#34d399';
+
+      // W_mot 4x4 heatmap
+      const wm = sn.b1.w_mot;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const val = wm[r][c];
+          const cell = wmotCells[r * 4 + c];
+          cell.textContent = val.toFixed(2);
+          const mag = Math.min(1.0, Math.abs(val) / 1.0);
+          if (val >= 0) {
+            cell.style.background = `rgba(16, 185, 129, ${(0.12 + 0.72 * mag).toFixed(2)})`;
+          } else {
+            cell.style.background = `rgba(244, 63, 94, ${(0.12 + 0.72 * mag).toFixed(2)})`;
+          }
+        }
+      }
+
+      if (b6) {
+        document.getElementById('obsUpd').textContent = String(b6.total_updates);
+        document.getElementById('obsV').textContent = b6.last_v_est.toFixed(2);
+        document.getElementById('obsEpi').textContent = b6.last_epistemic.toFixed(3);
+        document.getElementById('obsWm').textContent = b6.last_wm_loss.toFixed(3);
+        document.getElementById('obsTd').textContent = `${b6.last_td_error >= 0 ? '+' : ''}${b6.last_td_error.toFixed(2)}`;
+        document.getElementById('obsBuf').textContent = String(b6.buf_size);
+      } else {
+        document.getElementById('obsUpd').textContent = '—';
+        document.getElementById('obsV').textContent = sn.b2.v_now.toFixed(2);
+        document.getElementById('obsEpi').textContent = '—';
+        document.getElementById('obsWm').textContent = '—';
+        document.getElementById('obsTd').textContent = `${sn.b2.delta_td >= 0 ? '+' : ''}${sn.b2.delta_td.toFixed(2)}`;
+        document.getElementById('obsBuf').textContent = String(sn.b5.ltm_len);
+      }
+
+      // Homeostasis & Neuromodulators
+      document.getElementById('obsSleep').textContent = `${sn.b0b.sleep_state} · S=${sn.b0b.process_s.toFixed(2)}`;
+      document.getElementById('barEf').style.width = `${Math.round(sn.b0a.e_fast * 100)}%`;
+      document.getElementById('valEf').textContent = sn.b0a.e_fast.toFixed(2);
+      document.getElementById('barEs').style.width = `${Math.round(sn.b0a.e_slow * 100)}%`;
+      document.getElementById('valEs').textContent = sn.b0a.e_slow.toFixed(2);
+      document.getElementById('barNe').style.width = `${Math.round(sn.b3.ne * 100)}%`;
+      document.getElementById('valNe').textContent = sn.b3.ne.toFixed(2);
+      document.getElementById('barAch').style.width = `${Math.round(sn.b3.ach * 100)}%`;
+      document.getElementById('valDaAch').textContent = `${sn.b3.da >= 0 ? '+' : ''}${sn.b3.da.toFixed(1)} / ${sn.b3.ach.toFixed(2)}`;
+    }
+
+    // ------------------------------------------------------------------
+    // Event Wiring
+    // ------------------------------------------------------------------
+    modeSelect.addEventListener('change', () => {
+      if (modeSelect.value === 'birth') {
+        lessonSelect.value = 'auto';
+        plasticityFrozen = false;
+      } else if (lessonSelect.value === 'auto') {
+        lessonSelect.value = '4';
+      }
+      createSimulation();
+    });
+
+    orgVerSelect.addEventListener('change', () => {
+      if (modeSelect.value === 'birth') createSimulation();
+    });
+
+    lessonSelect.addEventListener('change', () => {
+      if (!world) return;
+      const v = lessonSelect.value;
+      if (v === 'auto') {
+        world.lockLesson = false;
+      } else {
+        world.setLesson(Number(v), true);
+      }
+      syncUIControls();
+    });
+
+    plasticToggle.addEventListener('click', () => {
+      plasticityFrozen = !plasticityFrozen;
+      if (org) org.setPlasticityFrozen(plasticityFrozen);
+      syncUIControls();
+    });
+
+    document.querySelectorAll('.speed-group button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speedMult = Number(btn.dataset.speed);
+        syncUIControls();
+      });
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      paused = !paused;
+      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+    });
+
+    resetBtn.addEventListener('click', () => createSimulation());
+
+    toggleObserverBtn.addEventListener('click', () => {
+      const hidden = observerPanel.style.display === 'none';
+      observerPanel.style.display = hidden ? '' : 'none';
+      simGrid.classList.toggle('blind-only', !hidden);
+      toggleObserverBtn.textContent = hidden ? 'Hide Brain' : 'Show Brain';
+      setTimeout(resizeRenderer, 40);
+    });
+
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        camMode = btn.dataset.cam;
+        document.querySelectorAll('.cam-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // Per-leg health cycle: 100% -> 15% -> 0% -> 100%
+    for (let i = 0; i < 4; i++) {
+      document.getElementById(`legBtn${i}`).addEventListener('click', () => {
+        if (!world) return;
+        const cur = world.legGains[i];
+        const next = cur >= 0.99 ? 0.15 : cur > 0.01 ? 0.0 : 1.0;
+        world.setLegGain(i, next);
+        syncUIControls();
+      });
+    }
+
+    document.getElementById('btnBreakFL').addEventListener('click', () => {
+      if (!world) return;
+      world.setLegGain(0, world.legGains[0] <= 0.01 ? 1.0 : 0.0);
+      syncUIControls();
+    });
+
+    document.getElementById('btnBreakBR').addEventListener('click', () => {
+      if (!world) return;
+      world.setLegGain(3, world.legGains[3] <= 0.01 ? 1.0 : 0.0);
+      syncUIControls();
+    });
+
+    document.getElementById('btnWeakBR').addEventListener('click', () => {
+      if (!world) return;
+      world.setLegGain(3, world.legGains[3] < 0.5 && world.legGains[3] > 0.01 ? 1.0 : 0.15);
+      syncUIControls();
+    });
+
+    document.getElementById('btnIce').addEventListener('click', () => {
+      if (!world) return;
+      world.setFloorFriction(world.floorFriction < 0.45 ? NOMINAL_FRICTION : 0.16);
+      syncUIControls();
+    });
+
+    document.getElementById('btnPayload').addEventListener('click', () => {
+      if (!world) return;
+      world.setPayloadKg(world.payloadKg > 0.5 ? 0.0 : 2.5);
+      syncUIControls();
+    });
+
+    document.getElementById('btnRestore').addEventListener('click', () => {
+      if (!world) return;
+      world.restoreAllPerturbations();
+      syncUIControls();
+    });
+
+    // Theme + global search sync
+    if (window.DexteritySite && typeof window.DexteritySite.initTheme === 'function') {
+      window.DexteritySite.initTheme(() => {
+        drawSparkline();
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // Boot MuJoCo 4.1.0 WASM + XML + Trained Checkpoint
+    // ------------------------------------------------------------------
+    let lastFrameMs = performance.now();
+    let fpsEma = 60;
+    let hudAccum = 0;
+
+    function animate(nowMs) {
+      requestAnimationFrame(animate);
+      const dtMs = Math.max(1, nowMs - lastFrameMs);
+      lastFrameMs = nowMs;
+      fpsEma += (1000 / dtMs - fpsEma) * 0.12;
+
+      if (world && !paused) {
+        const budgetStart = performance.now();
+        for (let s = 0; s < speedMult; s++) {
+          if (simMode === 'scripted') {
+            world.stepScripted();
+          } else {
+            world.step(agent);
+          }
+          // 26 ms animation-frame budget guard keeps 3D orbit silky smooth
+          if (s >= 1 && performance.now() - budgetStart > 26.0) break;
+        }
+      }
+
+      syncSceneFromPhysics(nowMs * 0.001);
+      renderer.render(scene, camera);
+
+      hudAccum += dtMs;
+      if (hudAccum >= 110) {
+        hudAccum = 0;
+        updateHUD(fpsEma);
+      }
+    }
+
+    async function boot() {
+      try {
+        loaderTextEl.textContent = 'Initializing MuJoCo 4.1.0 WebAssembly physics engine…';
+        const [mj, xmlResp, ckptResp] = await Promise.all([
+          loadMujoco(),
+          fetch('../../worlds/mujoco_quadruped/quadruped.xml?v=20261214-1'),
+          fetch('../../worlds/mujoco_quadruped/checkpoints/trained_v31_s101.json?v=20261214-1'),
+        ]);
+        mujoco = mj;
+        if (!xmlResp.ok) throw new Error(`Failed to fetch quadruped.xml (HTTP ${xmlResp.status})`);
+        xmlText = await xmlResp.text();
+        if (ckptResp.ok) {
+          trainedCkpt = await ckptResp.json();
+        } else {
+          console.warn('Trained checkpoint not available; falling back to Blank-Slate Birth');
+          modeSelect.value = 'birth';
+          lessonSelect.value = 'auto';
+        }
+
+        createSimulation();
+
+        // Optional URL fault preset
+        const fParam = params.get('fault');
+        if (fParam === 'br') world.setLegGain(3, 0.0);
+        else if (fParam === 'fl') world.setLegGain(0, 0.0);
+        else if (fParam === 'weak') world.setLegGain(3, 0.15);
+        else if (fParam === 'ice') world.setFloorFriction(0.16);
+        else if (fParam === 'payload') world.setPayloadKg(2.5);
+        syncUIControls();
+
+        loaderEl.classList.add('hidden');
+        requestAnimationFrame(animate);
+      } catch (err) {
+        console.error('Demo 07 boot failed:', err);
+        loaderTextEl.textContent = `Boot error: ${err.message || err}`;
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>

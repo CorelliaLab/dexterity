@@ -297,11 +297,11 @@
         Every simulation marked <strong>MVP-Full Architecture</strong> runs our self-contained, embodiment-agnostic continual-learning organism strictly behind the zero-cheat <code>BlackBoxAgent</code> interface—worlds never see internal brain state, and the organism never sees world geometry, target locations, or appendage semantics.
       </p>
       <div class="demos-spec-bar">
+        <a class="btn btn-primary" href="./mujoco-quadruped/">New: Demo 07 (3D MuJoCo Quadruped) &rarr;</a>
         <a class="btn" href="../architecture/?ver=3.2">System Diagram (v3.2)</a>
         <a class="btn" href="../architecture/math.html?ver=3.2">Mathematical Diagram (&Sigma;)</a>
         <a class="btn" href="../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32">Design Note 05 (v3.2)</a>
         <a class="btn" href="../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3">Paper 17 (Block 6 v3.0)</a>
-        <a class="btn" href="../research/reader.html?paper=coaching-curriculum-spec">Coaching Curriculum Spec</a>
         <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/organism/INTERFACE.md" target="_blank" rel="noopener">Black-Box Interface Spec</a>
       </div>
     </section>
@@ -500,6 +500,33 @@
             <a class="btn btn-primary" href="./tri-finger-rig/">Launch Demo 06 &rarr;</a>
             <a class="btn" href="../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31">Design Note 04</a>
             <a class="btn" href="../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2">Paper 15</a>
+          </div>
+        </article>
+
+        <article class="demo-card featured-mvp">
+          <div>
+            <div class="demo-badges">
+              <span class="badge-mvp">&#9679; MVP-Full v3.1 · MuJoCo 4.1.0 WASM + Three.js 3D</span>
+              <span class="badge-port">Port: 4 Actuators · 10 Sensors · 4 Proprio</span>
+              <span class="badge-port" style="color:#38bdf8;background:rgba(56,189,248,0.14);border-color:rgba(56,189,248,0.40)">Live 3D Injury &amp; Ice Lab · Parity 2.1e-15</span>
+            </div>
+            <h3>Demo 07 — 3D MuJoCo Quadruped Continual Locomotion &amp; Injury-Adaptation Lab</h3>
+            <p>
+              Real 3D rigid-body <strong>MuJoCo 4.1.0</strong> physics running live in browser WebAssembly + Three.js behind the exact unmodified <code>MVP-Full v3.1</code> organism (zero oracle coordinates, zero dense shaping, zero pre-aligned hip signs). Loads a genuine blank-slate Python-trained checkpoint (<code>L0 → L5 3.55 m 360°</code>, <code>87.9%</code> healthy <code>L4</code>, <code>0</code> falls) and lets you inject live mid-life <strong>Severed Legs (FL/FR/BL/BR)</strong>, <strong>Weak Motor (15%)</strong>, <strong>Ice Floor (&mu;=0.16)</strong>, or <strong>Heavy Payload (+2.5 kg)</strong>—comparing <strong>Plasticity ON</strong> vs. <strong>FROZEN Policy</strong> (on Severed FL, Plastic sustains <code>45.3%</code> as <code>W_mot[FL]</code> drops <code>0.69→0</code> while Frozen collapses to <code>0%</code> on Days 4–6 and Oracle-Compass Scripted Trot scores <code>0/45</code>) or watching <strong>Blank-Slate Birth</strong> train live from <code>t=0</code>.
+            </p>
+            <div class="demo-meta">
+              <span>Zero-Oracle Audited (M=4, K=10, P=4)</span>
+              <span>·</span>
+              <span>Live 4×4 W_mot RLS Heatmap</span>
+              <span>·</span>
+              <span>Plastic vs. Frozen vs. Blank-Slate Birth</span>
+            </div>
+          </div>
+          <div class="demo-actions">
+            <a class="btn btn-primary" href="./mujoco-quadruped/">Launch Demo 07 (3D) &rarr;</a>
+            <a class="btn" href="./mujoco-quadruped/?fault=fl&amp;speed=10">Sever FL Live</a>
+            <a class="btn" href="./mujoco-quadruped/?mode=birth&amp;speed=20">Watch Birth (20×)</a>
+            <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/mujoco_quadruped/README.md" target="_blank" rel="noopener">World 07 Spec</a>
           </div>
         </article>
 

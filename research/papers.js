@@ -290,6 +290,21 @@ window.DexteritySite = (function () {
       summary: 'Zero-cheat 7-DoF 3-finger + ±55° wrist rig with series-elastic contact pads and 6 stacked grades (D1–D6) — live on v3.1 Block 6 + 60 Hz B1 spinal reflex (6/6 D4 · 5/6 D5 360° · 2/6 full D6) alongside v3.0–v1.1.',
       tags: ['Demo', 'v2.0', 'v3.0', 'v3.1', 'Block 6', '7-DoF', 'Manipulation', 'Finger Gaiting', 'MOSAIC'],
       dependsOn: ['continuous-reflexes-mode-latching-long-range-memory-v2', 'design-note-04-block6-branch-outcomes-v31']
+    },
+    {
+      id: 'demo-07',
+      kind: 'demo',
+      badge: 'Demo 07',
+      mapCode: 'D07',
+      mapLabel: '3D MuJoCo Quad',
+      shortTitle: 'Demo 07 · 3D MuJoCo Quadruped',
+      title: 'Demo 07 — 3D MuJoCo Quadruped Continual Locomotion & Injury-Adaptation Lab',
+      repoPath: 'demos/mujoco-quadruped/index.html',
+      version: 'v3.1',
+      ports: 'M=4, K=10, P=4',
+      summary: 'Real 3D MuJoCo 4.1.0 WASM + Three.js 8-joint quadruped running unmodified MVP-Full v3.1 (blank-slate L0→L5 360° checkpoint, 87.9% healthy L4, 0 falls) with live mid-life Severed Leg, Weak Motor, Ice Floor (μ=0.16), Heavy Payload (+2.5 kg), and Plastic vs. Frozen policy comparison (2.1e-15 Py↔JS parity).',
+      tags: ['Demo', 'v3.1', 'v3.2', 'v2.0', 'Block 6', 'MuJoCo', '3D', 'Quadruped', 'WASM', 'Continual Adaptation', 'Injury Recovery'],
+      dependsOn: ['block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31']
     }
   ];
 

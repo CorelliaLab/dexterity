@@ -361,6 +361,15 @@ export class MVPFullOrganism {
       this._b6_g_eff = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
       this._b6_e_g = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
     }
+    this._plasticity_frozen = false;
+  }
+
+  setPlasticityFrozen(frozen) {
+    const flag = Boolean(frozen);
+    this._plasticity_frozen = flag;
+    if (this._b6 !== null) {
+      this._b6.plasticityFrozen = flag;
+    }
   }
 
   _buildPsiVal() {
@@ -635,7 +644,12 @@ export class MVPFullOrganism {
           executedSetpoint: execSp,
           serotonin: this._serotonin,
         });
-        if (this._is_v31 && this._b6_active && Math.abs(this._b6.lastTdError) > 0.015) {
+        if (
+          !this._plasticity_frozen &&
+          this._is_v31 &&
+          this._b6_active &&
+          Math.abs(this._b6.lastTdError) > 0.015
+        ) {
           this._updateB6SpinalReflexWeights(this._b6.lastTdError, 0.030);
         }
         this._b6_active = isActive;
@@ -651,13 +665,15 @@ export class MVPFullOrganism {
             Math.max(this._policy_conf, this._b6.totalUpdates / 300.0)
           );
           this._v_now = Math.max(this._v_now, clamp(0.15 * this._b6.lastVEst, 0.0, 1.0));
-          if (neuropodCredit > 0.02) {
+          if (!this._plasticity_frozen && neuropodCredit > 0.02) {
             const vErr = clamp(neuropodCredit - this._predictValue(this._psi_val_now), -0.5, 1.5);
             for (let k = 0; k < this._d_val; k++) {
               this._w_val[k] += 0.08 * vErr * this._psi_val_now[k];
             }
           }
-          this._plasticity_burn_step += 0.008;
+          if (!this._plasticity_frozen) {
+            this._plasticity_burn_step += 0.008;
+          }
         }
       }
       if (this._b6_active && this._b6_target !== null) {
@@ -726,6 +742,7 @@ export class MVPFullOrganism {
     if (this._is_v20) meanGNorm /= this._n_slots;
     return {
       version: this.version,
+      plasticity_frozen: this._plasticity_frozen,
       tick: this._tick,
       time: this._time,
       b0a: {
@@ -952,6 +969,10 @@ export class MVPFullOrganism {
   }
 
   _runNremMaintenance() {
+    if (this._plasticity_frozen) {
+      if (this._b6 !== null) this._b6.onNremSleep();
+      return;
+    }
     if (this._b6 !== null) {
       this._b6.onNremSleep();
     }
@@ -1127,6 +1148,7 @@ export class MVPFullOrganism {
   _runRemRecombination() {
     this._ne = 0.0;
     this._ach = 0.85;
+    if (this._plasticity_frozen) return;
     const order = [];
     for (let j = 0; j < this._n_slots; j++) order.push(j);
     order.sort((a, b) => this._slot_utility[b] - this._slot_utility[a]);
@@ -1309,7 +1331,24 @@ export class MVPFullOrganism {
     for (let i = 0; i < this._m; i++) uNorm2 += this._u_prev[i] * this._u_prev[i];
     const recoilBlock = this._is_v11 && this._recoil_timer > 0.0;
     if (uNorm2 > 1e-4 && pain < 0.05 && !recoilBlock) {
-      if (this._is_v11 && this._mot_conf > 0.95) {
+      if (this._plasticity_frozen) {
+        let errM = 0.0;
+        for (let o = 0; o < this._p; o++) {
+          let pred = 0.0;
+          for (let i = 0; i < this._m; i++) pred += this._w_mot[i][o] * this._u_prev[i];
+          const e = proprio[o] - pred;
+          errM += e * e;
+        }
+        this._e_m = Math.sqrt(errM / this._p);
+        let errS = 0.0;
+        for (let o = 0; o < this._k; o++) {
+          let pred = 0.0;
+          for (let i = 0; i < this._m; i++) pred += this._w_sens[i][o] * this._u_prev[i];
+          const e = deltaS[o] - pred;
+          errS += e * e;
+        }
+        this._e_s = Math.sqrt(errS / this._k);
+      } else if (this._is_v11 && this._mot_conf > 0.95) {
         const savedW = this._w_mot.map((row) => row.slice());
         const savedP = this._p_mot.map((row) => row.slice());
         this._e_m = this._rlsUpdate(this._w_mot, this._p_mot, this._u_prev, proprio, 0.988);
@@ -1323,10 +1362,11 @@ export class MVPFullOrganism {
             }
           }
         }
+        this._e_s = this._rlsUpdate(this._w_sens, this._p_sens, this._u_prev, deltaS, 0.992);
       } else {
         this._e_m = this._rlsUpdate(this._w_mot, this._p_mot, this._u_prev, proprio, 0.988);
+        this._e_s = this._rlsUpdate(this._w_sens, this._p_sens, this._u_prev, deltaS, 0.992);
       }
-      this._e_s = this._rlsUpdate(this._w_sens, this._p_sens, this._u_prev, deltaS, 0.992);
     } else {
       this._e_m *= 0.95;
       this._e_s *= 0.95;
@@ -1519,16 +1559,22 @@ export class MVPFullOrganism {
   }
 
   _stepB6SpinalReflex60hz(dt, pain) {
-    const sigmaF = clamp(
-      0.020 + 0.055 * this._ne * (1.0 - 0.65 * this._policy_conf),
-      0.020,
-      0.075
-    );
-    this._last_ou_sigma = sigmaF;
-    const aOu = Math.exp(-dt / 0.10);
-    const sOu = sigmaF * Math.sqrt(Math.max(0.0, 1.0 - aOu * aOu));
-    for (let p = 0; p < this._p; p++) {
-      this._ou_xi[p] = aOu * this._ou_xi[p] + sOu * this._rng.gaussian();
+    let sigmaF = 0.0;
+    if (this._plasticity_frozen) {
+      this._last_ou_sigma = 0.0;
+      for (let p = 0; p < this._p; p++) this._ou_xi[p] = 0.0;
+    } else {
+      sigmaF = clamp(
+        0.020 + 0.055 * this._ne * (1.0 - 0.65 * this._policy_conf),
+        0.020,
+        0.075
+      );
+      this._last_ou_sigma = sigmaF;
+      const aOu = Math.exp(-dt / 0.10);
+      const sOu = sigmaF * Math.sqrt(Math.max(0.0, 1.0 - aOu * aOu));
+      for (let p = 0; p < this._p; p++) {
+        this._ou_xi[p] = aOu * this._ou_xi[p] + sOu * this._rng.gaussian();
+      }
     }
 
     const psi = this._psi_ref_now;
@@ -1554,7 +1600,7 @@ export class MVPFullOrganism {
     }
     this._wtm_target = gCmd;
 
-    if (this._recoil_timer <= 0.0) {
+    if (!this._plasticity_frozen && this._recoil_timer <= 0.0) {
       const lamF = Math.exp(-dt / 0.14);
       const invSig = 1.0 / Math.max(0.03, sigmaF);
       for (let p = 0; p < this._p; p++) {
@@ -1567,7 +1613,7 @@ export class MVPFullOrganism {
     }
 
     // Golgi tendon organ Ib 60 Hz autogenic pain-limiting reflex
-    if (pain > 0.01) {
+    if (!this._plasticity_frozen && pain > 0.01) {
       this._updateB6SpinalReflexWeights(-0.22 * pain, 0.045);
     }
   }
@@ -2756,8 +2802,9 @@ export class MVPFullOrganism {
     }
 
     const uGoal = solveLinear(aMat, rhs);
-    const cpgAmp =
-      (1.0 - 0.96 * this._mot_conf) * 0.85 + (0.20 - 0.17 * this._policy_conf) * this._ne;
+    const cpgAmp = this._plasticity_frozen
+      ? 0.0
+      : (1.0 - 0.96 * this._mot_conf) * 0.85 + (0.20 - 0.17 * this._policy_conf) * this._ne;
     const uOut = new Array(this._m).fill(0.0);
     for (let i = 0; i < this._m; i++) {
       const raw = this._mot_conf * uGoal[i] + cpgAmp * uCpg[i];
@@ -2765,4 +2812,232 @@ export class MVPFullOrganism {
     }
     return uOut;
   }
+
+  exportCheckpoint(maxReplay = 512, precision = 'f64', includeOpt = true) {
+    return {
+      format: 'mvp_full_ckpt_v1',
+      version: this.version,
+      port_config: {
+        num_actuators: this._m,
+        num_sensors: this._k,
+        num_proprio: this._p,
+        dt: this.config.dt,
+        seed: this.config.seed,
+      },
+      rng_state: this._rng._state >>> 0,
+      tick: this._tick,
+      time: this._time,
+      b0a: {
+        e_fast: this._e_fast,
+        e_slow: this._e_slow,
+        h_star: this._h_star,
+        m_stress: this._m_stress,
+        m_scarcity: this._m_scarcity,
+        ultradian_phase: this._ultradian_phase,
+        power_ceiling: this._power_ceiling,
+        total_absorbed: this._total_absorbed,
+        neuropod_events: this._neuropod_events,
+      },
+      b0b: {
+        damage_ema: this._damage_ema,
+        strain_ema: this._strain_ema,
+        strain_base: this._strain_base,
+        sickness: this._sickness,
+        sickness_safe_mode: this._sickness_safe_mode,
+        process_s: this._process_s,
+        process_c: this._process_c,
+        internal_circadian: this._internal_circadian,
+        sleep_state: this._sleep_state,
+        sleep_timer: this._sleep_timer,
+        wake_arousal_timer: this._wake_arousal_timer,
+        sleep_cycles: this._sleep_cycles,
+        shy_events: this._shy_events,
+        pruned_slots_total: this._pruned_slots_total,
+      },
+      b1: {
+        s_fast: this._s_fast.slice(),
+        s_prev: this._s_prev.slice(),
+        s_base: this._s_base.slice(),
+        ds: this._ds.slice(),
+        s_initialized: this._s_initialized,
+        s_mem_med: this._s_mem_med.slice(),
+        s_mem_slow: this._s_mem_slow.slice(),
+        s_delta_mem: this._s_delta_mem.slice(),
+        cpg_phase: this._cpg_phase.slice(),
+        u_prev: this._u_prev.slice(),
+        u_ema: this._u_ema.slice(),
+        w_mot: this._w_mot.map((row) => row.slice()),
+        p_mot: this._p_mot.map((row) => row.slice()),
+        e_m: this._e_m,
+        mot_conf: this._mot_conf,
+        w_sens: this._w_sens.map((row) => row.slice()),
+        p_sens: this._p_sens.map((row) => row.slice()),
+        e_s: this._e_s,
+      },
+      b2_b3: {
+        drive_prev: this._drive_prev,
+        drive_now: this._drive_now,
+        pain_ema: this._pain_ema,
+        v_prev: this._v_prev,
+        v_now: this._v_now,
+        da: this._da,
+        ne: this._ne,
+        ach: this._ach,
+        serotonin: this._serotonin,
+        surprise_ema: this._surprise_ema,
+        curve_s_gain: this._curve_s_gain,
+        curve_w_dip: this._curve_w_dip,
+      },
+      b4: {
+        w_val: this._w_val.slice(),
+        slot_targets: this._slot_targets.map((row) => row.slice()),
+        slot_init_targets: this._slot_init_targets.map((row) => row.slice()),
+        wtm_target: this._wtm_target.slice(),
+        b_blend: this._b_blend.slice(),
+        w_d1: this._w_d1.map((row) => row.slice()),
+        w_d2: this._w_d2.map((row) => row.slice()),
+        slot_utility: this._slot_utility.slice(),
+        slot_uses: this._slot_uses.slice(),
+        slot_recent_use: this._slot_recent_use.slice(),
+        g_ref: this._g_ref.map((mat) => mat.map((row) => row.slice())),
+        b6_g_eff: this._b6_g_eff.map((row) => row.slice()),
+        b6_ref_weights: this._b6_ref_weights.map(([idx, w]) => [idx, w]),
+        b6_active: this._b6_active,
+        b6_accum: this._b6_accum,
+        b6_target: this._b6_target !== null ? this._b6_target.slice() : null,
+        active_slot: this._active_slot,
+        policy_conf: this._policy_conf,
+        slot_switches: this._slot_switches,
+      },
+      b6:
+        this._b6 !== null
+          ? this._b6.exportState(maxReplay, precision, includeOpt)
+          : null,
+    };
+  }
+
+  loadCheckpoint(ckpt, resetEpisodeClock = false) {
+    if (!ckpt || ckpt.format !== 'mvp_full_ckpt_v1') {
+      throw new Error(`Unsupported checkpoint format: ${ckpt && ckpt.format}`);
+    }
+    const pc = ckpt.port_config;
+    if (
+      Number(pc.num_actuators) !== this._m ||
+      Number(pc.num_sensors) !== this._k ||
+      Number(pc.num_proprio) !== this._p
+    ) {
+      throw new Error('Checkpoint port_config dimensions do not match organism PortConfig');
+    }
+
+    this._rng._state = Number(ckpt.rng_state) >>> 0;
+    if (!resetEpisodeClock) {
+      this._tick = Number(ckpt.tick);
+      this._time = Number(ckpt.time);
+    } else {
+      this._tick = 0;
+      this._time = 0.0;
+    }
+
+    const b0a = ckpt.b0a;
+    this._e_fast = Number(b0a.e_fast);
+    this._e_slow = Number(b0a.e_slow);
+    this._h_star = Number(b0a.h_star);
+    this._m_stress = Number(b0a.m_stress);
+    this._m_scarcity = Number(b0a.m_scarcity);
+    this._ultradian_phase = Number(b0a.ultradian_phase);
+    this._power_ceiling = Number(b0a.power_ceiling);
+    this._total_absorbed = Number(b0a.total_absorbed);
+    this._neuropod_events = Number(b0a.neuropod_events);
+
+    const b0b = ckpt.b0b;
+    this._damage_ema = Number(b0b.damage_ema);
+    this._strain_ema = Number(b0b.strain_ema);
+    this._strain_base = Number(b0b.strain_base);
+    this._sickness = Number(b0b.sickness);
+    this._sickness_safe_mode = Boolean(b0b.sickness_safe_mode);
+    this._process_s = Number(b0b.process_s);
+    this._process_c = Number(b0b.process_c);
+    this._internal_circadian = Number(b0b.internal_circadian);
+    this._sleep_state = resetEpisodeClock ? 'WAKE' : String(b0b.sleep_state);
+    this._sleep_timer = resetEpisodeClock ? 0.0 : Number(b0b.sleep_timer);
+    this._wake_arousal_timer = Number(b0b.wake_arousal_timer);
+    this._sleep_cycles = Number(b0b.sleep_cycles);
+    this._shy_events = Number(b0b.shy_events);
+    this._pruned_slots_total = Number(b0b.pruned_slots_total);
+
+    const b1 = ckpt.b1;
+    this._s_fast = b1.s_fast.map(Number);
+    this._s_prev = b1.s_prev.map(Number);
+    this._s_base = b1.s_base.map(Number);
+    this._ds = b1.ds.map(Number);
+    this._s_initialized = resetEpisodeClock ? false : Boolean(b1.s_initialized);
+    this._s_mem_med = b1.s_mem_med.map(Number);
+    this._s_mem_slow = b1.s_mem_slow.map(Number);
+    this._s_delta_mem = b1.s_delta_mem.map(Number);
+    this._cpg_phase = b1.cpg_phase.map(Number);
+    this._u_prev = resetEpisodeClock ? new Array(this._m).fill(0.0) : b1.u_prev.map(Number);
+    this._u_ema = resetEpisodeClock ? new Array(this._m).fill(0.0) : b1.u_ema.map(Number);
+    this._w_mot = b1.w_mot.map((row) => row.map(Number));
+    this._p_mot = b1.p_mot.map((row) => row.map(Number));
+    this._e_m = Number(b1.e_m);
+    this._mot_conf = Number(b1.mot_conf);
+    this._w_sens = b1.w_sens.map((row) => row.map(Number));
+    this._p_sens = b1.p_sens.map((row) => row.map(Number));
+    this._e_s = Number(b1.e_s);
+
+    const b23 = ckpt.b2_b3;
+    this._drive_prev = Number(b23.drive_prev);
+    this._drive_now = Number(b23.drive_now);
+    this._pain_ema = resetEpisodeClock ? 0.0 : Number(b23.pain_ema);
+    this._recoil_timer = 0.0;
+    this._v_prev = Number(b23.v_prev);
+    this._v_now = Number(b23.v_now);
+    this._da = Number(b23.da);
+    this._ne = Number(b23.ne);
+    this._ach = Number(b23.ach);
+    this._serotonin = Number(b23.serotonin);
+    this._surprise_ema = Number(b23.surprise_ema);
+    this._curve_s_gain = Number(b23.curve_s_gain);
+    this._curve_w_dip = Number(b23.curve_w_dip);
+
+    const b4 = ckpt.b4;
+    this._w_val = b4.w_val.map(Number);
+    this._slot_targets = b4.slot_targets.map((row) => row.map(Number));
+    this._slot_init_targets = b4.slot_init_targets.map((row) => row.map(Number));
+    this._wtm_target = b4.wtm_target.map(Number);
+    this._b_blend = b4.b_blend.map(Number);
+    this._w_d1 = b4.w_d1.map((row) => row.map(Number));
+    this._w_d2 = b4.w_d2.map((row) => row.map(Number));
+    this._slot_utility = b4.slot_utility.map(Number);
+    this._slot_uses = b4.slot_uses.map(Number);
+    this._slot_recent_use = b4.slot_recent_use.map(Number);
+    if (b4.g_ref && b4.g_ref.length) {
+      this._g_ref = b4.g_ref.map((mat) => mat.map((row) => row.map(Number)));
+    }
+    if (b4.b6_g_eff && b4.b6_g_eff.length) {
+      this._b6_g_eff = b4.b6_g_eff.map((row) => row.map(Number));
+    }
+    this._b6_ref_weights = (b4.b6_ref_weights || [[0, 1.0]]).map(([idx, w]) => [
+      Number(idx),
+      Number(w),
+    ]);
+    this._b6_active = Boolean(b4.b6_active);
+    this._b6_accum = resetEpisodeClock ? 0.0 : Number(b4.b6_accum);
+    this._b6_target = b4.b6_target !== null && b4.b6_target !== undefined ? b4.b6_target.map(Number) : null;
+    this._b6_prev_target = this._b6_target !== null ? this._b6_target.slice() : null;
+    this._active_slot = Number(b4.active_slot);
+    this._policy_conf = Number(b4.policy_conf);
+    this._slot_switches = Number(b4.slot_switches);
+
+    if (this._b6 !== null && ckpt.b6) {
+      this._b6.loadState(ckpt.b6);
+      this._b6.plasticityFrozen = this._plasticity_frozen;
+      if (resetEpisodeClock) {
+        this._e_fast = Math.max(0.72, this._e_fast);
+        this._e_slow = Math.max(0.78, this._e_slow);
+        this._process_s = 0.05;
+      }
+    }
+  }
 }
+

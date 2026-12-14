@@ -17,6 +17,59 @@ function clampScalar(x, lo, hi) {
   return x;
 }
 
+function bytesToBase64(bytes) {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
+  }
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function base64ToBytes(b64) {
+  if (typeof Buffer !== 'undefined') {
+    const buf = Buffer.from(b64, 'base64');
+    return new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  }
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function packTypedArray(arr, shape, precision = 'f64', isBool = false) {
+  if (isBool || arr instanceof Uint8Array) {
+    const u8 = arr instanceof Uint8Array ? arr : Uint8Array.from(arr);
+    return { dt: 'u8', sh: shape.slice(), b64: bytesToBase64(u8) };
+  }
+  if (precision === 'f32') {
+    const f32 = new Float32Array(arr);
+    const bytes = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength);
+    return { dt: 'f32', sh: shape.slice(), b64: bytesToBase64(bytes) };
+  }
+  const f64 = arr instanceof Float64Array ? arr : Float64Array.from(arr);
+  const bytes = new Uint8Array(f64.buffer, f64.byteOffset, f64.byteLength);
+  return { dt: 'f64', sh: shape.slice(), b64: bytesToBase64(bytes) };
+}
+
+function unpackTypedArray(payload, asUint8 = false) {
+  const bytes = base64ToBytes(payload.b64);
+  const dt = payload.dt;
+  if (asUint8 || dt === 'u8') {
+    return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  }
+  if (dt === 'f32') {
+    const f32 = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4);
+    const out = new Float64Array(f32.length);
+    for (let i = 0; i < f32.length; i++) out[i] = f32[i];
+    return out;
+  }
+  return new Float64Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 8);
+}
+
 export class Block6RNG {
   constructor(seed) {
     this._m = new Mulberry32(seed >>> 0);
@@ -224,6 +277,39 @@ class AdamLinear {
     const w = this.w;
     for (let i = 0; i < w.length; i++) w[i] *= factor;
   }
+
+  exportState(precision = 'f64', includeOpt = true) {
+    const out = {
+      w: packTypedArray(this.w, [this.inDim, this.outDim], precision),
+      b: packTypedArray(this.b, [this.outDim], precision),
+      step_count: this.stepCount,
+    };
+    if (includeOpt) {
+      out.mw = packTypedArray(this.mw, [this.inDim, this.outDim], precision);
+      out.vw = packTypedArray(this.vw, [this.inDim, this.outDim], precision);
+      out.mb = packTypedArray(this.mb, [this.outDim], precision);
+      out.vb = packTypedArray(this.vb, [this.outDim], precision);
+    }
+    return out;
+  }
+
+  loadState(st) {
+    this.w.set(unpackTypedArray(st.w));
+    this.b.set(unpackTypedArray(st.b));
+    this.stepCount = Number(st.step_count || 0);
+    if (st.mw) {
+      this.mw.set(unpackTypedArray(st.mw));
+      this.vw.set(unpackTypedArray(st.vw));
+      this.mb.set(unpackTypedArray(st.mb));
+      this.vb.set(unpackTypedArray(st.vb));
+    } else {
+      this.mw.fill(0.0);
+      this.vw.fill(0.0);
+      this.mb.fill(0.0);
+      this.vb.fill(0.0);
+      this.stepCount = 0;
+    }
+  }
 }
 
 export class MLP {
@@ -346,6 +432,24 @@ export class MLP {
     }
     return recycled;
   }
+
+  exportState(precision = 'f64', includeOpt = true) {
+    return {
+      l1: this.l1.exportState(precision, includeOpt),
+      l2: this.l2.exportState(precision, includeOpt),
+      l3: this.l3.exportState(precision, includeOpt),
+      h1_ema: packTypedArray(this.h1Ema, [this.h1Ema.length], precision),
+      h2_ema: packTypedArray(this.h2Ema, [this.h2Ema.length], precision),
+    };
+  }
+
+  loadState(st) {
+    this.l1.loadState(st.l1);
+    this.l2.loadState(st.l2);
+    this.l3.loadState(st.l3);
+    this.h1Ema.set(unpackTypedArray(st.h1_ema));
+    this.h2Ema.set(unpackTypedArray(st.h2_ema));
+  }
 }
 
 class ResidualValueNet {
@@ -384,6 +488,18 @@ class ResidualValueNet {
   sleepHygiene(rng, shrinkFactor = 0.9985) {
     this.lin.shrink(shrinkFactor);
     return this.mlp.sleepHygiene(rng, shrinkFactor);
+  }
+
+  exportState(precision = 'f64', includeOpt = true) {
+    return {
+      lin: this.lin.exportState(precision, includeOpt),
+      mlp: this.mlp.exportState(precision, includeOpt),
+    };
+  }
+
+  loadState(st) {
+    this.lin.loadState(st.lin);
+    this.mlp.loadState(st.mlp);
   }
 }
 
@@ -557,6 +673,7 @@ export class Block6Cortex {
     this.lastGcslLoss = 0.0;
     this.totalUpdates = 0;
     this.recycledUnitsTotal = 0;
+    this.plasticityFrozen = false;
   }
 
   get alpha() {
@@ -566,7 +683,9 @@ export class Block6Cortex {
   isReady() {
     return (
       this.totalUpdates >= 40 &&
-      ((this.bufSize >= 220 && this.posIndices.length >= 5) || this.bufSize >= 450)
+      ((this.bufSize >= 220 && this.posIndices.length >= 5) ||
+        this.bufSize >= 450 ||
+        this.totalMacroSteps >= 450)
     );
   }
 
@@ -1725,7 +1844,9 @@ export class Block6Cortex {
       this.recentFrontiers.length > 0
         ? this.recentFrontiers[this.recentFrontiers.length - 1][1]
         : -1;
-    this._updateFrontierArchive(sNow, deltaSMax, nowTime, credit);
+    if (!this.plasticityFrozen) {
+      this._updateFrontierArchive(sNow, deltaSMax, nowTime, credit);
+    }
 
     this.lastTdError = 0.0;
     if (
@@ -1762,9 +1883,11 @@ export class Block6Cortex {
       const tdFast = rExt + this.GAMMA * vNowT - vPrevT;
       if (this.anticipationV32 && this.vSlowTgt !== null) {
         const rCalExt = 2.5 * credit;
-        const alphaR =
-          this.totalMacroSteps < 200 ? 1.0 / (this.totalMacroSteps + 1) : 0.0005;
-        this.rBar = Math.max(0.0, this.rBar + alphaR * (rCalExt - this.rBar));
+        if (!this.plasticityFrozen) {
+          const alphaR =
+            this.totalMacroSteps < 200 ? 1.0 / (this.totalMacroSteps + 1) : 0.0005;
+          this.rBar = Math.max(0.0, this.rBar + alphaR * (rCalExt - this.rBar));
+        }
         const vsPrevT = this.vSlowTgt.forward(this._prevX, 1, false)[0];
         const vsNowT = this.vSlowTgt.forward(xNow, 1, false)[0];
         const tdSlow = rCalExt - this.rBar + this.GAMMA_SLOW * vsNowT - vsPrevT;
@@ -1780,62 +1903,64 @@ export class Block6Cortex {
         this.lastTdError = clampScalar(tdFast, -0.6, 1.4);
       }
 
-      const idx = this.bufPtr;
-      this.bufX.set(this._prevX, idx * this.dX);
-      this.bufS.set(this._prevS, idx * this.k);
-      this.bufP.set(this._prevP, idx * this.p);
-      this.bufXn.set(xNow, idx * this.dX);
-      this.bufSn.set(sNow, idx * this.k);
-      this.bufPn.set(pNow, idx * this.p);
-      this.bufA.set(this._prevA, idx * this.p);
-      this.bufR[idx] = rExt;
-      this.bufDelayed[idx] = 0.0;
-      this.bufCredit[idx] = credit;
-      this.bufDone[idx] = 0;
-      this.bufTime[idx] = nowTime;
+      if (!this.plasticityFrozen) {
+        const idx = this.bufPtr;
+        this.bufX.set(this._prevX, idx * this.dX);
+        this.bufS.set(this._prevS, idx * this.k);
+        this.bufP.set(this._prevP, idx * this.p);
+        this.bufXn.set(xNow, idx * this.dX);
+        this.bufSn.set(sNow, idx * this.k);
+        this.bufPn.set(pNow, idx * this.p);
+        this.bufA.set(this._prevA, idx * this.p);
+        this.bufR[idx] = rExt;
+        this.bufDelayed[idx] = 0.0;
+        this.bufCredit[idx] = credit;
+        this.bufDone[idx] = 0;
+        this.bufTime[idx] = nowTime;
 
-      const salientWin = rExt > (this.smoothAlliesthesia ? 0.14 : 0.16);
-      if (salientWin) {
-        if (!this.posIndices.includes(idx)) this.posIndices.push(idx);
-        if (this.posIndices.length > 1000) this.posIndices.shift();
-      } else {
-        const posAt = this.posIndices.indexOf(idx);
-        if (posAt >= 0) this.posIndices.splice(posAt, 1);
-      }
-
-      const linkedIdx = this._recordAndLinkMacroEvents(
-        nowTime,
-        idx,
-        this._prevS,
-        sNow,
-        credit,
-        prevFrontier
-      );
-
-      this.bufPtr = (this.bufPtr + 1) % this.cap;
-      this.bufSize = Math.min(this.cap, this.bufSize + 1);
-      this.totalMacroSteps += 1;
-
-      const sated = eFast >= 0.90 && eSlow >= 0.90;
-      const stalled =
-        (this._dwellTime >= 4.5 && this._noCreditTime >= 8.0) ||
-        this._noCreditTime >= 16.0;
-      const curScale =
-        sated || stalled ? (this.smoothAlliesthesia ? 0.04 : 0.08) : 0.008;
-      const hTgt = stalled || sated ? -0.25 * this.p : this.baseTargetEntropy;
-
-      let maturedHit = false;
-      if (this.anticipationV32 && this.bufSize >= 140) {
-        const mIdx = (((idx - 108) % this.cap) + this.cap) % this.cap;
-        if (this.bufCredit[mIdx] > 0.02) {
-          this._onMaturedSlowSwr(mIdx, curScale);
-          maturedHit = true;
+        const salientWin = rExt > (this.smoothAlliesthesia ? 0.14 : 0.16);
+        if (salientWin) {
+          if (!this.posIndices.includes(idx)) this.posIndices.push(idx);
+          if (this.posIndices.length > 1000) this.posIndices.shift();
+        } else {
+          const posAt = this.posIndices.indexOf(idx);
+          if (posAt >= 0) this.posIndices.splice(posAt, 1);
         }
-      }
-      if (salientWin) this._onCaloricSwr(idx, curScale);
-      if (linkedIdx !== null) this._onCaloricSwr(linkedIdx, curScale);
-      if (!salientWin && !maturedHit && linkedIdx === null && this.totalMacroSteps % 2 === 0) {
-        this._trainStep(48, curScale, hTgt, this.totalMacroSteps % 4 === 0);
+
+        const linkedIdx = this._recordAndLinkMacroEvents(
+          nowTime,
+          idx,
+          this._prevS,
+          sNow,
+          credit,
+          prevFrontier
+        );
+
+        this.bufPtr = (this.bufPtr + 1) % this.cap;
+        this.bufSize = Math.min(this.cap, this.bufSize + 1);
+        this.totalMacroSteps += 1;
+
+        const sated = eFast >= 0.90 && eSlow >= 0.90;
+        const stalled =
+          (this._dwellTime >= 4.5 && this._noCreditTime >= 8.0) ||
+          this._noCreditTime >= 16.0;
+        const curScale =
+          sated || stalled ? (this.smoothAlliesthesia ? 0.04 : 0.08) : 0.008;
+        const hTgt = stalled || sated ? -0.25 * this.p : this.baseTargetEntropy;
+
+        let maturedHit = false;
+        if (this.anticipationV32 && this.bufSize >= 140) {
+          const mIdx = (((idx - 108) % this.cap) + this.cap) % this.cap;
+          if (this.bufCredit[mIdx] > 0.02) {
+            this._onMaturedSlowSwr(mIdx, curScale);
+            maturedHit = true;
+          }
+        }
+        if (salientWin) this._onCaloricSwr(idx, curScale);
+        if (linkedIdx !== null) this._onCaloricSwr(linkedIdx, curScale);
+        if (!salientWin && !maturedHit && linkedIdx === null && this.totalMacroSteps % 2 === 0) {
+          this._trainStep(48, curScale, hTgt, this.totalMacroSteps % 4 === 0);
+        }
       }
     }
 
@@ -2113,7 +2238,7 @@ export class Block6Cortex {
           }
           if (qP > maxQPlan) maxQPlan = qP;
           if (qP < minQPlan) minQPlan = qP;
-          const sc = qP + betaE * uE;
+          const sc = this.plasticityFrozen ? qP : qP + betaE * uE;
           if (sc > bestSc) {
             bestSc = sc;
             bestI = i;
@@ -2125,7 +2250,7 @@ export class Block6Cortex {
         const qSpread = maxQPlan - minQPlan;
         const bestOff = bestI * p;
 
-        if (qSpread < 0.04 && this._noCreditTime > 2.2 && !anticipating) {
+        if (!this.plasticityFrozen && qSpread < 0.04 && this._noCreditTime > 2.2 && !anticipating) {
           for (let j = 0; j < p; j++) {
             aChosen[j] = clampScalar(
               0.25 * aCands[bestOff + j] + 0.75 * this._ouSweep[j],
@@ -2134,7 +2259,9 @@ export class Block6Cortex {
             );
           }
         } else {
-          const noiseScale = anticipating
+          const noiseScale = this.plasticityFrozen
+            ? 0.0
+            : anticipating
             ? 0.025
             : this.posIndices.length > 20 && this._noCreditTime < 6.0
             ? 0.07
@@ -2181,7 +2308,7 @@ export class Block6Cortex {
 
   onNremSleep() {
     this.onSleepBoundary();
-    if (this.bufSize < 128) return;
+    if (this.plasticityFrozen || this.bufSize < 128) return;
     for (let i = 0; i < 24; i++) {
       this._trainStep(48, 0.015, null, i % 2 === 0);
     }
@@ -2202,6 +2329,187 @@ export class Block6Cortex {
       rec += net.sleepHygiene(this.rng, 0.9985);
     }
     this.recycledUnitsTotal += rec;
+  }
+
+  exportState(maxReplay = 512, precision = 'f64', includeOpt = true) {
+    const fc = this.frontierCount;
+    const nKeep = Math.min(this.bufSize, Math.max(0, maxReplay | 0));
+    let replayPack = null;
+    if (nKeep > 0) {
+      const order = new Int32Array(nKeep);
+      if (this.bufSize < this.cap) {
+        const startI = this.bufSize - nKeep;
+        for (let i = 0; i < nKeep; i++) order[i] = startI + i;
+      } else {
+        for (let i = 0; i < nKeep; i++) {
+          order[i] = (((this.bufPtr - nKeep + i) % this.cap) + this.cap) % this.cap;
+        }
+      }
+      const oldToNew = new Map();
+      for (let i = 0; i < nKeep; i++) oldToNew.set(order[i], i);
+      const posMapped = [];
+      for (const oldP of this.posIndices) {
+        if (oldToNew.has(oldP)) posMapped.push(oldToNew.get(oldP));
+      }
+      const gather = (buf, stride) => {
+        const out = new Float64Array(nKeep * stride);
+        for (let i = 0; i < nKeep; i++) {
+          const src = order[i] * stride;
+          out.set(buf.subarray(src, src + stride), i * stride);
+        }
+        return out;
+      };
+      const gather1 = (buf, isU8 = false) => {
+        const out = isU8 ? new Uint8Array(nKeep) : new Float64Array(nKeep);
+        for (let i = 0; i < nKeep; i++) out[i] = buf[order[i]];
+        return out;
+      };
+      replayPack = {
+        n: nKeep,
+        x: packTypedArray(gather(this.bufX, this.dX), [nKeep, this.dX], precision),
+        s: packTypedArray(gather(this.bufS, this.k), [nKeep, this.k], precision),
+        p: packTypedArray(gather(this.bufP, this.p), [nKeep, this.p], precision),
+        xn: packTypedArray(gather(this.bufXn, this.dX), [nKeep, this.dX], precision),
+        sn: packTypedArray(gather(this.bufSn, this.k), [nKeep, this.k], precision),
+        pn: packTypedArray(gather(this.bufPn, this.p), [nKeep, this.p], precision),
+        a: packTypedArray(gather(this.bufA, this.p), [nKeep, this.p], precision),
+        r: packTypedArray(gather1(this.bufR), [nKeep], precision),
+        delayed: packTypedArray(gather1(this.bufDelayed), [nKeep], precision),
+        credit: packTypedArray(gather1(this.bufCredit), [nKeep], precision),
+        done: packTypedArray(gather1(this.bufDone, true), [nKeep], precision, true),
+        time: packTypedArray(gather1(this.bufTime), [nKeep], precision),
+        pos_indices: posMapped,
+      };
+    }
+
+    const out = {
+      rng_state: this.rng._m._state >>> 0,
+      log_alpha: this.logAlpha,
+      m_alpha: this.mAlpha,
+      v_alpha: this.vAlpha,
+      alpha_step: this.alphaStep,
+      total_macro_steps: this.totalMacroSteps,
+      total_updates: this.totalUpdates,
+      recycled_units_total: this.recycledUnitsTotal,
+      mean_meal_credit: this.meanMealCredit,
+      meal_count: this.mealCount,
+      last_meal_time: this.lastMealTime,
+      delayed_credit_links: this.delayedCreditLinks,
+      last_wm_loss: this.lastWmLoss,
+      r_bar: this.rBar,
+      frontier_count: fc,
+      frontier_goals_reached: this.frontierGoalsReached,
+      frontier_g: packTypedArray(this.frontierG.subarray(0, fc * this.k), [fc, this.k], precision),
+      frontier_visits: packTypedArray(this.frontierVisits.subarray(0, fc), [fc], precision),
+      frontier_rare: packTypedArray(this.frontierRare.subarray(0, fc), [fc], precision),
+      frontier_yield: packTypedArray(this.frontierYield.subarray(0, fc), [fc], precision),
+      actor: this.actor.exportState(precision, includeOpt),
+      v_net: this.vNet.exportState(precision, includeOpt),
+      v_tgt: this.vTgt.exportState(precision, includeOpt),
+      q1: this.q1.exportState(precision, includeOpt),
+      q2: this.q2.exportState(precision, includeOpt),
+      dyn_1: this.dyn1.exportState(precision, includeOpt),
+      dyn_2: this.dyn2.exportState(precision, includeOpt),
+      gcsl: this.gcsl.exportState(precision, includeOpt),
+      replay: replayPack,
+    };
+    if (this.anticipationV32 && this.vSlow !== null && this.vSlowTgt !== null && this.qSlow !== null) {
+      out.v_slow = this.vSlow.exportState(precision, includeOpt);
+      out.v_slow_tgt = this.vSlowTgt.exportState(precision, includeOpt);
+      out.q_slow = this.qSlow.exportState(precision, includeOpt);
+    }
+    return out;
+  }
+
+  loadState(st) {
+    this.rng._m._state = Number(st.rng_state) >>> 0;
+    this.logAlpha = Number(st.log_alpha);
+    this.mAlpha = Number(st.m_alpha);
+    this.vAlpha = Number(st.v_alpha);
+    this.alphaStep = Number(st.alpha_step);
+    this.totalMacroSteps = Number(st.total_macro_steps);
+    this.totalUpdates = Number(st.total_updates);
+    this.recycledUnitsTotal = Number(st.recycled_units_total || 0);
+    this.meanMealCredit = Number(st.mean_meal_credit || 0.0);
+    this.mealCount = Number(st.meal_count || 0);
+    this.lastMealTime = Number(st.last_meal_time !== undefined ? st.last_meal_time : -999.0);
+    this.delayedCreditLinks = Number(st.delayed_credit_links || 0);
+    this.lastWmLoss = Number(st.last_wm_loss !== undefined ? st.last_wm_loss : 0.08);
+    this.rBar = Number(st.r_bar || 0.0);
+
+    this.actor.loadState(st.actor);
+    this.vNet.loadState(st.v_net);
+    this.vTgt.loadState(st.v_tgt);
+    this.q1.loadState(st.q1);
+    this.q2.loadState(st.q2);
+    this.dyn1.loadState(st.dyn_1);
+    this.dyn2.loadState(st.dyn_2);
+    this.gcsl.loadState(st.gcsl);
+    if (
+      this.anticipationV32 &&
+      st.v_slow &&
+      this.vSlow !== null &&
+      this.vSlowTgt !== null &&
+      this.qSlow !== null
+    ) {
+      this.vSlow.loadState(st.v_slow);
+      this.vSlowTgt.loadState(st.v_slow_tgt);
+      this.qSlow.loadState(st.q_slow);
+    }
+
+    const fc = Number(st.frontier_count || 0);
+    this.frontierCount = fc;
+    this.frontierGoalsReached = Number(st.frontier_goals_reached || 0);
+    if (fc > 0) {
+      this.frontierG.set(unpackTypedArray(st.frontier_g).subarray(0, fc * this.k), 0);
+      this.frontierVisits.set(unpackTypedArray(st.frontier_visits).subarray(0, fc), 0);
+      this.frontierRare.set(unpackTypedArray(st.frontier_rare).subarray(0, fc), 0);
+      this.frontierYield.set(unpackTypedArray(st.frontier_yield).subarray(0, fc), 0);
+    }
+
+    const rp = st.replay;
+    this.bufPtr = 0;
+    this.bufSize = 0;
+    this.posIndices = [];
+    if (rp && Number(rp.n || 0) > 0) {
+      const n = Math.min(this.cap, Number(rp.n));
+      this.bufX.set(unpackTypedArray(rp.x).subarray(0, n * this.dX), 0);
+      this.bufS.set(unpackTypedArray(rp.s).subarray(0, n * this.k), 0);
+      this.bufP.set(unpackTypedArray(rp.p).subarray(0, n * this.p), 0);
+      this.bufXn.set(unpackTypedArray(rp.xn).subarray(0, n * this.dX), 0);
+      this.bufSn.set(unpackTypedArray(rp.sn).subarray(0, n * this.k), 0);
+      this.bufPn.set(unpackTypedArray(rp.pn).subarray(0, n * this.p), 0);
+      this.bufA.set(unpackTypedArray(rp.a).subarray(0, n * this.p), 0);
+      this.bufR.set(unpackTypedArray(rp.r).subarray(0, n), 0);
+      this.bufDelayed.set(unpackTypedArray(rp.delayed).subarray(0, n), 0);
+      this.bufCredit.set(unpackTypedArray(rp.credit).subarray(0, n), 0);
+      this.bufDone.set(unpackTypedArray(rp.done, true).subarray(0, n), 0);
+      this.bufTime.set(unpackTypedArray(rp.time).subarray(0, n), 0);
+      this.bufSize = n;
+      this.bufPtr = n % this.cap;
+      this.posIndices = (rp.pos_indices || [])
+        .map((v) => Number(v))
+        .filter((v) => v >= 0 && v < n);
+    }
+
+    this._hasPrev = false;
+    this._prevX = null;
+    this._prevS = null;
+    this._prevP = null;
+    this._prevA = null;
+    this._ouNoise.fill(0.0);
+    this._ouSweep.fill(0.0);
+    this._sweepTimer = 0.0;
+    this._dwellAnchorS = null;
+    this._dwellTime = 0.0;
+    this._stateAnchorS = null;
+    this._stateDwellSec = 0.0;
+    this._noCreditTime = 0.0;
+    this._macroElapsed = 0.0;
+    this._macroCreditAcc = 0.0;
+    this._macroStoredAcc = 0.0;
+    this._macroDriveDropAcc = 0.0;
+    this._macroPainAcc = 0.0;
   }
 
   paramCount() {
@@ -2233,6 +2541,7 @@ export class Block6Cortex {
   inspect() {
     const out = {
       active: this.isReady(),
+      plasticity_frozen: this.plasticityFrozen,
       param_count: this.paramCount(),
       smooth_alliesthesia: this.smoothAlliesthesia,
       buf_size: this.bufSize,
@@ -2265,3 +2574,4 @@ export class Block6Cortex {
     return out;
   }
 }
+

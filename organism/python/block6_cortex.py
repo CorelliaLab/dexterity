@@ -37,10 +37,41 @@ Core algorithms (Design Note 03, Path 1 — lightweight NumPy prototype):
 
 from __future__ import annotations
 
+import base64
 import math
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
+
+
+def _pack_arr(arr: np.ndarray, precision: str = "f64") -> Dict[str, Any]:
+    """Serialize an ndarray into a compact little-endian base64 payload."""
+    if arr.dtype == np.bool_:
+        raw = np.ascontiguousarray(arr, dtype=np.uint8).tobytes()
+        dt = "u8"
+    elif precision == "f32":
+        raw = np.ascontiguousarray(arr, dtype="<f4").tobytes()
+        dt = "f32"
+    else:
+        raw = np.ascontiguousarray(arr, dtype="<f8").tobytes()
+        dt = "f64"
+    return {
+        "dt": dt,
+        "sh": [int(d) for d in arr.shape],
+        "b64": base64.b64encode(raw).decode("ascii"),
+    }
+
+
+def _unpack_arr(payload: Dict[str, Any], as_bool: bool = False) -> np.ndarray:
+    """Deserialize a base64 payload back into a Float64 (or bool) ndarray."""
+    raw = base64.b64decode(payload["b64"])
+    dt = payload["dt"]
+    sh = tuple(int(d) for d in payload["sh"])
+    if as_bool or dt == "u8":
+        return np.frombuffer(raw, dtype=np.uint8).reshape(sh).astype(np.bool_, copy=True)
+    if dt == "f32":
+        return np.frombuffer(raw, dtype="<f4").reshape(sh).astype(np.float64, copy=True)
+    return np.frombuffer(raw, dtype="<f8").reshape(sh).copy()
 
 
 class Block6RNG:
@@ -202,6 +233,35 @@ class _AdamLinear:
     def shrink(self, factor: float) -> None:
         self.w *= np.float64(factor)
 
+    def export_state(self, precision: str = "f64", include_opt: bool = True) -> Dict[str, Any]:
+        out: Dict[str, Any] = {
+            "w": _pack_arr(self.w, precision),
+            "b": _pack_arr(self.b, precision),
+            "step_count": int(self.step_count),
+        }
+        if include_opt:
+            out["mw"] = _pack_arr(self.mw, precision)
+            out["vw"] = _pack_arr(self.vw, precision)
+            out["mb"] = _pack_arr(self.mb, precision)
+            out["vb"] = _pack_arr(self.vb, precision)
+        return out
+
+    def load_state(self, st: Dict[str, Any]) -> None:
+        self.w = _unpack_arr(st["w"])
+        self.b = _unpack_arr(st["b"])
+        self.step_count = int(st.get("step_count", 0))
+        if "mw" in st:
+            self.mw = _unpack_arr(st["mw"])
+            self.vw = _unpack_arr(st["vw"])
+            self.mb = _unpack_arr(st["mb"])
+            self.vb = _unpack_arr(st["vb"])
+        else:
+            self.mw = np.zeros_like(self.w)
+            self.vw = np.zeros_like(self.w)
+            self.mb = np.zeros_like(self.b)
+            self.vb = np.zeros_like(self.b)
+            self.step_count = 0
+
 
 class _MLP:
     """Compact 2-hidden-layer tanh MLP with Dohare-Sutton dormant-neuron recycling."""
@@ -288,6 +348,22 @@ class _MLP:
                     recycled += 1
         return recycled
 
+    def export_state(self, precision: str = "f64", include_opt: bool = True) -> Dict[str, Any]:
+        return {
+            "l1": self.l1.export_state(precision, include_opt),
+            "l2": self.l2.export_state(precision, include_opt),
+            "l3": self.l3.export_state(precision, include_opt),
+            "h1_ema": _pack_arr(self.h1_ema, precision),
+            "h2_ema": _pack_arr(self.h2_ema, precision),
+        }
+
+    def load_state(self, st: Dict[str, Any]) -> None:
+        self.l1.load_state(st["l1"])
+        self.l2.load_state(st["l2"])
+        self.l3.load_state(st["l3"])
+        self.h1_ema = _unpack_arr(st["h1_ema"])
+        self.h2_ema = _unpack_arr(st["h2_ema"])
+
 
 class _ResidualValueNet:
     """Fast linear-skip sensory critic + nonlinear contextual MLP: V(x) = w_lin . s_fast + MLP(x)."""
@@ -312,6 +388,16 @@ class _ResidualValueNet:
     def sleep_hygiene(self, rng: np.random.Generator, shrink_factor: float = 0.9985) -> int:
         self.lin.shrink(shrink_factor)
         return self.mlp.sleep_hygiene(rng, shrink_factor)
+
+    def export_state(self, precision: str = "f64", include_opt: bool = True) -> Dict[str, Any]:
+        return {
+            "lin": self.lin.export_state(precision, include_opt),
+            "mlp": self.mlp.export_state(precision, include_opt),
+        }
+
+    def load_state(self, st: Dict[str, Any]) -> None:
+        self.lin.load_state(st["lin"])
+        self.mlp.load_state(st["mlp"])
 
 
 class Block6Cortex:
@@ -482,6 +568,7 @@ class Block6Cortex:
         self.last_gcsl_loss: float = 0.0
         self.total_updates: int = 0
         self.recycled_units_total: int = 0
+        self.plasticity_frozen: bool = False
 
     @property
     def alpha(self) -> float:
@@ -491,7 +578,11 @@ class Block6Cortex:
         # Let B0-B5 subcortical brainstem warm-start W_mot & collect ~5 initial grounded wins (~45-80 s)
         return (
             self.total_updates >= 40
-            and ((self.buf_size >= 220 and len(self.pos_indices) >= 5) or self.buf_size >= 450)
+            and (
+                (self.buf_size >= 220 and len(self.pos_indices) >= 5)
+                or self.buf_size >= 450
+                or self.total_macro_steps >= 450
+            )
         )
 
     def _compute_patience_gate(self, serotonin: float, e_fast: float, e_slow: float) -> float:
@@ -1297,7 +1388,8 @@ class Block6Cortex:
 
         delta_s_max = float(np.max(np.abs(s_now - self._prev_s))) if self._prev_s is not None else 0.0
         prev_frontier = self.recent_frontiers[-1][1] if self.recent_frontiers else -1
-        self._update_frontier_archive(s_now, delta_s_max, now_time, credit)
+        if not self.plasticity_frozen:
+            self._update_frontier_archive(s_now, delta_s_max, now_time, credit)
 
         # Store transition from the PREVIOUS step using the ACTUAL executed setpoint
         self.last_td_error = 0.0
@@ -1330,8 +1422,9 @@ class Block6Cortex:
             td_fast = r_ext + float(self.GAMMA) * v_now_t - v_prev_t
             if self.anticipation_v32 and self.v_slow_tgt is not None:
                 r_cal_ext = 2.5 * credit
-                alpha_r = (1.0 / float(self.total_macro_steps + 1)) if self.total_macro_steps < 200 else 0.0005
-                self.r_bar = max(0.0, self.r_bar + alpha_r * (r_cal_ext - self.r_bar))
+                if not self.plasticity_frozen:
+                    alpha_r = (1.0 / float(self.total_macro_steps + 1)) if self.total_macro_steps < 200 else 0.0005
+                    self.r_bar = max(0.0, self.r_bar + alpha_r * (r_cal_ext - self.r_bar))
                 vs_prev_t = float(self.v_slow_tgt.forward(self._prev_x[None, :], cache=False)[0, 0])
                 vs_now_t = float(self.v_slow_tgt.forward(x_now[None, :], cache=False)[0, 0])
                 td_slow = (r_cal_ext - self.r_bar) + float(self.GAMMA_SLOW) * vs_now_t - vs_prev_t
@@ -1342,65 +1435,66 @@ class Block6Cortex:
             else:
                 self.last_td_error = max(-0.6, min(1.4, td_fast))
 
-            idx = self.buf_ptr
-            self.buf_x[idx] = self._prev_x
-            self.buf_s[idx] = self._prev_s
-            self.buf_p[idx] = self._prev_p
-            self.buf_xn[idx] = x_now
-            self.buf_sn[idx] = s_now
-            self.buf_pn[idx] = p_now
-            self.buf_a[idx] = self._prev_a
-            self.buf_r[idx] = np.float64(r_ext)
-            self.buf_delayed[idx] = np.float64(0.0)
-            self.buf_credit[idx] = np.float64(credit)
-            self.buf_eff[idx] = np.float64(0.0025 * float(np.mean(self._prev_a * self._prev_a)))
-            self.buf_done[idx] = False
-            self.buf_time[idx] = np.float64(now_time)
+            if not self.plasticity_frozen:
+                idx = self.buf_ptr
+                self.buf_x[idx] = self._prev_x
+                self.buf_s[idx] = self._prev_s
+                self.buf_p[idx] = self._prev_p
+                self.buf_xn[idx] = x_now
+                self.buf_sn[idx] = s_now
+                self.buf_pn[idx] = p_now
+                self.buf_a[idx] = self._prev_a
+                self.buf_r[idx] = np.float64(r_ext)
+                self.buf_delayed[idx] = np.float64(0.0)
+                self.buf_credit[idx] = np.float64(credit)
+                self.buf_eff[idx] = np.float64(0.0025 * float(np.mean(self._prev_a * self._prev_a)))
+                self.buf_done[idx] = False
+                self.buf_time[idx] = np.float64(now_time)
 
-            salient_win = r_ext > (0.14 if self.smooth_alliesthesia else 0.16)
-            if salient_win:
-                if idx not in self.pos_indices:
-                    self.pos_indices.append(idx)
-                if len(self.pos_indices) > 1000:
-                    self.pos_indices.pop(0)
-            elif idx in self.pos_indices:
-                self.pos_indices.remove(idx)
+                salient_win = r_ext > (0.14 if self.smooth_alliesthesia else 0.16)
+                if salient_win:
+                    if idx not in self.pos_indices:
+                        self.pos_indices.append(idx)
+                    if len(self.pos_indices) > 1000:
+                        self.pos_indices.pop(0)
+                elif idx in self.pos_indices:
+                    self.pos_indices.remove(idx)
 
-            linked_idx = self._record_and_link_macro_events(
-                now_time=now_time,
-                replay_idx=idx,
-                s_prev=self._prev_s,
-                s_now=s_now,
-                credit=credit,
-                frontier_prev_idx=prev_frontier,
-            )
-
-            self.buf_ptr = (self.buf_ptr + 1) % self.cap
-            self.buf_size = min(self.cap, self.buf_size + 1)
-            self.total_macro_steps += 1
-
-            sated = (e_fast >= 0.90 and e_slow >= 0.90)
-            stalled = (self._dwell_time >= 4.5 and self._no_credit_time >= 8.0) or (self._no_credit_time >= 16.0)
-            cur_scale = (0.04 if self.smooth_alliesthesia else 0.08) if (sated or stalled) else 0.008
-            h_tgt = (-0.25 * float(self.p)) if (stalled or sated) else self.base_target_entropy
-
-            matured_hit = False
-            if self.anticipation_v32 and self.buf_size >= 140:
-                m_idx = (idx - 108) % self.cap
-                if float(self.buf_credit[m_idx]) > 0.02:
-                    self._on_matured_slow_swr(m_idx, curiosity_scale=cur_scale)
-                    matured_hit = True
-            if salient_win:
-                self._on_caloric_swr(idx, curiosity_scale=cur_scale)
-            if linked_idx is not None:
-                self._on_caloric_swr(linked_idx, curiosity_scale=cur_scale)
-            if (not salient_win) and (not matured_hit) and linked_idx is None and self.total_macro_steps % 2 == 0:
-                self._train_step(
-                    batch_size=48,
-                    curiosity_scale=cur_scale,
-                    target_entropy_override=h_tgt,
-                    train_aux=(self.total_macro_steps % 4 == 0),
+                linked_idx = self._record_and_link_macro_events(
+                    now_time=now_time,
+                    replay_idx=idx,
+                    s_prev=self._prev_s,
+                    s_now=s_now,
+                    credit=credit,
+                    frontier_prev_idx=prev_frontier,
                 )
+
+                self.buf_ptr = (self.buf_ptr + 1) % self.cap
+                self.buf_size = min(self.cap, self.buf_size + 1)
+                self.total_macro_steps += 1
+
+                sated = (e_fast >= 0.90 and e_slow >= 0.90)
+                stalled = (self._dwell_time >= 4.5 and self._no_credit_time >= 8.0) or (self._no_credit_time >= 16.0)
+                cur_scale = (0.04 if self.smooth_alliesthesia else 0.08) if (sated or stalled) else 0.008
+                h_tgt = (-0.25 * float(self.p)) if (stalled or sated) else self.base_target_entropy
+
+                matured_hit = False
+                if self.anticipation_v32 and self.buf_size >= 140:
+                    m_idx = (idx - 108) % self.cap
+                    if float(self.buf_credit[m_idx]) > 0.02:
+                        self._on_matured_slow_swr(m_idx, curiosity_scale=cur_scale)
+                        matured_hit = True
+                if salient_win:
+                    self._on_caloric_swr(idx, curiosity_scale=cur_scale)
+                if linked_idx is not None:
+                    self._on_caloric_swr(linked_idx, curiosity_scale=cur_scale)
+                if (not salient_win) and (not matured_hit) and linked_idx is None and self.total_macro_steps % 2 == 0:
+                    self._train_step(
+                        batch_size=48,
+                        curiosity_scale=cur_scale,
+                        target_entropy_override=h_tgt,
+                        train_aux=(self.total_macro_steps % 4 == 0),
+                    )
 
         # Update temporally correlated OU exploration processes (smooth continuous arcs)
         ou_rho = np.float64(0.76)
@@ -1553,16 +1647,18 @@ class Block6Cortex:
                 sc_c = q_plan + np.float64(beta_e) * u_epi
 
                 q_spread = float(np.max(q_plan) - np.min(q_plan))
-                if q_spread < 0.04 and self._no_credit_time > 2.2 and (not anticipating):
+                if (not self.plasticity_frozen) and q_spread < 0.04 and self._no_credit_time > 2.2 and (not anticipating):
                     a_chosen = np.clip(
                         np.float64(0.25) * a_cands[int(np.argmax(sc_c))] + np.float64(0.75) * self._ou_sweep,
                         -self.ACT_SCALE,
                         self.ACT_SCALE,
                     )
                 else:
-                    best_i = int(np.argmax(sc_c))
+                    best_i = int(np.argmax(q_plan if self.plasticity_frozen else sc_c))
                     a_best = a_cands[best_i]
-                    if anticipating:
+                    if self.plasticity_frozen:
+                        noise_scale = 0.0
+                    elif anticipating:
                         noise_scale = 0.025
                     else:
                         noise_scale = 0.07 if (len(self.pos_indices) > 20 and self._no_credit_time < 6.0) else 0.16
@@ -1588,7 +1684,7 @@ class Block6Cortex:
     def on_nrem_sleep(self) -> None:
         """Offline NREM consolidation + SHY shrinkage + Dohare-Sutton dormant-unit renewal."""
         self.on_sleep_boundary()
-        if self.buf_size < 128:
+        if self.plasticity_frozen or self.buf_size < 128:
             return
         for i in range(24):
             self._train_step(batch_size=48, curiosity_scale=0.015, train_aux=(i % 2 == 0))
@@ -1600,6 +1696,157 @@ class Block6Cortex:
         for net in nets:
             rec += net.sleep_hygiene(self.rng, 0.9985)
         self.recycled_units_total += rec
+
+    def export_state(
+        self, max_replay: int = 512, precision: str = "f64", include_opt: bool = True
+    ) -> Dict[str, Any]:
+        """Export Block 6 weights, optimizer moments, frontier archive, and recent replay tail."""
+        fc = int(self.frontier_count)
+        n_keep = min(int(self.buf_size), max(0, int(max_replay)))
+        replay_pack: Optional[Dict[str, Any]] = None
+        if n_keep > 0:
+            if self.buf_size < self.cap:
+                start_i = self.buf_size - n_keep
+                order = np.arange(start_i, self.buf_size, dtype=np.int32)
+            else:
+                order = (self.buf_ptr - n_keep + np.arange(n_keep, dtype=np.int32)) % self.cap
+            old_to_new = {int(old_idx): new_i for new_i, old_idx in enumerate(order)}
+            pos_mapped = [old_to_new[p] for p in self.pos_indices if int(p) in old_to_new]
+            replay_pack = {
+                "n": n_keep,
+                "x": _pack_arr(self.buf_x[order], precision),
+                "s": _pack_arr(self.buf_s[order], precision),
+                "p": _pack_arr(self.buf_p[order], precision),
+                "xn": _pack_arr(self.buf_xn[order], precision),
+                "sn": _pack_arr(self.buf_sn[order], precision),
+                "pn": _pack_arr(self.buf_pn[order], precision),
+                "a": _pack_arr(self.buf_a[order], precision),
+                "r": _pack_arr(self.buf_r[order], precision),
+                "delayed": _pack_arr(self.buf_delayed[order], precision),
+                "credit": _pack_arr(self.buf_credit[order], precision),
+                "eff": _pack_arr(self.buf_eff[order], precision),
+                "done": _pack_arr(self.buf_done[order], precision),
+                "time": _pack_arr(self.buf_time[order], precision),
+                "pos_indices": pos_mapped,
+            }
+
+        out: Dict[str, Any] = {
+            "rng_state": int(self.rng._state),
+            "log_alpha": float(self.log_alpha),
+            "m_alpha": float(self.m_alpha),
+            "v_alpha": float(self.v_alpha),
+            "alpha_step": int(self.alpha_step),
+            "total_macro_steps": int(self.total_macro_steps),
+            "total_updates": int(self.total_updates),
+            "recycled_units_total": int(self.recycled_units_total),
+            "mean_meal_credit": float(self.mean_meal_credit),
+            "meal_count": int(self.meal_count),
+            "last_meal_time": float(self.last_meal_time),
+            "delayed_credit_links": int(self.delayed_credit_links),
+            "last_wm_loss": float(self.last_wm_loss),
+            "r_bar": float(self.r_bar),
+            "frontier_count": fc,
+            "frontier_goals_reached": int(self.frontier_goals_reached),
+            "frontier_g": _pack_arr(self.frontier_g[:fc], precision),
+            "frontier_visits": _pack_arr(self.frontier_visits[:fc], precision),
+            "frontier_rare": _pack_arr(self.frontier_rare[:fc], precision),
+            "frontier_yield": _pack_arr(self.frontier_yield[:fc], precision),
+            "actor": self.actor.export_state(precision, include_opt),
+            "v_net": self.v_net.export_state(precision, include_opt),
+            "v_tgt": self.v_tgt.export_state(precision, include_opt),
+            "q1": self.q1.export_state(precision, include_opt),
+            "q2": self.q2.export_state(precision, include_opt),
+            "dyn_1": self.dyn_1.export_state(precision, include_opt),
+            "dyn_2": self.dyn_2.export_state(precision, include_opt),
+            "gcsl": self.gcsl.export_state(precision, include_opt),
+            "replay": replay_pack,
+        }
+        if self.anticipation_v32 and self.v_slow is not None and self.v_slow_tgt is not None and self.q_slow is not None:
+            out["v_slow"] = self.v_slow.export_state(precision, include_opt)
+            out["v_slow_tgt"] = self.v_slow_tgt.export_state(precision, include_opt)
+            out["q_slow"] = self.q_slow.export_state(precision, include_opt)
+        return out
+
+    def load_state(self, st: Dict[str, Any]) -> None:
+        """Restore Block 6 weights, optimizer moments, frontier archive, and replay tail."""
+        self.rng._state = int(st["rng_state"]) & 0xFFFFFFFF
+        self.log_alpha = float(st["log_alpha"])
+        self.m_alpha = float(st["m_alpha"])
+        self.v_alpha = float(st["v_alpha"])
+        self.alpha_step = int(st["alpha_step"])
+        self.total_macro_steps = int(st["total_macro_steps"])
+        self.total_updates = int(st["total_updates"])
+        self.recycled_units_total = int(st.get("recycled_units_total", 0))
+        self.mean_meal_credit = float(st.get("mean_meal_credit", 0.0))
+        self.meal_count = int(st.get("meal_count", 0))
+        self.last_meal_time = float(st.get("last_meal_time", -999.0))
+        self.delayed_credit_links = int(st.get("delayed_credit_links", 0))
+        self.last_wm_loss = float(st.get("last_wm_loss", 0.08))
+        self.r_bar = float(st.get("r_bar", 0.0))
+
+        self.actor.load_state(st["actor"])
+        self.v_net.load_state(st["v_net"])
+        self.v_tgt.load_state(st["v_tgt"])
+        self.q1.load_state(st["q1"])
+        self.q2.load_state(st["q2"])
+        self.dyn_1.load_state(st["dyn_1"])
+        self.dyn_2.load_state(st["dyn_2"])
+        self.gcsl.load_state(st["gcsl"])
+        if self.anticipation_v32 and "v_slow" in st and self.v_slow is not None and self.v_slow_tgt is not None and self.q_slow is not None:
+            self.v_slow.load_state(st["v_slow"])
+            self.v_slow_tgt.load_state(st["v_slow_tgt"])
+            self.q_slow.load_state(st["q_slow"])
+
+        fc = int(st.get("frontier_count", 0))
+        self.frontier_count = fc
+        self.frontier_goals_reached = int(st.get("frontier_goals_reached", 0))
+        if fc > 0:
+            self.frontier_g[:fc] = _unpack_arr(st["frontier_g"])
+            self.frontier_visits[:fc] = _unpack_arr(st["frontier_visits"])
+            self.frontier_rare[:fc] = _unpack_arr(st["frontier_rare"])
+            self.frontier_yield[:fc] = _unpack_arr(st["frontier_yield"])
+
+        rp = st.get("replay")
+        self.buf_ptr = 0
+        self.buf_size = 0
+        self.pos_indices = []
+        if rp is not None and int(rp.get("n", 0)) > 0:
+            n = min(self.cap, int(rp["n"]))
+            self.buf_x[:n] = _unpack_arr(rp["x"])[:n]
+            self.buf_s[:n] = _unpack_arr(rp["s"])[:n]
+            self.buf_p[:n] = _unpack_arr(rp["p"])[:n]
+            self.buf_xn[:n] = _unpack_arr(rp["xn"])[:n]
+            self.buf_sn[:n] = _unpack_arr(rp["sn"])[:n]
+            self.buf_pn[:n] = _unpack_arr(rp["pn"])[:n]
+            self.buf_a[:n] = _unpack_arr(rp["a"])[:n]
+            self.buf_r[:n] = _unpack_arr(rp["r"])[:n]
+            self.buf_delayed[:n] = _unpack_arr(rp["delayed"])[:n]
+            self.buf_credit[:n] = _unpack_arr(rp["credit"])[:n]
+            self.buf_eff[:n] = _unpack_arr(rp["eff"])[:n]
+            self.buf_done[:n] = _unpack_arr(rp["done"], as_bool=True)[:n]
+            self.buf_time[:n] = _unpack_arr(rp["time"])[:n]
+            self.buf_size = n
+            self.buf_ptr = n % self.cap
+            self.pos_indices = [int(i) for i in rp.get("pos_indices", []) if 0 <= int(i) < n]
+
+        self._has_prev = False
+        self._prev_x = None
+        self._prev_s = None
+        self._prev_p = None
+        self._prev_a = None
+        self._ou_noise[:] = 0.0
+        self._ou_sweep[:] = 0.0
+        self._sweep_timer = 0.0
+        self._dwell_anchor_s = None
+        self._dwell_time = 0.0
+        self._state_anchor_s = None
+        self._state_dwell_sec = 0.0
+        self._no_credit_time = 0.0
+        self._macro_elapsed = 0.0
+        self._macro_credit_acc = 0.0
+        self._macro_stored_acc = 0.0
+        self._macro_drive_drop_acc = 0.0
+        self._macro_pain_acc = 0.0
 
     def param_count(self) -> int:
         total = 0
@@ -1617,6 +1864,7 @@ class Block6Cortex:
     def inspect(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {
             "active": self.is_ready(),
+            "plasticity_frozen": self.plasticity_frozen,
             "param_count": self.param_count(),
             "smooth_alliesthesia": self.smooth_alliesthesia,
             "buf_size": self.buf_size,

@@ -1,0 +1,74 @@
+<mujoco model="bio_quadruped">
+  <compiler angle="radian" inertiafromgeom="true"/>
+  <option timestep="0.005555555555555556" gravity="0 0 -9.81" integrator="implicitfast"/>
+  <default>
+    <joint armature="0.02" damping="0.8" limited="true"/>
+    <geom conaffinity="1" condim="3" friction="1.05 0.02 0.005" margin="0.002"/>
+    <position kp="72" dampratio="1.0" forcerange="-42 42"/>
+  </default>
+  <worldbody>
+    <geom name="floor" type="plane" size="25 25 0.1" friction="1.05 0.02 0.005" rgba="0.10 0.14 0.20 1"/>
+    <body name="torso" pos="0 0 0.30">
+      <freejoint name="root"/>
+      <geom name="torso_core" type="ellipsoid" size="0.22 0.17 0.085" mass="3.2" rgba="0.16 0.22 0.32 1"/>
+      <geom name="front_visor" type="capsule" fromto="0.175 -0.095 0.042 0.175 0.095 0.042" size="0.022" mass="0.001" contype="0" conaffinity="0" rgba="0.22 0.74 0.97 1"/>
+      <geom name="dorsal_spine" type="capsule" fromto="-0.14 0 0.068 0.12 0 0.068" size="0.020" mass="0.001" contype="0" conaffinity="0" rgba="0.30 0.41 0.56 1"/>
+      <body name="fl_hip_b" pos="0.16 0.13 0" euler="0 0 0.7853981634">
+        <joint name="fl_hip" type="hinge" axis="0 0 1" range="-0.70 0.70"/>
+        <geom name="fl_thigh" type="capsule" fromto="0 0 0 0.22 0 -0.02" size="0.036" mass="0.25" rgba="0.46 0.56 0.68 1"/>
+        <body name="fl_knee_b" pos="0.22 0 -0.02">
+          <joint name="fl_knee" type="hinge" axis="0 1 0" range="-0.60 0.60"/>
+          <geom name="fl_shin" type="capsule" fromto="0 0 0 0.12 0 -0.26" size="0.030" mass="0.20" rgba="0.24 0.33 0.45 1"/>
+          <geom name="fl_foot" type="sphere" pos="0.12 0 -0.26" size="0.042" mass="0.08" rgba="0.22 0.74 0.97 1"/>
+          <site name="foot_fl" pos="0.12 0 -0.26" size="0.046"/>
+        </body>
+      </body>
+      <body name="fr_hip_b" pos="0.16 -0.13 0" euler="0 0 -0.7853981634">
+        <joint name="fr_hip" type="hinge" axis="0 0 1" range="-0.70 0.70"/>
+        <geom name="fr_thigh" type="capsule" fromto="0 0 0 0.22 0 -0.02" size="0.036" mass="0.25" rgba="0.46 0.56 0.68 1"/>
+        <body name="fr_knee_b" pos="0.22 0 -0.02">
+          <joint name="fr_knee" type="hinge" axis="0 1 0" range="-0.60 0.60"/>
+          <geom name="fr_shin" type="capsule" fromto="0 0 0 0.12 0 -0.26" size="0.030" mass="0.20" rgba="0.24 0.33 0.45 1"/>
+          <geom name="fr_foot" type="sphere" pos="0.12 0 -0.26" size="0.042" mass="0.08" rgba="0.22 0.74 0.97 1"/>
+          <site name="foot_fr" pos="0.12 0 -0.26" size="0.046"/>
+        </body>
+      </body>
+      <body name="bl_hip_b" pos="-0.16 0.13 0" euler="0 0 2.3561944902">
+        <joint name="bl_hip" type="hinge" axis="0 0 1" range="-0.70 0.70"/>
+        <geom name="bl_thigh" type="capsule" fromto="0 0 0 0.22 0 -0.02" size="0.036" mass="0.25" rgba="0.46 0.56 0.68 1"/>
+        <body name="bl_knee_b" pos="0.22 0 -0.02">
+          <joint name="bl_knee" type="hinge" axis="0 1 0" range="-0.60 0.60"/>
+          <geom name="bl_shin" type="capsule" fromto="0 0 0 0.12 0 -0.26" size="0.030" mass="0.20" rgba="0.24 0.33 0.45 1"/>
+          <geom name="bl_foot" type="sphere" pos="0.12 0 -0.26" size="0.042" mass="0.08" rgba="0.22 0.74 0.97 1"/>
+          <site name="foot_bl" pos="0.12 0 -0.26" size="0.046"/>
+        </body>
+      </body>
+      <body name="br_hip_b" pos="-0.16 -0.13 0" euler="0 0 -2.3561944902">
+        <joint name="br_hip" type="hinge" axis="0 0 1" range="-0.70 0.70"/>
+        <geom name="br_thigh" type="capsule" fromto="0 0 0 0.22 0 -0.02" size="0.036" mass="0.25" rgba="0.46 0.56 0.68 1"/>
+        <body name="br_knee_b" pos="0.22 0 -0.02">
+          <joint name="br_knee" type="hinge" axis="0 1 0" range="-0.60 0.60"/>
+          <geom name="br_shin" type="capsule" fromto="0 0 0 0.12 0 -0.26" size="0.030" mass="0.20" rgba="0.24 0.33 0.45 1"/>
+          <geom name="br_foot" type="sphere" pos="0.12 0 -0.26" size="0.042" mass="0.08" rgba="0.22 0.74 0.97 1"/>
+          <site name="foot_br" pos="0.12 0 -0.26" size="0.046"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="a_fl_hip"  joint="fl_hip"  ctrlrange="-0.70 0.70"/>
+    <position name="a_fl_knee" joint="fl_knee" ctrlrange="-0.60 0.60"/>
+    <position name="a_fr_hip"  joint="fr_hip"  ctrlrange="-0.70 0.70"/>
+    <position name="a_fr_knee" joint="fr_knee" ctrlrange="-0.60 0.60"/>
+    <position name="a_bl_hip"  joint="bl_hip"  ctrlrange="-0.70 0.70"/>
+    <position name="a_bl_knee" joint="bl_knee" ctrlrange="-0.60 0.60"/>
+    <position name="a_br_hip"  joint="br_hip"  ctrlrange="-0.70 0.70"/>
+    <position name="a_br_knee" joint="br_knee" ctrlrange="-0.60 0.60"/>
+  </actuator>
+  <sensor>
+    <touch name="touch_fl" site="foot_fl"/>
+    <touch name="touch_fr" site="foot_fr"/>
+    <touch name="touch_bl" site="foot_bl"/>
+    <touch name="touch_br" site="foot_br"/>
+  </sensor>
+</mujoco>

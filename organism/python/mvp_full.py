@@ -381,6 +381,14 @@ class MVPFullOrganism:
             )
             self._b6_g_eff = [[0.0] * self._d_ref for _ in range(self._p)]
             self._b6_e_g = [[0.0] * self._d_ref for _ in range(self._p)]
+        self._plasticity_frozen: bool = False
+
+    def set_plasticity_frozen(self, frozen: bool) -> None:
+        """Freeze or unfreeze all online synaptic/RLS plasticity for controlled A/B ablations."""
+        flag = bool(frozen)
+        self._plasticity_frozen = flag
+        if self._b6 is not None:
+            self._b6.plasticity_frozen = flag
 
     def _build_psi_val(self) -> List[float]:
         """Zero-phase-lag sensory potential basis (v1.0 linear; v1.1+ pairwise conjunctions)."""
@@ -647,7 +655,12 @@ class MVPFullOrganism:
                     executed_setpoint=exec_sp,
                     serotonin=self._serotonin,
                 )
-                if self._is_v31 and self._b6_active and abs(self._b6.last_td_error) > 0.015:
+                if (
+                    (not self._plasticity_frozen)
+                    and self._is_v31
+                    and self._b6_active
+                    and abs(self._b6.last_td_error) > 0.015
+                ):
                     self._update_b6_spinal_reflex_weights(
                         self._b6.last_td_error, lr_base=0.030
                     )
@@ -664,11 +677,12 @@ class MVPFullOrganism:
                     self._v_now = max(
                         self._v_now, _clamp(0.15 * self._b6.last_v_est, 0.0, 1.0)
                     )
-                    if neuropod_credit > 0.02:
+                    if (not self._plasticity_frozen) and neuropod_credit > 0.02:
                         v_err = _clamp(neuropod_credit - self._predict_value(self._psi_val_now), -0.5, 1.5)
                         for k in range(self._d_val):
                             self._w_val[k] += 0.08 * v_err * self._psi_val_now[k]
-                    self._plasticity_burn_step += 0.008
+                    if not self._plasticity_frozen:
+                        self._plasticity_burn_step += 0.008
             if self._b6_active and self._b6_target is not None:
                 if self._is_v31:
                     self._step_b6_spinal_reflex_60hz(dt, pain)
@@ -735,6 +749,7 @@ class MVPFullOrganism:
             mean_g_norm /= float(self._n_slots)
         return {
             "version": self.version,
+            "plasticity_frozen": self._plasticity_frozen,
             "tick": self._tick,
             "time": self._time,
             "b0a": {
@@ -959,6 +974,10 @@ class MVPFullOrganism:
 
     def _run_nrem_maintenance(self) -> None:
         """Offline NREM maintenance (e34, e35): SWR archive replay, activity-dependent SHY, C1q pruning."""
+        if self._plasticity_frozen:
+            if self._b6 is not None:
+                self._b6.on_nrem_sleep()
+            return
         if self._b6 is not None:
             self._b6.on_nrem_sleep()
         for ep in self._b5_archive:
@@ -1107,6 +1126,8 @@ class MVPFullOrganism:
         """Zero-NE high-ACh REM dream recombination (e35)."""
         self._ne = 0.0
         self._ach = 0.85
+        if self._plasticity_frozen:
+            return
         order = sorted(
             range(self._n_slots),
             key=lambda j: self._slot_utility[j],
@@ -1272,7 +1293,24 @@ class MVPFullOrganism:
         u_norm2 = sum(u * u for u in self._u_prev)
         recoil_block = self._is_v11 and self._recoil_timer > 0.0
         if u_norm2 > 1e-4 and pain < 0.05 and not recoil_block:
-            if self._is_v11 and self._mot_conf > 0.95:
+            if self._plasticity_frozen:
+                err_m = 0.0
+                for o in range(self._p):
+                    pred = 0.0
+                    for i in range(self._m):
+                        pred += self._w_mot[i][o] * self._u_prev[i]
+                    e = proprio[o] - pred
+                    err_m += e * e
+                self._e_m = math.sqrt(err_m / float(self._p))
+                err_s = 0.0
+                for o in range(self._k):
+                    pred = 0.0
+                    for i in range(self._m):
+                        pred += self._w_sens[i][o] * self._u_prev[i]
+                    e = delta_s[o] - pred
+                    err_s += e * e
+                self._e_s = math.sqrt(err_s / float(self._k))
+            elif self._is_v11 and self._mot_conf > 0.95:
                 saved_w = [row[:] for row in self._w_mot]
                 saved_p = [row[:] for row in self._p_mot]
                 self._e_m = self._rls_update(
@@ -1284,13 +1322,16 @@ class MVPFullOrganism:
                             self._w_mot[i][j] = 0.98 * saved_w[i][j] + 0.02 * self._w_mot[i][j]
                         for j in range(self._m):
                             self._p_mot[i][j] = 0.98 * saved_p[i][j] + 0.02 * self._p_mot[i][j]
+                self._e_s = self._rls_update(
+                    self._w_sens, self._p_sens, self._u_prev, delta_s, lam=0.992
+                )
             else:
                 self._e_m = self._rls_update(
                     self._w_mot, self._p_mot, self._u_prev, proprio, lam=0.988
                 )
-            self._e_s = self._rls_update(
-                self._w_sens, self._p_sens, self._u_prev, delta_s, lam=0.992
-            )
+                self._e_s = self._rls_update(
+                    self._w_sens, self._p_sens, self._u_prev, delta_s, lam=0.992
+                )
         else:
             self._e_m *= 0.95
             self._e_s *= 0.95
@@ -1463,14 +1504,20 @@ class MVPFullOrganism:
     def _step_b6_spinal_reflex_60hz(self, dt: float, pain: float) -> None:
         """Execute 60 Hz zero-mean B1 residual stabilizer underneath 5.5 Hz Block 6 setpoint."""
         assert self._b6_target is not None
-        sigma_f = _clamp(
-            0.020 + 0.055 * self._ne * (1.0 - 0.65 * self._policy_conf), 0.020, 0.075
-        )
-        self._last_ou_sigma = sigma_f
-        a_ou = math.exp(-dt / 0.10)
-        s_ou = sigma_f * math.sqrt(max(0.0, 1.0 - a_ou * a_ou))
-        for p in range(self._p):
-            self._ou_xi[p] = a_ou * self._ou_xi[p] + s_ou * self._rng.gaussian()
+        if self._plasticity_frozen:
+            sigma_f = 0.0
+            self._last_ou_sigma = 0.0
+            for p in range(self._p):
+                self._ou_xi[p] = 0.0
+        else:
+            sigma_f = _clamp(
+                0.020 + 0.055 * self._ne * (1.0 - 0.65 * self._policy_conf), 0.020, 0.075
+            )
+            self._last_ou_sigma = sigma_f
+            a_ou = math.exp(-dt / 0.10)
+            s_ou = sigma_f * math.sqrt(max(0.0, 1.0 - a_ou * a_ou))
+            for p in range(self._p):
+                self._ou_xi[p] = a_ou * self._ou_xi[p] + s_ou * self._rng.gaussian()
 
         psi = self._psi_ref_now
         g_eff = self._b6_g_eff
@@ -1489,7 +1536,7 @@ class MVPFullOrganism:
             g_cmd[p] = _clamp(self._b6_target[p] + delta_ref + self._ou_xi[p] * (0.45 + 0.55 * ref_gate), -0.95, 0.95)
         self._wtm_target = g_cmd
 
-        if self._recoil_timer <= 0.0:
+        if (not self._plasticity_frozen) and self._recoil_timer <= 0.0:
             lam_f = math.exp(-dt / 0.14)
             inv_sig = 1.0 / max(0.03, sigma_f)
             for p in range(self._p):
@@ -1499,7 +1546,7 @@ class MVPFullOrganism:
                     eg_row[d] = lam_f * eg_row[d] + z_p * psi[d]
 
         # Golgi tendon organ Ib 60 Hz autogenic pain-limiting reflex
-        if pain > 0.01:
+        if (not self._plasticity_frozen) and pain > 0.01:
             self._update_b6_spinal_reflex_weights(-0.22 * pain, lr_base=0.045)
 
     def _build_ltm_key(self, proprio: List[float]) -> List[float]:
@@ -2660,11 +2707,245 @@ class MVPFullOrganism:
         u_goal = _solve_linear(a_mat, rhs)
 
         # CPG exploration quiets smoothly as both motor model and policy confidence mature
-        cpg_amp = (1.0 - 0.96 * self._mot_conf) * 0.85 + (
-            0.20 - 0.17 * self._policy_conf
-        ) * self._ne
+        cpg_amp = (
+            0.0
+            if self._plasticity_frozen
+            else (
+                (1.0 - 0.96 * self._mot_conf) * 0.85
+                + (0.20 - 0.17 * self._policy_conf) * self._ne
+            )
+        )
         u_out = [0.0] * self._m
         for i in range(self._m):
             raw = self._mot_conf * u_goal[i] + cpg_amp * u_cpg[i]
             u_out[i] = _clamp(raw * self._power_ceiling, -1.0, 1.0)
         return u_out
+
+    def export_checkpoint(
+        self,
+        max_replay: int = 512,
+        precision: str = "f64",
+        include_opt: bool = True,
+    ) -> Dict[str, Any]:
+        """Export full embodiment-agnostic organism weights & internal state to a JSON-safe dict."""
+        ckpt: Dict[str, Any] = {
+            "format": "mvp_full_ckpt_v1",
+            "version": self.version,
+            "port_config": {
+                "num_actuators": self._m,
+                "num_sensors": self._k,
+                "num_proprio": self._p,
+                "dt": float(self.config.dt),
+                "seed": int(self.config.seed),
+            },
+            "rng_state": int(self._rng._state),
+            "tick": int(self._tick),
+            "time": float(self._time),
+            "b0a": {
+                "e_fast": float(self._e_fast),
+                "e_slow": float(self._e_slow),
+                "h_star": float(self._h_star),
+                "m_stress": float(self._m_stress),
+                "m_scarcity": float(self._m_scarcity),
+                "ultradian_phase": float(self._ultradian_phase),
+                "power_ceiling": float(self._power_ceiling),
+                "total_absorbed": float(self._total_absorbed),
+                "neuropod_events": int(self._neuropod_events),
+            },
+            "b0b": {
+                "damage_ema": float(self._damage_ema),
+                "strain_ema": float(self._strain_ema),
+                "strain_base": float(self._strain_base),
+                "sickness": float(self._sickness),
+                "sickness_safe_mode": bool(self._sickness_safe_mode),
+                "process_s": float(self._process_s),
+                "process_c": float(self._process_c),
+                "internal_circadian": float(self._internal_circadian),
+                "sleep_state": str(self._sleep_state),
+                "sleep_timer": float(self._sleep_timer),
+                "wake_arousal_timer": float(self._wake_arousal_timer),
+                "sleep_cycles": int(self._sleep_cycles),
+                "shy_events": int(self._shy_events),
+                "pruned_slots_total": int(self._pruned_slots_total),
+            },
+            "b1": {
+                "s_fast": [float(v) for v in self._s_fast],
+                "s_prev": [float(v) for v in self._s_prev],
+                "s_base": [float(v) for v in self._s_base],
+                "ds": [float(v) for v in self._ds],
+                "s_initialized": bool(self._s_initialized),
+                "s_mem_med": [float(v) for v in self._s_mem_med],
+                "s_mem_slow": [float(v) for v in self._s_mem_slow],
+                "s_delta_mem": [float(v) for v in self._s_delta_mem],
+                "cpg_phase": [float(v) for v in self._cpg_phase],
+                "u_prev": [float(v) for v in self._u_prev],
+                "u_ema": [float(v) for v in self._u_ema],
+                "w_mot": [[float(v) for v in row] for row in self._w_mot],
+                "p_mot": [[float(v) for v in row] for row in self._p_mot],
+                "e_m": float(self._e_m),
+                "mot_conf": float(self._mot_conf),
+                "w_sens": [[float(v) for v in row] for row in self._w_sens],
+                "p_sens": [[float(v) for v in row] for row in self._p_sens],
+                "e_s": float(self._e_s),
+            },
+            "b2_b3": {
+                "drive_prev": float(self._drive_prev),
+                "drive_now": float(self._drive_now),
+                "pain_ema": float(self._pain_ema),
+                "v_prev": float(self._v_prev),
+                "v_now": float(self._v_now),
+                "da": float(self._da),
+                "ne": float(self._ne),
+                "ach": float(self._ach),
+                "serotonin": float(self._serotonin),
+                "surprise_ema": float(self._surprise_ema),
+                "curve_s_gain": float(self._curve_s_gain),
+                "curve_w_dip": float(self._curve_w_dip),
+            },
+            "b4": {
+                "w_val": [float(v) for v in self._w_val],
+                "slot_targets": [[float(v) for v in row] for row in self._slot_targets],
+                "slot_init_targets": [[float(v) for v in row] for row in self._slot_init_targets],
+                "wtm_target": [float(v) for v in self._wtm_target],
+                "b_blend": [float(v) for v in self._b_blend],
+                "w_d1": [[float(v) for v in row] for row in self._w_d1],
+                "w_d2": [[float(v) for v in row] for row in self._w_d2],
+                "slot_utility": [float(v) for v in self._slot_utility],
+                "slot_uses": [int(v) for v in self._slot_uses],
+                "slot_recent_use": [float(v) for v in self._slot_recent_use],
+                "g_ref": [
+                    [[float(v) for v in row] for row in mat] for mat in self._g_ref
+                ],
+                "b6_g_eff": [[float(v) for v in row] for row in self._b6_g_eff],
+                "b6_ref_weights": [[int(idx), float(w)] for idx, w in self._b6_ref_weights],
+                "b6_active": bool(self._b6_active),
+                "b6_accum": float(self._b6_accum),
+                "b6_target": [float(v) for v in self._b6_target] if self._b6_target is not None else None,
+                "active_slot": int(self._active_slot),
+                "policy_conf": float(self._policy_conf),
+                "slot_switches": int(self._slot_switches),
+            },
+            "b6": (
+                self._b6.export_state(
+                    max_replay=max_replay, precision=precision, include_opt=include_opt
+                )
+                if self._b6 is not None
+                else None
+            ),
+        }
+        return ckpt
+
+    def load_checkpoint(self, ckpt: Dict[str, Any], reset_episode_clock: bool = False) -> None:
+        """Restore organism weights & internal state from export_checkpoint()."""
+        if ckpt.get("format") != "mvp_full_ckpt_v1":
+            raise ValueError(f"Unsupported checkpoint format: {ckpt.get('format')!r}")
+        pc = ckpt["port_config"]
+        if (
+            int(pc["num_actuators"]) != self._m
+            or int(pc["num_sensors"]) != self._k
+            or int(pc["num_proprio"]) != self._p
+        ):
+            raise ValueError("Checkpoint port_config dimensions do not match organism PortConfig")
+
+        self._rng._state = int(ckpt["rng_state"]) & 0xFFFFFFFF
+        if not reset_episode_clock:
+            self._tick = int(ckpt["tick"])
+            self._time = float(ckpt["time"])
+        else:
+            self._tick = 0
+            self._time = 0.0
+
+        b0a = ckpt["b0a"]
+        self._e_fast = float(b0a["e_fast"])
+        self._e_slow = float(b0a["e_slow"])
+        self._h_star = float(b0a["h_star"])
+        self._m_stress = float(b0a["m_stress"])
+        self._m_scarcity = float(b0a["m_scarcity"])
+        self._ultradian_phase = float(b0a["ultradian_phase"])
+        self._power_ceiling = float(b0a["power_ceiling"])
+        self._total_absorbed = float(b0a["total_absorbed"])
+        self._neuropod_events = int(b0a["neuropod_events"])
+
+        b0b = ckpt["b0b"]
+        self._damage_ema = float(b0b["damage_ema"])
+        self._strain_ema = float(b0b["strain_ema"])
+        self._strain_base = float(b0b["strain_base"])
+        self._sickness = float(b0b["sickness"])
+        self._sickness_safe_mode = bool(b0b["sickness_safe_mode"])
+        self._process_s = float(b0b["process_s"])
+        self._process_c = float(b0b["process_c"])
+        self._internal_circadian = float(b0b["internal_circadian"])
+        self._sleep_state = "WAKE" if reset_episode_clock else str(b0b["sleep_state"])
+        self._sleep_timer = 0.0 if reset_episode_clock else float(b0b["sleep_timer"])
+        self._wake_arousal_timer = float(b0b["wake_arousal_timer"])
+        self._sleep_cycles = int(b0b["sleep_cycles"])
+        self._shy_events = int(b0b["shy_events"])
+        self._pruned_slots_total = int(b0b["pruned_slots_total"])
+
+        b1 = ckpt["b1"]
+        self._s_fast = [float(v) for v in b1["s_fast"]]
+        self._s_prev = [float(v) for v in b1["s_prev"]]
+        self._s_base = [float(v) for v in b1["s_base"]]
+        self._ds = [float(v) for v in b1["ds"]]
+        self._s_initialized = False if reset_episode_clock else bool(b1["s_initialized"])
+        self._s_mem_med = [float(v) for v in b1["s_mem_med"]]
+        self._s_mem_slow = [float(v) for v in b1["s_mem_slow"]]
+        self._s_delta_mem = [float(v) for v in b1["s_delta_mem"]]
+        self._cpg_phase = [float(v) for v in b1["cpg_phase"]]
+        self._u_prev = [0.0] * self._m if reset_episode_clock else [float(v) for v in b1["u_prev"]]
+        self._u_ema = [0.0] * self._m if reset_episode_clock else [float(v) for v in b1["u_ema"]]
+        self._w_mot = [[float(v) for v in row] for row in b1["w_mot"]]
+        self._p_mot = [[float(v) for v in row] for row in b1["p_mot"]]
+        self._e_m = float(b1["e_m"])
+        self._mot_conf = float(b1["mot_conf"])
+        self._w_sens = [[float(v) for v in row] for row in b1["w_sens"]]
+        self._p_sens = [[float(v) for v in row] for row in b1["p_sens"]]
+        self._e_s = float(b1["e_s"])
+
+        b23 = ckpt["b2_b3"]
+        self._drive_prev = float(b23["drive_prev"])
+        self._drive_now = float(b23["drive_now"])
+        self._pain_ema = 0.0 if reset_episode_clock else float(b23["pain_ema"])
+        self._recoil_timer = 0.0
+        self._v_prev = float(b23["v_prev"])
+        self._v_now = float(b23["v_now"])
+        self._da = float(b23["da"])
+        self._ne = float(b23["ne"])
+        self._ach = float(b23["ach"])
+        self._serotonin = float(b23["serotonin"])
+        self._surprise_ema = float(b23["surprise_ema"])
+        self._curve_s_gain = float(b23["curve_s_gain"])
+        self._curve_w_dip = float(b23["curve_w_dip"])
+
+        b4 = ckpt["b4"]
+        self._w_val = [float(v) for v in b4["w_val"]]
+        self._slot_targets = [[float(v) for v in row] for row in b4["slot_targets"]]
+        self._slot_init_targets = [[float(v) for v in row] for row in b4["slot_init_targets"]]
+        self._wtm_target = [float(v) for v in b4["wtm_target"]]
+        self._b_blend = [float(v) for v in b4["b_blend"]]
+        self._w_d1 = [[float(v) for v in row] for row in b4["w_d1"]]
+        self._w_d2 = [[float(v) for v in row] for row in b4["w_d2"]]
+        self._slot_utility = [float(v) for v in b4["slot_utility"]]
+        self._slot_uses = [int(v) for v in b4["slot_uses"]]
+        self._slot_recent_use = [float(v) for v in b4["slot_recent_use"]]
+        if b4.get("g_ref"):
+            self._g_ref = [[[float(v) for v in row] for row in mat] for mat in b4["g_ref"]]
+        if b4.get("b6_g_eff"):
+            self._b6_g_eff = [[float(v) for v in row] for row in b4["b6_g_eff"]]
+        self._b6_ref_weights = [(int(pair[0]), float(pair[1])) for pair in b4.get("b6_ref_weights", [(0, 1.0)])]
+        self._b6_active = bool(b4["b6_active"])
+        self._b6_accum = 0.0 if reset_episode_clock else float(b4["b6_accum"])
+        self._b6_target = [float(v) for v in b4["b6_target"]] if b4.get("b6_target") is not None else None
+        self._b6_prev_target = self._b6_target[:] if self._b6_target is not None else None
+        self._active_slot = int(b4["active_slot"])
+        self._policy_conf = float(b4["policy_conf"])
+        self._slot_switches = int(b4["slot_switches"])
+
+        if self._b6 is not None and ckpt.get("b6") is not None:
+            self._b6.load_state(ckpt["b6"])
+            self._b6.plasticity_frozen = self._plasticity_frozen
+            if reset_episode_clock:
+                self._e_fast = max(0.72, self._e_fast)
+                self._e_slow = max(0.78, self._e_slow)
+                self._process_s = 0.05
+

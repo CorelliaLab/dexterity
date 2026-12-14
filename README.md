@@ -11,6 +11,7 @@
 - **Demo 04.4 — Convex Exponential Coaching & Unseen-Reward Patience Lab (`MVP-Full v3.2 / v3.1 / v3.0 / v2.0 / v1.2 / v1.1`, 7-Grade `G1–G6` + `0%` Chemotaxis Gate + `v4.3 / v4.2 No G4.5`):** https://corellialab.github.io/dexterity/demos/manipulation-lab/ ([CURRICULUM.md](./CURRICULUM.md))
 - **Demo 05 — Primitive Precision & Motor Fluency Lab (`MVP-Full v3.2 / v3.1 / v3.0 / v2.0 / v1.2 / v1.1`, C1 Tightrope · C2 Circle · C3 Figure-8 · 4 Feedback Regimes):** https://corellialab.github.io/dexterity/demos/precision-lab/
 - **Demo 06 — 2D/2.5D 3-Finger Manipulator & Screw-Turning Lab (`MVP-Full v3.2 / v3.1 / v3.0 / v2.0 / v1.2 / v1.1`, 7-DoF Hand + `±55°` Wrist Stop · `D1–D6`):** https://corellialab.github.io/dexterity/demos/tri-finger-rig/
+- **Demo 07 — 3D MuJoCo 4.1.0 Quadruped Continual Locomotion & Injury-Adaptation Lab (`MVP-Full v3.1` + MuJoCo WASM + Three.js, Live Leg Sever / Ice Floor / Payload · Plastic vs. Frozen):** https://corellialab.github.io/dexterity/demos/mujoco-quadruped/
 - **Interactive 300-Day Behavioral & Skill Forensics Observatory (6 Tabs, `v1.1` Autopsy vs. `v1.2` Hygiene):** https://corellialab.github.io/dexterity/demos/forensics-observatory/
 - **Interactive System Diagram (`MVP-Full v1.0 → v3.2`):** https://corellialab.github.io/dexterity/architecture/ ([Mathematical Implementation Diagram](./architecture/math.html) · https://corellialab.github.io/dexterity/architecture/math.html)
 - **Research Table of Contents & Monograph Reader (17 Papers + 5 Design Notes):** https://corellialab.github.io/dexterity/research/
@@ -108,7 +109,10 @@ To prevent accidental oracle leaks in either direction—and allow independent b
    - **Opt-In `MVP-Full v1.2` (Motor & Plasticity Hygiene, Paper 14 §6.2):** Keeping `v1.0` and `v1.1` 100% bit-for-bit untouched, `version="1.2"` adds four strictly embodiment-agnostic fixes: **(A)** cardinal anchor protection (`0.26`) + pairwise non-collapse diversity guard (`d_sep`), **(B)** `W_d2 <= 1.90` ceiling + `3.4×` faster overnight NREM `SHY` on `W_d2` vs. `W_d1`, **(C)** Todorov–Jordan progress-gated continuity (`dv > 0.002`), chronic stress-runaway cap, and $\sqrt{\ln 12 / \ln N}$ noise scaling, and **(D)** exponentially decayed recent-use chronic microglial pruning.
 8. **Blind Test-Bench World 06 — 2D/2.5D 3-Finger Manipulator & Screw-Turning Lab (`Demo 06`, [Live Demo](https://corellialab.github.io/dexterity/demos/tri-finger-rig/) · [`worlds/tri_finger_rig/`](./worlds/tri_finger_rig/)) & `MVP-Full v2.0` ([Paper 15](./paper/Continuous_Reflexes_Mode_Latching_and_Long_Range_Memory_v2.md)):**
    - **7-DoF Dexterous Workcell (`PortConfig(M=7, K=14, P=7)`):** Three articulated 2-DoF series-elastic fingers (`F0` Thumb, `F1` Index, `F2` Middle) on a mechanically bounded rotating wrist (`±55°` hard stop), Hookean normal contact + Coulomb tangential torque, 2.5D threaded screw depth (`0 → 1`), achieved velocity + isometric-tension proprioceptors (well-conditioned `7×7` Jacobian), LIMA zero-pain coaching (`pain > 0` strictly on `F_n > 0.92` over-crush or hard wrist-stop slam), and a reorderable 6-grade curriculum (**`D1`** Tripod Contact → **`D2`** Floating Hold `75%→0%` → **`D3`** Single-Stroke CW Twist → **`D4`** Regrip & Wrist Reset → **`D5`** Cyclical Multi-Stroke Screwing `90°→360°` → **`D6`** Pick-Up, Seat & Slip Recovery).
-   - **Opt-In `MVP-Full v2.0` (Continuous Reflexes + Option Latching + Long-Range Episodic Memory, Paper 15):** Keeping `v1.0`, `v1.1`, and `v1.2` 100% bit-for-bit untouched, `version="2.0"` adds four strictly embodiment-agnostic pillars: **(1)** `60 Hz` per-mode `B1` MOSAIC reflex gain fields $G_m(\psi_{\text{ref}})$ with score-normalized OU 3-factor learning inside a linear $O(P)$ mode bank (`12 / 18 / 24 / 38` modes); **(2)** multi-scale `THAL` working-memory traces (`2 s`, `10 s`, $\Delta_{\text{mem}}$, `3.5 s` mode recency) paired with a strictly zero-phase-lag critic $V(s_{\text{fast}})$; **(3)** maturity-gated U-shaped `B4` option latching + two-tier interrupt / IOR retry; and **(4)** 192-episode `B5_LTM` cosine recall with Nader–Pedreira labile reconsolidation extinction and 12-episode interleaved NREM sleep consolidation.
+    - **Opt-In `MVP-Full v2.0` (Continuous Reflexes + Option Latching + Long-Range Episodic Memory, Paper 15):** Keeping `v1.0`, `v1.1`, and `v1.2` 100% bit-for-bit untouched, `version="2.0"` adds four strictly embodiment-agnostic pillars: **(1)** `60 Hz` per-mode `B1` MOSAIC reflex gain fields $G_m(\psi_{\text{ref}})$ with score-normalized OU 3-factor learning inside a linear $O(P)$ mode bank (`12 / 18 / 24 / 38` modes); **(2)** multi-scale `THAL` working-memory traces (`2 s`, `10 s`, $\Delta_{\text{mem}}$, `3.5 s` mode recency) paired with a strictly zero-phase-lag critic $V(s_{\text{fast}})$; **(3)** maturity-gated U-shaped `B4` option latching + two-tier interrupt / IOR retry; and **(4)** 192-episode `B5_LTM` cosine recall with Nader–Pedreira labile reconsolidation extinction and 12-episode interleaved NREM sleep consolidation.
+9. **Blind Test-Bench World 07 — 3D MuJoCo 4.1.0 Bio-Quadruped Continual Locomotion & Injury-Adaptation Lab (`Demo 07`, [Live 3D Demo](https://corellialab.github.io/dexterity/demos/mujoco-quadruped/) · [`worlds/mujoco_quadruped/`](./worlds/mujoco_quadruped/)):**
+   - **Real 3D Rigid-Body Physics (Python `mujoco==4.1.0` & Browser `@mujoco/mujoco@4.1.0` WASM + Three.js):** Shared 8-joint `quadruped.xml` MJCF (`PortConfig(M=4, K=10, P=4)`) combining mammalian `2.0 Hz` per-leg diagonal spinal half-center oscillators (PMTG) with unaligned raw MuJoCo hip polarities, full-360° stereo beacon antennas (`0.18` floor), cycle-averaged 4-foot load sensors, and lag-aligned quadrature muscle spindles (`0.615 rad`).
+   - **Single-Lifetime Blank-Slate Mastery & Live Mid-Life Perturbations:** Starting blank-slate on pure sparse caloric beacon touch (`0.28`, zero dense shaping), unmodified `MVP-Full v3.1` graduates `L0 (0.85 m) → L5 (3.55 m, 360°)` in 6 simulated days (`0` falls, `87.9%` healthy `L4`). Visitors can inject **Severed Legs (`FL/FR/BL/BR = 0%`)**, **Weak Motor (`15%`)**, **Ice Floor (`μ = 0.16`)**, or **Heavy Payload (`+2.5 kg`)** mid-life and compare **Plasticity: ON** against the identical checkpoint with **Plasticity FROZEN** or an **Oracle-Compass Scripted Trot** (or watch **Blank-Slate Birth** live at `20×`).
 
 ### Automated Verification Suites
 ```bash
@@ -120,14 +124,15 @@ python3 tests/verify_demo05.py            # Demo 05: C1/C2/C3, all 4 feedback re
 python3 tests/verify_v20.py               # MVP-Full v2.0: 4-pillar activity + Demo 05/04.3/7-DoF parity (< 1e-9)
 python3 tests/verify_v30_block6.py        # MVP-Full v3.0 / v3.1 / v3.2 (Block 6): gradients, INV-02/06/07 & Py<->JS parity (< 1e-13)
 python3 tests/verify_demo06.py            # Demo 06: gait impossibility, LIMA zero-pain, D1/D4/D5/D6 parity (< 1e-9)
-python3 tests/verify_blackbox_leak.py     # Static + runtime anti-cheat audit (0 leaks across Worlds 01-06 & v1.0-v3.2)
+python3 tests/verify_demo07.py            # Demo 07: MuJoCo 4.1.0 physics, ice slip, BR-sever W_mot adaptation & checkpoint Py<->JS parity (< 1e-14)
+python3 tests/verify_blackbox_leak.py     # Static + runtime anti-cheat audit (0 leaks across Worlds 01-07 & v1.0-v3.2)
 python3 tests/bench_olfactory_2wheel.py   # 6-seed Demo 01 Parental Curriculum vs. Unstructured vs. Random A/B Exam
 python3 tests/bench_coached_caching.py    # 6-seed Paper 13 §5.1 4-arm ablation benchmark (Arms D, C, A, B)
 python3 tests/bench_manipulation_lab.py   # 6-seed Demo 04.3 vs 04.2/04.1/04.0 Return Journey & 2x Relay benchmark
 ```
 
-- **Cross-Language Parity & Invariants:** Demo 01 (`verify_parity.py`) `2.27e-13`; Demo 02 (`verify_demo02.py`) `1.26e-10`; Demo 03 (`verify_demo03.py`) `1.56e-11`; Demo 04.4–04.0 (`verify_demo04.py`) `2.73e-12`; Demo 05 (`verify_demo05.py`) `1.32e-14`; `MVP-Full v2.0` (`verify_v20.py`) **`9.35e-12`**; Demo 06 7-DoF Rig (`verify_demo06.py`) **`2.90e-11`**; **`MVP-Full v3.0 / v3.1 / v3.2` (`verify_v30_block6.py`)** float64 gradients `1.70e-10` / `1.99e-11` + active 7-DoF Python ↔ JS parity **`2.99e-14` (`v3.0`) / `3.55e-15` (`v3.1`) / `6.97e-14` (`v3.2`)**.
-- **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references across Worlds `01–06`, arbitrary `(M, K, P)` including `(7, 14, 7)` verified across `v1.0`, `v1.1`, `v1.2`, `v2.0`, `v3.0`, `v3.1`, and `v3.2`.
+- **Cross-Language Parity & Invariants:** Demo 01 (`verify_parity.py`) `2.27e-13`; Demo 02 (`verify_demo02.py`) `1.26e-10`; Demo 03 (`verify_demo03.py`) `1.56e-11`; Demo 04.4–04.0 (`verify_demo04.py`) `2.73e-12`; Demo 05 (`verify_demo05.py`) `1.32e-14`; `MVP-Full v2.0` (`verify_v20.py`) **`9.35e-12`**; Demo 06 7-DoF Rig (`verify_demo06.py`) **`2.90e-11`**; Demo 07 MuJoCo Quadruped Checkpoint (`verify_demo07.py`) **`2.11e-15` (Plastic) / `1.33e-15` (Frozen)**; **`MVP-Full v3.0 / v3.1 / v3.2` (`verify_v30_block6.py`)** float64 gradients `1.70e-10` / `1.99e-11` + active 7-DoF Python ↔ JS parity **`2.99e-14` (`v3.0`) / `3.55e-15` (`v3.1`) / `6.97e-14` (`v3.2`)**.
+- **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references across Worlds `01–07`, arbitrary `(M, K, P)` including `(4, 10, 4)` and `(7, 14, 7)` verified across `v1.0`, `v1.1`, `v1.2`, `v2.0`, `v3.0`, `v3.1`, and `v3.2`.
 - **6-Seed Blind A/B Benchmark (`300 s` training → `120 s` unseen Full-Arena Exam, seeds `101..606`) & Multi-Day P1→P2 Graduation:**
   - **MVP-Full + Parental Logarithmic Curriculum:** **`6/6`** seeds climb to `C5–C7` in `300 s` (`56.7%` recent training path efficiency), scoring **`10.50`** mean Full-Arena Exam captures @ **`60.0%`** efficiency (up to `83.1%`, **62×** unlearned Random control `0.17` @ `3.8%`). In continuous multi-day runs, organisms seamlessly transition from Program 1 into Program 2 and **graduate all 10 temporal scarcity classes through 3.0-day droughts** (e.g., Seed `202` graduates Day `108` @ `60%` recent eff, `103` sleep cycles; Seed `505` graduates Day `147` @ `56%` recent eff, `124` sleep cycles).
   - **MVP-Full + Unstructured Blank-Slate:** `25.8%` recent training efficiency, `8.33` mean Exam captures @ `41.0%` efficiency (`2/6` seeds fail completely at `0%` exam captures).
@@ -156,6 +161,11 @@ python3 tests/bench_manipulation_lab.py   # 6-seed Demo 04.3 vs 04.2/04.1/04.0 R
   - **Demo 04.2 (`No G4.5`, zero human bridge scaffolding):** `v3.0` breaks the `0/6` `G4` wall with **`6/6` `G3` (`27.2 d`)**, **`4/6` (`67%`) full `G4` graduation** (`s202` graduates full `G5` Marshmallow Gate on Day `27`), **`4.93×` more `2×2` deliveries (`197` vs. `40`)**, **`89×` more `1×1` continuous relays (`89` vs. `1`)**, and **`3.36×` cleaner grasp hygiene (`13.7` vs. `46.0` g/d)**.
   - **Demo 03 `coached_knee`:** `v3.0` breaks the `> 75 px` carry wall (`5/6` reach `P2L5` vs. `0/6` for `v2.0`, `100%` `P2L4+`, `2.04×` cleaner `15.9` g/d, `Es = 0.997`), while isolating the `150 s` `P2L5` instant-eat / discount horizon (`0/6` `C2`, `mat = 0`).
   - **Demo 03 `wild_baseline`:** **`0/6` energy collapse** across `12` Summer/Winter cycles (`+47%` captures `164.8` vs. `112.3`, `Es = 0.952` vs. `0.797`).
+- **Demo 07 · 3D MuJoCo 4.1.0 Quadruped Blank-Slate Graduation & 6-Fault Mid-Life Perturbation A/B (`trained_v31_s101.json`, `L4 2.95 m 360°`):**
+  - **Healthy 4-Leg (`3d`):** **`Plastic v3.1` `29/33 (87.9%)`** vs. `Frozen v3.1` `24/31 (77.4%)` (`0` falls; `Oracle-Compass Scripted Trot` `69/69 = 100%`).
+  - **Severed Front-Left Leg (`FL gain = 0.0`, `6d`):** **`Plastic v3.1` sustains `24/53 (45.3%)`** (`W_mot[FL]: 0.69 → -0.01`, positive `v_tow` all 6 days), while **`Frozen v3.1` collapses to `0% / 12% / 0%` on Days 4–6 (`v_tow = -0.036 m/s`)** and even the **`Oracle-Compass Scripted Trot` fails completely (`0/45 = 0.0%`)** due to dead front-shoulder drag.
+  - **Severed Back-Right Leg (`BR gain = 0.0`, `6d`):** **`Plastic v3.1` `36/61 (59.0%)`** rebounds after Day 2 disruption (`12% → 64% → 73% → 90%`, `W_mot[BR]: 0.70 → 0.02`) vs. `Frozen v3.1` `29/52 (55.8%)`.
+  - **Candid Plasticity–Stability Tradeoff (`Weak BR 15%`, `Ice Floor μ=0.16`, `Heavy Payload +2.5 kg`, `4d`):** On partial motor loss (`Plastic 60.5%` climbing `56%→70%` with `W_mot[BR]=0.12` vs. `Frozen 70.0%`), true Ice Floor (`Plastic 47.1%` vs. `Frozen 64.1%`), and Heavy Payload (`Plastic 70.0%` climbing to `82%` Day 4 vs. `Frozen 81.8%`), global slow-down without proprioceptor loss induces a real transient plasticity–stability exploration cost compared to structural limb amputation where online `W_mot`/gait recalibration prevents collapse.
 
 ---
 
@@ -183,29 +193,31 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 ## Repository Layout
 
 ```text
-├── CURRICULUM.md                         # Master Coaching Curriculum Specification (exact math + Demos 01 -> 04.3)
-├── organism/                             # Self-contained Black-Box MVP-Full Model (v1.0–v3.0, ZERO world code)
+├── CURRICULUM.md                         # Master Coaching Curriculum Specification (exact math + Demos 01 -> 04.4)
+├── organism/                             # Self-contained Black-Box MVP-Full Model (v1.0–v3.2, ZERO world code)
 │   ├── INTERFACE.md                      # Black-Box World <-> Organism Contract for blind agents
 │   ├── interface_schema.json             # Machine-readable JSON Schema (PortConfig, Observation, Action)
 │   ├── python/                           # Canonical Python core (mvp_full.py, block6_cortex.py, interface.py, prng.py)
-│   └── js/                               # Exact 1-to-1 ES Module JS port for v1.0–v2.0 (parity < 1e-9)
+│   └── js/                               # Exact 1-to-1 ES Module JS port for v1.0–v3.2 (parity < 1e-13)
 ├── worlds/
 │   ├── olfactory_2wheel/                 # Blind Test-Bench World 01 (Python + JS mirror + README)
 │   ├── foraging_cache/                   # Blind Test-Bench World 02: Grab/Drop/Eat + 2x2 Cache + 0.5d Decay
 │   ├── coached_caching/                  # Blind Test-Bench World 03: Paper 13 3-Class Coaching -> Summer/Winter Seasons
-│   ├── manipulation_lab/                 # Blind Test-Bench World 04: Demo 04.3 Return Journey & 2x Relay (+ v4.2/4.1/4.0)
+│   ├── manipulation_lab/                 # Blind Test-Bench World 04: Demo 04.4 Convex Ramp & Unseen Wait Pad (+ v4.3-v4.0)
 │   ├── precision_lab/                    # Blind Test-Bench World 05: Demo 05 C1 Tightrope, C2 Circle, C3 Figure-8 (4 Regimes)
-│   └── tri_finger_rig/                   # Blind Test-Bench World 06: Demo 06 7-DoF 3-Finger Manipulator & Screw-Turning Rig (D1-D6)
+│   ├── tri_finger_rig/                   # Blind Test-Bench World 06: Demo 06 7-DoF 3-Finger Manipulator & Screw-Turning Rig (D1-D6)
+│   └── mujoco_quadruped/                 # Blind Test-Bench World 07: Demo 07 3D MuJoCo 4.1.0 Bio-Quadruped (Python + WASM JS + checkpoints)
 ├── demos/
-│   ├── index.html                        # Demos Hub tab (6 MVP-Full Architecture Demos + Forensics Observatory + Legacy)
+│   ├── index.html                        # Demos Hub tab (7 MVP-Full Architecture Demos + Forensics Observatory + Legacy)
 │   ├── olfactory-2wheel/index.html       # Live 60 FPS Demo 01 UI + toggleable Read-Only Observer
 │   ├── foraging-cache/index.html         # Live 60 FPS Demo 02 UI (Grab/Drop/Eat, 2x2 Cache, 0.5d Decay)
 │   ├── coached-caching/index.html        # Live 60 FPS Demo 03 UI (Paper 13 Coaching, 4-Arm Ablation, Seasons)
-│   ├── manipulation-lab/index.html       # Live 60 FPS Demo 04.3 UI (7-Grade Sequencer, v4.3-v4.0, v2.0/v1.2/v1.1 switcher)
-│   ├── precision-lab/index.html          # Live 60 FPS Demo 05 UI (C1/C2/C3, 4 Ethical Regimes, v2.0/v1.2/v1.1, 2D Drift Map)
-│   ├── tri-finger-rig/index.html         # Live 60 FPS Demo 06 UI (2D/2.5D 3-Finger Rig + Cutaway Screw, D1-D6, v2.0/v1.2/v1.1)
+│   ├── manipulation-lab/index.html       # Live 60 FPS Demo 04.4 UI (7-Grade Sequencer, Unseen G6, v3.2-v1.1 switcher)
+│   ├── precision-lab/index.html          # Live 60 FPS Demo 05 UI (C1/C2/C3, 4 Ethical Regimes, v3.1-v1.1, 2D Drift Map)
+│   ├── tri-finger-rig/index.html         # Live 60 FPS Demo 06 UI (2D/2.5D 3-Finger Rig + Cutaway Screw, D1-D6, v3.1-v1.1)
+│   ├── mujoco-quadruped/index.html       # Live 3D Demo 07 UI (MuJoCo 4.1.0 WASM + Three.js, Live Leg Sever / Ice / Payload, Plastic vs. Frozen)
 │   └── forensics-observatory/index.html  # Interactive 6-Tab 300-Day Behavioral & Skill Forensics Observatory (Paper 14)
-├── tests/                                # verify_parity.py, verify_demo02..06.py, verify_v20.py, verify_v30_block6.py, verify_blackbox_leak.py, bench_*
+├── tests/                                # verify_parity.py, verify_demo02..07.py, verify_v20.py, verify_v30_block6.py, verify_blackbox_leak.py, bench_*
 ├── architecture/
 │   ├── index.html                        # Interactive 8-circuit MVP-Full diagram (v3.2..v1.0 + Conceptual/Math toggle)
 │   ├── math.html                         # Interactive Mathematical System Diagram (exact mvp_full.py equations, v3.2..v1.0)
