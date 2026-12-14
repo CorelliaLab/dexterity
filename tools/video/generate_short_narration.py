@@ -4,6 +4,10 @@ Synthesizes calm, smooth, Disney-Research-style voiceover narration for the
 2–3 minute layperson overview video ("Learning to Live Online — Short Overview")
 using Microsoft Neural TTS (en-US-BrianNeural at -7% speaking rate).
 
+Updated for Demo 04.4 (gentle-to-accelerating convex coaching + un-cheatable
+empty Wait Pad delayed gratification) and MVP-Full v3.2 (frozen-weight
+sated-vs.-hungry anticipation switching).
+
 Writes exact PyAV-measured segment durations to /tmp/dexterity_vo_short/manifest.json.
 """
 import asyncio
@@ -25,46 +29,45 @@ SEGMENTS = [
     ),
     (
         "s02_alive",
-        "Instead of giving this little agent a score to chase, we gave it real stakes. "
+        "Instead of giving this little creature a score to chase, we gave it real stakes. "
         "Simply staying alive burns energy, bumping walls hurts, and getting tired means it has to sleep to clear out clutter. "
         "Learning isn't a separate phase—it happens simply so it can survive.",
     ),
     (
         "s03_coach",
         "On day one, it doesn't know which wheel turns left or what food is, and we never open its brain to add rules. "
-        "Instead, we coach it the way wild animals teach their young. "
-        "Adult meerkats bring pups dead scorpions first, then ones with the stingers removed, and finally live prey. "
-        "Here, we bolt food to the floor at first, keep mistakes completely painless, and introduce one gentle step at a time while keeping it well-fed enough to stay curious.",
+        "Instead, we coach it the way wild animals teach their young—starting gently so early habits settle in, then stepping up the challenge faster as it grows fluent. "
+        "Food starts bolted to the floor, mistakes carry zero pain, and staying well-fed gives it the energy to explore.",
     ),
     (
         "s04_stack",
         "Watch how skills stack naturally. "
         "First it separates eating food from picking up objects. "
         "Next it learns to hold steady for four full seconds without letting go. "
-        "Then it blends both—carrying an object smoothly across the room by following a second scent to a corner doorway.",
+        "Then it blends both—carrying an object smoothly across the room to a corner doorway.",
     ),
     (
         "s05_wall",
         "Then came a surprise. Asking it to drop one object, walk away empty-handed, and fetch a second one broke our earlier, simpler brains. "
         "On the right, a brain built only on reflexes and habits keeps lingering near the spot that just paid it. "
-        "On the left, adding a small planning layer that learns from mistakes and imagines two moves ahead lets it turn straight back out and complete continuous relays on its own.",
+        "On the left, adding a small planning layer that learns from mistakes and looks two moves ahead lets it turn straight back out and complete continuous relays on its own.",
     ),
     (
         "s06_patience",
-        "All of those habits build toward a quiet milestone: delayed gratification. "
-        "Here, the mouse faces two choices—one open snack right now, or a bigger feast locked behind a transparent, painless gate for up to sixteen seconds. "
-        "Nobody ever programmed the word gate, or the idea of waiting. "
-        "Yet it passes up the easy snack, hovers calmly as the seconds tick down, and the moment the barrier opens, glides straight inside.",
+        "All of those habits build toward a harder test of delayed gratification. "
+        "Here, an open snack sits right nearby—the only food you can smell in the room. "
+        "Across the floor is a completely empty wait pad. Zero food sits inside it. "
+        "Yet the creature walks straight past the closer snack, settles calmly onto the empty pad, and holds still for seconds with nothing in return—until three fresh meals appear.",
     ),
     (
         "s07_meaning",
-        "Patience here isn't a programmed trick—it emerges because steady control, future value, and real bodily state all come together. "
-        "When its energy reserves are full, it waits easily; when hungry, it grows more impatient.",
+        "That patience isn't a hard-coded rule—it comes from learning to anticipate what happens next, shaped by how the body actually feels. "
+        "Look at the exact same frozen brain on the exact same test: well-fed on the left, it calmly waits for three; hungry on the right, it darts straight for the single snack right now.",
     ),
     (
         "s08_outro",
         "It is still an early step in a quiet two-D world, with plenty of open questions left. "
-        "Every live simulation and note is open online, if you'd like to watch it learn for yourself.",
+        "Every live simulation and lab note is open online, if you'd like to watch it learn for yourself.",
     ),
 ]
 

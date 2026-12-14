@@ -397,18 +397,22 @@ export class Block6Cortex {
     hiddenDim = 64,
     replayCapacity = 24000,
     smoothAlliesthesia = true,
+    anticipationV32 = false,
   }) {
     this.ACT_SCALE = 0.92;
     this.LOG_STD_MIN = -2.6;
     this.LOG_STD_MAX = 0.0;
     this.DS_SCALE = 8.0;
     this.GAMMA = 0.95;
+    this.GAMMA_SLOW = 0.994;
     this.TD_LAMBDA = 0.85;
+    this.DWELL_TAUS = [1.5, 5.0, 16.0];
 
     this.k = numSensors;
     this.p = numProprio;
     this.nModes = nModes;
     this.smoothAlliesthesia = smoothAlliesthesia;
+    this.anticipationV32 = anticipationV32;
 
     let resolvedPairs = pairs;
     if (resolvedPairs === null || resolvedPairs === undefined) {
@@ -428,7 +432,7 @@ export class Block6Cortex {
       this._pairJ[i] = this._pairs[i][1];
     }
 
-    this.dX = 3 * numSensors + this.nPairs + numProprio + 2;
+    this.dX = 3 * numSensors + this.nPairs + numProprio + 2 + (anticipationV32 ? 4 : 0);
     this.hDim = hiddenDim;
     this.rng = new Block6RNG((seed + 6001) >>> 0);
 
@@ -458,6 +462,23 @@ export class Block6Cortex {
     // 5. GCSL / HER Goal-Reaching Policy
     const gcslIn = 3 * this.k + this.p;
     this.gcsl = new MLP(gcslIn, 48, 48, this.p, this.rng, 0.15);
+
+    // 5b. v3.2 5-HT Serotonin-Modulated Differential Anticipatory Critic (H_slow + Q_slow)
+    this.vSlow = null;
+    this.vSlowTgt = null;
+    this.qSlow = null;
+    this.rBar = 0.0;
+    if (anticipationV32) {
+      this.vSlow = new ResidualValueNet(this.dX, this.k, hiddenDim, this.rng);
+      const h1 = this.vSlow.mlp.l1.outDim;
+      for (let r = this.dX - 4; r < this.dX; r++) {
+        const off = r * h1;
+        for (let c = 0; c < h1; c++) this.vSlow.mlp.l1.w[off + c] *= 0.05;
+      }
+      this.vSlowTgt = new ResidualValueNet(this.dX, this.k, hiddenDim, this.rng);
+      this.vSlowTgt.copyFrom(this.vSlow, 1.0);
+      this.qSlow = new MLP(qIn, hiddenDim, hiddenDim, 1, this.rng, 0.12);
+    }
 
     // 6. Preallocated Ring Replay Buffer
     this.cap = replayCapacity;
@@ -511,6 +532,8 @@ export class Block6Cortex {
     this._prevA = null;
     this._dwellAnchorS = null;
     this._dwellTime = 0.0;
+    this._stateAnchorS = null;
+    this._stateDwellSec = 0.0;
     this._noCreditTime = 0.0;
     this._macroElapsed = 0.0;
     this._macroCreditAcc = 0.0;
@@ -521,7 +544,11 @@ export class Block6Cortex {
     // Diagnostics
     this.lastAction = new Float64Array(this.p);
     this.lastVEst = 0.0;
+    this.lastVSlowEst = 0.0;
+    this.lastP5ht = 0.0;
+    this.lastAnticipating = false;
     this.lastTdError = 0.0;
+    this.lastTdSlow = 0.0;
     this.lastEpistemic = 0.0;
     this.lastWmLoss = 0.5;
     this.lastQLoss = 0.0;
@@ -541,6 +568,12 @@ export class Block6Cortex {
       this.totalUpdates >= 40 &&
       ((this.bufSize >= 220 && this.posIndices.length >= 5) || this.bufSize >= 450)
     );
+  }
+
+  _computePatienceGate(serotonin, eFast, eSlow) {
+    const safeF = clampScalar((eFast - 0.25) / 0.30, 0.0, 1.0);
+    const safeS = clampScalar((eSlow - 0.18) / 0.28, 0.0, 1.0);
+    return clampScalar(Number(serotonin) * safeF * safeS, 0.0, 1.0);
   }
 
   _computeContrastBatch(s, bs) {
@@ -568,7 +601,7 @@ export class Block6Cortex {
     return out;
   }
 
-  buildInput(sFast, sMemMed, sMemSlow, sDeltaMem, proprio, eFast, eSlow, hStar) {
+  buildInput(sFast, sMemMed, sMemSlow, sDeltaMem, proprio, eFast, eSlow, hStar, p5ht = 0.0) {
     const arr = new Float64Array(this.dX);
     const k = this.k;
     const nP = this.nPairs;
@@ -592,6 +625,13 @@ export class Block6Cortex {
     for (let j = 0; j < p; j++) arr[off + j] = proprio[j];
     arr[off + p] = clampScalar(hStar - eFast, -0.5, 1.0);
     arr[off + p + 1] = clampScalar(hStar - eSlow, -0.5, 1.0);
+    if (this.anticipationV32) {
+      const dw = this._stateDwellSec;
+      arr[off + p + 2] = 1.0 - Math.exp(-dw / this.DWELL_TAUS[0]);
+      arr[off + p + 3] = 1.0 - Math.exp(-dw / this.DWELL_TAUS[1]);
+      arr[off + p + 4] = 1.0 - Math.exp(-dw / this.DWELL_TAUS[2]);
+      arr[off + p + 5] = p5ht;
+    }
     return arr;
   }
 
@@ -706,9 +746,12 @@ export class Block6Cortex {
       const pmR = 0.5 * (p1[pOff + kp] + p2[pOff + kp]);
       rHat[r] = clampScalar(pmR, -0.2, 6.0);
 
+      let maxDs = 0.0;
       for (let j = 0; j < k; j++) {
         const pmS = 0.5 * (p1[pOff + j] + p2[pOff + j]);
         const dsHat = clampScalar(pmS / this.DS_SCALE, -0.8, 0.8);
+        const absDs = Math.abs(dsHat);
+        if (absDs > maxDs) maxDs = absDs;
         const sn = clampScalar(x[xOff + j] + dsHat, 0.0, 1.2);
         sNext[sOff + j] = sn;
         xNext[xOff + j] = sn;
@@ -720,6 +763,16 @@ export class Block6Cortex {
         const pmP = 0.5 * (p1[pOff + k + j] + p2[pOff + k + j]);
         const dpHat = clampScalar(pmP, -1.2, 1.2);
         xNext[xOff + off + j] = clampScalar(x[xOff + off + j] + dpHat, -1.0, 1.0);
+      }
+      if (this.anticipationV32) {
+        const stayFrac = clampScalar(1.0 - maxDs / 0.14, 0.0, 1.0);
+        for (let ti = 0; ti < 3; ti++) {
+          const col = off + p + 2 + ti;
+          const dec = Math.exp(-0.18 / this.DWELL_TAUS[ti]);
+          const curVal = x[xOff + col];
+          const adv = 1.0 - (1.0 - curVal) * dec;
+          xNext[xOff + col] = stayFrac * adv + (1.0 - stayFrac) * (curVal * 0.25);
+        }
       }
     }
 
@@ -773,6 +826,8 @@ export class Block6Cortex {
     this._hasPrev = false;
     this._dwellAnchorS = null;
     this._dwellTime = 0.0;
+    this._stateAnchorS = null;
+    this._stateDwellSec = 0.0;
     this._macroElapsed = 0.0;
     this._macroCreditAcc = 0.0;
     this._macroStoredAcc = 0.0;
@@ -862,6 +917,72 @@ export class Block6Cortex {
     }
     for (let b = 0; b < bs; b++) g[b] = clampScalar(g[b], -0.2, 12.0);
     return g;
+  }
+
+  _computeSlowTdTarget(indices) {
+    const bs = indices.length;
+    const checkpoints = [4, 16, 40, 72, 108];
+    const weights = [0.08, 0.14, 0.22, 0.28, 0.28];
+    const gam = this.GAMMA_SLOW;
+    const rBar = this.rBar;
+    const writeHead = this.bufPtr % this.cap;
+    const p = this.p;
+    const invP = 1.0 / p;
+
+    const discR = new Float64Array(bs);
+    const alive = new Uint8Array(bs);
+    alive.fill(1);
+    const lastCur = new Int32Array(indices);
+    const lastDone = new Uint8Array(bs);
+    const lastH = new Int32Array(bs);
+    const gMix = new Float64Array(bs);
+    const gQ4 = new Float64Array(bs);
+    let powG = 1.0;
+    let cpPos = 0;
+
+    for (let h = 0; h < 108; h++) {
+      for (let b = 0; b < bs; b++) {
+        const cur = (indices[b] + h) % this.cap;
+        if (h > 0 && cur === writeHead) alive[b] = 0;
+        if (alive[b]) {
+          const rCal = 2.5 * this.bufCredit[cur] + this.bufDelayed[cur];
+          const aOff = cur * p;
+          let aSq = 0.0;
+          for (let j = 0; j < p; j++) {
+            const av = this.bufA[aOff + j];
+            aSq += av * av;
+          }
+          const effCost = 0.0025 * (aSq * invP);
+          const rH = rCal - effCost - rBar;
+          const dH = this.bufDone[cur];
+          discR[b] += powG * rH;
+          lastCur[b] = cur;
+          lastDone[b] = dH;
+          lastH[b] = h + 1;
+          if (dH) alive[b] = 0;
+        }
+      }
+      powG *= gam;
+
+      if (cpPos < checkpoints.length && h + 1 === checkpoints[cpPos]) {
+        const xnLast = this._gatherRows(this.bufXn, lastCur, this.dX);
+        const vn = this.vSlowTgt.forward(xnLast, bs, false);
+        const wCp = weights[cpPos];
+        for (let b = 0; b < bs; b++) {
+          const gamPow = Math.pow(gam, lastH[b]);
+          const gCp = discR[b] + (lastDone[b] ? 0.0 : gamPow * vn[b]);
+          if (cpPos === 0) gQ4[b] = gCp;
+          gMix[b] += wCp * gCp;
+        }
+        cpPos += 1;
+      }
+    }
+
+    for (let b = 0; b < bs; b++) {
+      gMix[b] = clampScalar(gMix[b], -6.0, 14.0);
+      gQ4[b] = clampScalar(gQ4[b], -6.0, 14.0);
+    }
+    return { yVs: gMix, yQs: gQ4 };
   }
 
   _updateFrontierArchive(sNow, deltaSMax, nowTime, credit) {
@@ -1116,7 +1237,17 @@ export class Block6Cortex {
         const r = this.rng.integersArray(0, pLen, nPos);
         for (let i = 0; i < nPos; i++) chosen[i] = this.posIndices[r[i]];
       }
-      const back = this.rng.integersArray(0, 24, nPos);
+      let back;
+      if (this.anticipationV32) {
+        const halfP = Math.floor(nPos / 2);
+        const b1 = this.rng.integersArray(0, 24, halfP);
+        const b2 = this.rng.integersArray(0, 108, nPos - halfP);
+        back = new Int32Array(nPos);
+        back.set(b1, 0);
+        back.set(b2, halfP);
+      } else {
+        back = this.rng.integersArray(0, 24, nPos);
+      }
       for (let i = 0; i < nPos; i++) {
         let cand = (((chosen[i] - back[i]) % this.cap) + this.cap) % this.cap;
         if (n < this.cap) {
@@ -1139,7 +1270,8 @@ export class Block6Cortex {
     curiosityScale = 0.01,
     targetEntropyOverride = null,
     updateActor = true,
-    tauV = 0.025
+    tauV = 0.025,
+    updateSlow = true
   ) {
     const bs = qIdx.length;
     const xB = this._gatherRows(this.bufX, qIdx, this.dX);
@@ -1156,7 +1288,7 @@ export class Block6Cortex {
       for (let i = 0; i < bs; i++) r1[i] += curiosityScale * uEpi[i];
     }
 
-    // 1. Fresh unbiased H=8 TD(lambda) target for V(x)
+    // 1. Fresh unbiased H=8 TD(lambda) target for V_fast(x)
     const yV = this._computeFreshTdLambda(qIdx, 8);
     const vPred = this.vNet.forward(xB, bs, true);
     const { loss: lv, grad: gv } = huberGrad(vPred, yV, 1.5);
@@ -1179,6 +1311,37 @@ export class Block6Cortex {
     this.q2.backwardAndStep(gq2, 2.6e-3);
     this.lastQLoss = 0.5 * (lq1 + lq2);
 
+    // 2b. v3.2 Matured Differential Long-Horizon Anticipatory Critic H_slow & 4-Step Q_slow
+    if (
+      updateSlow &&
+      this.anticipationV32 &&
+      this.vSlow !== null &&
+      this.vSlowTgt !== null &&
+      this.qSlow !== null &&
+      this.bufSize >= 140
+    ) {
+      const matList = [];
+      for (let i = 0; i < bs; i++) {
+        const age = (((this.bufPtr - 1 - qIdx[i]) % this.cap) + this.cap) % this.cap;
+        if (age >= 108) matList.push(qIdx[i]);
+      }
+      if (matList.length >= 8) {
+        const sIdx = Int32Array.from(matList);
+        const sBs = sIdx.length;
+        const xsB = this._gatherRows(this.bufX, sIdx, this.dX);
+        const asB = this._gatherRows(this.bufA, sIdx, this.p);
+        const xasB = this._concatXA(xsB, asB, sBs);
+        const { yVs, yQs } = this._computeSlowTdTarget(sIdx);
+        const vsPred = this.vSlow.forward(xsB, sBs, true);
+        const { grad: gvs } = huberGrad(vsPred, yVs, 1.5);
+        this.vSlow.backwardAndStep(gvs, 2.0e-3, 3.2e-3);
+
+        const qsPred = this.qSlow.forward(xasB, sBs, true);
+        const { grad: gqs } = huberGrad(qsPred, yQs, 1.5);
+        this.qSlow.backwardAndStep(gqs, 2.8e-3);
+      }
+    }
+
     // 3. Reparameterized SAC Continuous Actor
     if (updateActor) {
       const { act: actPi, logProb: logpPi, std, eps, th, tLs } = this._actorSample(
@@ -1195,15 +1358,38 @@ export class Block6Cortex {
       const alphaF = this.alpha;
       const gQ1Out = new Float64Array(bs);
       const gQ2Out = new Float64Array(bs);
+      let gxaS = null;
       let actorLossSum = 0.0;
-      for (let i = 0; i < bs; i++) {
-        const useQ1 = q1Pi[i] <= q2Pi[i];
-        const qMin = useQ1 ? q1Pi[i] : q2Pi[i];
-        actorLossSum += alphaF * logpPi[i] - qMin;
-        gQ1Out[i] = useQ1 ? -invBs : 0.0;
-        gQ2Out[i] = useQ1 ? 0.0 : -invBs;
+
+      if (this.anticipationV32 && this.qSlow !== null) {
+        const qsPi = this.qSlow.forward(xaPi, bs, true);
+        const matS = Math.min(1.0, this.totalUpdates / 250.0);
+        const gQsOut = new Float64Array(bs);
+        const dX = this.dX;
+        for (let i = 0; i < bs; i++) {
+          const useQ1 = q1Pi[i] <= q2Pi[i];
+          const qMin = useQ1 ? q1Pi[i] : q2Pi[i];
+          const p5 = xB[i * dX + dX - 1];
+          const betaS = matS * clampScalar(3.00 * p5, 0.0, 2.40);
+          const qEff = qMin + betaS * qsPi[i];
+          actorLossSum += alphaF * logpPi[i] - qEff;
+          gQ1Out[i] = useQ1 ? -invBs : 0.0;
+          gQ2Out[i] = useQ1 ? 0.0 : -invBs;
+          gQsOut[i] = -invBs * betaS;
+        }
+        this.lastActorLoss = actorLossSum * invBs;
+        const bwS = this.qSlow.backward(gQsOut);
+        gxaS = bwS.gx;
+      } else {
+        for (let i = 0; i < bs; i++) {
+          const useQ1 = q1Pi[i] <= q2Pi[i];
+          const qMin = useQ1 ? q1Pi[i] : q2Pi[i];
+          actorLossSum += alphaF * logpPi[i] - qMin;
+          gQ1Out[i] = useQ1 ? -invBs : 0.0;
+          gQ2Out[i] = useQ1 ? 0.0 : -invBs;
+        }
+        this.lastActorLoss = actorLossSum * invBs;
       }
-      this.lastActorLoss = actorLossSum * invBs;
 
       const { gx: gxa1 } = this.q1.backward(gQ1Out);
       const { gx: gxa2 } = this.q2.backward(gQ2Out);
@@ -1219,7 +1405,8 @@ export class Block6Cortex {
         const pOff = r * p;
         const aOff = r * twoP;
         for (let j = 0; j < p; j++) {
-          const gAct = gxa1[qOff + j] + gxa2[qOff + j];
+          const gAct =
+            gxa1[qOff + j] + gxa2[qOff + j] + (gxaS !== null ? gxaS[qOff + j] : 0.0);
           const t = th[pOff + j];
           const sech2 = 1.0 - t * t;
           const dSquashDu = (2.0 * t * sech2) / (sech2 + 1e-6);
@@ -1252,6 +1439,9 @@ export class Block6Cortex {
     }
 
     this.vTgt.copyFrom(this.vNet, tauV);
+    if (updateSlow && this.anticipationV32 && this.vSlow !== null && this.vSlowTgt !== null) {
+      this.vSlowTgt.copyFrom(this.vSlow, Math.min(0.08, tauV * 1.4));
+    }
   }
 
   _onCaloricSwr(endIdx, curiosityScale = 0.01) {
@@ -1264,13 +1454,57 @@ export class Block6Cortex {
       seq.push(c);
     }
     if (seq.length === 0) return;
+    const allowActor = !this.anticipationV32 || this.totalUpdates < 250;
     for (let kPass = 0; kPass < 3; kPass++) {
       const anchors = this.rng.integersArray(0, this.bufSize, 24);
       const qIdx = new Int32Array(seq.length + 24);
       for (let i = 0; i < seq.length; i++) qIdx[i] = seq[i];
       for (let i = 0; i < 24; i++) qIdx[seq.length + i] = anchors[i];
       this.totalUpdates += 1;
-      this._trainVQActorOnIndices(qIdx, curiosityScale, null, kPass === 2, 0.06);
+      this._trainVQActorOnIndices(
+        qIdx,
+        curiosityScale,
+        null,
+        kPass === 2 && allowActor,
+        0.06,
+        false
+      );
+    }
+  }
+
+  _onMaturedSlowSwr(maturedIdx, curiosityScale = 0.01) {
+    if (!this.anticipationV32 || this.bufSize < 140) return;
+    const availBack = this.bufSize - 110;
+    if (availBack < 12) return;
+    const maxNear = Math.min(24, availBack);
+    const seq = [];
+    let hitDone = false;
+    for (let b = 0; b < maxNear; b++) {
+      const c = (((maturedIdx - b) % this.cap) + this.cap) % this.cap;
+      if (b > 0 && this.bufDone[c]) {
+        hitDone = true;
+        break;
+      }
+      seq.push(c);
+    }
+    if (!hitDone) {
+      const maxLong = Math.min(96, availBack);
+      for (let b = 28; b < maxLong; b += 4) {
+        const c = (((maturedIdx - b) % this.cap) + this.cap) % this.cap;
+        if (this.bufDone[c]) break;
+        seq.push(c);
+      }
+    }
+    if (seq.length === 0) return;
+    for (let kPass = 0; kPass < 2; kPass++) {
+      const offs = this.rng.integersArray(109, this.bufSize + 1, 24);
+      const qIdx = new Int32Array(seq.length + 24);
+      for (let i = 0; i < seq.length; i++) qIdx[i] = seq[i];
+      for (let i = 0; i < 24; i++) {
+        qIdx[seq.length + i] = (((this.bufPtr - offs[i]) % this.cap) + this.cap) % this.cap;
+      }
+      this.totalUpdates += 1;
+      this._trainVQActorOnIndices(qIdx, curiosityScale, null, kPass === 1, 0.045, true);
     }
   }
 
@@ -1284,10 +1518,23 @@ export class Block6Cortex {
     this.totalUpdates += 1;
 
     const qIdx = this._sampleCriticBatch(batchSize);
-    this._trainVQActorOnIndices(qIdx, curiosityScale, targetEntropyOverride, true, 0.025);
+    this._trainVQActorOnIndices(qIdx, curiosityScale, targetEntropyOverride, true, 0.025, true);
 
     if (trainAux) {
-      const wmAll = this._sampleCriticBatch(batchSize);
+      let wmAll;
+      if (this.anticipationV32) {
+        const nRecW = Math.floor(batchSize * 0.70);
+        const recW = Math.min(this.bufSize, 1500);
+        const wmOffs = this.rng.integersArray(1, recW + 1, nRecW);
+        const wmUni = this.rng.integersArray(0, this.bufSize, batchSize - nRecW);
+        wmAll = new Int32Array(batchSize);
+        for (let i = 0; i < nRecW; i++) {
+          wmAll[i] = (((this.bufPtr - wmOffs[i]) % this.cap) + this.cap) % this.cap;
+        }
+        for (let i = 0; i < batchSize - nRecW; i++) wmAll[nRecW + i] = wmUni[i];
+      } else {
+        wmAll = this._sampleCriticBatch(batchSize);
+      }
       const validList = [];
       for (let i = 0; i < wmAll.length; i++) {
         if (!this.bufDone[wmAll[i]]) validList.push(wmAll[i]);
@@ -1390,17 +1637,8 @@ export class Block6Cortex {
     eSlow,
     hStar,
     executedSetpoint,
+    serotonin = 0.60,
   }) {
-    const xNow = this.buildInput(
-      sFast,
-      sMemMed,
-      sMemSlow,
-      sDeltaMem,
-      proprio,
-      eFast,
-      eSlow,
-      hStar
-    );
     const sNow = Float64Array.from(sFast);
     const pNow = Float64Array.from(proprio);
 
@@ -1437,6 +1675,44 @@ export class Block6Cortex {
         this._dwellTime += elapsed;
       }
     }
+
+    let p5ht = 0.0;
+    if (this.anticipationV32) {
+      if (credit > 0.02) {
+        this._stateAnchorS = new Float64Array(sNow);
+        this._stateDwellSec = 0.0;
+      } else {
+        let movedSt = this._stateAnchorS === null;
+        if (!movedSt) {
+          let maxDiff = 0.0;
+          for (let j = 0; j < this.k; j++) {
+            const ad = Math.abs(sNow[j] - this._stateAnchorS[j]);
+            if (ad > maxDiff) maxDiff = ad;
+          }
+          movedSt = maxDiff > 0.18;
+        }
+        if (movedSt) {
+          this._stateAnchorS = new Float64Array(sNow);
+          this._stateDwellSec = 0.0;
+        } else {
+          this._stateDwellSec += elapsed;
+        }
+      }
+      p5ht = this._computePatienceGate(serotonin, eFast, eSlow);
+      this.lastP5ht = p5ht;
+    }
+
+    const xNow = this.buildInput(
+      sFast,
+      sMemMed,
+      sMemSlow,
+      sDeltaMem,
+      proprio,
+      eFast,
+      eSlow,
+      hStar,
+      p5ht
+    );
 
     let deltaSMax = 0.0;
     if (this._prevS !== null) {
@@ -1483,7 +1759,26 @@ export class Block6Cortex {
 
       const vPrevT = this.vTgt.forward(this._prevX, 1, false)[0];
       const vNowT = this.vTgt.forward(xNow, 1, false)[0];
-      this.lastTdError = clampScalar(rExt + this.GAMMA * vNowT - vPrevT, -0.6, 1.4);
+      const tdFast = rExt + this.GAMMA * vNowT - vPrevT;
+      if (this.anticipationV32 && this.vSlowTgt !== null) {
+        const rCalExt = 2.5 * credit;
+        const alphaR =
+          this.totalMacroSteps < 200 ? 1.0 / (this.totalMacroSteps + 1) : 0.0005;
+        this.rBar = Math.max(0.0, this.rBar + alphaR * (rCalExt - this.rBar));
+        const vsPrevT = this.vSlowTgt.forward(this._prevX, 1, false)[0];
+        const vsNowT = this.vSlowTgt.forward(xNow, 1, false)[0];
+        const tdSlow = rCalExt - this.rBar + this.GAMMA_SLOW * vsNowT - vsPrevT;
+        this.lastTdSlow = tdSlow;
+        const matSNow = Math.min(1.0, this.totalUpdates / 250.0);
+        const wSNow = matSNow * Math.min(0.60, 0.80 * p5ht);
+        this.lastTdError = clampScalar(
+          (1.0 - wSNow) * tdFast + wSNow * tdSlow,
+          -0.6,
+          1.4
+        );
+      } else {
+        this.lastTdError = clampScalar(tdFast, -0.6, 1.4);
+      }
 
       const idx = this.bufPtr;
       this.bufX.set(this._prevX, idx * this.dX);
@@ -1529,9 +1824,17 @@ export class Block6Cortex {
         sated || stalled ? (this.smoothAlliesthesia ? 0.04 : 0.08) : 0.008;
       const hTgt = stalled || sated ? -0.25 * this.p : this.baseTargetEntropy;
 
+      let maturedHit = false;
+      if (this.anticipationV32 && this.bufSize >= 140) {
+        const mIdx = (((idx - 108) % this.cap) + this.cap) % this.cap;
+        if (this.bufCredit[mIdx] > 0.02) {
+          this._onMaturedSlowSwr(mIdx, curScale);
+          maturedHit = true;
+        }
+      }
       if (salientWin) this._onCaloricSwr(idx, curScale);
       if (linkedIdx !== null) this._onCaloricSwr(linkedIdx, curScale);
-      if (!salientWin && linkedIdx === null && this.totalMacroSteps % 2 === 0) {
+      if (!salientWin && !maturedHit && linkedIdx === null && this.totalMacroSteps % 2 === 0) {
         this._trainStep(48, curScale, hTgt, this.totalMacroSteps % 4 === 0);
       }
     }
@@ -1560,8 +1863,40 @@ export class Block6Cortex {
       this._sweepTimer = this.rng.uniformScalar(0.85, 1.85);
     }
 
-    // Frontier goal pursuit on stasis deadlock or deep abundance
-    const trueDeadlock = this._dwellTime >= 4.5 && this._noCreditTime >= 9.0;
+    // v3.2 Anticipatory Expectation Probe (4 s horizon)
+    let anticipating = false;
+    if (this.anticipationV32 && this.vSlow !== null) {
+      const xPair = new Float64Array(2 * this.dX);
+      xPair.set(xNow, 0);
+      xPair.set(xNow, this.dX);
+      const offDw = 3 * this.k + this.nPairs + this.p + 2;
+      const dwFut = this._stateDwellSec + 4.0;
+      xPair[this.dX + offDw] = 1.0 - Math.exp(-dwFut / this.DWELL_TAUS[0]);
+      xPair[this.dX + offDw + 1] = 1.0 - Math.exp(-dwFut / this.DWELL_TAUS[1]);
+      xPair[this.dX + offDw + 2] = 1.0 - Math.exp(-dwFut / this.DWELL_TAUS[2]);
+      const vsPair = this.vSlow.forward(xPair, 2, false);
+      const vsNowVal = vsPair[0];
+      const vsFutVal = vsPair[1];
+      this.lastVSlowEst = vsNowVal;
+      let maxSNow = -Infinity;
+      for (let j = 0; j < this.k; j++) {
+        if (sNow[j] > maxSNow) maxSNow = sNow[j];
+      }
+      anticipating =
+        this.posIndices.length >= 12 &&
+        this.totalUpdates >= 350 &&
+        p5ht >= 0.35 &&
+        maxSNow >= 0.65 &&
+        this._stateDwellSec >= 0.35 &&
+        this._stateDwellSec < 22.0 &&
+        vsNowVal > 0.30 &&
+        vsFutVal > vsNowVal + 0.08;
+      this.lastAnticipating = anticipating;
+    }
+
+    // Frontier goal pursuit on stasis deadlock or deep abundance (suppressed during anticipation)
+    const trueDeadlock =
+      this._dwellTime >= 4.5 && this._noCreditTime >= 9.0 && !anticipating;
     const deeplySated = eFast >= 0.94 && eSlow >= 0.94;
     const urgentHungry = eFast < 0.50 || eSlow < 0.35;
 
@@ -1570,6 +1905,7 @@ export class Block6Cortex {
       if (
         this.activeGoalTimer >= 2.2 ||
         urgentHungry ||
+        anticipating ||
         (credit > 0.02 && !deeplySated)
       ) {
         this.activeGoalIdx = -1;
@@ -1584,6 +1920,7 @@ export class Block6Cortex {
     const frontierP = this.smoothAlliesthesia ? 0.04 : 0.06;
     if (
       this.activeGoalIdx < 0 &&
+      !anticipating &&
       (trueDeadlock ||
         (deeplySated && !urgentHungry && this.rng.random() < frontierP)) &&
       this.frontierCount >= 3
@@ -1618,7 +1955,7 @@ export class Block6Cortex {
         }
       } else {
         const baseK = 9;
-        const kCand = baseK + 2 * this.p;
+        const kCand = baseK + 2 * this.p + (this.anticipationV32 ? 1 : 0);
         const xRep = new Float64Array(kCand * this.dX);
         for (let r = 0; r < kCand; r++) xRep.set(xNow, r * this.dX);
 
@@ -1672,14 +2009,25 @@ export class Block6Cortex {
           aCands[posOff + j] = 0.90;
           aCands[negOff + j] = -0.90;
         }
+        if (this.anticipationV32) {
+          const holdOff = (baseK + 2 * p) * p;
+          for (let j = 0; j < p; j++) aCands[holdOff + j] = 0.0;
+        }
 
-        // 1) Model-free twin critic evaluation
+        // 1) Model-free critic evaluation
         const xaC = this._concatXA(xRep, aCands, kCand);
         const q1C = this.q1.forward(xaC, kCand, false);
         const q2C = this.q2.forward(xaC, kCand, false);
-        const qMf = new Float64Array(kCand);
+        const qMfFast = new Float64Array(kCand);
         for (let i = 0; i < kCand; i++) {
-          qMf[i] = q1C[i] < q2C[i] ? q1C[i] : q2C[i];
+          qMfFast[i] = q1C[i] < q2C[i] ? q1C[i] : q2C[i];
+        }
+        let betaS = 0.0;
+        let qMfSlow = null;
+        if (this.anticipationV32 && this.qSlow !== null && this.vSlow !== null) {
+          const matSPlan = Math.min(1.0, this.totalUpdates / 250.0);
+          betaS = matSPlan * Math.min(2.40, 3.00 * p5ht);
+          qMfSlow = this.qSlow.forward(xaC, kCand, false);
         }
 
         // 2) TD-MPC2 H=2 imagined lookahead
@@ -1690,18 +2038,41 @@ export class Block6Cortex {
         );
         const a1Mean = this._actorMean(x1, kCand);
         const a1 = new Float64Array(kCand * p);
-        for (let i = 0; i < a1.length; i++) {
-          a1[i] = 0.55 * aCands[i] + 0.45 * a1Mean[i];
+        if (this.anticipationV32) {
+          for (let i = 0; i < a1.length; i++) {
+            a1[i] = 0.80 * aCands[i] + 0.20 * a1Mean[i];
+          }
+          const holdOff = (baseK + 2 * p) * p;
+          for (let j = 0; j < p; j++) a1[holdOff + j] = 0.0;
+        } else {
+          for (let i = 0; i < a1.length; i++) {
+            a1[i] = 0.55 * aCands[i] + 0.45 * a1Mean[i];
+          }
         }
         const { xNext: x2, rHat: r2, uEpi: epi2 } = this._imagineStep(x1, a1, kCand);
-        const v2 = this.vNet.forward(x2, kCand, false);
+        const v2Fast = this.vNet.forward(x2, kCand, false);
+        const v2Slow =
+          this.anticipationV32 && qMfSlow !== null && this.vSlow !== null
+            ? this.vSlow.forward(x2, kCand, false)
+            : null;
 
         const g2 = this.GAMMA * this.GAMMA;
+        const gs2 = this.GAMMA_SLOW * this.GAMMA_SLOW;
         const wmConf = clampScalar(1.0 - this.lastWmLoss / 0.16, 0.0, 1.0);
         const wMb = 0.65 * wmConf;
         const oneMW = 1.0 - wMb;
+        const wMbS = 0.55 * wmConf;
+        const oneMWS = 1.0 - wMbS;
+        const rb = this.rBar;
+        const invP = 1.0 / p;
         const satedBeta = this.smoothAlliesthesia ? 0.12 : 0.40;
-        const betaE = deeplySated ? satedBeta : urgentHungry ? 0.02 : 0.05;
+        const betaE = anticipating
+          ? 0.010
+          : deeplySated
+          ? satedBeta
+          : urgentHungry
+          ? 0.02
+          : 0.05;
 
         let epiSum = 0.0;
         let maxQPlan = -Infinity;
@@ -1710,10 +2081,36 @@ export class Block6Cortex {
         let bestSc = -Infinity;
 
         for (let i = 0; i < kCand; i++) {
-          const qMb = r1[i] + this.GAMMA * r2[i] + g2 * v2[i];
+          const qMbFast = r1[i] + this.GAMMA * r2[i] + g2 * v2Fast[i];
           const uE = 0.5 * (epi1[i] + epi2[i]);
           epiSum += uE;
-          const qP = oneMW * qMf[i] + wMb * qMb;
+          const qFastPlan = oneMW * qMfFast[i] + wMb * qMbFast;
+          let qP;
+          if (v2Slow !== null) {
+            const cOff = i * p;
+            let e1Sq = 0.0;
+            let e2Sq = 0.0;
+            for (let j = 0; j < p; j++) {
+              const av1 = aCands[cOff + j];
+              const av2 = a1[cOff + j];
+              e1Sq += av1 * av1;
+              e2Sq += av2 * av2;
+            }
+            const eff1 = 0.0025 * (e1Sq * invP);
+            const eff2 = 0.0025 * (e2Sq * invP);
+            const rCal1 = Math.min(0.90, 0.55 * Math.max(0.0, r1[i]));
+            const rCal2 = Math.min(0.90, 0.55 * Math.max(0.0, r2[i]));
+            const qMbSlow =
+              rCal1 -
+              eff1 -
+              rb +
+              this.GAMMA_SLOW * (rCal2 - eff2 - rb) +
+              gs2 * v2Slow[i];
+            const qSlowPlan = oneMWS * qMfSlow[i] + wMbS * qMbSlow;
+            qP = qFastPlan + betaS * qSlowPlan;
+          } else {
+            qP = qFastPlan;
+          }
           if (qP > maxQPlan) maxQPlan = qP;
           if (qP < minQPlan) minQPlan = qP;
           const sc = qP + betaE * uE;
@@ -1728,7 +2125,7 @@ export class Block6Cortex {
         const qSpread = maxQPlan - minQPlan;
         const bestOff = bestI * p;
 
-        if (qSpread < 0.04 && this._noCreditTime > 2.2) {
+        if (qSpread < 0.04 && this._noCreditTime > 2.2 && !anticipating) {
           for (let j = 0; j < p; j++) {
             aChosen[j] = clampScalar(
               0.25 * aCands[bestOff + j] + 0.75 * this._ouSweep[j],
@@ -1737,8 +2134,11 @@ export class Block6Cortex {
             );
           }
         } else {
-          const noiseScale =
-            this.posIndices.length > 20 && this._noCreditTime < 6.0 ? 0.07 : 0.16;
+          const noiseScale = anticipating
+            ? 0.025
+            : this.posIndices.length > 20 && this._noCreditTime < 6.0
+            ? 0.07
+            : 0.16;
           for (let j = 0; j < p; j++) {
             aChosen[j] = clampScalar(
               aCands[bestOff + j] + noiseScale * this._ouNoise[j],
@@ -1795,6 +2195,9 @@ export class Block6Cortex {
       this.dyn2,
       this.gcsl,
     ];
+    if (this.anticipationV32 && this.vSlow !== null && this.qSlow !== null) {
+      nets.push(this.vSlow, this.qSlow);
+    }
     for (const net of nets) {
       rec += net.sleepHygiene(this.rng, 0.9985);
     }
@@ -1812,17 +2215,23 @@ export class Block6Cortex {
       this.dyn2,
       this.gcsl,
     ];
+    if (this.anticipationV32 && this.vSlow !== null && this.qSlow !== null) {
+      mlps.push(this.vSlow.mlp, this.qSlow);
+    }
     for (const mlp of mlps) {
       for (const lay of [mlp.l1, mlp.l2, mlp.l3]) {
         total += lay.w.length + lay.b.length;
       }
     }
     total += this.vNet.lin.w.length + this.vNet.lin.b.length;
+    if (this.anticipationV32 && this.vSlow !== null) {
+      total += this.vSlow.lin.w.length + this.vSlow.lin.b.length;
+    }
     return total;
   }
 
   inspect() {
-    return {
+    const out = {
       active: this.isReady(),
       param_count: this.paramCount(),
       smooth_alliesthesia: this.smoothAlliesthesia,
@@ -1845,5 +2254,14 @@ export class Block6Cortex {
       last_actor_loss: this.lastActorLoss,
       last_gcsl_loss: this.lastGcslLoss,
     };
+    if (this.anticipationV32) {
+      out.anticipation_v32 = true;
+      out.last_v_slow_est = this.lastVSlowEst;
+      out.r_bar = this.rBar;
+      out.last_p_5ht = this.lastP5ht;
+      out.state_dwell_sec = this._stateDwellSec;
+      out.anticipating = this.lastAnticipating;
+    }
+    return out;
   }
 }

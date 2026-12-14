@@ -15,8 +15,10 @@ from worlds.manipulation_lab.python.world import (
     G4_LADDER_V43,
     G45_LADDER,
     G5_RELAY_LADDER,
+    G6_UNSEEN_LADDER,
     ManipulationLabConfig,
     ManipulationLabWorld,
+    exponential_curve,
 )
 
 __all__ = [
@@ -36,6 +38,8 @@ __all__ = [
     "G4_LADDER_V43",
     "G45_LADDER",
     "G5_RELAY_LADDER",
+    "G6_UNSEEN_LADDER",
     "ManipulationLabConfig",
     "ManipulationLabWorld",
+    "exponential_curve",
 ]

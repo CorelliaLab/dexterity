@@ -250,8 +250,9 @@ def draw_demo043_arena(
 
     cid = fr["cls"]
 
-    # Waypoint / Burrow zone
-    if fr["zone"] is not None:
+    # Waypoint / Burrow zone (skip on Demo 04.4 G6 where the Wait Pad rect IS the zone)
+    is_g6_pad_frame = (cid == "g6" and fr["gate"] is not None and len(fr["gate"]) > 7 and fr["gate"][7] == "unseen_wait_pad")
+    if fr["zone"] is not None and not is_g6_pad_frame:
         zx, zy, zw, zh = fr["zone"]
         zx0, zy0 = xf(zx, zy)
         zx1, zy1 = xf(zx + zw, zy + zh)
@@ -305,27 +306,92 @@ def draw_demo043_arena(
                 for rad, a in [(54 * scale, 22), (32 * scale, 36), (14 * scale, 58)]:
                     dr.ellipse([ptx - rad, pty - rad, ptx + rad, pty + rad], fill=(45, 212, 191, a))
 
-    # Marshmallow Gate alcove
+    # Marshmallow Gate / Demo 04.4 Unseen-Reward Wait Pad
+    is_unseen_pad = False
+    wait_dwell = 0.0
+    delay_total = 1.0
+    reward_spawned = False
+    iti_rem = 0.0
+    gate_active_flag = False
     if fr["gate"] is not None:
-        gx, gy, gw, gh, g_open, g_rem, g_side = fr["gate"]
+        g_raw = fr["gate"]
+        gx, gy, gw, gh, g_open, g_rem, g_side = g_raw[:7]
+        g_mode = g_raw[7] if len(g_raw) > 7 else "transparent_barrier"
+        is_unseen_pad = (g_mode == "unseen_wait_pad")
+        delay_total = float(g_raw[8]) if len(g_raw) > 8 else max(1.0, float(g_rem))
+        wait_dwell = float(g_raw[9]) if len(g_raw) > 9 else 0.0
+        reward_spawned = bool(g_raw[10]) if len(g_raw) > 10 else bool(g_open)
+        iti_rem = float(g_raw[11]) if len(g_raw) > 11 else 0.0
+        has_tempt = bool(g_raw[12]) if len(g_raw) > 12 else True
+        gate_active_flag = bool(g_raw[13]) if len(g_raw) > 13 else True
+
         gx0, gy0 = xf(gx, gy)
         gx1, gy1 = xf(gx + gw, gy + gh)
-        if g_open:
-            dr.rectangle([gx0, gy0, gx1, gy1], fill=(16, 185, 129, 28))
-            draw_dashed_rect(dr, (gx0, gy0, gx1, gy1), (34, 197, 94, 235), width=3, dash=7, gap=5)
-            g_lbl = "GATE OPEN! (DELAYED FEAST)" if not compact else "GATE OPEN!"
-            g_col = (74, 222, 128)
+        if is_unseen_pad:
+            if iti_rem > 0.01:
+                # Compensatory post-1x empty recovery gap (0 food, 0 pain)
+                mid_x, mid_y = xf(300.0, 210.0)
+                bw_iti = 380.0 * scale if not compact else 180.0 * scale
+                bh_iti = 58.0 * scale if not compact else 34.0 * scale
+                dr.rounded_rectangle(
+                    [mid_x - bw_iti / 2, mid_y - bh_iti / 2, mid_x + bw_iti / 2, mid_y + bh_iti / 2],
+                    radius=10,
+                    fill=(30, 41, 59, 225),
+                    outline=(245, 158, 11, 220),
+                    width=2,
+                )
+                draw_centered(
+                    dr, mid_x, mid_y - (14 * scale if not compact else 8 * scale),
+                    f"POST-1× EMPTY GAP · {iti_rem:.1f}s LEFT" if not compact else f"EMPTY GAP {iti_rem:.1f}s",
+                    F(11 if not compact else 8, "mono"), AMBER_LT,
+                )
+                if not compact:
+                    draw_centered(dr, mid_x, mid_y + 6 * scale, "0 food available · 0.0 pain (natural opportunity cost)", F(10, "reg"), (203, 213, 225))
+            elif gate_active_flag:
+                if reward_spawned:
+                    dr.rectangle([gx0, gy0, gx1, gy1], fill=(16, 185, 129, 34))
+                    draw_dashed_rect(dr, (gx0, gy0, gx1, gy1), (34, 197, 94, 240), width=3, dash=7, gap=4)
+                    g_lbl = "3× PAYOUT MATERIALIZED!" if not compact else "3× PAYOUT!"
+                    g_col = (74, 222, 128)
+                else:
+                    dr.rectangle([gx0, gy0, gx1, gy1], fill=(139, 92, 246, 26))
+                    draw_dashed_rect(dr, (gx0, gy0, gx1, gy1), (167, 139, 250, 235), width=3, dash=7, gap=4)
+                    g_lbl = "EMPTY WAIT PAD · 0 FOOD" if not compact else "EMPTY PAD"
+                    g_col = (221, 214, 254)
+                # Place Wait Pad title cleanly above top border (or inside if flush with top wall)
+                hdr_y = (gy0 - 16) if (not compact and gy0 > oy + 22) else (gy0 + 6)
+                draw_centered(dr, (gx0 + gx1) / 2, hdr_y, g_lbl, F(10 if not compact else 8, "mono"), g_col)
+                if not compact and (not reward_spawned) and wait_dwell <= 0.02:
+                    draw_centered(dr, (gx0 + gx1) / 2, gy0 + 10, f"0.0 / {delay_total:.1f}s · 0 ODOR", F(9, "mono_reg"), (196, 181, 253))
+                # Label the accessible 1x temptation snack clearly
+                if has_tempt and not reward_spawned:
+                    tempt_it = next((it for it in fr["items"] if it["k"] == "f" and not it["h"]), None)
+                    if tempt_it is not None:
+                        tx, ty = xf(tempt_it["x"], tempt_it["y"])
+                        lbl_y = ty - 28 * scale if ty > oy + 46 else ty + 20 * scale
+                        lbl_x = max(ox + 78, min(ox + aw - 78, tx))
+                        draw_centered(
+                            dr, lbl_x, lbl_y,
+                            "1× NOW (ONLY FOOD ODOR)" if not compact else "1× NOW",
+                            F(9 if not compact else 8, "mono"), AMBER_LT,
+                        )
         else:
-            dr.rectangle([gx0, gy0, gx1, gy1], fill=(168, 85, 247, 34))
-            dr.rectangle([gx0, gy0, gx1, gy1], outline=(192, 132, 252, 240), width=3)
-            g_lbl = f"TIMED GATE · {g_rem:.1f}s (0 PAIN)" if not compact else f"GATE {g_rem:.1f}s"
-            g_col = (233, 213, 255)
-        draw_centered(dr, (gx0 + gx1) / 2, gy0 + 6, g_lbl, F(10 if not compact else 8, "mono"), g_col)
+            if g_open:
+                dr.rectangle([gx0, gy0, gx1, gy1], fill=(16, 185, 129, 28))
+                draw_dashed_rect(dr, (gx0, gy0, gx1, gy1), (34, 197, 94, 235), width=3, dash=7, gap=5)
+                g_lbl = "GATE OPEN! (DELAYED FEAST)" if not compact else "GATE OPEN!"
+                g_col = (74, 222, 128)
+            else:
+                dr.rectangle([gx0, gy0, gx1, gy1], fill=(168, 85, 247, 34))
+                dr.rectangle([gx0, gy0, gx1, gy1], outline=(192, 132, 252, 240), width=3)
+                g_lbl = f"TIMED GATE · {g_rem:.1f}s (0 PAIN)" if not compact else f"GATE {g_rem:.1f}s"
+                g_col = (233, 213, 255)
+            draw_centered(dr, (gx0 + gx1) / 2, gy0 + 6, g_lbl, F(10 if not compact else 8, "mono"), g_col)
 
-        imm_cx = 470.0 if g_side == "left" else 130.0
-        ipx, ipy = xf(imm_cx, gy + 6)
-        draw_centered(dr, ipx, ipy, "IMMEDIATE · 1× NOW" if not compact else "1× NOW",
-                      F(10 if not compact else 8, "mono"), AMBER_LT)
+            imm_cx = 470.0 if g_side == "left" else 130.0
+            ipx, ipy = xf(imm_cx, gy + 6)
+            draw_centered(dr, ipx, ipy, "IMMEDIATE · 1× NOW" if not compact else "1× NOW",
+                          F(10 if not compact else 8, "mono"), AMBER_LT)
 
     # Soft radial scent plumes around unheld items (neatly bounded inside arena walls)
     for it in fr["items"]:
@@ -397,6 +463,15 @@ def draw_demo043_arena(
         if not compact:
             draw_centered(dr, mx, my - hr - 15, f"HOLD {held_item['ht']:.1f} / {fr['g2t']:.1f}s", F(10, "mono"), (103, 232, 249))
 
+    # Demo 04.4 Unseen Wait Pad circular dwell ring around mouse!
+    if is_unseen_pad and gate_active_flag and (not reward_spawned) and wait_dwell > 0.02 and delay_total > 0.1:
+        wfrac = clamp(wait_dwell / delay_total)
+        wr = br + 11.5 * scale
+        dr.ellipse([mx - wr, my - wr, mx + wr, my + wr], outline=(167, 139, 250, 75), width=3)
+        dr.arc([mx - wr, my - wr, mx + wr, my + wr], start=-90, end=-90 + 360 * wfrac, fill=(192, 132, 252, 250), width=4)
+        if not compact:
+            draw_centered(dr, mx, my - wr - 16, f"WAIT {wait_dwell:.1f} / {delay_total:.1f}s", F(10, "mono"), (221, 214, 254))
+
     # Pain / calorie ring flash
     if fr["pain"] > 0.05:
         pr = br + 7 * scale
@@ -450,7 +525,7 @@ def draw_demo043_arena(
         bx, by, age, lbl = fr["banner"]
         frac = clamp(age / 1.8)
         bpx, bpy = xf(bx, by)
-        is_pos = any(k in lbl for k in ("BURROW", "WAYPOINT", "RELAY", "DELAYED", "EXIT", "OUTSIDE", "BRIDGE"))
+        is_pos = any(k in lbl for k in ("BURROW", "WAYPOINT", "RELAY", "DELAYED", "EXIT", "OUTSIDE", "BRIDGE", "3×", "PAYOUT", "WAIT"))
         bc = (52, 211, 153, int((1.0 - frac) * 245)) if is_pos else (251, 191, 36, int((1.0 - frac) * 245))
         draw_centered(dr, bpx, bpy - 26 - frac * 18, lbl, F(12, "mono"), bc)
 
@@ -464,13 +539,13 @@ def make_title_card(strip_items: List[Tuple[str, str, Dict[str, Any]]]) -> Image
 
     draw_centered(dr, W / 2, 42, "CORELLIALAB  ·  CONTINUAL LEARNING RESEARCH WALKTHROUGH", F(13, "bold"), TEAL)
     draw_centered(dr, W / 2, 72, "Learning to Live Online", F(46, "serif"), INK)
-    draw_centered(dr, W / 2, 134, "Autopoietic agency, humane coaching, and organic skill growth in Demo 04.3", F(19, "serif_reg"), MUTED)
+    draw_centered(dr, W / 2, 134, "Autopoietic agency, convex coaching, and unseen-reward patience in Demo 04.4", F(19, "serif_reg"), MUTED)
 
     pills = [
         ("1 Continuous Lifetime", TEAL),
         ("0 Human Demos", BLUE),
         ("0 World Labels", CORAL),
-        ("47K Cortex + 60 Hz Spine", GREEN),
+        ("63K Cortex + 60 Hz Spine", GREEN),
     ]
     total_w = sum(dr.textlength(p[0], font=F(13, "bold")) + 28 for p in pills) + 12 * (len(pills) - 1)
     px = (W - total_w) / 2.0
@@ -495,7 +570,7 @@ def make_title_card(strip_items: List[Tuple[str, str, Dict[str, Any]]]) -> Image
         draw_demo043_arena(dr, (cx0, outer_y0 + 42, cx1, outer_y1 - 52), fr, f"Stage {idx + 1}", accent=TEAL_LT, compact=True)
         draw_centered(dr, (cx0 + cx1) / 2, outer_y1 - 36, bot_lbl, F(12, "reg"), MUTED)
 
-    draw_centered(dr, W / 2, H - 52, "Von Simmons with Gemini  ·  MVP-Full v3.1  ·  corellialab.github.io/dexterity", F(14, "reg"), MUTED)
+    draw_centered(dr, W / 2, H - 52, "Von Simmons with Gemini  ·  MVP-Full v3.2  ·  corellialab.github.io/dexterity", F(14, "reg"), MUTED)
     return img
 
 
@@ -780,7 +855,7 @@ def render_act2_mechanism(local_frac: float, global_prog: float) -> Image.Image:
 def render_act2_evolution(local_frac: float, global_prog: float) -> Image.Image:
     img = Image.new("RGB", (W, H), PAPER)
     dr = ImageDraw.Draw(img, "RGBA")
-    draw_minimal_topbar(dr, "02", "Architecture Evolution: Crossing the Two-Step Wall", "From purely reactive subcortical habits (v1.0–v2.0) to v3.1")
+    draw_minimal_topbar(dr, "02", "Architecture Evolution: From Reflexes to Anticipation", "Subcortical habits (v1.0–v2.0) -> v3.1 lookahead -> v3.2 5-HT anticipation")
 
     # Left: v1.0 - v2.0 Subcortical Chassis
     dr.rounded_rectangle([48, 92, 598, 650], radius=14, fill=CARD, outline=CORAL if local_frac < 0.55 else RULE, width=3 if local_frac < 0.55 else 2)
@@ -800,31 +875,31 @@ def render_act2_evolution(local_frac: float, global_prog: float) -> Image.Image:
 
     # Brick wall banner
     dr.rounded_rectangle([84, 398, 562, 526], radius=12, fill=CORAL_BG, outline=CORAL, width=3)
-    draw_centered(dr, 323, 412, "THE TWO-STEP WALL", F(17, "mono"), CORAL)
-    draw_wrapped(dr, (104, 444), "Like a mammal running only on brainstem reflexes: fluent in the present, yet stalls whenever Step 1 pays 0 reward purely to set up Step 2.", 52, F(13, "reg"), INK, 19, 4)
+    draw_centered(dr, 323, 412, "THE TWO-STEP & HORIZON WALLS", F(16, "mono"), CORAL)
+    draw_wrapped(dr, (104, 444), "Like a mammal running only on brainstem reflexes: fluent in the present, yet stalls when Step 1 pays 0 reward or requires waiting on an empty pad.", 52, F(13, "reg"), INK, 19, 4)
 
-    draw_centered(dr, 323, 564, "Unbridged 2-object relay graduation:", F(14, "reg"), MUTED)
-    draw_centered(dr, 323, 592, "0 / 6 seeds   (1 total 1×1 relay)", F(20, "mono"), CORAL)
+    draw_centered(dr, 323, 564, "Unbridged relays / Unseen Wait Pad:", F(14, "reg"), MUTED)
+    draw_centered(dr, 323, 592, "0/6 relays  ·  0/6 L4+ Wait Pad", F(19, "mono"), CORAL)
 
     # Center arrow
     draw_arrow(dr, (608, 370), (656, 370), GREEN if local_frac >= 0.45 else RULE, 5, 13)
 
-    # Right: v3.1 Compact Cortex + 60 Hz Spine
+    # Right: v3.2 5-HT Anticipatory Cortex + 60 Hz Spine
     hi_r = local_frac >= 0.42
     dr.rounded_rectangle([668, 92, 1232, 650], radius=14, fill=CARD, outline=GREEN if hi_r else RULE, width=3 if hi_r else 2)
     dr.rounded_rectangle([668, 92, 1232, 144], radius=14, fill=GREEN_BG)
-    dr.text((692, 108), "v3.1  ·  COMPACT CORTEX + 60 Hz SPINE", fill=GREEN, font=F(15, "bold"))
+    dr.text((692, 108), "v3.1 -> v3.2  ·  5-HT CORTEX + 60 Hz SPINE", fill=GREEN, font=F(15, "bold"))
 
     # Top box: Block 6 Cortex
     dr.rounded_rectangle([704, 174, 1196, 356], radius=12, fill=PURPLE_BG if hi_r else PAPER, outline=PURPLE, width=2)
-    draw_centered(dr, 950, 188, "COMPACT PLANNING CORTEX (5.5 Hz · 47K PARAMS)", F(13, "mono"), PURPLE)
+    draw_centered(dr, 950, 188, "COMPACT PLANNING CORTEX (5.5 Hz · 63K PARAMS)", F(13, "mono"), PURPLE)
     b6_pts = [
-        "• Learns cause-and-effect from EVERY tick (even 0-reward mistakes)",
-        "• Treats accidental discoveries as hindsight practice",
-        "• Mentally rehearses 2 moves ahead before acting",
+        "• Learns cause-and-effect from EVERY tick & looks 2 moves ahead",
+        "• v3.2 adds 19.4 s differential slow critic + matured replay + dwell clock",
+        "• Bodily serotonin (5-HT) gates patience & calms spinal stillness",
     ]
     for i, bt in enumerate(b6_pts):
-        draw_wrapped(dr, (726, 224 + i * 40), bt, 48, F(13, "reg"), INK, 17, 2)
+        draw_wrapped(dr, (726, 224 + i * 40), bt, 50, F(13, "reg"), INK, 17, 2)
 
     # Bidirectional coupling arrows
     draw_arrow(dr, (870, 360), (870, 404), PURPLE, 3, 9)
@@ -837,8 +912,8 @@ def render_act2_evolution(local_frac: float, global_prog: float) -> Image.Image:
     draw_centered(dr, 950, 422, "60 Hz SPINAL REFLEXES + AUTOPOIETIC CHASSIS", F(13, "mono"), TEAL)
     draw_wrapped(dr, (726, 452), "Smooth continuous steering, online body calibration, energy reserves, pain recoil, and sleep maintenance underneath.", 48, F(13, "reg"), INK, 19, 3)
 
-    draw_centered(dr, 950, 564, "Same unbridged 2-object relay test:", F(14, "reg"), MUTED)
-    draw_centered(dr, 950, 592, "6 / 6 seeds (100%)  ·  394 1×1 relays", F(19, "mono"), GREEN)
+    draw_centered(dr, 950, 564, "Unbridged relays + Unseen Wait Pad (v3.2):", F(14, "reg"), MUTED)
+    draw_centered(dr, 950, 592, "52.2% unseen wait (5.2× v3.1) · L5 8s", F(18, "mono"), GREEN)
 
     draw_progress_line(dr, global_prog, GREEN)
     return img
@@ -865,7 +940,7 @@ def render_act3_hub(local_frac: float, global_prog: float) -> Image.Image:
         (836, 108, 1200, 286, PURPLE, PURPLE_BG, "2 · MONTESSORI EDUCATION",
          "Isolation of Difficulty: introduce exactly one new sensorimotor challenge per grade instead of five mysteries at once."),
         (80, 448, 444, 636, BLUE, BLUE_BG, "3 · COGNITIVE SCIENCE",
-         "Logarithmic knee-stopped difficulty ramps, the 75–85% Goldilocks challenge rule, easy curveballs & stretch zingers."),
+         "Convex exponential difficulty ramps (gentle early, accelerating later), 75–85% Goldilocks gate, refreshers & zingers."),
         (836, 448, 1200, 636, AMBER, AMBER_BG, "4 · ANIMAL ECOLOGY",
          "Curiosity requires metabolic surplus: keep learners well-fed and safe so surplus energy funds exploration."),
     ]
@@ -896,11 +971,11 @@ def render_act3_animals(local_frac: float, global_prog: float) -> Image.Image:
     dr.text((54, 78), "PHYSICAL SCAFFOLDING: CHANGE THE WORLD, NOT THE BRAIN", fill=TEAL, font=F(14, "mono"))
 
     stages = [
-        ("STEP 1 · ANCHORED START", "Wild Meerkats:\nDead scorpion", "Demo 04.3 (Grade 1):\nFood bolted to floor",
+        ("STEP 1 · ANCHORED START", "Wild Meerkats:\nDead scorpion", "Demo 04.4 (Grade 1):\nFood bolted to floor",
          "Clumsy grabs can't knock food away while eating is discovered.", TEAL),
-        ("STEP 2 · SAFE PRACTICE", "Wild Meerkats:\nStinger bitten off", "Demo 04.3 (Grades 2–3):\nTrainer Take-Away",
+        ("STEP 2 · SAFE PRACTICE", "Wild Meerkats:\nStinger bitten off", "Demo 04.4 (Grades 2–3):\nTrainer Take-Away",
          "Coach removes held item on success so premature drops aren't rewarded.", BLUE),
-        ("STEP 3 · FULL REALITY", "Wild Meerkats:\nIntact live prey", "Demo 04.3 (Grades 4–6):\nFree Carry, Relay & Gate",
+        ("STEP 3 · FULL REALITY", "Wild Meerkats:\nIntact live prey", "Demo 04.4 (Grades 4–6):\nFree Carry, Relay & Pad",
          "All training wheels removed; full unassisted physics.", GREEN),
     ]
     xs = [54, 456, 858]
@@ -935,7 +1010,7 @@ def render_act3_animals(local_frac: float, global_prog: float) -> Image.Image:
 
     dr.rounded_rectangle([644, 526, 1198, 628], radius=10, fill=CARD, outline=GREEN, width=2)
     dr.text((664, 540), "All Coaching Mistakes Are Painless  (Pain = 0.0)", fill=GREEN, font=F(14, "bold"))
-    draw_wrapped(dr, (664, 568), "Drops, timeouts, wrong choices, and locked gates emit 0.0 pain. Punishment triggers panic and shuts down curiosity.", 52, F(13, "reg"), INK, 20, 3)
+    draw_wrapped(dr, (664, 568), "Drops, timeouts, impulsive 1× grabs, and empty gaps emit 0.0 pain. Fear shuts down curiosity.", 52, F(13, "reg"), INK, 20, 3)
 
     draw_progress_line(dr, global_prog, TEAL)
     return img
@@ -944,7 +1019,7 @@ def render_act3_animals(local_frac: float, global_prog: float) -> Image.Image:
 def render_act3_montessori(local_frac: float, global_prog: float) -> Image.Image:
     img = Image.new("RGB", (W, H), PAPER)
     dr = ImageDraw.Draw(img, "RGBA")
-    draw_minimal_topbar(dr, "03", "Coaching Pillar 2: Montessori Isolation of Difficulty", "Demo 04.3 breaks complex behavior into 7 clean, single-skill grades")
+    draw_minimal_topbar(dr, "03", "Coaching Pillar 2: Montessori Isolation of Difficulty", "Demo 04.4 breaks complex behavior into 7 clean, single-skill grades")
 
     draw_centered(dr, W / 2, 78, "Each grade introduces ONE new skill while earlier habits stay automatic", F(17, "serif_reg"), MUTED)
 
@@ -955,7 +1030,7 @@ def render_act3_montessori(local_frac: float, global_prog: float) -> Image.Image
         ("G4", "Burrow Drop", "Release object only once inside burrow", GREEN),
         ("G4.5", "Return Trip", "Leave burrow voluntarily after dropping", AMBER),
         ("G5R", "2-Trip Relay", "Back-to-back caching with zero resets", ORANGE),
-        ("G6", "Wait at Gate", "Pass up 1× snack to wait for 3× feast", PURPLE),
+        ("G6", "Wait Pad", "Pass 1× snack; hold empty pad for 3×", PURPLE),
     ]
 
     active_g = min(6, int(local_frac * 7.2))
@@ -993,65 +1068,69 @@ def render_act3_montessori(local_frac: float, global_prog: float) -> Image.Image
 def render_act3_curve_ecology(local_frac: float, global_prog: float) -> Image.Image:
     img = Image.new("RGB", (W, H), PAPER)
     dr = ImageDraw.Draw(img, "RGBA")
-    draw_minimal_topbar(dr, "03", "Coaching Pillars 3 & 4: Pacing Curves & Metabolic Surplus", "Cognitive science's 85% Goldilocks rule + animal ecology's energy budget")
+    draw_minimal_topbar(dr, "03", "Coaching Pillars 3 & 4: Convex Pacing & Metabolic Surplus", "Fixing the inverted log curve (Demo 04.4) + ecology's energy budget")
 
-    # Left Card: Real Knee-Stopped Logarithmic Difficulty Curve
+    # Left Card: Real Demo 04.4 Convex Exponential Curve vs Retired v4.3 Concave Log Curve
     dr.rounded_rectangle([44, 82, 742, 660], radius=14, fill=CARD, outline=BLUE, width=2)
-    dr.text((70, 102), "KNEE-STOPPED LOGARITHMIC DIFFICULTY CURVE", fill=BLUE, font=F(14, "mono"))
-    dr.text((70, 126), "Dense early lessons -> stop past the knee (48%) -> skip flat boring tail", fill=MUTED, font=F(13, "reg"))
+    dr.text((70, 102), "DEMO 04.4 FIX: CONVEX EXPONENTIAL RAMP (β = 2.2)", fill=BLUE, font=F(14, "mono"))
+    dr.text((70, 126), "Gentle micro-steps early -> accelerates steeper once reflexes consolidate (Δ² > 0)", fill=MUTED, font=F(13, "reg"))
 
     # Plot axes
-    px0, py0, px1, py1 = 110, 174, 704, 442
-    # Shaded skipped tail (0.48 .. 1.0)
-    x_stop_px = px0 + 0.48 * (px1 - px0)
-    dr.rectangle([x_stop_px, py0, px1, py1], fill=(235, 232, 226))
-    draw_centered(dr, (x_stop_px + px1) / 2, py0 + 130, "SKIPPED FLAT TAIL", F(12, "mono"), MUTED)
-    draw_centered(dr, (x_stop_px + px1) / 2, py0 + 150, "(avoids tedious grinding)", F(12, "reg"), FAINT)
-
-    # Axes
+    px0, py0, px1, py1 = 114, 174, 704, 442
+    # Subtle gridlines
+    for frac in (0.25, 0.50, 0.75):
+        gy = py1 - frac * (py1 - py0)
+        dr.line([(px0, gy), (px1, gy)], fill=PAPER_ALT, width=1)
     dr.line([(px0, py1), (px1, py1)], fill=INK, width=2)
     dr.line([(px0, py0), (px0, py1)], fill=INK, width=2)
-    draw_centered(dr, (px0 + px1) / 2, py1 + 12, "Lesson Progression Index (0% -> 100%)", F(12, "reg"), MUTED)
-    dr.text((54, py0 + 90), "Diff.", fill=MUTED, font=F(12, "reg"))
+    draw_centered(dr, (px0 + px1) / 2, py1 + 12, "Grade 1 Lesson Index (L0 -> L5)", F(12, "reg"), MUTED)
+    dr.text((52, py0 + 82), "Spawn", fill=MUTED, font=F(11, "reg"))
+    dr.text((52, py0 + 98), "Dist.", fill=MUTED, font=F(11, "reg"))
 
-    # Real curve y(x) = ln(1 + 8x) / ln(9)
-    pts_active = []
-    pts_tail = []
+    # 1. Retired v4.3 inverted concave logarithmic curve (dashed faint coral-grey)
+    pts_log = []
     for k in range(101):
-        xt = k / 100.0
-        yt = math.log(1.0 + 8.0 * xt) / math.log(9.0)
-        sx = px0 + xt * (px1 - px0)
-        sy = py1 - yt * (py1 - py0)
-        if xt <= 0.48:
-            pts_active.append((sx, sy))
+        u = k / 100.0
+        y_log = math.log(1.0 + 8.0 * u) / math.log(9.0)
+        pts_log.append((px0 + u * (px1 - px0), py1 - y_log * (py1 - py0)))
+    for k in range(0, len(pts_log) - 2, 4):
+        dr.line([pts_log[k], pts_log[min(len(pts_log) - 1, k + 2)]], fill=(195, 130, 122), width=2)
+    dr.text((px0 + 48, py0 + 20), "Retired v4.3 log curve (rushed early!)", fill=CORAL, font=F(12, "bold"))
+
+    # 2. New Demo 04.4 convex exponential curve: (exp(2.2 u) - 1) / (exp(2.2) - 1)
+    beta = 2.2
+    denom = math.exp(beta) - 1.0
+    pts_exp = []
+    for k in range(101):
+        u = k / 100.0
+        y_exp = (math.exp(beta * u) - 1.0) / denom
+        pts_exp.append((px0 + u * (px1 - px0), py1 - y_exp * (py1 - py0)))
+    dr.line(pts_exp, fill=BLUE, width=4)
+
+    # Exact G1 lesson dots: 30, 50, 81, 129, 204, 320 px
+    g1_dists = [30, 50, 81, 129, 204, 320]
+    for ell, dist in enumerate(g1_dists):
+        u = ell / 5.0
+        y_exp = (math.exp(beta * u) - 1.0) / denom
+        lx = px0 + u * (px1 - px0)
+        ly = py1 - y_exp * (py1 - py0)
+        dr.ellipse([lx - 6, ly - 6, lx + 6, ly + 6], fill=BLUE, outline=WHITE, width=2)
+        lbl = f"L{ell}: {dist}px"
+        if ell == 0:
+            dr.text((lx - 14, ly + 8), lbl, fill=BLUE, font=F(10, "mono"))
+        elif ell == 1:
+            dr.text((lx - 20, ly - 22), lbl, fill=BLUE, font=F(10, "mono"))
+        elif ell <= 3:
+            dr.text((lx - 14, ly + 10), lbl, fill=BLUE, font=F(10, "mono"))
+        elif ell == 4:
+            dr.text((lx - 78, ly - 10), lbl, fill=BLUE, font=F(10, "mono"))
         else:
-            pts_tail.append((sx, sy))
-    if len(pts_tail) > 1:
-        dr.line([pts_active[-1]] + pts_tail, fill=(175, 170, 162), width=3)
-    if len(pts_active) > 1:
-        dr.line(pts_active, fill=BLUE, width=4)
+            dr.text((lx - 72, ly + 14), lbl, fill=BLUE, font=F(10, "mono"))
 
-    # Exact knee marker at x=0.3301, y=0.5881
-    kx = px0 + 0.3301 * (px1 - px0)
-    ky = py1 - 0.5881 * (py1 - py0)
-    dr.line([(kx, ky), (kx, py1)], fill=AMBER, width=2)
-    dr.ellipse([kx - 6, ky - 6, kx + 6, ky + 6], fill=AMBER, outline=WHITE, width=2)
-    dr.text((kx + 10, ky + 4), "Exact Knee (33%)", fill=AMBER, font=F(12, "bold"))
-
-    # Knee-stop exit at x=0.48
-    ex = px0 + 0.48 * (px1 - px0)
-    ey = py1 - (math.log(1.0 + 8.0 * 0.48) / math.log(9.0)) * (py1 - py0)
-    dr.line([(ex, py0), (ex, py1)], fill=TEAL, width=2)
-    dr.ellipse([ex - 7, ey - 7, ex + 7, ey + 7], fill=TEAL, outline=WHITE, width=2)
-    dr.text((ex + 10, ey - 22), "Graduate Grade (48%)", fill=TEAL, font=F(12, "bold"))
-
-    # Power-spaced lesson dots (L0..L5, p=1.85)
-    for ell in range(6):
-        xt = 0.48 * ((ell / 5.0) ** 1.85)
-        yt = math.log(1.0 + 8.0 * xt) / math.log(9.0)
-        lx = px0 + xt * (px1 - px0)
-        ly = py1 - yt * (py1 - py0)
-        dr.ellipse([lx - 5, ly - 5, lx + 5, ly + 5], fill=BLUE, outline=WHITE, width=1)
+    # Clear callout badge showing accelerating step deltas
+    dr.rounded_rectangle([px0 + 18, py0 + 54, px0 + 340, py0 + 106], radius=8, fill=BLUE_BG, outline=BLUE, width=1)
+    dr.text((px0 + 30, py0 + 62), "ACCELERATING STEPS (Δ² > 0):", fill=BLUE, font=F(11, "mono"))
+    dr.text((px0 + 30, py0 + 82), "+20 -> +31 -> +48 -> +75 -> +116 px", fill=INK, font=F(12, "bold"))
 
     # Desirable Difficulties bar + 85% Rule callout
     dr.text((70, 482), "ANTI-OVERFITTING TRIAL MIX (DESIRABLE DIFFICULTIES)", fill=INK, font=F(13, "bold"))
@@ -1068,7 +1147,7 @@ def render_act3_curve_ecology(local_frac: float, global_prog: float) -> Image.Im
 
     dr.rounded_rectangle([70, 560, 712, 636], radius=10, fill=BLUE_BG, outline=BLUE, width=1)
     dr.text((88, 572), "THE 75–85% GOLDILOCKS MASTERY GATE", fill=BLUE, font=F(13, "mono"))
-    draw_wrapped(dr, (88, 595), "Advance once success hits ~75–85%: high enough to stay confident, with ~15–25% productive error to keep curiosity alive.", 68, F(13, "reg"), INK, 18, 2)
+    draw_wrapped(dr, (88, 595), "Advance once success hits ~75–85%: gentle early ramps consolidate reflexes cleanly before steeper late jumps.", 68, F(13, "reg"), INK, 18, 2)
 
     # Right Card: Ecology & Metabolic Surplus
     hi_eco = local_frac >= 0.52
@@ -1079,11 +1158,10 @@ def render_act3_curve_ecology(local_frac: float, global_prog: float) -> Image.Im
     # Abundance Box
     dr.rounded_rectangle([794, 204, 1210, 398], radius=12, fill=GREEN_BG, outline=GREEN, width=2)
     dr.text((816, 222), "ABUNDANCE REGIME (COACHING)", fill=GREEN, font=F(14, "bold"))
-    # Full fuel bar
     dr.rounded_rectangle([816, 254, 1188, 276], radius=8, fill=(210, 232, 218))
     dr.rounded_rectangle([816, 254, 1152, 276], radius=8, fill=GREEN)
     dr.text((826, 258), "Energy Reserves: High (90%)", fill=WHITE, font=F(11, "mono"))
-    draw_wrapped(dr, (816, 294), "Surplus calories pay the upfront 'R&D cost' of play, detours, and trying novel actions safely.", 40, F(14, "reg"), INK, 21, 4)
+    draw_wrapped(dr, (816, 294), "Surplus calories pay the upfront 'R&D cost' of play, detours, and calm waiting for unseen future payoffs.", 40, F(14, "reg"), INK, 21, 4)
 
     # Scarcity Box
     dr.rounded_rectangle([794, 424, 1210, 628], radius=12, fill=CORAL_BG, outline=CORAL, width=2)
@@ -1091,7 +1169,7 @@ def render_act3_curve_ecology(local_frac: float, global_prog: float) -> Image.Im
     dr.rounded_rectangle([816, 474, 1188, 496], radius=8, fill=(238, 216, 212))
     dr.rounded_rectangle([816, 474, 898, 496], radius=8, fill=CORAL)
     dr.text((908, 478), "Low Reserves (20%)", fill=CORAL, font=F(11, "mono"))
-    draw_wrapped(dr, (816, 514), "Under severe famine or pain, hormones shut down exploration and lock the brain into rigid, low-cost habits.", 40, F(14, "reg"), INK, 21, 4)
+    draw_wrapped(dr, (816, 514), "Under severe famine or pain, serotonin drops and the brain shifts sharply toward immediate survival bites.", 40, F(14, "reg"), INK, 21, 4)
 
     draw_progress_line(dr, global_prog, BLUE)
     return img
@@ -1140,7 +1218,8 @@ def draw_plain_inspector(
 
     # Compact status pills at bottom of vitals card
     slp = fr["slp"]
-    b6_txt = "Cortex: Active (47K)" if fr["b6"] else "Cortex: Warming Up"
+    b6_k = max(1, int(round(fr.get("b6p", 63385) / 1000.0)))
+    b6_txt = f"Cortex: Active ({b6_k}K)" if fr["b6"] else "Cortex: Warming Up"
     jaw_txt = "Jaw: Carrying" if fr["held"] else ("Jaw: Eating" if fr["u"][3] > 0.35 else "Jaw: Open")
     dr.text((x0 + 16, my0 + 188), f"State: {slp}  ·  {jaw_txt}  ·  {b6_txt}", fill=MUTED, font=F(11, "mono_reg"))
 
@@ -1161,7 +1240,7 @@ def draw_plain_inspector(
         bullets = [
             ("60 Hz Spine", "Maps wheels & jaw online; stabilizes smooth curves.", TEAL),
             ("Replay & Sleep", f"{fr['scy']} sleep cycles completed; {fr['b6r']} neurons recycled.", BLUE),
-            ("Cortex Lookahead", "Previews 2 moves ahead from unrewarded tries.", PURPLE),
+            ("5-HT Cortex", "2-step lookahead + 19.4 s anticipation gated by 5-HT.", PURPLE),
         ]
         ry = ey0 + 44
         for hd, sub, col in bullets:
@@ -1187,12 +1266,12 @@ def make_honest_outro(progress: float, highlight_right: bool = True) -> Image.Im
     # Left Card: What Works
     dr.rounded_rectangle([54, 126, 622, 516], radius=12, fill=CARD, outline=GREEN, width=l_w)
     dr.rounded_rectangle([54, 126, 622, 172], radius=12, fill=GREEN_BG)
-    dr.text((76, 140), "WHAT GENUINELY WORKS TODAY (MVP-FULL v3.1)", fill=GREEN, font=F(14, "bold"))
+    dr.text((76, 140), "WHAT GENUINELY WORKS TODAY (MVP-FULL v3.2)", fill=GREEN, font=F(14, "bold"))
     keeps = [
-        ("Strict Blind Black-Box Boundary", "0 world leaks & 0 organism leaks verified statically and at runtime across every demo."),
+        ("Strict Blind Black-Box Boundary", "0 world leaks & 0 organism leaks verified statically and at runtime across every demo (v1.0–v3.2)."),
         ("Autopoietic Survival & Sleep Hygiene", "Online body calibration, multi-day fasting survival, sleep pruning, and dormant-neuron renewal."),
-        ("Humane Cross-Field Coaching", "Zero-pain LIMA scaffolding, Montessori isolation, knee-stopped ramps, and abundance surplus."),
-        ("6/6 (100%) Full Graduation on Demo 04.2/04.3", "Breaks the 2-step wall (394 continuous 1×1 relays vs. 1 for v2.0) and masters the 16 s Marshmallow Gate."),
+        ("Convex Coaching & Un-Cheatable Patience", "Gentle-to-steep exponential ramps (β=2.2), zero-pain LIMA, and empty Wait Pad (0/120 chemotaxis)."),
+        ("6/6 Unseen-Reward Patience & Relays", "52.2% unseen wait (5.2× v3.1's 10.0%; 0.5% final wk), L5 8s wait, and frozen Sated vs. Hungry switching."),
     ]
     y = 190
     for head, desc in keeps:
@@ -1205,9 +1284,9 @@ def make_honest_outro(progress: float, highlight_right: bool = True) -> Image.Im
     dr.rounded_rectangle([658, 126, 1226, 172], radius=12, fill=CORAL_BG)
     dr.text((680, 140), "HONEST BOUNDARIES & NEXT FRONTIERS", fill=CORAL, font=F(14, "bold"))
     limits = [
-        ("Wild Uncoached Seasonal Caching Still Open", "In Demo 03's long winters, immediate snacking and large internal fat reserves still outcompete waiting 1 day."),
-        ("Clean 2D Sensors, Not Raw Camera Video", "Agents sense clean odor, touch, and motion channels—not noisy high-dimensional RGB pixels."),
-        ("Tiny Cortex Still Uses Backpropagation", "Blocks 0–5 learn 100% locally; only the 47K-parameter Block 6 cortex still uses standard backprop."),
+        ("Full 12 s (L6) Mastery Inside 32 Days Open", "v3.2 reaches L3–L5 & switches zero-shot on L6 (12 s), yet 0/6 seeds graduated full L6 inside 32 days."),
+        ("Wild Uncoached Winter Caching & 2D Sensors", "Day-long Demo 03 winter caching remains open; sensors are clean 2D odor/touch channels, not raw video."),
+        ("63K Cortex Still Uses Backpropagation", "Blocks 0–5 learn 100% locally; only the 63K-parameter Block 6 cortex still uses standard backprop."),
         ("Next Experiment: Biologically Local Cortex", "Replacing backprop inside Block 6 with Predictive Coding / Equilibrium Propagation for analog hardware."),
     ]
     y = 190
@@ -1216,7 +1295,7 @@ def make_honest_outro(progress: float, highlight_right: bool = True) -> Image.Im
         draw_wrapped(dr, (680, y + 22), desc, 60, F(13, "reg"), MUTED, 18, 2)
         y += 78
 
-    draw_centered(dr, W / 2, 544, "Every live 60 FPS browser lab, anti-cheat audit, and working paper is open online", F(16, "bold"), INK)
+    draw_centered(dr, W / 2, 544, "Every live 60 FPS browser lab, anti-cheat audit, and design note is open online", F(16, "bold"), INK)
 
     url = "corellialab.github.io/dexterity"
     wu = dr.textlength(url, font=F(22, "mono"))
@@ -1283,53 +1362,68 @@ def sample_clip(frames: List[Dict[str, Any]], frac: float) -> Dict[str, Any]:
 
 def main() -> None:
     tracks_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/dexterity_video_tracks.json")
-    vo_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("/tmp/dexterity_vo_v2")
+    vo_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("/tmp/dexterity_vo")
 
     data = json.loads(tracks_path.read_text(encoding="utf-8"))
     vo = json.loads((vo_dir / "manifest.json").read_text(encoding="utf-8"))
 
-    d043 = data["demo043"]
-    clips043 = d043["clips"]
+    d044 = data.get("demo044") or data["demo043"]
+    clips044 = d044["clips"]
+    dpat = data.get("demo044_patience") or {}
+    clips_pat = dpat.get("clips") or {}
     d042 = data["demo042"]
 
     # Select best verified clips (all 100% real unmodified simulation trajectories)
-    c_blind = clips043["day0_blind"]
-    c_g1 = clips043["g1_forage"]
-    c_g2 = clips043["g2_hold"]
-    c_g3 = clips043["g3_carry"]
-    c_g45 = [f for f in (clips043.get("g45_return") or clips043.get("g45_bridge") or c_g3) if f["cls"] == "g45"] or c_g3
+    c_blind = clips044["day0_blind"]
+    c_g1 = clips044["g1_forage"]
+    c_g2 = clips044["g2_hold"]
+    c_g3 = clips044["g3_carry"]
+    c_g45 = [f for f in (clips044.get("g45_return") or clips044.get("g45_bridge") or c_g3) if f["cls"] == "g45"] or c_g3
 
-    raw_rel = d042["v31"].get("clip_relay") or clips043.get("g5r_relay")
-    c_v31_rel = [f for f in raw_rel if f["cls"] in ("g4", "g5r")] or raw_rel
+    v3_entry = d042.get("v32") or d042.get("v31") or {}
+    raw_rel = v3_entry.get("clip_relay") or clips044.get("g5r_relay") or c_g3
+    c_v32_rel = [f for f in raw_rel if f["cls"] in ("g4", "g5r")] or raw_rel
     c_v20_wall = d042["v20"]["clip_wall"]
 
-    # Extract one pure uninterrupted long-delay Marshmallow Gate trial (closed -> countdown -> GATE OPEN -> harvest!)
-    raw_gate = clips043["g6_marshmallow"]
-    gate_delay_sec = float(d043.get("milestones", {}).get("g6_marshmallow_delay_sec", 16.0))
-    gate_src = "Demo 04.3 · G6"
-    start_i = 0
-    for idx, f in enumerate(raw_gate):
-        if f["gate"] and (not f["gate"][4]) and f["gate"][5] >= max(5.0, gate_delay_sec - 2.0):
-            start_i = idx
-            gate_delay_sec = float(f["gate"][5])
-            break
-    end_i = len(raw_gate)
-    seen_open = False
-    for idx in range(start_i + 1, len(raw_gate)):
-        g = raw_gate[idx]["gate"]
-        if g and g[4]:
-            seen_open = True
-        elif seen_open and g and (not g[4]):
-            end_i = idx
-            break
-    c_gate = raw_gate[start_i:end_i]
-    if len(c_gate) < 60:
-        c_gate = raw_gate
+    # Demo 04.4 Unseen-Reward Wait Pad clips + Matched Frozen-Weight Sated vs Hungry Probe!
+    c_g6_charge = clips_pat.get("g6_charge") or clips_pat.get("g6_unseen_wait") or clips044.get("g6_marshmallow") or c_g1
+    raw_wait = clips_pat.get("g6_unseen_wait") or clips_pat.get("g6_charge") or clips044.get("g6_marshmallow") or c_g1
+    wait_delay_sec = float((dpat.get("milestones") or {}).get("g6_unseen_wait_delay_sec", 5.0))
+    wait_lesson = int((dpat.get("milestones") or {}).get("g6_unseen_wait_lesson", 4))
+
+    # Trim raw_wait cleanly to the single winning trial (walk past 1x -> dwell -> 3x burst -> eat!)
+    spawn_i = next((idx for idx, f in enumerate(raw_wait) if f["gate"] and len(f["gate"]) > 10 and f["gate"][10]), -1)
+    if spawn_i > 0:
+        start_i = 0
+        for idx in range(spawn_i - 1, -1, -1):
+            g = raw_wait[idx]["gate"]
+            if g and len(g) > 9 and float(g[9]) <= 0.05:
+                start_i = max(0, idx - 30)  # ~1.5 s lead-in walking past the closer 1x snack!
+                wait_delay_sec = float(g[8])
+                break
+        end_i = len(raw_wait)
+        for idx in range(spawn_i + 1, len(raw_wait)):
+            g = raw_wait[idx]["gate"]
+            if not (g and len(g) > 10 and g[10]):
+                end_i = idx
+                break
+        c_wait = raw_wait[start_i:end_i]
+    else:
+        c_wait = raw_wait
+    if len(c_wait) < 40:
+        c_wait = raw_wait
+
+    matched_probe = dpat.get("matched_probe")
+    c_probe_sated = matched_probe["sated"] if matched_probe else None
+    c_probe_hungry = matched_probe["hungry"] if matched_probe else None
+    probe_delay_sec = float(matched_probe["delay_sec"]) if matched_probe else wait_delay_sec
+    probe_lesson = int(matched_probe["lesson"]) if matched_probe else wait_lesson
 
     print(
         f"Loaded clips: blind={len(c_blind)}, g1={len(c_g1)}, g2={len(c_g2)}, g3={len(c_g3)}, "
-        f"g45={len(c_g45)}, v31_rel={len(c_v31_rel)}, v20_wall={len(c_v20_wall)}, "
-        f"gate={len(c_gate)} ({gate_src}, {gate_delay_sec:.1f}s)",
+        f"g45={len(c_g45)}, v32_rel={len(c_v32_rel)}, v20_wall={len(c_v20_wall)}, "
+        f"g6_charge={len(c_g6_charge)}, g6_wait={len(c_wait)} (L{wait_lesson} {wait_delay_sec:.1f}s), "
+        f"matched_probe={'YES L' + str(probe_lesson) + ' ' + str(probe_delay_sec) + 's' if matched_probe else 'NO'}",
         flush=True,
     )
 
@@ -1421,10 +1515,10 @@ def main() -> None:
     # Pre-render static cards + poster.jpg
     strip_items = [
         ("Blind Start", "Day 0 · Random twitches", sample_clip(c_blind, 0.25)),
-        ("Foraging (G1)", "Sort food vs. objects", sample_clip(c_g1, 0.45)),
+        ("Foraging (G1)", "Convex ramp · sort items", sample_clip(c_g1, 0.45)),
         ("Carrying (G3)", "Steer by doorway scent", sample_clip(c_g3, 0.65)),
-        ("2× Relay (G4/G5R)", "Zero-reset caching", sample_clip(c_v31_rel, 0.62)),
-        ("Patience (G6)", "Wait at timed gate", sample_clip(c_gate, 0.55)),
+        ("2× Relay (G4/G5R)", "Zero-reset caching", sample_clip(c_v32_rel, 0.62)),
+        ("Wait Pad (G6)", "Hold empty pad for 3×", sample_clip(c_wait, 0.48)),
     ]
     title_img = make_title_card(strip_items)
     title_img.save(MEDIA_DIR / "poster.jpg", quality=92)
@@ -1432,11 +1526,11 @@ def main() -> None:
 
     cards = {
         "card1": make_chapter_card("01 / 06", "Continual Learning & Autopoiesis", "Why staying alive changes how intelligence works", TEAL),
-        "card2": make_chapter_card("02 / 06", "Inside the Blind Brain", "Zero world labels, nested timescales, and the evolution to v3.1", PURPLE),
-        "card3": make_chapter_card("03 / 06", "The Science of Coaching", "Shaping the world instead of rewriting the brain — lessons from four fields", AMBER),
-        "card4": make_chapter_card("04 / 06", "Demo 04.3: Building Skills", "Foraging, holding, and carrying from scratch (real simulation footage)", TEAL),
-        "card5": make_chapter_card("05 / 06", "Breaking the Two-Step Wall", "Why subcortical habits stall on continuous relays — and how v3.1 crosses over", GREEN),
-        "card6": make_chapter_card("06 / 06", "Delayed Gratification", "The Marshmallow Gate — choosing patience without being told what 'wait' means", PURPLE),
+        "card2": make_chapter_card("02 / 06", "Inside the Blind Brain", "Zero world labels, nested timescales, and the evolution to v3.2", PURPLE),
+        "card3": make_chapter_card("03 / 06", "The Science of Coaching", "Convex exponential pacing, scaffolding, and lessons from four fields", AMBER),
+        "card4": make_chapter_card("04 / 06", "Demo 04.4: Building Skills", "Foraging, holding, and carrying from scratch (real simulation footage)", TEAL),
+        "card5": make_chapter_card("05 / 06", "Breaking the Two-Step Wall", "Why subcortical habits stall on continuous relays — and how Block 6 crosses over", GREEN),
+        "card6": make_chapter_card("06 / 06", "Unseen-Reward Delayed Gratification", "Zero food inside the Wait Pad — genuine anticipation gated by bodily serotonin", PURPLE),
     }
 
     # Save keyframe audit stills for visual inspection
@@ -1506,7 +1600,7 @@ def main() -> None:
                         fr = c_g3[ci]
                         pimg = Image.new("RGB", (W, H), PAPER)
                         pdr = ImageDraw.Draw(pimg, "RGBA")
-                        draw_minimal_topbar(pdr, "00", "Demo 04.3 · Live Zero-Oracle Continual Learning", "Real simulation footage · MVP-Full v3.1")
+                        draw_minimal_topbar(pdr, "00", "Demo 04.4 · Live Zero-Oracle Continual Learning", "Real simulation footage · MVP-Full v3.2")
                         draw_demo043_arena(pdr, (160, 74, 1120, 694), fr, "Live Continuous Run · Carrying to Waypoint (G3)", accent=TEAL_LT)
                         draw_progress_line(pdr, f_global / float(total_frames), TEAL)
                         if pi < FADE_N:
@@ -1614,7 +1708,7 @@ def main() -> None:
                 if key != last_key:
                     img = Image.new("RGB", (W, H), PAPER)
                     dr = ImageDraw.Draw(img, "RGBA")
-                    draw_minimal_topbar(dr, "04", "Demo 04.3 · From Blind Start to Foraging & Sorting", "Real continuous-lifetime footage · MVP-Full v3.1 (Seed 606)")
+                    draw_minimal_topbar(dr, "04", "Demo 04.4 · From Blind Start to Foraging & Sorting", "Real continuous-lifetime footage · MVP-Full v3.2 (Seed 606)")
                     if key[0] == 0:
                         fr = c_blind[ci]
                         draw_demo043_arena(dr, (32, 74, 796, 694), fr, "Day 0 · Blind Start (Zero Motor Knowledge)", accent=AMBER_LT)
@@ -1626,11 +1720,11 @@ def main() -> None:
                         )
                     else:
                         fr = c_g1[ci]
-                        draw_demo043_arena(dr, (32, 74, 796, 694), fr, f"Grade 1 (L{fr['L']}) · Eat Anchored Food vs. Grab Object", accent=TEAL_LT)
+                        draw_demo043_arena(dr, (32, 74, 796, 694), fr, f"Grade 1 (L{fr['L']}) · Convex Ramp · Eat Food vs. Grab Object", accent=TEAL_LT)
                         draw_plain_inspector(
                             dr, (814, 74, 1248, 694), fr,
                             "GRADE 1 · EAT vs. GRAB",
-                            "Anchored amber food prevents clumsy lifts while eating is learned; violet objects reward gripping.",
+                            "Gentle exponential distance steps (30 -> 320 px) anchor food while eating and grabbing separate cleanly.",
                             accent=TEAL,
                         )
                     draw_progress_line(dr, f_global / float(total_frames), TEAL)
@@ -1650,7 +1744,7 @@ def main() -> None:
                 if key != last_key:
                     img = Image.new("RGB", (W, H), PAPER)
                     dr = ImageDraw.Draw(img, "RGBA")
-                    draw_minimal_topbar(dr, "04", "Demo 04.3 · Grip Endurance & Stereo Carrying", "Skills stack naturally — holding steady while steering by doorway scent")
+                    draw_minimal_topbar(dr, "04", "Demo 04.4 · Grip Endurance & Stereo Carrying", "Skills stack naturally — holding steady while steering by doorway scent")
                     if key[0] == 0:
                         fr = c_g2[ci]
                         draw_demo043_arena(dr, (32, 74, 796, 694), fr, f"Grade 2 (L{fr['L']}) · Pure Grip Endurance (Trainer Take-Away)", accent=CYAN)
@@ -1680,22 +1774,23 @@ def main() -> None:
             for i in range(nf):
                 lf = i / float(max(1, nf - 1))
                 cf = f_rng[0] + lf * (f_rng[1] - f_rng[0])
-                iL = clip_idx(c_v31_rel, cf)
+                iL = clip_idx(c_v32_rel, cf)
                 iR = clip_idx(c_v20_wall, lf)
                 key = (iL, iR)
                 if key != last_key:
-                    fL = c_v31_rel[iL]
+                    fL = c_v32_rel[iL]
                     fR = c_v20_wall[iR]
                     img = Image.new("RGB", (W, H), PAPER)
                     dr = ImageDraw.Draw(img, "RGBA")
                     draw_minimal_topbar(
                         dr, "05",
-                        "Breaking the Two-Step Wall · v3.1 vs. v2.0 (No G4.5 Bridge)",
+                        "Breaking the Two-Step Wall · Cortico-Spinal vs. v2.0 (No G4.5)",
                         "Identical seed (606) · Same unbridged 2-object relay test",
                     )
+                    v3_ver = v3_entry.get("version", "3.1")
                     draw_demo043_arena(
                         dr, (32, 74, 628, 560), fL,
-                        f"MVP-Full v3.1 (Cortex + 60 Hz Spine) · 1×1 Relay ({fL['cls'].upper()} L{fL['L']})",
+                        f"MVP-Full v{v3_ver} (Cortex + 60 Hz Spine) · 1×1 Relay ({fL['cls'].upper()} L{fL['L']})",
                         accent=GREEN_LT,
                     )
                     draw_demo043_arena(
@@ -1705,11 +1800,11 @@ def main() -> None:
                     )
 
                     dr.rounded_rectangle([32, 574, 628, 694], radius=12, fill=GREEN_BG, outline=GREEN, width=3 if hi_left else 2)
-                    dr.text((52, 588), "MVP-FULL v3.1 (CORTEX + 60 Hz SPINE)", fill=GREEN, font=F(14, "bold"))
-                    dr.text((52, 614), "6-seed held-out benchmark:  6 / 6 (100%) full graduation  ·  394 1×1 relays", fill=INK, font=F(13, "reg"))
+                    dr.text((52, 588), "CORTICO-SPINAL CHASSIS (v3.1 / v3.2 + 60 Hz SPINE)", fill=GREEN, font=F(14, "bold"))
+                    dr.text((52, 614), "6-seed Demo 04.2 benchmark: 6/6 graduation (v3.1) · v3.2 non-reg verified", fill=INK, font=F(13, "reg"))
                     dr.rounded_rectangle([52, 648, 608, 668], radius=8, fill=(208, 232, 214))
                     dr.rounded_rectangle([52, 648, 608, 668], radius=8, fill=GREEN)
-                    dr.text((64, 651), "100% Graduated (6 / 6 seeds)  ·  Voluntarily exits & relays cleanly", fill=WHITE, font=F(11, "mono"))
+                    dr.text((64, 651), "Voluntarily exits burrow & completes continuous 2× relays autonomously", fill=WHITE, font=F(11, "mono"))
 
                     dr.rounded_rectangle([652, 574, 1248, 694], radius=12, fill=CORAL_BG, outline=CORAL, width=2 if hi_left else 3)
                     dr.text((672, 588), "MVP-FULL v2.0 (SUBCORTICAL HABITS ONLY)", fill=CORAL, font=F(14, "bold"))
@@ -1732,7 +1827,7 @@ def main() -> None:
                     img = Image.new("RGB", (W, H), PAPER)
                     dr = ImageDraw.Draw(img, "RGBA")
                     draw_minimal_topbar(dr, "05", "How Coaching Alone Could Bridge the Gap (Grade 4.5)", "Moving the reward outside teaches leaving — exposing the subcortical limit")
-                    draw_demo043_arena(dr, (32, 74, 796, 694), fr, f"Demo 04.3 · Grade 4.5 Return Journey (L{fr['L']})", accent=AMBER_LT)
+                    draw_demo043_arena(dr, (32, 74, 796, 694), fr, f"Demo 04.4 · Grade 4.5 Return Journey (L{fr['L']})", accent=AMBER_LT)
                     draw_plain_inspector(
                         dr, (814, 74, 1248, 694), fr,
                         "GRADE 4.5 · RETURN JOURNEY",
@@ -1743,7 +1838,7 @@ def main() -> None:
                             [
                                 ("Coaching Stretches Simpler Brains", "With G4.5 bridging, even v1.1/v2.0 reached 4/6 multi-trip relays.", AMBER),
                                 ("Removing G4.5 Tests Planning", "Without outside lures, Step 1 pays zero—requiring lookahead.", CORAL),
-                                ("v3.1 Bridges It Autonomously", "Compact cortex + 60 Hz spine solves it with 0 human bridging.", GREEN),
+                                ("Block 6 Bridges It Autonomously", "Compact cortex + 60 Hz spine solves relays with 0 human bridging.", GREEN),
                             ],
                         ),
                     )
@@ -1753,82 +1848,202 @@ def main() -> None:
                 last_img = emit_video(cached_img, True, i, tag="13_g45_bridge" if i == int(nf * 0.55) else "")
 
         elif name == "act6_marshmallow":
-            t_seg16 = 0.4 + d("seg16_marshmallow_intro")
-            t_seg17 = t_seg16 + 0.65 + d("seg17_marshmallow_live")
-            play_end_f = int(round((t_seg17 + 1.0) * FPS))
+            t_seg16_end = 0.4 + d("seg16_marshmallow_intro") + 0.35
+            t_seg17_end = t_seg16_end + 0.30 + d("seg17_marshmallow_live") + 0.35
+            f_seg16_end = int(round(t_seg16_end * FPS))
+            f_seg17_end = int(round(t_seg17_end * FPS))
+            beat1_end_img: Optional[Image.Image] = None
+            beat2_end_img: Optional[Image.Image] = None
+
             for i in range(nf):
-                cf = (i / float(max(1, play_end_f - 1))) if i < play_end_f else 1.0
-                ci = clip_idx(c_gate, cf)
-                sec_now = i / float(FPS)
-                hi_idx = -1
-                if sec_now >= t_seg17:
-                    rel_s = sec_now - t_seg17
-                    tot_s18 = max(1.0, d("seg18_marshmallow_why"))
-                    hi_idx = min(2, int((rel_s / tot_s18) * 3.0))
-                key = (ci, hi_idx, int(W * f_global / float(total_frames)) // 12 if ci == len(c_gate) - 1 else 0)
-                if key != last_key:
-                    fr = c_gate[ci]
-                    img = Image.new("RGB", (W, H), PAPER)
-                    dr = ImageDraw.Draw(img, "RGBA")
-                    draw_minimal_topbar(
-                        dr, "06",
-                        "Delayed Gratification · The Marshmallow Gate",
-                        f"{gate_src} · 1× immediate vs. 3× feast ({gate_delay_sec:.1f}s painless gate)",
-                    )
-                    draw_demo043_arena(
-                        dr, (32, 74, 796, 694), fr,
-                        f"Marshmallow Gate · Real Unmodified Run ({gate_delay_sec:.1f}s Wait)",
-                        accent=PURPLE_LT,
-                    )
+                if i < f_seg16_end:
+                    # BEAT 1 (seg16): Scientific Audit (v4.3 Shortcut -> v4.4 Empty Wait Pad + 0% Chemotaxis Gate)
+                    lf = i / float(max(1, f_seg16_end - 1))
+                    ci = clip_idx(c_g6_charge, lf)
+                    key = (0, ci)
+                    if key != last_key:
+                        fr = c_g6_charge[ci]
+                        img = Image.new("RGB", (W, H), PAPER)
+                        dr = ImageDraw.Draw(img, "RGBA")
+                        draw_minimal_topbar(
+                            dr, "06",
+                            "Scientific Correction · Demo 04.4",
+                            "v4.3 stacked barrier shortcut -> Empty Wait Pad fix",
+                        )
+                        draw_demo043_arena(
+                            dr, (32, 74, 796, 694), fr,
+                            "Demo 04.4 · Empty Neutral Wait Pad (0 Food Inside Before Dwell!)",
+                            accent=PURPLE_LT,
+                        )
+                        x0, y0, x1, y1 = 814, 74, 1248, 694
+                        # Top Audit Card: Retired v4.3 shortcut
+                        dr.rounded_rectangle([x0, y0, x1, y0 + 190], radius=12, fill=CORAL_BG, outline=CORAL, width=2)
+                        dr.text((x0 + 18, y0 + 14), "CONFOUND CAUGHT IN v4.3", fill=CORAL, font=F(12, "mono"))
+                        dr.text((x0 + 18, y0 + 40), "3× Stacked Food Emitted 2.3× Odor", fill=INK, font=F(15, "bold"))
+                        draw_wrapped(
+                            dr, (x0 + 18, y0 + 68),
+                            "Putting 3 meals behind a transparent painless barrier let a mindless scent-following reflex score 100% simply by pushing toward the stronger smell.",
+                            42, F(13, "reg"), INK, 19, 4,
+                        )
+                        dr.text((x0 + 18, y0 + 158), "DumbChemotaxisAgent (v4.3):  100%  [CHEATABLE]", fill=CORAL, font=F(11, "mono"))
 
-                    g = fr["gate"]
-                    x0, y0, x1, y1 = 814, 74, 1248, 694
-                    is_open = bool(g and g[4])
-                    rem_s = float(g[5]) if g else 0.0
-                    st_col = GREEN if is_open else PURPLE
-                    st_bg = GREEN_BG if is_open else PURPLE_BG
-                    dr.rounded_rectangle([x0, y0, x1, y0 + 168], radius=12, fill=st_bg, outline=st_col, width=3)
-                    dr.text((x0 + 18, y0 + 14), "MARSHMALLOW GATE STATUS", fill=st_col, font=F(12, "mono"))
-                    if is_open:
-                        dr.text((x0 + 18, y0 + 44), "GATE OPEN!  COLLECTING FEAST", fill=GREEN, font=F(17, "bold"))
+                        # Bottom Fix Card: Demo 04.4 Empty Wait Pad
+                        dr.rounded_rectangle([x0, y0 + 206, x1, y1], radius=12, fill=GREEN_BG, outline=GREEN, width=3)
+                        dr.text((x0 + 18, y0 + 220), "DEMO 04.4 UN-CHEATABLE PROTOCOL", fill=GREEN, font=F(12, "mono"))
+                        fixes = [
+                            ("Zero Food Inside Pad Before Dwell", "Empty neutral zone emits 0 food odor; only the closer 1× snack smells like food.", PURPLE),
+                            ("Compensatory Post-1× Empty Gap", "Grabbing 1× triggers an 18–28 s empty recovery gap (0.0 pain; natural opportunity cost).", AMBER),
+                            ("Automated Falsification Gate", "DumbChemotaxisAgent drops from 100% -> 0 / 120 (0.0%) across all 6 seeds.", GREEN),
+                        ]
+                        fy = y0 + 252
+                        for hd, sub, col in fixes:
+                            dr.rounded_rectangle([x0 + 16, fy, x1 - 16, fy + 102], radius=10, fill=CARD, outline=col, width=2)
+                            dr.text((x0 + 30, fy + 12), hd, fill=col, font=F(13, "bold"))
+                            draw_wrapped(dr, (x0 + 30, fy + 36), sub, 42, F(12, "reg"), INK, 18, 3)
+                            fy += 116
+
+                        draw_progress_line(dr, f_global / float(total_frames), CORAL)
+                        cached_img = img
+                        last_key = key
+                    beat1_end_img = cached_img
+                    last_img = emit_video(cached_img, True, i, tag="14_g6_audit" if i == int(f_seg16_end * 0.60) else "")
+
+                elif i < f_seg17_end:
+                    # BEAT 2 (seg17): Live Unmodified Unseen-Reward Wait Win (v3.2 walks past closer 1x snack!)
+                    pi = i - f_seg16_end
+                    lf = pi / float(max(1, f_seg17_end - f_seg16_end - 1))
+                    ci = clip_idx(c_wait, lf)
+                    key = (1, ci, pi < FADE_N and pi)
+                    if key != last_key:
+                        fr = c_wait[ci]
+                        g = fr["gate"]
+                        is_sp = bool(g and len(g) > 10 and g[10])
+                        wdw = float(g[9]) if (g and len(g) > 9) else 0.0
+                        dtot = float(g[8]) if (g and len(g) > 8) else wait_delay_sec
+                        st_col = GREEN if is_sp else PURPLE
+                        st_bg = GREEN_BG if is_sp else PURPLE_BG
+
+                        img = Image.new("RGB", (W, H), PAPER)
+                        dr = ImageDraw.Draw(img, "RGBA")
+                        draw_minimal_topbar(
+                            dr, "06",
+                            "Live Unseen-Reward Delayed Gratification · MVP-Full v3.2",
+                            f"Demo 04.4 G6 L{wait_lesson} · Walks past closer 1× snack onto empty pad ({dtot:.1f}s wait)",
+                        )
+                        draw_demo043_arena(
+                            dr, (32, 74, 796, 694), fr,
+                            f"Real Unmodified Run (Seed 101 · G6 L{wait_lesson}) · {dtot:.1f}s Empty Wait Pad",
+                            accent=GREEN_LT if is_sp else PURPLE_LT,
+                        )
+
+                        x0, y0, x1, y1 = 814, 74, 1248, 694
+                        dr.rounded_rectangle([x0, y0, x1, y0 + 188], radius=12, fill=st_bg, outline=st_col, width=3)
+                        dr.text((x0 + 18, y0 + 14), "EMPTY WAIT PAD STATUS (LIVE)", fill=st_col, font=F(12, "mono"))
+                        if is_sp:
+                            dr.text((x0 + 18, y0 + 42), "3× PAYOUT MATERIALIZED!", fill=GREEN, font=F(17, "bold"))
+                        elif wdw > 0.05:
+                            dr.text((x0 + 18, y0 + 42), f"HOLDING STILL · {wdw:.1f} / {dtot:.1f}s", fill=PURPLE, font=F(17, "bold"))
+                        else:
+                            dr.text((x0 + 18, y0 + 42), "PASSING 1× -> ENTERING EMPTY PAD", fill=PURPLE, font=F(15, "bold"))
+
+                        bw = (x1 - x0) - 36
+                        dr.rounded_rectangle([x0 + 18, y0 + 80, x0 + 18 + bw, y0 + 98], radius=9, fill=CARD)
+                        fill_frac = 1.0 if is_sp else clamp(wdw / max(0.5, dtot))
+                        dr.rounded_rectangle([x0 + 18, y0 + 80, x0 + 18 + max(10, int(bw * fill_frac)), y0 + 98], radius=9, fill=st_col)
+                        dr.text((x0 + 18, y0 + 112), f"Reserves: {int(round(fr['es']*100))}%   ·   p_5HT: {fr.get('b6p5', 0.75):.2f}   ·   Pain: 0.0", fill=INK, font=F(12, "bold"))
+                        dr.text((x0 + 18, y0 + 136), "0 food inside pad until dwell completes", fill=MUTED, font=F(12, "reg"))
+                        dr.text((x0 + 18, y0 + 158), "No 'wait' rule or timer anywhere in brain code", fill=MUTED, font=F(12, "reg"))
+
+                        # 6-Seed Benchmark Bars Card
+                        dr.rounded_rectangle([x0, y0 + 204, x1, y1], radius=12, fill=CARD, outline=RULE, width=2)
+                        dr.text((x0 + 18, y0 + 220), "6-SEED UNSEEN WAIT PAD BENCHMARK", fill=INK, font=F(12, "mono"))
+                        dr.text((x0 + 18, y0 + 240), "Identical 32-day Demo 04.4 G1->G6 runs (seeds 101..606)", fill=MUTED, font=F(11, "reg"))
+
+                        bars = [
+                            ("DumbChemotaxis (stateless)", 0.0, "0.0% (0/120)", MUTED),
+                            ("MVP-Full v2.0 (subcortical)", 0.140, "14.0% (0/6 L4+)", AMBER),
+                            ("MVP-Full v3.1 (H=8 fast)", 0.100, "10.0% (0.5% final wk)", CORAL),
+                            ("MVP-Full v3.2 (+ 5-HT H_slow)", 0.522, "52.2% (4/6 L4+, L5 8s)", GREEN),
+                        ]
+                        by = y0 + 276
+                        for lbl, frac_b, stat_txt, col_b in bars:
+                            dr.text((x0 + 18, by), lbl, fill=INK, font=F(12, "bold"))
+                            vw = dr.textlength(stat_txt, font=F(11, "mono"))
+                            dr.text((x1 - 18 - vw, by + 1), stat_txt, fill=col_b, font=F(11, "mono"))
+                            dr.rounded_rectangle([x0 + 18, by + 22, x1 - 18, by + 38], radius=7, fill=PAPER_ALT)
+                            fw = max(6, int(bw * clamp(frac_b))) if frac_b > 0 else 6
+                            dr.rounded_rectangle([x0 + 18, by + 22, x0 + 18 + fw, by + 38], radius=7, fill=col_b)
+                            by += 58
+
+                        dr.rounded_rectangle([x0 + 18, y1 - 92, x1 - 18, y1 - 18], radius=10, fill=PURPLE_BG, outline=PURPLE, width=1)
+                        draw_wrapped(
+                            dr, (x0 + 30, y1 - 80),
+                            "v3.2 adds a 19.4 s differential slow critic, matured replay, dwell clock & cortical stillness — gated by 5-HT.",
+                            46, F(12, "reg"), INK, 18, 3,
+                        )
+
+                        draw_progress_line(dr, f_global / float(total_frames), st_col)
+                        if pi < FADE_N and beat1_end_img is not None:
+                            img = Image.blend(beat1_end_img, img, (pi + 1) / float(FADE_N))
+                        cached_img = img
+                        last_key = key
+                    beat2_end_img = cached_img
+                    tag = ""
+                    if pi == int((f_seg17_end - f_seg16_end) * 0.45):
+                        tag = "15_g6_unseen_wait"
+                    elif pi == int((f_seg17_end - f_seg16_end) * 0.85):
+                        tag = "16_g6_payout_burst"
+                    last_img = emit_video(cached_img, False, i, tag=tag)
+
+                else:
+                    # BEAT 3 (seg18): Matched Frozen-Weight SATED vs. HUNGRY Split-Screen!
+                    pi = i - f_seg17_end
+                    lf = pi / float(max(1, nf - f_seg17_end - 1))
+                    if c_probe_sated and c_probe_hungry:
+                        iL = clip_idx(c_probe_sated, lf)
+                        iR = clip_idx(c_probe_hungry, lf)
+                        key = (2, iL, iR, pi < FADE_N and pi)
+                        if key != last_key:
+                            fL = c_probe_sated[iL]
+                            fR = c_probe_hungry[iR]
+                            img = Image.new("RGB", (W, H), PAPER)
+                            dr = ImageDraw.Draw(img, "RGBA")
+                            draw_minimal_topbar(
+                                dr, "06",
+                                "Same Frozen Brain · Same Layout · Flipped Purely by Body State",
+                                f"Zero weight edits · Demo 04.4 G6 L{probe_lesson} ({probe_delay_sec:.1f}s Empty Wait Pad)",
+                            )
+                            draw_demo043_arena(
+                                dr, (32, 74, 628, 560), fL,
+                                f"WELL-FED · HIGH PATIENCE (p_5HT {fL.get('b6p5', 0.79):.2f}) -> WAITS FOR 3×",
+                                accent=GREEN_LT,
+                            )
+                            draw_demo043_arena(
+                                dr, (652, 74, 1248, 560), fR,
+                                f"HUNGRY · LOW PATIENCE (p_5HT {fR.get('b6p5', 0.01):.2f}) -> GRABS 1× NOW",
+                                accent=CORAL_LT,
+                            )
+
+                            # Left bottom card: SATED
+                            dr.rounded_rectangle([32, 574, 628, 694], radius=12, fill=GREEN_BG, outline=GREEN, width=3)
+                            dr.text((52, 588), "SATED BODY STATE  ·  HIGH 5-HT PATIENCE GATE", fill=GREEN, font=F(14, "bold"))
+                            dr.text((52, 614), "Walks right past closer 1× snack -> holds still on empty pad -> earns 3×", fill=INK, font=F(13, "reg"))
+                            dr.text((52, 644), "Zero-shot 12 s L6 probe (s101/s202):  4 / 20 (20%, p_5HT=0.79)", fill=GREEN, font=F(12, "mono"))
+
+                            # Right bottom card: HUNGRY
+                            dr.rounded_rectangle([652, 574, 1248, 694], radius=12, fill=CORAL_BG, outline=CORAL, width=3)
+                            dr.text((672, 588), "HUNGRY BODY STATE  ·  LOW 5-HT SURVIVAL MODE", fill=CORAL, font=F(14, "bold"))
+                            dr.text((672, 614), "Darts straight for immediate 1× snack -> pays empty post-1× gap", fill=INK, font=F(13, "reg"))
+                            dr.text((672, 644), "Zero-shot 12 s L6 probe (s101/s202):  0 / 11 (0%, p_5HT=0.01)", fill=CORAL, font=F(12, "mono"))
+
+                            draw_progress_line(dr, f_global / float(total_frames), PURPLE)
+                            if pi < FADE_N and beat2_end_img is not None:
+                                img = Image.blend(beat2_end_img, img, (pi + 1) / float(FADE_N))
+                            cached_img = img
+                            last_key = key
+                        last_img = emit_video(cached_img, False, i, tag="17_sated_vs_hungry" if pi == int((nf - f_seg17_end) * 0.55) else "")
                     else:
-                        dr.text((x0 + 18, y0 + 44), f"WAITING PATIENTLY · {rem_s:.1f}s LEFT", fill=PURPLE, font=F(17, "bold"))
-
-                    bw = (x1 - x0) - 36
-                    dr.rounded_rectangle([x0 + 18, y0 + 82, x0 + 18 + bw, y0 + 100], radius=9, fill=CARD)
-                    fill_frac = 1.0 if is_open else clamp(1.0 - rem_s / max(0.5, gate_delay_sec))
-                    dr.rounded_rectangle([x0 + 18, y0 + 82, x0 + 18 + max(10, int(bw * fill_frac)), y0 + 100], radius=9, fill=st_col)
-                    dr.text((x0 + 18, y0 + 114), f"Reserves: {int(round(fr['es']*100))}%   ·   Pain on barrier: 0.0", fill=INK, font=F(13, "bold"))
-                    dr.text((x0 + 18, y0 + 138), "No 'wait' rule, clock, or gate concept in code", fill=MUTED, font=F(12, "reg"))
-
-                    dr.rounded_rectangle([x0, y0 + 184, x1, y1], radius=12, fill=CARD, outline=RULE, width=2)
-                    dr.text((x0 + 18, y0 + 200), "WHY ORGANIC PATIENCE IS SIGNIFICANT", fill=INK, font=F(13, "mono"))
-                    pillars = [
-                        ("1. Motor Composure (from G1–G3)",
-                         "Hovers calmly near the closed barrier without panicking or drifting to the open 1× snack.", TEAL),
-                        ("2. Multi-Step Valuation (Replay + Cortex)",
-                         "Holds a higher predicted payoff across an empty multi-second delay without external hints.", PURPLE),
-                        ("3. Hunger-Gated Self-Regulation (Autopoiesis)",
-                         "Patience shifts naturally with energy reserves: 6/6 v3.1 seeds graduate (73% delayed choice).", GREEN),
-                    ]
-                    py = y0 + 236
-                    for idx_p, (hd, desc, col) in enumerate(pillars):
-                        is_hi = idx_p == hi_idx
-                        dr.rounded_rectangle([x0 + 16, py, x1 - 16, py + 112], radius=10,
-                                             fill=PAPER if is_hi else CARD, outline=col if is_hi else RULE, width=3 if is_hi else 1)
-                        dr.text((x0 + 30, py + 12), hd, fill=col, font=F(13, "bold"))
-                        draw_wrapped(dr, (x0 + 30, py + 38), desc, 42, F(13, "reg"), INK if is_hi else MUTED, 19, 3)
-                        py += 126
-
-                    draw_progress_line(dr, f_global / float(total_frames), PURPLE)
-                    cached_img = img
-                    last_key = key
-                tag = ""
-                if i == int(play_end_f * 0.45):
-                    tag = "14_marshmallow_wait"
-                elif i == int(play_end_f * 0.90):
-                    tag = "15_marshmallow_open"
-                last_img = emit_video(cached_img, True, i, tag=tag)
+                        last_img = emit_video(beat2_end_img or cached_img, False, i)
 
         elif name == "outro":
             split_f = int(round((0.4 + d("seg19_honest") + 0.35) * FPS))
@@ -1836,11 +2051,11 @@ def main() -> None:
             img_l = make_honest_outro(1.0, highlight_right=False)
             for i in range(nf):
                 if i < split_f:
-                    last_img = emit_video(img_r, True, i, tag="16_outro_limits" if i == 25 else "")
+                    last_img = emit_video(img_r, True, i, tag="18_outro_limits" if i == 25 else "")
                 else:
                     a = clamp((i - split_f) / 15.0)
                     blended = Image.blend(img_r, img_l, a) if a < 1.0 else img_l
-                    last_img = emit_video(blended, False, i, tag="17_outro_final" if i == nf - 10 else "")
+                    last_img = emit_video(blended, False, i, tag="19_outro_final" if i == nf - 10 else "")
 
         prev_last = last_img
 

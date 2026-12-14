@@ -75,21 +75,27 @@ export class MVPFullOrganism {
         : String(version || '1.0');
     this.config = config;
     this.version = resolvedVersion;
-    this._is_v31 = resolvedVersion === '3.1';
-    this._is_v30 = resolvedVersion === '3.0' || resolvedVersion === '3.1';
+    this._is_v32 = resolvedVersion === '3.2';
+    this._is_v31 = resolvedVersion === '3.1' || resolvedVersion === '3.2';
+    this._is_v30 = resolvedVersion === '3.0' || resolvedVersion === '3.1' || resolvedVersion === '3.2';
     this._is_v20 =
-      resolvedVersion === '2.0' || resolvedVersion === '3.0' || resolvedVersion === '3.1';
+      resolvedVersion === '2.0' ||
+      resolvedVersion === '3.0' ||
+      resolvedVersion === '3.1' ||
+      resolvedVersion === '3.2';
     this._is_v12 =
       resolvedVersion === '1.2' ||
       resolvedVersion === '2.0' ||
       resolvedVersion === '3.0' ||
-      resolvedVersion === '3.1';
+      resolvedVersion === '3.1' ||
+      resolvedVersion === '3.2';
     this._is_v11 =
       resolvedVersion === '1.1' ||
       resolvedVersion === '1.2' ||
       resolvedVersion === '2.0' ||
       resolvedVersion === '3.0' ||
-      resolvedVersion === '3.1';
+      resolvedVersion === '3.1' ||
+      resolvedVersion === '3.2';
     this._rng = new Mulberry32(config.seed);
 
     this._m = config.num_actuators;
@@ -350,6 +356,7 @@ export class MVPFullOrganism {
         pairs: this._pairs,
         seed: config.seed,
         smoothAlliesthesia: this._is_v31,
+        anticipationV32: this._is_v32,
       });
       this._b6_g_eff = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
       this._b6_e_g = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
@@ -626,6 +633,7 @@ export class MVPFullOrganism {
           eSlow: this._e_slow,
           hStar: this._h_star,
           executedSetpoint: execSp,
+          serotonin: this._serotonin,
         });
         if (this._is_v31 && this._b6_active && Math.abs(this._b6.lastTdError) > 0.015) {
           this._updateB6SpinalReflexWeights(this._b6.lastTdError, 0.030);
@@ -1526,13 +1534,23 @@ export class MVPFullOrganism {
     const psi = this._psi_ref_now;
     const gEff = this._b6_g_eff;
     const dRef = this._d_ref;
+    let refGate = 1.0;
+    if (this._is_v32) {
+      let gSq = 0.0;
+      for (let p = 0; p < this._p; p++) gSq += this._b6_target[p] * this._b6_target[p];
+      refGate = Math.min(1.0, Math.sqrt(gSq) / 0.20);
+    }
     const gCmd = new Array(this._p).fill(0.0);
     for (let p = 0; p < this._p; p++) {
       const row = gEff[p];
       let raw = 0.0;
       for (let d = 0; d < dRef; d++) raw += row[d] * psi[d];
-      const deltaRef = 0.42 * Math.tanh(raw);
-      gCmd[p] = clamp(this._b6_target[p] + deltaRef + this._ou_xi[p], -0.95, 0.95);
+      const deltaRef = 0.42 * refGate * Math.tanh(raw);
+      gCmd[p] = clamp(
+        this._b6_target[p] + deltaRef + this._ou_xi[p] * (0.45 + 0.55 * refGate),
+        -0.95,
+        0.95
+      );
     }
     this._wtm_target = gCmd;
 

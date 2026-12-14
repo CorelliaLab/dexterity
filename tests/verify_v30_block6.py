@@ -171,35 +171,39 @@ def _check_gradients() -> None:
 
 
 def _check_inv02_and_activation() -> None:
-    for m, k, p in [(1, 1, 1), (2, 4, 2), (4, 7, 4), (7, 14, 7)]:
-        org = MVPFullOrganism(PortConfig(m, k, p, seed=101), version="3.0")
-        bb = BlackBoxAgent(org)
-        u_last = [0.0] * m
-        dt = 0.05
-        for step in range(1900):
-            t = step * dt
-            sensors = [max(0.0, 0.45 + 0.40 * math.sin(0.5 * t + 0.7 * j)) for j in range(k)]
-            proprio = [0.7 * u_last[j % m] for j in range(p)]
-            energy = 0.36 if (step > 0 and step % 160 == 0) else 0.0
-            pain = 0.20 if (step % 250 == 125) else 0.0
-            act = bb.step(
-                Observation(
-                    dt=dt,
-                    sensors=sensors,
-                    proprio=proprio,
-                    absorbed_energy=energy,
-                    pain=pain,
-                    circadian_phase=(t / 150.0) % 1.0,
+    for ver in ("3.0", "3.2"):
+        for m, k, p in [(1, 1, 1), (2, 4, 2), (4, 7, 4), (7, 14, 7)]:
+            org = MVPFullOrganism(PortConfig(m, k, p, seed=101), version=ver)
+            bb = BlackBoxAgent(org)
+            u_last = [0.0] * m
+            dt = 0.05
+            for step in range(1900):
+                t = step * dt
+                sensors = [max(0.0, 0.45 + 0.40 * math.sin(0.5 * t + 0.7 * j)) for j in range(k)]
+                proprio = [0.7 * u_last[j % m] for j in range(p)]
+                energy = 0.36 if (step > 0 and step % 160 == 0) else 0.0
+                pain = 0.20 if (step % 250 == 125) else 0.0
+                act = bb.step(
+                    Observation(
+                        dt=dt,
+                        sensors=sensors,
+                        proprio=proprio,
+                        absorbed_energy=energy,
+                        pain=pain,
+                        circadian_phase=(t / 150.0) % 1.0,
+                    )
                 )
-            )
-            assert len(act.actuators) == m
-            assert all(math.isfinite(v) and -1.0 <= v <= 1.0 for v in act.actuators)
-            u_last = list(act.actuators)
-        snap = org.inspect()
-        assert "b6" in snap
-        assert snap["b6"]["total_updates"] >= 40, f"Block 6 failed to train for ({m},{k},{p})"
-        assert org._b6_active, f"Block 6 did not activate for ({m},{k},{p}): {snap['b6']}"
-    print("  [2/6] INV-02 arbitrary (M,K,P) activation & planning PASSED ((1,1,1) .. (7,14,7))")
+                assert len(act.actuators) == m
+                assert all(math.isfinite(v) and -1.0 <= v <= 1.0 for v in act.actuators)
+                u_last = list(act.actuators)
+            snap = org.inspect()
+            assert "b6" in snap
+            assert snap["b6"]["total_updates"] >= 40, f"v{ver} Block 6 failed to train for ({m},{k},{p})"
+            assert org._b6_active, f"v{ver} Block 6 did not activate for ({m},{k},{p}): {snap['b6']}"
+            if ver == "3.2":
+                assert snap["b6"].get("anticipation_v32") is True
+                assert math.isfinite(snap["b6"]["r_bar"]) and snap["b6"]["r_bar"] >= 0.0
+    print("  [2/6] INV-02 arbitrary (M,K,P) activation & planning PASSED (v3.0 & v3.2: (1,1,1) .. (7,14,7))")
 
 
 def _check_windfall_and_sleep_renewal() -> None:
@@ -323,7 +327,7 @@ function runJs(ver) {
   org._b6.onNremSleep();
   return org.inspect();
 }
-console.log(JSON.stringify({ '3.0': runJs('3.0'), '3.1': runJs('3.1') }));
+console.log(JSON.stringify({ '3.0': runJs('3.0'), '3.1': runJs('3.1'), '3.2': runJs('3.2') }));
 """
     js_out = subprocess.check_output(
         ["node", "--input-type=module", "-e", js_script], cwd=str(ROOT), text=True
@@ -331,7 +335,7 @@ console.log(JSON.stringify({ '3.0': runJs('3.0'), '3.1': runJs('3.1') }));
     js_res = json.loads(js_out)
 
     diffs = {}
-    for ver in ("3.0", "3.1"):
+    for ver in ("3.0", "3.1", "3.2"):
         py = run_py(ver)
         js = js_res[ver]
         assert py["b6"]["active"], f"v{ver} Block 6 did not activate in parity test"
@@ -339,18 +343,18 @@ console.log(JSON.stringify({ '3.0': runJs('3.0'), '3.1': runJs('3.1') }));
         assert md < 1e-9, f"v{ver} Python <-> JS parity failed: max_diff={md:.3e} at {mp}"
         diffs[ver] = md
     print(
-        f"  [6/6] Python <-> JS parity PASSED (7-DoF active + NREM: v3.0={diffs['3.0']:.3e}, v3.1={diffs['3.1']:.3e} < 1e-9)"
+        f"  [6/6] Python <-> JS parity PASSED (7-DoF active + NREM: v3.0={diffs['3.0']:.3e}, v3.1={diffs['3.1']:.3e}, v3.2={diffs['3.2']:.3e} < 1e-9)"
     )
 
 
 def main() -> int:
-    print("Running MVP-Full v3.0 / v3.1 (Block 6 + 60 Hz B1) verification suite...")
+    print("Running MVP-Full v3.0 / v3.1 / v3.2 (Block 6 + 60 Hz B1 + 5-HT Anticipation) verification suite...")
     _check_gradients()
     _check_inv02_and_activation()
     _check_windfall_and_sleep_renewal()
     _check_inv06_isolation()
     _check_python_js_parity()
-    print("PASS: All MVP-Full v3.0 / v3.1 (Block 6) checks verified.")
+    print("PASS: All MVP-Full v3.0 / v3.1 / v3.2 (Block 6) checks verified.")
     return 0
 
 

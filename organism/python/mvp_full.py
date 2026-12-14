@@ -80,11 +80,12 @@ class MVPFullOrganism:
     def __init__(self, config: PortConfig, version: str = "1.0") -> None:
         self.config = config
         self.version: str = version
-        self._is_v31: bool = version == "3.1"
-        self._is_v30: bool = version in ("3.0", "3.1")
-        self._is_v20: bool = version in ("2.0", "3.0", "3.1")
-        self._is_v12: bool = version in ("1.2", "2.0", "3.0", "3.1")
-        self._is_v11: bool = version in ("1.1", "1.2", "2.0", "3.0", "3.1")
+        self._is_v32: bool = version == "3.2"
+        self._is_v31: bool = version in ("3.1", "3.2")
+        self._is_v30: bool = version in ("3.0", "3.1", "3.2")
+        self._is_v20: bool = version in ("2.0", "3.0", "3.1", "3.2")
+        self._is_v12: bool = version in ("1.2", "2.0", "3.0", "3.1", "3.2")
+        self._is_v11: bool = version in ("1.1", "1.2", "2.0", "3.0", "3.1", "3.2")
         self._rng = Mulberry32(config.seed)
 
         self._m = config.num_actuators
@@ -376,6 +377,7 @@ class MVPFullOrganism:
                 pairs=self._pairs,
                 seed=config.seed,
                 smooth_alliesthesia=self._is_v31,
+                anticipation_v32=self._is_v32,
             )
             self._b6_g_eff = [[0.0] * self._d_ref for _ in range(self._p)]
             self._b6_e_g = [[0.0] * self._d_ref for _ in range(self._p)]
@@ -643,6 +645,7 @@ class MVPFullOrganism:
                     e_slow=self._e_slow,
                     h_star=self._h_star,
                     executed_setpoint=exec_sp,
+                    serotonin=self._serotonin,
                 )
                 if self._is_v31 and self._b6_active and abs(self._b6.last_td_error) > 0.015:
                     self._update_b6_spinal_reflex_weights(
@@ -1472,14 +1475,18 @@ class MVPFullOrganism:
         psi = self._psi_ref_now
         g_eff = self._b6_g_eff
         d_ref = self._d_ref
+        ref_gate = 1.0
+        if self._is_v32:
+            g_norm = math.sqrt(sum(v * v for v in self._b6_target))
+            ref_gate = min(1.0, g_norm / 0.20)
         g_cmd = [0.0] * self._p
         for p in range(self._p):
             row = g_eff[p]
             raw = 0.0
             for d in range(d_ref):
                 raw += row[d] * psi[d]
-            delta_ref = 0.42 * math.tanh(raw)
-            g_cmd[p] = _clamp(self._b6_target[p] + delta_ref + self._ou_xi[p], -0.95, 0.95)
+            delta_ref = 0.42 * ref_gate * math.tanh(raw)
+            g_cmd[p] = _clamp(self._b6_target[p] + delta_ref + self._ou_xi[p] * (0.45 + 0.55 * ref_gate), -0.95, 0.95)
         self._wtm_target = g_cmd
 
         if self._recoil_timer <= 0.0:
