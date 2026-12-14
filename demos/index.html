@@ -309,37 +309,36 @@
     <!-- Narrated Research Walkthrough Video -->
     <section id="walkthrough-video" aria-labelledby="walkthrough-heading">
       <div class="demo-section-head">
-        <h2 id="walkthrough-heading">Narrated Research Walkthrough (9m 48s)</h2>
-        <span class="demo-section-sub">Plain-language overview of continual learning, autopoiesis, humane coaching &amp; Demo 04.3 (real <code>MVP-Full v3.1</code> vs. <code>v2.0</code> footage)</span>
+        <h2 id="walkthrough-heading">Short Overview Video (2m 41s)</h2>
+        <span class="demo-section-sub">Calm, jargon-free overview of continual learning, humane coaching &amp; Demo 04.3 · <a href="../overview/?cut=full">Full 9m 48s Deep Dive &rarr;</a></span>
       </div>
       <div class="video-card">
         <div class="video-card-head">
-          <span><strong>LEARNING TO LIVE ONLINE</strong> · Zero mockups · Real Demo 04.3 &amp; 04.2 trajectories</span>
+          <span><strong>LEARNING TO LIVE ONLINE</strong> · Real Demo 04.3 &amp; 04.2 footage (0 mockups)</span>
           <span>
-            <span id="video-chap-badge">00:00 · Intro</span>
+            <span id="video-chap-badge">00:00 · One Unbroken Life</span>
             &nbsp;·&nbsp;
-            <a href="../overview/">Watch Page &nearr;</a>
+            <a href="../overview/">Overview Page &nearr;</a>
             &nbsp;·&nbsp;
-            <a href="../media/dexterity_overview.mp4" target="_blank" rel="noopener">MP4</a>
+            <a href="../overview/?cut=full">Full Cut (9m 48s)</a>
             &nbsp;·&nbsp;
-            <a href="../media/dexterity_overview.vtt" target="_blank" rel="noopener">Captions (.vtt)</a>
+            <a href="../media/dexterity_short.mp4" target="_blank" rel="noopener">MP4</a>
           </span>
         </div>
         <div class="video-stage">
-          <video id="overviewVideo" controls playsinline preload="metadata" poster="../media/poster.jpg">
-            <source src="../media/dexterity_overview.mp4" type="video/mp4" />
-            <track kind="captions" src="../media/dexterity_overview.vtt" srclang="en" label="English" default />
+          <video id="overviewVideo" controls playsinline preload="metadata" poster="../media/poster_short.jpg">
+            <source src="../media/dexterity_short.mp4" type="video/mp4" />
+            <track kind="captions" src="../media/dexterity_short.vtt" srclang="en" label="English" default />
           </video>
         </div>
         <div class="video-chapters" id="video-chapters" role="group" aria-label="Video chapters">
-          <button type="button" class="chap-btn active" data-chap="0"><span class="chap-time">00:00</span>Intro &amp; Overview</button>
-          <button type="button" class="chap-btn" data-chap="1"><span class="chap-time">00:31</span>Continual &amp; Autopoiesis</button>
-          <button type="button" class="chap-btn" data-chap="2"><span class="chap-time">01:29</span>Blind Brain &amp; Evolution</button>
-          <button type="button" class="chap-btn" data-chap="3"><span class="chap-time">03:15</span>Science of Coaching</button>
-          <button type="button" class="chap-btn" data-chap="4"><span class="chap-time">05:25</span>Demo 04.3: Forage &amp; Carry</button>
-          <button type="button" class="chap-btn" data-chap="5"><span class="chap-time">06:17</span>2-Step Wall (v3.1 vs v2.0)</button>
-          <button type="button" class="chap-btn" data-chap="6"><span class="chap-time">07:42</span>Delayed Gratification</button>
-          <button type="button" class="chap-btn" data-chap="7"><span class="chap-time">08:51</span>Honest Boundaries</button>
+          <button type="button" class="chap-btn active" data-chap="0"><span class="chap-time">00:00</span>One Unbroken Life</button>
+          <button type="button" class="chap-btn" data-chap="1"><span class="chap-time">00:14</span>Real Stakes to Live</button>
+          <button type="button" class="chap-btn" data-chap="2"><span class="chap-time">00:32</span>Meerkat Coaching</button>
+          <button type="button" class="chap-btn" data-chap="3"><span class="chap-time">01:00</span>Stacking Skills</button>
+          <button type="button" class="chap-btn" data-chap="4"><span class="chap-time">01:19</span>Breaking the 2-Step Wall</button>
+          <button type="button" class="chap-btn" data-chap="5"><span class="chap-time">01:46</span>Delayed Gratification</button>
+          <button type="button" class="chap-btn" data-chap="6"><span class="chap-time">02:28</span>Open Lab Notes</button>
         </div>
       </div>
     </section>
@@ -591,14 +590,13 @@
     (function () {
       'use strict';
       const CHAPTERS = [
-        { start: 0.0,    badge: '00:00 · Intro' },
-        { start: 30.63,  badge: '00:31 · Continual & Autopoiesis' },
-        { start: 88.53,  badge: '01:29 · Blind Brain & Evolution' },
-        { start: 194.87, badge: '03:15 · Science of Coaching' },
-        { start: 324.70, badge: '05:25 · Demo 04.3 Foraging & Carry' },
-        { start: 376.63, badge: '06:17 · 2-Step Wall (v3.1 vs v2.0)' },
-        { start: 462.17, badge: '07:42 · Delayed Gratification' },
-        { start: 531.03, badge: '08:51 · Honest Boundaries' }
+        { start: 0.0,    badge: '00:00 · One Unbroken Life' },
+        { start: 14.33,  badge: '00:14 · Real Stakes to Live' },
+        { start: 31.53,  badge: '00:32 · Meerkat Coaching' },
+        { start: 60.40,  badge: '01:00 · Stacking Skills' },
+        { start: 78.77,  badge: '01:19 · Breaking the 2-Step Wall' },
+        { start: 105.77, badge: '01:46 · Delayed Gratification' },
+        { start: 147.53, badge: '02:28 · Open Lab Notes' }
       ];
       const video = document.getElementById('overviewVideo');
       const badge = document.getElementById('video-chap-badge');
