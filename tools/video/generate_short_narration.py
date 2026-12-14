@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""
+Synthesizes calm, smooth, Disney-Research-style voiceover narration for the
+2–3 minute layperson overview video ("Learning to Live Online — Short Overview")
+using Microsoft Neural TTS (en-US-BrianNeural at -7% speaking rate).
+
+Writes exact PyAV-measured segment durations to /tmp/dexterity_vo_short/manifest.json.
+"""
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+import av
+import edge_tts
+
+VOICE = "en-US-BrianNeural"
+RATE = "-7%"
+
+SEGMENTS = [
+    (
+        "s01_hook",
+        "Most AI learns like cramming for an exam—and then its brain is frozen forever. "
+        "What if a machine learned more like a living creature instead, starting completely blind and growing through one unbroken life?",
+    ),
+    (
+        "s02_alive",
+        "Instead of giving this little agent a score to chase, we gave it real stakes. "
+        "Simply staying alive burns energy, bumping walls hurts, and getting tired means it has to sleep to clear out clutter. "
+        "Learning isn't a separate phase—it happens simply so it can survive.",
+    ),
+    (
+        "s03_coach",
+        "On day one, it doesn't know which wheel turns left or what food is, and we never open its brain to add rules. "
+        "Instead, we coach it the way wild animals teach their young. "
+        "Adult meerkats bring pups dead scorpions first, then ones with the stingers removed, and finally live prey. "
+        "Here, we bolt food to the floor at first, keep mistakes completely painless, and introduce one gentle step at a time while keeping it well-fed enough to stay curious.",
+    ),
+    (
+        "s04_stack",
+        "Watch how skills stack naturally. "
+        "First it separates eating food from picking up objects. "
+        "Next it learns to hold steady for four full seconds without letting go. "
+        "Then it blends both—carrying an object smoothly across the room by following a second scent to a corner doorway.",
+    ),
+    (
+        "s05_wall",
+        "Then came a surprise. Asking it to drop one object, walk away empty-handed, and fetch a second one broke our earlier, simpler brains. "
+        "On the right, a brain built only on reflexes and habits keeps lingering near the spot that just paid it. "
+        "On the left, adding a small planning layer that learns from mistakes and imagines two moves ahead lets it turn straight back out and complete continuous relays on its own.",
+    ),
+    (
+        "s06_patience",
+        "All of those habits build toward a quiet milestone: delayed gratification. "
+        "Here, the mouse faces two choices—one open snack right now, or a bigger feast locked behind a transparent, painless gate for up to sixteen seconds. "
+        "Nobody ever programmed the word gate, or the idea of waiting. "
+        "Yet it passes up the easy snack, hovers calmly as the seconds tick down, and the moment the barrier opens, glides straight inside.",
+    ),
+    (
+        "s07_meaning",
+        "Patience here isn't a programmed trick—it emerges because steady control, future value, and real bodily state all come together. "
+        "When its energy reserves are full, it waits easily; when hungry, it grows more impatient.",
+    ),
+    (
+        "s08_outro",
+        "It is still an early step in a quiet two-D world, with plenty of open questions left. "
+        "Every live simulation and note is open online, if you'd like to watch it learn for yourself.",
+    ),
+]
+
+
+async def synth_one(text: str, out_mp3: Path) -> None:
+    for attempt in range(5):
+        try:
+            comm = edge_tts.Communicate(text, voice=VOICE, rate=RATE)
+            await comm.save(str(out_mp3))
+            if out_mp3.exists() and out_mp3.stat().st_size > 2000:
+                return
+        except Exception as e:
+            print(f"  retry {attempt + 1} for {out_mp3.name}: {e}", flush=True)
+        await asyncio.sleep(2.0 + attempt * 1.5)
+    raise RuntimeError(f"Failed to synthesize {out_mp3.name} after 5 attempts")
+
+
+def measure_duration(mp3_path: Path) -> float:
+    with av.open(str(mp3_path)) as c:
+        st = c.streams.audio[0]
+        total = sum(f.samples for f in c.decode(audio=0))
+        return total / float(st.rate)
+
+
+async def main() -> None:
+    out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/dexterity_vo_short")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    manifest = {"voice": VOICE, "rate": RATE, "segments": []}
+    total_dur = 0.0
+    for sid, text in SEGMENTS:
+        mp3 = out_dir / f"{sid}.mp3"
+        if not (mp3.exists() and mp3.stat().st_size > 2000):
+            print(f"Synthesizing {sid}...", flush=True)
+            await synth_one(text, mp3)
+            await asyncio.sleep(0.7)
+        dur = measure_duration(mp3)
+        total_dur += dur
+        manifest["segments"].append(
+            {"id": sid, "file": str(mp3), "duration": round(dur, 3), "text": text}
+        )
+        print(f"  {sid}: {dur:.2f} s", flush=True)
+    manifest["total_speech_sec"] = round(total_dur, 3)
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print(
+        f"All {len(SEGMENTS)} short segments ready ({total_dur:.1f} s total speech) -> {out_dir / 'manifest.json'}",
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

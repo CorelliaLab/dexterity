@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Overview Video — Learning to Live Online | CorelliaLab Dexterity</title>
-  <meta name="description" content="Narrated 9m 48s research walkthrough of continual learning, autopoiesis, humane cross-disciplinary coaching, and real Demo 04.3 footage on MVP-Full v3.1 vs. v2.0." />
+  <meta name="description" content="Watch the calm 2m 41s Short Overview (for everyone) or the 9m 48s Full Deep Dive explaining continual learning, autopoiesis, humane coaching, and real Demo 04.3 footage." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,12 +17,21 @@
       padding: 32px 24px 68px;
       display: flex;
       flex-direction: column;
-      gap: 28px;
+      gap: 26px;
     }
 
     .overview-hero {
       padding-bottom: 20px;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .overview-hero-copy {
+      max-width: 68ch;
     }
 
     .overview-hero h1 {
@@ -35,36 +44,71 @@
 
     .overview-hero p {
       margin: 0;
-      max-width: 74ch;
       color: var(--text-secondary);
       font-size: 0.96rem;
       line-height: 1.65;
     }
 
-    .overview-pills {
-      margin-top: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .meta-pill {
+    .cut-switch {
       display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-secondary);
+      max-width: 100%;
+      padding: 4px;
+      border-radius: var(--radius-md);
       background: var(--surface-2);
       border: 1px solid var(--border);
+      gap: 4px;
+      flex-shrink: 0;
     }
 
-    .meta-pill.accent {
-      color: var(--accent);
+    .cut-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 2px;
+      min-width: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    @media (max-width: 560px) {
+      .cut-switch {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+      .cut-btn {
+        padding: 8px 10px;
+      }
+    }
+
+    .cut-btn:hover {
+      color: var(--text);
+    }
+
+    .cut-btn.active {
       background: var(--accent-soft);
-      border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+      color: var(--text);
+    }
+
+    .cut-sub {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .cut-btn.active .cut-sub {
+      color: var(--accent);
     }
 
     .video-shell {
@@ -264,52 +308,49 @@
 
   <main class="overview-wrap">
     <section class="overview-hero">
-      <div class="hero-kicker">CorelliaLab · Dexterity Research Walkthrough · 9m 48s</div>
-      <h1>Learning to Live Online</h1>
-      <p>
-        A plain-language overview of our work on continual learning, autopoietic agency, cross-disciplinary humane coaching, and how a blind embodied organism grows organically from its first twitches to foraging, continuous multi-trip caching relays, and voluntary delayed gratification in <strong>Demo 04.3</strong>.
-      </p>
-      <div class="overview-pills">
-        <span class="meta-pill accent">Real MVP-Full v3.1 vs. v2.0 Footage</span>
-        <span class="meta-pill">0 Human Demos</span>
-        <span class="meta-pill">0 World Labels (Leak Audited)</span>
-        <span class="meta-pill">16.7 s Marshmallow Gate Win</span>
+      <div class="overview-hero-copy">
+        <div class="hero-kicker" id="hero-kicker">CorelliaLab · Short Overview · 2m 41s</div>
+        <h1>Learning to Live Online</h1>
+        <p id="hero-desc">
+          A calm, jargon-free 2m 41s introduction to teaching a blind digital creature to forage, cache, and practice delayed gratification in one unbroken life—using real, unmodified simulation footage from <strong>Demo 04.3</strong>.
+        </p>
+      </div>
+      <div class="cut-switch" role="tablist" aria-label="Choose video length">
+        <button type="button" class="cut-btn active" id="btn-cut-short" role="tab" aria-selected="true" data-cut="short">
+          <span>Short Overview</span>
+          <span class="cut-sub">2m 41s · For Everyone</span>
+        </button>
+        <button type="button" class="cut-btn" id="btn-cut-full" role="tab" aria-selected="false" data-cut="full">
+          <span>Full Deep Dive</span>
+          <span class="cut-sub">9m 48s · Architecture &amp; Coaching</span>
+        </button>
       </div>
     </section>
 
     <section aria-label="Narrated walkthrough video player">
       <div class="video-shell">
         <div class="video-topbar">
-          <span><strong>NARRATED WALKTHROUGH</strong> · Real Demo 04.3 &amp; 04.2 trajectories (0 mockups)</span>
+          <span id="video-topbar-title"><strong>SHORT OVERVIEW (2m 41s)</strong> · Real Demo 04.3 &amp; 04.2 footage (0 mockups)</span>
           <div class="video-topbar-right">
-            <span id="video-chap-badge" class="chap-live-badge">00:00 · Intro</span>
-            <a href="../media/dexterity_overview.mp4" target="_blank" rel="noopener">MP4 (16 MB)</a>
-            <a href="../media/dexterity_overview.vtt" target="_blank" rel="noopener">Captions (.vtt)</a>
+            <span id="video-chap-badge" class="chap-live-badge">00:00 · One Unbroken Life</span>
+            <a id="link-mp4" href="../media/dexterity_short.mp4" target="_blank" rel="noopener">MP4 (4.5 MB)</a>
+            <a id="link-vtt" href="../media/dexterity_short.vtt" target="_blank" rel="noopener">Captions (.vtt)</a>
           </div>
         </div>
         <div class="video-stage">
-          <video id="overviewVideo" controls playsinline preload="metadata" poster="../media/poster.jpg">
-            <source src="../media/dexterity_overview.mp4" type="video/mp4" />
-            <track kind="captions" src="../media/dexterity_overview.vtt" srclang="en" label="English" default />
+          <video id="overviewVideo" controls playsinline preload="metadata" poster="../media/poster_short.jpg">
+            <source id="videoSource" src="../media/dexterity_short.mp4" type="video/mp4" />
+            <track id="videoTrack" kind="captions" src="../media/dexterity_short.vtt" srclang="en" label="English" default />
           </video>
         </div>
-        <div class="chapters-grid" id="video-chapters" role="group" aria-label="Jump to video chapter">
-          <button type="button" class="chap-btn active" data-chap="0"><span class="chap-time">00:00</span>Intro &amp; Overview</button>
-          <button type="button" class="chap-btn" data-chap="1"><span class="chap-time">00:31</span>Continual &amp; Autopoiesis</button>
-          <button type="button" class="chap-btn" data-chap="2"><span class="chap-time">01:29</span>Blind Brain &amp; Evolution</button>
-          <button type="button" class="chap-btn" data-chap="3"><span class="chap-time">03:15</span>Science of Coaching</button>
-          <button type="button" class="chap-btn" data-chap="4"><span class="chap-time">05:25</span>Demo 04.3: Forage &amp; Carry</button>
-          <button type="button" class="chap-btn" data-chap="5"><span class="chap-time">06:17</span>2-Step Wall (v3.1 vs v2.0)</button>
-          <button type="button" class="chap-btn" data-chap="6"><span class="chap-time">07:42</span>Delayed Gratification</button>
-          <button type="button" class="chap-btn" data-chap="7"><span class="chap-time">08:51</span>Honest Boundaries</button>
-        </div>
+        <div class="chapters-grid" id="video-chapters" role="group" aria-label="Jump to video chapter"></div>
       </div>
     </section>
 
     <section aria-labelledby="explore-heading">
       <div class="section-head">
         <h2 id="explore-heading">Try What You Saw Live in the Browser</h2>
-        <span class="section-sub">Every simulation, diagram, and working paper shown in the video is open to inspect</span>
+        <span class="section-sub">Every simulation, diagram, and working paper shown in both videos is open to inspect</span>
       </div>
       <div class="next-grid">
         <article class="next-card">
@@ -367,7 +408,7 @@
     </section>
 
     <footer class="footnote-bar">
-      <strong>Reproducible video pipeline:</strong> Every simulation frame was recorded directly from unmodified <code>MVPFullOrganism</code> behind <code>BlackBoxAgent</code> via <code>tools/video/capture_dexterity_tracks.py</code>, narrated via <code>tools/video/generate_narration.py</code>, and rendered &amp; audio-audited via <code>tools/video/render_video.py</code>.
+      <strong>Reproducible video pipeline:</strong> Every simulation frame in both cuts was recorded directly from unmodified <code>MVPFullOrganism</code> behind <code>BlackBoxAgent</code> via <code>tools/video/capture_dexterity_tracks.py</code>, and rendered &amp; audio-audited via <code>tools/video/render_short_video.py</code> (2m 41s) and <code>tools/video/render_video.py</code> (9m 48s).
     </footer>
   </main>
 
@@ -376,65 +417,160 @@
     window.DexteritySite.initTheme();
     (function () {
       'use strict';
-      const CHAPTERS = [
-        { start: 0.0,    badge: '00:00 · Intro' },
-        { start: 30.63,  badge: '00:31 · Continual & Autopoiesis' },
-        { start: 88.53,  badge: '01:29 · Blind Brain & Evolution' },
-        { start: 194.87, badge: '03:15 · Science of Coaching' },
-        { start: 324.70, badge: '05:25 · Demo 04.3 Foraging & Carry' },
-        { start: 376.63, badge: '06:17 · 2-Step Wall (v3.1 vs v2.0)' },
-        { start: 462.17, badge: '07:42 · Delayed Gratification' },
-        { start: 531.03, badge: '08:51 · Honest Boundaries' }
-      ];
+
+      const CUTS = {
+        short: {
+          kicker: 'CorelliaLab · Short Overview · 2m 41s',
+          desc: 'A calm, jargon-free 2m 41s introduction to teaching a blind digital creature to forage, cache, and practice delayed gratification in one unbroken life—using real, unmodified simulation footage from <strong>Demo 04.3</strong>.',
+          topbar: '<strong>SHORT OVERVIEW (2m 41s)</strong> · Real Demo 04.3 &amp; 04.2 footage (0 mockups)',
+          mp4: '../media/dexterity_short.mp4',
+          mp4Label: 'MP4 (4.5 MB)',
+          vtt: '../media/dexterity_short.vtt',
+          poster: '../media/poster_short.jpg',
+          chapters: [
+            { start: 0.0,    time: '00:00', label: 'One Unbroken Life',    badge: '00:00 · One Unbroken Life' },
+            { start: 14.33,  time: '00:14', label: 'Real Stakes to Live',  badge: '00:14 · Real Stakes to Live' },
+            { start: 31.53,  time: '00:32', label: 'Meerkat Coaching',     badge: '00:32 · Meerkat Coaching' },
+            { start: 60.40,  time: '01:00', label: 'Stacking Skills',      badge: '01:00 · Stacking Skills' },
+            { start: 78.77,  time: '01:19', label: 'Breaking the 2-Step Wall', badge: '01:19 · Breaking the 2-Step Wall' },
+            { start: 105.77, time: '01:46', label: 'Delayed Gratification',badge: '01:46 · Delayed Gratification' },
+            { start: 147.53, time: '02:28', label: 'Open Lab Notes',       badge: '02:28 · Open Lab Notes' }
+          ]
+        },
+        full: {
+          kicker: 'CorelliaLab · Full Deep Dive · 9m 48s',
+          desc: 'An extended walkthrough covering continual learning vs. offline AI, autopoiesis, the blind black-box architecture &amp; evolution (<code>v1.0 → v3.1</code>), four-field humane coaching, and full Demo 04.3 footage.',
+          topbar: '<strong>FULL DEEP DIVE (9m 48s)</strong> · Real Demo 04.3 &amp; 04.2 trajectories (0 mockups)',
+          mp4: '../media/dexterity_overview.mp4',
+          mp4Label: 'MP4 (16 MB)',
+          vtt: '../media/dexterity_overview.vtt',
+          poster: '../media/poster.jpg',
+          chapters: [
+            { start: 0.0,    time: '00:00', label: 'Intro & Overview',         badge: '00:00 · Intro' },
+            { start: 30.63,  time: '00:31', label: 'Continual & Autopoiesis',  badge: '00:31 · Continual & Autopoiesis' },
+            { start: 88.53,  time: '01:29', label: 'Blind Brain & Evolution',  badge: '01:29 · Blind Brain & Evolution' },
+            { start: 194.87, time: '03:15', label: 'Science of Coaching',      badge: '03:15 · Science of Coaching' },
+            { start: 324.70, time: '05:25', label: 'Demo 04.3: Forage & Carry',badge: '05:25 · Demo 04.3 Foraging & Carry' },
+            { start: 376.63, time: '06:17', label: '2-Step Wall (v3.1 vs v2.0)',badge: '06:17 · 2-Step Wall (v3.1 vs v2.0)' },
+            { start: 462.17, time: '07:42', label: 'Delayed Gratification',    badge: '07:42 · Delayed Gratification' },
+            { start: 531.03, time: '08:51', label: 'Honest Boundaries',        badge: '08:51 · Honest Boundaries' }
+          ]
+        }
+      };
+
       const video = document.getElementById('overviewVideo');
       const badge = document.getElementById('video-chap-badge');
-      const btns = Array.from(document.querySelectorAll('#video-chapters .chap-btn'));
-      if (!video || !btns.length) return;
+      const chapGrid = document.getElementById('video-chapters');
+      const heroKicker = document.getElementById('hero-kicker');
+      const heroDesc = document.getElementById('hero-desc');
+      const topbarTitle = document.getElementById('video-topbar-title');
+      const linkMp4 = document.getElementById('link-mp4');
+      const linkVtt = document.getElementById('link-vtt');
+      const cutBtns = Array.from(document.querySelectorAll('.cut-btn'));
+      if (!video || !chapGrid) return;
 
-      function setActive(idx) {
-        btns.forEach((b, i) => b.classList.toggle('active', i === idx));
-        if (badge && CHAPTERS[idx]) badge.textContent = CHAPTERS[idx].badge;
+      let activeCutKey = 'short';
+      let chapBtns = [];
+
+      function setActiveChapter(idx) {
+        const chs = CUTS[activeCutKey].chapters;
+        chapBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+        if (badge && chs[idx]) badge.textContent = chs[idx].badge;
       }
 
-      btns.forEach((btn) => {
+      function renderChapters(cutKey) {
+        const chs = CUTS[cutKey].chapters;
+        chapGrid.innerHTML = chs.map((c, idx) =>
+          `<button type="button" class="chap-btn${idx === 0 ? ' active' : ''}" data-chap="${idx}"><span class="chap-time">${c.time}</span>${c.label}</button>`
+        ).join('');
+        chapBtns = Array.from(chapGrid.querySelectorAll('.chap-btn'));
+        chapBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-chap') || 0);
+            const ch = CUTS[activeCutKey].chapters[idx];
+            if (!ch) return;
+            video.currentTime = ch.start;
+            video.play().catch(() => {});
+            setActiveChapter(idx);
+          });
+        });
+      }
+
+      function loadCut(cutKey, updateUrl) {
+        if (!CUTS[cutKey]) cutKey = 'short';
+        activeCutKey = cutKey;
+        const cfg = CUTS[cutKey];
+
+        cutBtns.forEach((b) => {
+          const on = b.getAttribute('data-cut') === cutKey;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+
+        if (heroKicker) heroKicker.textContent = cfg.kicker;
+        if (heroDesc) heroDesc.innerHTML = cfg.desc;
+        if (topbarTitle) topbarTitle.innerHTML = cfg.topbar;
+        if (linkMp4) { linkMp4.href = cfg.mp4; linkMp4.textContent = cfg.mp4Label; }
+        if (linkVtt) { linkVtt.href = cfg.vtt; }
+
+        video.pause();
+        video.poster = cfg.poster;
+        video.innerHTML =
+          `<source src="${cfg.mp4}" type="video/mp4" />` +
+          `<track kind="captions" src="${cfg.vtt}" srclang="en" label="English" default />`;
+        video.load();
+        renderChapters(cutKey);
+        setActiveChapter(0);
+
+        if (updateUrl && window.history && window.history.replaceState) {
+          const url = new URL(window.location.href);
+          if (cutKey === 'short') url.searchParams.delete('cut');
+          else url.searchParams.set('cut', cutKey);
+          window.history.replaceState(null, '', url.toString());
+        }
+      }
+
+      cutBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const idx = Number(btn.getAttribute('data-chap') || 0);
-          const ch = CHAPTERS[idx];
-          if (!ch) return;
-          video.currentTime = ch.start;
-          video.play().catch(() => {});
-          setActive(idx);
+          const k = btn.getAttribute('data-cut');
+          if (k && k !== activeCutKey) loadCut(k, true);
         });
       });
 
       video.addEventListener('timeupdate', () => {
+        const chs = CUTS[activeCutKey].chapters;
         const t = video.currentTime || 0;
         let active = 0;
-        for (let i = 0; i < CHAPTERS.length; i++) {
-          if (t >= CHAPTERS[i].start - 0.15) active = i;
+        for (let i = 0; i < chs.length; i++) {
+          if (t >= chs[i].start - 0.15) active = i;
         }
-        setActive(active);
+        setActiveChapter(active);
       });
 
-      // Optional hash jump support: #t=462 or #chap=6
+      // Read initial ?cut=full|short and optional #t= / #chap=
+      const params = new URLSearchParams(window.location.search);
+      const initCut = params.get('cut') === 'full' ? 'full' : 'short';
+      loadCut(initCut, false);
+
       function applyHash() {
         const h = (window.location.hash || '').replace(/^#/, '');
         if (!h) return;
         const mChap = h.match(/^chap(?:ter)?=(\d+)$/i);
         if (mChap) {
           const idx = Number(mChap[1]);
-          if (CHAPTERS[idx]) {
-            video.currentTime = CHAPTERS[idx].start;
-            setActive(idx);
+          const chs = CUTS[activeCutKey].chapters;
+          if (chs[idx]) {
+            video.currentTime = chs[idx].start;
+            setActiveChapter(idx);
           }
           return;
         }
         const mT = h.match(/^t=(\d+(?:\.\d+)?)$/i);
-        if (mT) {
-          video.currentTime = Number(mT[1]);
-        }
+        if (mT) video.currentTime = Number(mT[1]);
       }
-      video.addEventListener('loadedmetadata', applyHash, { once: true });
+      if (video.readyState >= 1) applyHash();
+      else video.addEventListener('loadedmetadata', applyHash, { once: true });
+      window.addEventListener('hashchange', applyHash);
     })();
   </script>
 </body>
