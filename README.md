@@ -3,6 +3,7 @@
 > **Project Scope:** Originally started as an embodied manipulation and maze-navigation sandbox (`dexterity`), this repository has evolved into an open research workspace investigating **operational autopoiesis and continually plastic embodied agency**—the gap between *allopoietic* AI task machines (factory automation, frozen policies) and *autopoietic*, self-sustaining organisms that calibrate, defend, learn, and grow online across nine orders of magnitude in time (`1 ms → lifetime`).
 
 ### Quick Links (Live on GitHub Pages)
+- **Overview & Narrated Walkthrough Video (`9m 48s`, Real Demo 04.3 `v3.1` vs. `v2.0` Footage):** https://corellialab.github.io/dexterity/overview/ ([Direct MP4](./media/dexterity_overview.mp4) · [Captions (.vtt)](./media/dexterity_overview.vtt) · [Poster](./media/poster.jpg))
 - **Interactive Demos (`MVP-Full` + Legacy):** https://corellialab.github.io/dexterity/demos/
 - **Demo 01 — Blind Olfactory + 2-Wheel (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/olfactory-2wheel/
 - **Demo 02 — Foraging, Carrying & 2× Cache Maturation (`MVP-Full`):** https://corellialab.github.io/dexterity/demos/foraging-cache/
@@ -217,6 +218,8 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   └── README.md                         # Standalone Operational Autopoiesis design note
 ├── research/                             # GitHub Pages Research Workbench, Evolution Map & Reader (17 papers, consultations & notes)
 ├── paper/                                # 17 source Markdown monographs + external consultations (Consultation 01)
+├── media/                                # Narrated walkthrough video (dexterity_overview.mp4, .vtt captions, poster.jpg)
+├── tools/video/                          # Reproducible video capture, narration & PyAV render pipeline
 ├── index.html, sim.js, verify.js         # Legacy Mouse-in-a-Maze prototype & benchmark
 └── pinch_tpush/                          # Archived 2-finger pinch-and-carry prototype
 ```

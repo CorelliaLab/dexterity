@@ -182,6 +182,91 @@
       padding-top: 14px;
       border-top: 1px solid var(--border);
     }
+
+    .video-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .video-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .video-card-head strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .video-stage {
+      background: #141210;
+      width: 100%;
+    }
+
+    .video-stage video {
+      display: block;
+      width: 100%;
+      max-height: 540px;
+      margin: 0 auto;
+      background: #141210;
+    }
+
+    .video-chapters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    @media (max-width: 780px) {
+      .video-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .chap-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .chap-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chap-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+
+    .chap-time {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
   </style>
 </head>
 <body>
@@ -194,6 +279,7 @@
         <span class="brand-sub">CorelliaLab · Interactive Demos</span>
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../overview/">Overview</a>
         <a class="nav-link" href="../research/">Research TOC</a>
         <a class="nav-link" href="../architecture/">System Diagram</a>
         <a class="nav-link active" href="./">Demos</a>
@@ -217,6 +303,44 @@
         <a class="btn" href="../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3">Paper 17 (Block 6 v3.0)</a>
         <a class="btn" href="../research/reader.html?paper=coaching-curriculum-spec">Coaching Curriculum Spec</a>
         <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/organism/INTERFACE.md" target="_blank" rel="noopener">Black-Box Interface Spec</a>
+      </div>
+    </section>
+
+    <!-- Narrated Research Walkthrough Video -->
+    <section id="walkthrough-video" aria-labelledby="walkthrough-heading">
+      <div class="demo-section-head">
+        <h2 id="walkthrough-heading">Narrated Research Walkthrough (9m 48s)</h2>
+        <span class="demo-section-sub">Plain-language overview of continual learning, autopoiesis, humane coaching &amp; Demo 04.3 (real <code>MVP-Full v3.1</code> vs. <code>v2.0</code> footage)</span>
+      </div>
+      <div class="video-card">
+        <div class="video-card-head">
+          <span><strong>LEARNING TO LIVE ONLINE</strong> · Zero mockups · Real Demo 04.3 &amp; 04.2 trajectories</span>
+          <span>
+            <span id="video-chap-badge">00:00 · Intro</span>
+            &nbsp;·&nbsp;
+            <a href="../overview/">Watch Page &nearr;</a>
+            &nbsp;·&nbsp;
+            <a href="../media/dexterity_overview.mp4" target="_blank" rel="noopener">MP4</a>
+            &nbsp;·&nbsp;
+            <a href="../media/dexterity_overview.vtt" target="_blank" rel="noopener">Captions (.vtt)</a>
+          </span>
+        </div>
+        <div class="video-stage">
+          <video id="overviewVideo" controls playsinline preload="metadata" poster="../media/poster.jpg">
+            <source src="../media/dexterity_overview.mp4" type="video/mp4" />
+            <track kind="captions" src="../media/dexterity_overview.vtt" srclang="en" label="English" default />
+          </video>
+        </div>
+        <div class="video-chapters" id="video-chapters" role="group" aria-label="Video chapters">
+          <button type="button" class="chap-btn active" data-chap="0"><span class="chap-time">00:00</span>Intro &amp; Overview</button>
+          <button type="button" class="chap-btn" data-chap="1"><span class="chap-time">00:31</span>Continual &amp; Autopoiesis</button>
+          <button type="button" class="chap-btn" data-chap="2"><span class="chap-time">01:29</span>Blind Brain &amp; Evolution</button>
+          <button type="button" class="chap-btn" data-chap="3"><span class="chap-time">03:15</span>Science of Coaching</button>
+          <button type="button" class="chap-btn" data-chap="4"><span class="chap-time">05:25</span>Demo 04.3: Forage &amp; Carry</button>
+          <button type="button" class="chap-btn" data-chap="5"><span class="chap-time">06:17</span>2-Step Wall (v3.1 vs v2.0)</button>
+          <button type="button" class="chap-btn" data-chap="6"><span class="chap-time">07:42</span>Delayed Gratification</button>
+          <button type="button" class="chap-btn" data-chap="7"><span class="chap-time">08:51</span>Honest Boundaries</button>
+        </div>
       </div>
     </section>
 
@@ -464,6 +588,48 @@
   <script src="../research/papers.js?v=20261213-1"></script>
   <script>
     window.DexteritySite.initTheme();
+    (function () {
+      'use strict';
+      const CHAPTERS = [
+        { start: 0.0,    badge: '00:00 · Intro' },
+        { start: 30.63,  badge: '00:31 · Continual & Autopoiesis' },
+        { start: 88.53,  badge: '01:29 · Blind Brain & Evolution' },
+        { start: 194.87, badge: '03:15 · Science of Coaching' },
+        { start: 324.70, badge: '05:25 · Demo 04.3 Foraging & Carry' },
+        { start: 376.63, badge: '06:17 · 2-Step Wall (v3.1 vs v2.0)' },
+        { start: 462.17, badge: '07:42 · Delayed Gratification' },
+        { start: 531.03, badge: '08:51 · Honest Boundaries' }
+      ];
+      const video = document.getElementById('overviewVideo');
+      const badge = document.getElementById('video-chap-badge');
+      const btns = Array.from(document.querySelectorAll('#video-chapters .chap-btn'));
+      if (!video || !btns.length) return;
+
+      function setActive(idx) {
+        btns.forEach((b, i) => b.classList.toggle('active', i === idx));
+        if (badge && CHAPTERS[idx]) badge.textContent = CHAPTERS[idx].badge;
+      }
+
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-chap') || 0);
+          const ch = CHAPTERS[idx];
+          if (!ch) return;
+          video.currentTime = ch.start;
+          video.play().catch(() => {});
+          setActive(idx);
+        });
+      });
+
+      video.addEventListener('timeupdate', () => {
+        const t = video.currentTime || 0;
+        let active = 0;
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          if (t >= CHAPTERS[i].start - 0.15) active = i;
+        }
+        setActive(active);
+      });
+    })();
   </script>
 </body>
 </html>
