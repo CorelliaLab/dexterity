@@ -158,39 +158,48 @@ def main() -> None:
     data = json.loads(tracks_path.read_text(encoding="utf-8"))
     vo = json.loads((vo_dir / "manifest.json").read_text(encoding="utf-8"))
 
-    d043 = data["demo043"]
-    clips043 = d043["clips"]
+    d044 = data.get("demo044") or data["demo043"]
+    clips044 = d044["clips"]
+    dpat = data.get("demo044_patience") or {}
+    clips_pat = dpat.get("clips") or {}
     d042 = data["demo042"]
 
-    c_blind = clips043["day0_blind"]
-    c_g1 = clips043["g1_forage"]
-    c_g2 = clips043["g2_hold"]
-    c_g3 = clips043["g3_carry"]
-    raw_rel = d042["v31"].get("clip_relay") or clips043.get("g5r_relay")
-    c_v31_rel = [f for f in raw_rel if f["cls"] in ("g4", "g5r")] or raw_rel
+    c_blind = clips044["day0_blind"]
+    c_g1 = clips044["g1_forage"]
+    c_g2 = clips044["g2_hold"]
+    c_g3 = clips044["g3_carry"]
+    v3_entry = d042.get("v32") or d042.get("v31") or {}
+    raw_rel = v3_entry.get("clip_relay") or clips044.get("g5r_relay") or c_g3
+    c_v32_rel = [f for f in raw_rel if f["cls"] in ("g4", "g5r")] or raw_rel
     c_v20_wall = d042["v20"]["clip_wall"]
 
-    # Pure uninterrupted 16.7 s Marshmallow Gate patience trial
-    raw_gate = clips043["g6_marshmallow"]
-    gate_delay_sec = float(d043.get("milestones", {}).get("g6_marshmallow_delay_sec", 16.0))
-    start_i = 0
-    for idx, f in enumerate(raw_gate):
-        if f["gate"] and (not f["gate"][4]) and f["gate"][5] >= max(5.0, gate_delay_sec - 2.0):
-            start_i = idx
-            gate_delay_sec = float(f["gate"][5])
-            break
-    end_i = len(raw_gate)
-    seen_open = False
-    for idx in range(start_i + 1, len(raw_gate)):
-        g = raw_gate[idx]["gate"]
-        if g and g[4]:
-            seen_open = True
-        elif seen_open and g and (not g[4]):
-            end_i = idx
-            break
-    c_gate = raw_gate[start_i:end_i]
-    if len(c_gate) < 60:
-        c_gate = raw_gate
+    # Pure uninterrupted Demo 04.4 Unseen-Reward Wait Pad win (walking past closer 1x -> dwell -> 3x burst!)
+    raw_wait = clips_pat.get("g6_unseen_wait") or clips_pat.get("g6_charge") or clips044.get("g6_marshmallow") or c_g1
+    wait_delay_sec = float((dpat.get("milestones") or {}).get("g6_unseen_wait_delay_sec", 5.0))
+    spawn_i = next((idx for idx, f in enumerate(raw_wait) if f["gate"] and len(f["gate"]) > 10 and f["gate"][10]), -1)
+    if spawn_i > 0:
+        start_i = 0
+        for idx in range(spawn_i - 1, -1, -1):
+            g = raw_wait[idx]["gate"]
+            if g and len(g) > 9 and float(g[9]) <= 0.05:
+                start_i = max(0, idx - 30)
+                wait_delay_sec = float(g[8])
+                break
+        end_i = len(raw_wait)
+        for idx in range(spawn_i + 1, len(raw_wait)):
+            g = raw_wait[idx]["gate"]
+            if not (g and len(g) > 10 and g[10]):
+                end_i = idx
+                break
+        c_wait = raw_wait[start_i:end_i]
+    else:
+        c_wait = raw_wait
+    if len(c_wait) < 40:
+        c_wait = raw_wait
+
+    matched_probe = dpat.get("matched_probe")
+    c_probe_sated = matched_probe["sated"] if matched_probe else None
+    c_probe_hungry = matched_probe["hungry"] if matched_probe else None
 
     # Decode all 8 calm voiceover segments cleanly
     seg_pcm: Dict[str, bytes] = {}
@@ -252,7 +261,7 @@ def main() -> None:
     print("Chapters:", chapter_times, flush=True)
 
     # Pre-render minimalist title card (poster_short.jpg) and closing card
-    title_img = make_calm_title_card(c_gate[clip_idx(c_gate, 0.48)])
+    title_img = make_calm_title_card(c_wait[clip_idx(c_wait, 0.48)])
     title_img.save(MEDIA_DIR / "poster_short.jpg", quality=92)
     outro_img = make_calm_outro_card()
     print(f"Saved {MEDIA_DIR / 'poster_short.jpg'}", flush=True)
@@ -368,11 +377,11 @@ def main() -> None:
                     fr = c_g1[ci]
                     img = Image.new("RGB", (W, H), PAPER)
                     dr = ImageDraw.Draw(img, "RGBA")
-                    draw_quiet_topbar(dr, "Coaching the World — Like Wild Meerkats", "Zero Rules Hardcoded · Zero Pain to Teach", TEAL)
-                    draw_demo043_arena(dr, STAGE_RECT, fr, "Grade 1 · Food Bolted to Floor -> Sorting Food vs. Objects", accent=TEAL_LT)
+                    draw_quiet_topbar(dr, "Coaching the World — Gently First, Then Faster", "Zero Rules Hardcoded · Zero Pain to Teach", TEAL)
+                    draw_demo043_arena(dr, STAGE_RECT, fr, "Grade 1 · Food Bolted to Floor -> Gentle Start, Accelerating Steps", accent=TEAL_LT)
                     draw_bottom_pills(
                         dr,
-                        [("1. Bolted Food (Like Dead Prey)", TEAL, TEAL_BG), ("2. Painless Mistakes (0 Pain)", GREEN, GREEN_BG), ("3. Well-Fed -> Curious", AMBER, AMBER_BG)],
+                        [("1. Gentle Start -> Faster Ramp", TEAL, TEAL_BG), ("2. Bolted Food & Zero Pain", GREEN, GREEN_BG), ("3. Well-Fed -> Curious", AMBER, AMBER_BG)],
                         active_idx=act_p,
                     )
                     draw_progress_line(dr, f_global / float(total_frames), TEAL)
@@ -428,22 +437,21 @@ def main() -> None:
         elif name == "wall":
             for i in range(nf):
                 lf = i / float(max(1, nf - 1))
-                iL = clip_idx(c_v31_rel, lf)
+                iL = clip_idx(c_v32_rel, lf)
                 iR = clip_idx(c_v20_wall, lf)
                 hi_left = lf >= 0.50
                 key = (iL, iR, hi_left)
                 if key != last_key:
-                    fL = c_v31_rel[iL]
+                    fL = c_v32_rel[iL]
                     fR = c_v20_wall[iR]
                     img = Image.new("RGB", (W, H), PAPER)
                     dr = ImageDraw.Draw(img, "RGBA")
                     draw_quiet_topbar(dr, "Breaking the Two-Step Wall", "Same Test · Same Starting Seed", GREEN if hi_left else CORAL)
-                    draw_demo043_arena(dr, (36, 76, 626, 616), fL, "With Small Planning Layer · Continuous 1×1 Relays", accent=GREEN_LT)
+                    draw_demo043_arena(dr, (36, 76, 626, 616), fL, "With Small Planning Layer · Continuous Multi-Trip Relays", accent=GREEN_LT)
                     draw_demo043_arena(dr, (654, 76, 1244, 616), fR, "Reflexes & Habits Only · Lingers Near Last Reward", accent=CORAL_LT)
 
-                    # Clean, single-line calm comparison pills underneath
                     dr.rounded_rectangle([36, 632, 626, 686], radius=12, fill=GREEN_BG, outline=GREEN, width=3 if hi_left else 2)
-                    draw_centered(dr, 331, 650, "Learns from mistakes & looks 2 moves ahead  ·  6 / 6 runs succeed", F(13, "bold"), GREEN)
+                    draw_centered(dr, 331, 650, "Learns from mistakes & looks 2 moves ahead  ·  Turns straight back out", F(13, "bold"), GREEN)
 
                     dr.rounded_rectangle([654, 632, 1244, 686], radius=12, fill=CORAL_BG, outline=CORAL, width=2 if hi_left else 3)
                     draw_centered(dr, 949, 650, "Gets stuck when Step 1 pays zero reward  ·  0 / 6 runs succeed", F(13, "bold"), CORAL)
@@ -454,50 +462,81 @@ def main() -> None:
                 last_img = emit_video(cached_img, True, i, tag="06_wall" if i == int(nf * 0.62) else "")
 
         elif name == "patience":
-            play_end_f = int(round((0.5 + d("s06_patience") + 1.2) * FPS))
+            meaning_start_f = int(round((0.5 + d("s06_patience") + 0.55) * FPS))
+            wait_end_img: Optional[Image.Image] = None
             for i in range(nf):
-                cf = (i / float(max(1, play_end_f - 1))) if i < play_end_f else 1.0
-                ci = clip_idx(c_gate, cf)
-                sec_now = i / float(FPS)
-                meaning_start = 0.5 + d("s06_patience") + 0.9
-                show_pills = sec_now >= meaning_start
-                act_p = -1
-                if show_pills:
-                    act_p = min(2, int(((sec_now - meaning_start) / max(1.0, d("s07_meaning"))) * 3.0))
-                key = (ci, show_pills, act_p)
-                if key != last_key:
-                    fr = c_gate[ci]
-                    g = fr["gate"]
-                    is_open = bool(g and g[4])
-                    rem_s = float(g[5]) if g else 0.0
-                    pill_txt = "Gate Open!  ·  3× Feast" if is_open else f"Waiting Calmly  ·  {rem_s:.1f}s Left"
-                    pill_col = GREEN if is_open else PURPLE
+                if i < meaning_start_f or not (c_probe_sated and c_probe_hungry):
+                    # Beat 1 (s06_patience): Wide serene live shot of walking past closer 1x snack onto EMPTY Wait Pad!
+                    cf = i / float(max(1, meaning_start_f - 1))
+                    ci = clip_idx(c_wait, cf)
+                    key = (0, ci)
+                    if key != last_key:
+                        fr = c_wait[ci]
+                        g = fr["gate"]
+                        is_sp = bool(g and len(g) > 10 and g[10])
+                        wdw = float(g[9]) if (g and len(g) > 9) else 0.0
+                        dtot = float(g[8]) if (g and len(g) > 8) else wait_delay_sec
+                        if is_sp:
+                            pill_txt = "Patience Paid Off!  ·  3× Meals"
+                            pill_col = GREEN
+                        elif wdw > 0.05:
+                            pill_txt = f"Holding Calmly on Empty Pad  ·  {wdw:.1f} / {dtot:.1f}s"
+                            pill_col = PURPLE
+                        else:
+                            pill_txt = "Walking Past Closer 1× Snack"
+                            pill_col = PURPLE
 
-                    img = Image.new("RGB", (W, H), PAPER)
-                    dr = ImageDraw.Draw(img, "RGBA")
-                    draw_quiet_topbar(dr, "The Quiet Milestone: Delayed Gratification", pill_txt, pill_col)
-                    draw_demo043_arena(
-                        dr, STAGE_RECT, fr,
-                        f"Real 16.7 s Trial · Open 1× Snack vs. Locked 3× Feast (0 Pain)",
-                        accent=GREEN_LT if is_open else PURPLE_LT,
-                    )
-                    if show_pills:
-                        draw_bottom_pills(
-                            dr,
-                            [("Steady Motor Control", TEAL, TEAL_BG), ("Sense of Future Value", PURPLE, PURPLE_BG), ("Shaped by Real Hunger", GREEN, GREEN_BG)],
-                            active_idx=act_p,
+                        img = Image.new("RGB", (W, H), PAPER)
+                        dr = ImageDraw.Draw(img, "RGBA")
+                        draw_quiet_topbar(dr, "The Quiet Milestone: Genuine Delayed Gratification", pill_txt, pill_col)
+                        draw_demo043_arena(
+                            dr, STAGE_RECT, fr,
+                            f"Real Unmodified Run · Closer 1× Snack vs. Empty Wait Pad ({dtot:.1f}s · 0 Food Inside)",
+                            accent=GREEN_LT if is_sp else PURPLE_LT,
                         )
-                    else:
-                        draw_centered(dr, W / 2, 652, "No programmed concept of a gate, a timer, or 'waiting' — yet it chooses patience on its own", F(14, "serif_reg"), MUTED)
-                    draw_progress_line(dr, f_global / float(total_frames), pill_col)
-                    cached_img = img
-                    last_key = key
-                tag = ""
-                if i == int(play_end_f * 0.48):
-                    tag = "07_patience_wait"
-                elif i == int(nf * 0.85):
-                    tag = "08_patience_meaning"
-                last_img = emit_video(cached_img, True, i, tag=tag)
+                        draw_centered(
+                            dr, W / 2, 652,
+                            "Zero food sits inside the pad before waiting completes — yet it passes the closer snack and waits calmly",
+                            F(14, "serif_reg"), MUTED,
+                        )
+                        draw_progress_line(dr, f_global / float(total_frames), pill_col)
+                        cached_img = img
+                        last_key = key
+                    wait_end_img = cached_img
+                    tag = ""
+                    if i == int(meaning_start_f * 0.45):
+                        tag = "07_patience_wait"
+                    elif i == int(meaning_start_f * 0.86):
+                        tag = "07b_patience_burst"
+                    last_img = emit_video(cached_img, True, i, tag=tag)
+                else:
+                    # Beat 2 (s07_meaning): Silky dissolve into matched frozen-weight Sated vs. Hungry split-screen!
+                    pi = i - meaning_start_f
+                    lf = pi / float(max(1, nf - meaning_start_f - 1))
+                    iL = clip_idx(c_probe_sated, lf)
+                    iR = clip_idx(c_probe_hungry, lf)
+                    key = (1, iL, iR, pi < FADE_N and pi)
+                    if key != last_key:
+                        fL = c_probe_sated[iL]
+                        fR = c_probe_hungry[iR]
+                        img = Image.new("RGB", (W, H), PAPER)
+                        dr = ImageDraw.Draw(img, "RGBA")
+                        draw_quiet_topbar(dr, "The Same Frozen Brain — Shaped by How the Body Feels", "Exact Same Starting Layout", PURPLE)
+                        draw_demo043_arena(dr, (36, 76, 626, 616), fL, "Well-Fed  ·  Calmly Waits on Empty Pad for 3×", accent=GREEN_LT)
+                        draw_demo043_arena(dr, (654, 76, 1244, 616), fR, "Hungry  ·  Darts Straight for 1× Snack Now", accent=CORAL_LT)
+
+                        dr.rounded_rectangle([36, 632, 626, 686], radius=12, fill=GREEN_BG, outline=GREEN, width=3)
+                        draw_centered(dr, 331, 650, "Same frozen weights · well-fed -> waits calmly for unseen 3×", F(13, "bold"), GREEN)
+
+                        dr.rounded_rectangle([654, 632, 1244, 686], radius=12, fill=CORAL_BG, outline=CORAL, width=3)
+                        draw_centered(dr, 949, 650, "Same frozen weights · hungry -> takes immediate 1× right now", F(13, "bold"), CORAL)
+
+                        draw_progress_line(dr, f_global / float(total_frames), PURPLE)
+                        if pi < FADE_N and wait_end_img is not None:
+                            img = Image.blend(wait_end_img, img, (pi + 1) / float(FADE_N))
+                        cached_img = img
+                        last_key = key
+                    last_img = emit_video(cached_img, False, i, tag="08_patience_meaning" if pi == int((nf - meaning_start_f) * 0.62) else "")
 
         elif name == "outro":
             for i in range(nf):

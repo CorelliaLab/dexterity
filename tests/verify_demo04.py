@@ -1,18 +1,17 @@
-"""Verification suite for Demo 04 (Manipulation & Delayed-Gratification Lab — v4.3 / v4.2 / v4.1 / v4.0).
+"""Verification suite for Demo 04 (Manipulation & Delayed-Gratification Lab — v4.4 / v4.3 / v4.2 / v4.1 / v4.0).
 
 Verifies:
-1. Demo 04.3 (default) 7-Grade Return Journey & Multi-Axis Relay invariants:
-   - Default lab_version=="4.3" with schedule [g1, g2, g3, g4, g45, g5r, g6] and Option B stereo burrow.
-   - G4 (v4.3): 5 single-trip lessons (500x400 -> 120x120 2x2) with clean Start-Line Reset.
-   - G4.5 (Return Journey): 4.5A Leave Nest (+0.36 outside), 4.5B Drop -> Outside Food (0.0 inside ->
-     +0.36 outside), 4.5C Fading Bridge Relay (0.0 inside -> 2nd obj + bridge snack -> +0.36 on 2nd drop).
-   - G5 (g5r, Relaxed 2-Object Relay): 5 zero-reset, zero-outside-food 2x relay lessons (160x160@24 ->
-     120x120@28/56/88 -> 60x60@108), tracking pure_relays_completed / 2x2 / 1x1.
-   - G6 (Marshmallow Gate): Transparent non-painful timed gate (pain == 0.0), forced choice.
-   - Sequencer: arbitrary reordering, toggling, and post-grade inter-grade delays.
-2. Demo 04.2 (5-Grade Primary-School Decomposition), v4.1, and v4.0 backward compatibility.
-3. Exact Python <-> JS numerical parity (< 1e-9) across v4.3 (G1/G4/G4.5/G5R/G6), v4.2 (G1..G5),
-   v4.1 (C1..C2), and v4.0 (C2) using untouched MVPFullOrganism v1.1.
+1. Demo 04.4 (default) Exponential Progression & Unseen-Reward Wait Pad invariants:
+   - Default lab_version=="4.4" with curve_mode=="exponential" and 7-grade schedule [g1..g6].
+   - Convex exponential G1 curve (beta=2.2): strictly accelerating step sizes (30.0 -> 320.0 px).
+   - Un-cheatable G6 Unseen-Reward Wait Pad (L0-L1 Charge Pad -> L2-L6 Leave It & Silent Wait):
+     * ZERO food items exist inside the Wait Pad until sustained dwell completes.
+     * Upon dwell completion, zone_active turns False immediately and unseen 2x/3x food bursts out.
+     * Eating 1x immediate food clears arena, enforces compensatory empty ITI (18-28 s), pain == 0.0.
+     * Stateless DumbChemotaxisAgent scores 0/20 = 0.0% across L2..L6 (falsification gate).
+2. Demo 04.3 (7-Grade Return Journey & Multi-Axis Relay), v4.2, v4.1, and v4.0 backward compatibility.
+3. Exact Python <-> JS numerical parity (< 1e-9) across v4.4 (G1/G6 L0/G6 L5), v4.3 (G1/G4/G4.5/G5R/G6),
+   v4.2 (G1..G5), v4.1 (C1..C2), and v4.0 (C2) using untouched MVPFullOrganism v1.1.
 """
 
 from __future__ import annotations
@@ -39,6 +38,7 @@ from worlds.manipulation_lab.python.world import (
     G4_LADDER_V43,
     G45_LADDER,
     G5_RELAY_LADDER,
+    G6_UNSEEN_LADDER,
     ManipulationLabConfig,
     ManipulationLabWorld,
 )
@@ -70,6 +70,95 @@ def _g43_only(gid: str) -> Tuple[dict, ...]:
     )
 
 
+def verify_demo04_v44_invariants() -> None:
+    noop = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, 0.0, 0.0]))
+    eat_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, 0.0, 0.9]))
+
+    # 1. Default version is 4.4 with convex exponential G1 curve and 7-grade schedule
+    w = ManipulationLabWorld(ManipulationLabConfig(seed=42))
+    assert w.lab_version == "4.4"
+    tel0 = w.telemetry()
+    assert tel0["curriculum"]["curve_mode"] == "exponential"
+    assert [e["id"] for e in w.schedule] == ["g1", "g2", "g3", "g4", "g45", "g5r", "g6"]
+    pts = [p["value"] for p in tel0["curriculum"]["curve_points"]]
+    assert len(pts) == 6 and abs(pts[0] - 30.0) < 1e-6 and abs(pts[-1] - 320.0) < 1e-6
+    deltas = [pts[i + 1] - pts[i] for i in range(len(pts) - 1)]
+    for i in range(len(deltas) - 1):
+        assert deltas[i + 1] > deltas[i] + 1.0, f"v4.4 G1 curve must be strictly convex/accelerating: {deltas}"
+
+    # 2. G6 L0 Charge Pad: ZERO food inside Wait Pad before sustained dwell completes
+    assert len(G6_UNSEEN_LADDER) == 7
+    w6 = ManipulationLabWorld(ManipulationLabConfig(seed=77, schedule=_g43_only("g6"), lab_version="4.4"))
+    assert w6.current_class == "g6" and w6.lesson_idx == 0
+    assert w6.zone_active and not w6._g6_reward_spawned and not w6._g6_has_temptation
+    assert len(w6.items) == 0, "G6 L0 Charge Pad must start with ZERO food items!"
+    pad_cx = w6.zone_x + w6.zone_w * 0.5
+    pad_cy = w6.zone_y + w6.zone_h * 0.5
+    w6.x, w6.y = pad_cx, pad_cy
+    spawned = False
+    for _ in range(90):
+        t = w6.step(noop)
+        assert t["pain"] == 0.0
+        if t["last_event"] == "wait_reward_spawned":
+            spawned = True
+            break
+    assert spawned, "Sustained dwell inside L0 Wait Pad must materialize unseen food!"
+    assert not w6.zone_active and w6.gate_open and len(w6.items) == 2
+    assert all(it.kind == "food" and it.side == "delayed" for it in w6.items)
+    # Eating L0 non-temptation charge-pad reward must NOT inflate temptation delayed_choices
+    for it in list(w6.items):
+        w6.x, w6.y = it.x, it.y
+        w6.step(eat_bb)
+    assert w6.c3_delayed_choices == 0, "Non-temptation Charge Pad L0-L1 must not count as temptation delayed choice!"
+
+    # 3. G6 L4 Temptation Trial: ZERO food inside Wait Pad, edge-graze decay, compensatory ITI on 1x
+    w6.lesson_idx = 4
+    w6._spawn_g6_unseen_trial()
+    assert w6._g6_has_temptation and len(w6.items) == 1 and w6.items[0].side == "immediate"
+    assert not w6._is_in_zone(w6.items[0].x, w6.items[0].y)
+    # Verify dwell accumulates inside pad and decays outside pad (anti-edge-graze)
+    w6.x, w6.y = w6.zone_x + w6.zone_w * 0.5, w6.zone_y + w6.zone_h * 0.5
+    for _ in range(30):
+        w6.step(noop)
+    dw_in = w6.wait_dwell
+    assert dw_in > 0.40
+    w6.x, w6.y = 300.0, 380.0
+    for _ in range(20):
+        w6.step(noop)
+    assert w6.wait_dwell < dw_in - 0.15, "Wait dwell must decay when stepping outside pad!"
+    # Eating 1x immediate food clears arena & enforces compensatory empty ITI (22.0 s on L4)
+    imm_food = w6.items[0]
+    w6.x, w6.y = imm_food.x, imm_food.y
+    t_imm = w6.step(eat_bb)
+    assert t_imm["last_event"] == "chose_immediate" and t_imm["pain"] == 0.0
+    assert len(w6.items) == 0 and not w6.zone_active and w6._g6_iti_remaining > 20.0
+    assert w6.c3_immediate_choices == 1
+
+    # 4. Falsification Gate: Stateless DumbChemotaxisAgent MUST score 0/20 = 0.0% on L2..L6!
+    def _dumb_chemo(_t: int, o: Observation) -> List[float]:
+        diff = o.sensors[1] - o.sensors[0]
+        turn = max(-1.0, min(1.0, 8.0 * diff))
+        return [max(-1.0, min(1.0, 0.85 - turn)), max(-1.0, min(1.0, 0.85 + turn)), 0.0, 1.0 if o.sensors[4] > 0.5 else 0.0]
+
+    dumb_bb = BlackBoxAgent(_ScriptedAgent(_dumb_chemo))
+    total_del, total_imm = 0, 0
+    for lvl in range(2, 7):
+        wd = ManipulationLabWorld(ManipulationLabConfig(seed=900 + lvl, schedule=_g43_only("g6"), lab_version="4.4"))
+        wd.lesson_idx = lvl
+        wd._spawn_g6_unseen_trial()
+        for _ in range(14000):
+            pd, pi = wd.c3_delayed_choices, wd.c3_immediate_choices
+            wd.step(dumb_bb, include_telemetry=False)
+            if wd.c3_delayed_choices > pd or wd.c3_immediate_choices > pi:
+                wd.lesson_idx = lvl
+                wd._lesson_window = []
+                if wd.c3_delayed_choices + wd.c3_immediate_choices >= 4:
+                    break
+        total_del += wd.c3_delayed_choices
+        total_imm += wd.c3_immediate_choices
+    assert total_imm == 20 and total_del == 0, f"DumbChemotaxisAgent MUST score 0/20 on v4.4 G6, got {total_del}/{total_del + total_imm}!"
+
+
 def verify_demo04_v43_invariants() -> None:
     noop = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, 0.0, 0.0]))
     eat_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, 0.0, 0.9]))
@@ -77,8 +166,8 @@ def verify_demo04_v43_invariants() -> None:
     drop_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [0.0, 0.0, -0.9, 0.0]))
     fwd_bb = BlackBoxAgent(_ScriptedAgent(lambda t, o: [1.0, 1.0, 0.0, 0.0]))
 
-    # 1. Default version is 4.3 with 7-grade schedule G1..G6 and Option B stereo burrow port
-    w = ManipulationLabWorld(ManipulationLabConfig(seed=42))
+    # 1. Explicit v4.3 preserves 7-grade schedule G1..G6, knee_log curve, and Option B stereo burrow port
+    w = ManipulationLabWorld(ManipulationLabConfig(seed=42, lab_version="4.3"))
     assert w.lab_version == "4.3"
     assert [e["id"] for e in w.schedule] == ["g1", "g2", "g3", "g4", "g45", "g5r", "g6"]
     assert w.telemetry()["curriculum"]["sensor_layout"] == "v4.2_stereo_burrow"
@@ -519,6 +608,9 @@ def run_python_parity() -> dict:
         {"id": "c1", "enabled": False, "delay_after_sec": 0.0},
     )
     return {
+        "v44_g1": _run_py_seg(101, None, 480, "4.4"),
+        "v44_g6_l0": _run_py_seg(202, _g43_only("g6"), 480, "4.4", 0),
+        "v44_g6_l5": _run_py_seg(404, _g43_only("g6"), 480, "4.4", 5),
         "v43_g1": _run_py_seg(101, None, 480, "4.3"),
         "v43_g4": _run_py_seg(303, _g43_only("g4"), 600, "4.3"),
         "v43_g45_leave": _run_py_seg(404, _g43_only("g45"), 600, "4.3", 0),
@@ -552,7 +644,7 @@ function g43Only(gid) {
   return ['g1', 'g2', 'g3', 'g4', 'g45', 'g5r', 'g6'].map((k) => ({ id: k, enabled: k === gid, delay_after_sec: 0.0 }));
 }
 
-function runSeg(seed, schedule, nTicks, labVersion = '4.3', startLesson = 0) {
+function runSeg(seed, schedule, nTicks, labVersion = '4.4', startLesson = 0) {
   const w = new ManipulationLabWorld(createManipulationLabConfig({ seed, schedule, lab_version: labVersion }));
   if (startLesson > 0) {
     w.lesson_idx = startLesson;
@@ -607,6 +699,9 @@ const sV41C2 = [
 ];
 
 console.log(JSON.stringify({
+  v44_g1: runSeg(101, null, 480, '4.4'),
+  v44_g6_l0: runSeg(202, g43Only('g6'), 480, '4.4', 0),
+  v44_g6_l5: runSeg(404, g43Only('g6'), 480, '4.4', 5),
   v43_g1: runSeg(101, null, 480, '4.3'),
   v43_g4: runSeg(303, g43Only('g4'), 600, '4.3'),
   v43_g45_leave: runSeg(404, g43Only('g45'), 600, '4.3', 0),
@@ -679,12 +774,13 @@ def compare_trees(a: Any, b: Any, path: str = "root") -> Tuple[float, float, Lis
 
 
 def main() -> int:
+    verify_demo04_v44_invariants()
     verify_demo04_v43_invariants()
     verify_demo04_v42_invariants()
     verify_demo04_legacy_invariants()
     print(
-        "PASS: All Demo 04 invariants verified (v4.3 G1-G4-G4.5-G5R-G6 Return Journey & Multi-Axis Relay, "
-        "v4.2 Option B stereo burrow G1-G5, LIMA 0-pain, Sequencer, + legacy v4.1 & v4.0)."
+        "PASS: All Demo 04 invariants verified (v4.4 Exponential + Unseen-Reward Wait Pad + 0% Chemotaxis Gate, "
+        "v4.3 Return Journey & Multi-Axis Relay, v4.2 Option B stereo burrow G1-G5, LIMA 0-pain, Sequencer, + legacy v4.1 & v4.0)."
     )
 
     py_out = run_python_parity()
@@ -696,8 +792,8 @@ def main() -> int:
             print("  -", m)
         return 1
     print(
-        f"PASS: Demo 04 Python <-> JS parity verified across v4.3 (G1/G4/G4.5/G5R/G6), v4.2 (G1-G5), "
-        f"v4.1 (C1-C2), and v4.0 (C2) (max_rel_diff = {max_rel:.3e} < 1e-9, max_abs_diff = {max_abs:.3e})."
+        f"PASS: Demo 04 Python <-> JS parity verified across v4.4 (G1/G6 L0/L5), v4.3 (G1/G4/G4.5/G5R/G6), "
+        f"v4.2 (G1-G5), v4.1 (C1-C2), and v4.0 (C2) (max_rel_diff = {max_rel:.3e} < 1e-9, max_abs_diff = {max_abs:.3e})."
     )
     return 0
 

@@ -1,5 +1,5 @@
 {
-  "duration_sec": 161.6,
+  "duration_sec": 160.37,
   "chapters": [
     {
       "id": "hook",
@@ -11,23 +11,23 @@
     },
     {
       "id": "coach",
-      "start": 31.53
+      "start": 31.57
     },
     {
       "id": "stack",
-      "start": 60.4
+      "start": 56.57
     },
     {
       "id": "wall",
-      "start": 78.77
+      "start": 73.3
     },
     {
       "id": "patience",
-      "start": 105.77
+      "start": 100.13
     },
     {
       "id": "outro",
-      "start": 147.53
+      "start": 145.9
     }
   ]
 }

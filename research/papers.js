@@ -87,10 +87,10 @@ window.DexteritySite = (function () {
       id: 'companions',
       num: 'V',
       label: 'Design Notes, Consultations & Specs',
-      shortLabel: 'Notes & Specs (6)',
-      range: 'C01 · N01–N04 · S01',
+      shortLabel: 'Notes & Specs (7)',
+      range: 'C01 · N01–N05 · S01',
       color: '#14b8a6',
-      desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, branch outcome audits, and implementation-exact specs.'
+      desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, branch & v3.2 outcome audits, and implementation-exact specs.'
     }
   ];
 
@@ -98,8 +98,8 @@ window.DexteritySite = (function () {
   const READING_TRACKS = [
     {
       id: 'fast-v2',
-      title: 'Fast Track to MVP-Full v3.0–v3.1 (Block 6)',
-      desc: 'Skip straight from the survival chassis through motor hygiene, v2.0 MOSAIC/LTM, the Decorticate Wall audit, Block 6 cortex (v3.0), and the v3.1 sibling branch breakthroughs.',
+      title: 'Fast Track to MVP-Full v3.0–v3.2 (Block 6 & 5-HT Patience)',
+      desc: 'Skip straight from the survival chassis through motor hygiene, v2.0 MOSAIC/LTM, the Decorticate Wall audit, Block 6 cortex (v3.0/v3.1), and v3.2 serotonin-gated unseen-reward anticipation.',
       slugs: [
         'immune-autonomic-sleep-mvp',
         'behavioral-forensics-negative-feedback-motor-hygiene',
@@ -109,7 +109,8 @@ window.DexteritySite = (function () {
         'hierarchical-skill-chunking-audit-red-team',
         'design-note-03-architectural-wall-block6-horizon',
         'block6-cortico-hippocampal-cortex-v3',
-        'design-note-04-block6-branch-outcomes-v31'
+        'design-note-04-block6-branch-outcomes-v31',
+        'design-note-05-demo044-exponential-unseen-g6-v32'
       ]
     },
     {
@@ -129,7 +130,7 @@ window.DexteritySite = (function () {
     {
       id: 'curiosity-coaching',
       title: 'Curiosity & Coaching Curricula',
-      desc: 'Animal science, active learning, LIMA ethics, Astra consultation, and the exact Demo 04.3 coaching protocol.',
+      desc: 'Animal science, active learning, LIMA ethics, Astra consultation, and the Demo 04.4 convex exponential coaching & unseen-reward patience protocol.',
       slugs: [
         'metabolism-homeostasis-novelty-seeking',
         'cultivating-curiosity',
@@ -138,7 +139,8 @@ window.DexteritySite = (function () {
         'triad-system-architecture-prompt',
         'coaching-curricula-autopoietic-constructs',
         'consultation-01-astra-caching-curriculum',
-        'coaching-curriculum-spec'
+        'coaching-curriculum-spec',
+        'design-note-05-demo044-exponential-unseen-g6-v32'
       ]
     },
     {
@@ -194,12 +196,12 @@ window.DexteritySite = (function () {
       mapCode: 'MAP',
       mapLabel: 'System Map',
       shortTitle: 'Conceptual Diagram',
-      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v3.1)',
+      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v3.2)',
       repoPath: 'architecture/index.html',
-      version: 'v3.1',
-      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v3.1), active Circuit 8 / Block 6 Cortex + 60 Hz B1 spine routing, biological homolog inspector, and SVG export.',
-      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'Block 6', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31']
+      version: 'v3.2',
+      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v3.2), active Circuit 8 / Block 6 5-HT differential anticipation + 60 Hz B1 spine stillness gating, biological homolog inspector, and SVG export.',
+      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'Block 6', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32']
     },
     {
       id: 'diagram-math',
@@ -210,10 +212,10 @@ window.DexteritySite = (function () {
       shortTitle: 'Mathematical Diagram',
       title: 'Interactive Mathematical System Diagram (Exact mvp_full.py + block6_cortex.py Equations)',
       repoPath: 'architecture/math.html',
-      version: 'v3.1',
-      summary: 'Implementation-exact KaTeX equations across v1.0–v3.1 (B0A–B5, THAL, Block 6 Linear-Skip TD(λ) / TD-MPC2 / GCSL-HER, and 60 Hz cortically-gated B1 MOSAIC + Golgi Ib spine) synced with the conceptual diagram.',
-      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'Block 6', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31']
+      version: 'v3.2',
+      summary: 'Implementation-exact KaTeX equations across v1.0–v3.2 (B0A–B5, THAL, Block 6 additive 5-HT differential anticipation H_slow/Q_slow, 19.4 s matured SWR, and 60 Hz cortically-gated B1 MOSAIC + stillness gate) synced with the conceptual diagram.',
+      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'Block 6', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32']
     },
     {
       id: 'demo-03',
@@ -233,17 +235,17 @@ window.DexteritySite = (function () {
     {
       id: 'demo-04',
       kind: 'demo',
-      badge: 'Demo 04.3',
-      mapCode: 'D04.3',
-      mapLabel: '2× Relay Lab',
-      shortTitle: 'Demo 04.3 · 2× Relay',
-      title: 'Demo 04.3 — Manipulation, Grade 4.5 Return Journey & 2× Relay Lab',
+      badge: 'Demo 04.4',
+      mapCode: 'D04.4',
+      mapLabel: 'Unseen G6 Lab',
+      shortTitle: 'Demo 04.4 · Unseen G6',
+      title: 'Demo 04.4 — Convex Exponential Coaching & Unseen-Reward Patience Lab',
       repoPath: 'demos/manipulation-lab/index.html',
-      version: 'v3.1',
+      version: 'v3.2',
       ports: 'M=4, K=7, P=4',
-      summary: '7-grade manipulation sequencer (v4.3 G1–G6) and v4.2 No-G4.5 benchmark (6/6 full G1→G5 in v3.1) with live Block 6 Cortex observer and v3.1/v3.0/v2.0/v1.2/v1.1 switcher.',
-      tags: ['Demo', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'Block 6', 'Curriculum', 'Relay', 'G4.5'],
-      dependsOn: ['consultation-01-astra-caching-curriculum', 'coaching-curriculum-spec', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31']
+      summary: '7-grade manipulation & delayed-gratification lab (v4.4 convex exponential G1 + un-cheatable Unseen-Reward Wait Pad G6 with 0% chemotaxis falsification gate, plus v4.3/v4.2 legacy) with live Block 6 v3.2 5-HT observer and v3.2–v1.1 switcher.',
+      tags: ['Demo', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'Block 6', 'Curriculum', 'Relay', 'Unseen G6'],
+      dependsOn: ['consultation-01-astra-caching-curriculum', 'coaching-curriculum-spec', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32']
     },
     {
       id: 'demo-forensics',
@@ -974,31 +976,65 @@ window.DexteritySite = (function () {
       ]
     },
     {
+      num: 'N05',
+      kind: 'note',
+      badge: 'Design Note 05',
+      attribution: 'Scientific Audit & Architecture Upgrade · Demo 04.4 & MVP-Full v3.2',
+      slug: 'design-note-05-demo044-exponential-unseen-g6-v32',
+      file: 'DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md',
+      repoPath: 'architecture/DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md',
+      shortTitle: 'Note 05 · Demo 04.4 & v3.2',
+      pillar: 'Convex Exponential Curve · Unseen-Reward Wait Pad · 0% Chemotaxis Gate · 5-HT Differential Anticipation (H_slow)',
+      arc: 'companions',
+      versions: ['v3.2'],
+      topics: ['Architecture', 'Curriculum & LIMA', 'Memory & Replay', 'Motor Control', 'Forensics'],
+      demos: ['demo-04', 'diagram-conceptual', 'diagram-math'],
+      dependsOn: ['design-note-04-block6-branch-outcomes-v31', 'coaching-curriculum-spec'],
+      orderLatest: 24,
+      mapLabel: 'Demo 04.4 v3.2',
+      title: 'Design Note 05: Fixing Curriculum Curvature & Scent-Stacking Confounds (Demo 04.4) and Serotonin-Gated Differential Anticipation (MVP-Full v3.2)',
+      summary: 'Fixes two genuine methodological flaws exposed during review of Demo 04.3: (1) replaces the inverted concave logarithmic ramp with a strictly accelerating convex exponential curve (β=2.2: 30→50→81→129→204→320 px), and (2) replaces the scent-confounded Marshmallow Gate (where stacked 3× food let stateless chemotaxis cheat at 100%) with an un-cheatable Unseen-Reward Wait Pad (0 food inside before dwell, closer 1× temptation on L4–L6, 18–28 s compensatory empty ITIs, DumbChemotaxisAgent == 0/120 = 0.0%). Upgrades MVP-Full to v3.2 with an additive serotonin-gated differential anticipatory critic (H_slow=108=19.4 s, Q_fast + β_5HT·Q_slow, 19.4 s Post-Outcome Matured SWR, 3-scale striatal dwell clock, cortical-stillness spinal attenuation; Py↔JS parity 6.97e-14). Across 6 seeds (32 d), v3.2 achieves 52.2% mean delayed choice (134/271 = 49.4%, 5/6 L3+, 4/6 L4+, s101 L5 8.0 s, zero-shot L6 12 s SATED 4/20 vs HUNGRY 0/11) versus 10.1% for v3.1 (collapsing to 1/209 = 0.5% on Days 27–32), 12.5% for v2.0, and 0.0% for DumbChemotaxisAgent.',
+      words: 3058,
+      readMin: 14,
+      tables: 3,
+      diagrams: 1,
+      highlights: ['Convex Exponential β=2.2', 'Unseen-Reward Wait Pad (0% Chemo)', 'v3.2 5-HT H_slow (52.2% vs 10.0%)', '19.4 s Post-Outcome Matured SWR', 'Frozen Sated vs. Hungry Switch'],
+      sections: [
+        { title: 'Executive Summary', slug: 'executive-summary' },
+        { title: '1. Scientific Audit & World Upgrade (Demo 04.4)', slug: '1-scientific-audit-world-upgrade-demo-044' },
+        { title: '2. Architecture of MVP-Full v3.2: Serotonin-Gated Differential Anticipation', slug: '2-architecture-of-mvp-full-v32-serotonin-gated-differential-anticipation' },
+        { title: '3. Engineering Forensics: Six Pathologies Diagnosed & Solved', slug: '3-engineering-forensics-six-pathologies-diagnosed-solved' },
+        { title: '4. Six-Seed Apples-to-Apples Benchmark Ledger (Demo 04.4 G1 → G6, 32 Days)', slug: '4-six-seed-apples-to-apples-benchmark-ledger-demo-044-g1-g6-32-days' },
+        { title: '5. Non-Regression, Parity Verification & Candid Open Frontiers', slug: '5-non-regression-parity-verification-candid-open-frontiers' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
+    },
+    {
       num: 'S01',
       kind: 'spec',
       badge: 'Curriculum Spec',
-      attribution: 'Engineering Specification · Active World-Side Coaching Protocol (Demos 01 → 04.3)',
+      attribution: 'Engineering Specification · Active World-Side Coaching Protocol (Demos 01 → 04.4)',
       slug: 'coaching-curriculum-spec',
       file: 'CURRICULUM.md',
       repoPath: 'CURRICULUM.md',
       shortTitle: 'Spec · Curriculum',
-      pillar: 'Implementation-Exact Coaching Spec · Demo 04.3 G4.5 Return Journey, G5R 2× Relay & Exp A–F',
+      pillar: 'Implementation-Exact Coaching Spec · Demo 04.4 Convex Exponential Curve, Unseen Wait Pad G6 & G4.5/G5R',
       arc: 'companions',
-      versions: ['v1.1'],
+      versions: ['v1.1', 'v3.2'],
       topics: ['Curriculum & LIMA', 'Manipulation'],
       demos: ['demo-03', 'demo-04'],
       dependsOn: ['coaching-curricula-autopoietic-constructs', 'consultation-01-astra-caching-curriculum'],
       orderLatest: 14,
-      title: 'CorelliaLab Coaching Curriculum Specification (Demos 01 → 04.3)',
-      summary: 'Complete implementation-exact reference for the world-side coaching curriculum: normalized knee-stopped logarithmic curves, anti-overfitting trial mix, full Demo 04.3 7-grade tables (G1–G4, G4.5 Return Journey, G5R Multi-Axis Relaxed 2× Relay, G6 Marshmallow Gate), Option B stereo burrow port, Experiments A–F diagnostics, 75-day benchmark results, Demos 01–04.2 lineage, and runnable Python schedules.',
-      words: 5448,
-      readMin: 25,
+      title: 'CorelliaLab Coaching Curriculum Specification (Demos 01 → 04.4)',
+      summary: 'Complete implementation-exact reference for the world-side coaching curriculum: Demo 04.4 convex exponential curve (β=2.2), un-cheatable Unseen-Reward Wait Pad G6 (0% chemotaxis falsification gate, compensatory empty ITIs), full 7-grade tables (G1–G4, G4.5 Return Journey, G5R Multi-Axis Relaxed 2× Relay, G6 Unseen Wait Pad), Option B stereo port, Experiments A–F diagnostics, and Demos 01–04.3 legacy history.',
+      words: 5779,
+      readMin: 26,
       tables: 13,
       diagrams: 0,
-      highlights: ['Demo 04.3 G4.5 & G5R', 'Experiments A–F', '75-Day 2× Relay Proof', 'Option B Stereo Port', 'Knee-Stopped Math'],
+      highlights: ['Demo 04.4 Convex Exponential', 'Unseen Wait Pad (0% Chemo)', 'G4.5 & G5R 2× Relay', 'Option B Stereo Port', 'Experiments A–F'],
       sections: [
         { title: '1. Shared Curriculum Engine (Exact Mathematics)', slug: '1-shared-curriculum-engine-exact-mathematics' },
-        { title: '2. Active Flagship Curriculum: Demo 04.3 (Return Journey & Multi-Axis 2× Relay Lab)', slug: '2-active-flagship-curriculum-demo-043-return-journey-multi-axis-2-relay-lab' },
+        { title: '2. Active Flagship Curriculum: Demo 04.4 (Convex Exponential & Unseen-Reward Patience Lab)', slug: '2-active-flagship-curriculum-demo-044-convex-exponential-unseen-reward-patience-lab' },
         { title: '3. Prior Curricula in the Evolution Lineage (Demos 01 → 04.2)', slug: '3-prior-curricula-in-the-evolution-lineage-demos-01-042' },
         { title: '4. Empirical Status & Design Lessons (Do Not Repeat)', slug: '4-empirical-status-design-lessons-do-not-repeat' },
         { title: '5. Quick Reference: Running & Customizing Curricula', slug: '5-quick-reference-running-customizing-curricula' }

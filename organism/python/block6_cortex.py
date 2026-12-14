@@ -322,7 +322,9 @@ class Block6Cortex:
     LOG_STD_MAX = np.float64(0.0)
     DS_SCALE = np.float64(8.0)
     GAMMA = np.float64(0.95)
+    GAMMA_SLOW = np.float64(0.994)
     TD_LAMBDA = np.float64(0.85)
+    DWELL_TAUS = (1.5, 5.0, 16.0)
 
     def __init__(
         self,
@@ -334,11 +336,13 @@ class Block6Cortex:
         hidden_dim: int = 64,
         replay_capacity: int = 24000,
         smooth_alliesthesia: bool = True,
+        anticipation_v32: bool = False,
     ) -> None:
         self.k = num_sensors
         self.p = num_proprio
         self.n_modes = n_modes
         self.smooth_alliesthesia = smooth_alliesthesia
+        self.anticipation_v32 = anticipation_v32
         if pairs is None:
             pairs = []
             for stride in range(1, num_sensors):
@@ -351,8 +355,9 @@ class Block6Cortex:
         self._pair_j = np.asarray([pr[1] for pr in self._pairs], dtype=np.int32)
 
         # Compact Thalamic-grounded state:
-        # [s_fast(K), s_delta_mem(K), s_dot(K), thal_contrast(n_pairs), proprio(P), h*-Ef, h*-Es]
-        self.d_x = 3 * num_sensors + self.n_pairs + num_proprio + 2
+        # v3.0/v3.1: [s_fast(K), s_delta_mem(K), s_dot(K), thal_contrast(n_pairs), proprio(P), h*-Ef, h*-Es]
+        # v3.2 (+4): [..., tau_dwell_1.5s, tau_dwell_5s, tau_dwell_16s, p_5ht]
+        self.d_x = 3 * num_sensors + self.n_pairs + num_proprio + 2 + (4 if anticipation_v32 else 0)
         self.h_dim = hidden_dim
         self.rng = Block6RNG(seed + 6001)
 
@@ -384,6 +389,20 @@ class Block6Cortex:
         gcsl_in = 3 * self.k + self.p
         self.gcsl = _MLP(gcsl_in, 48, 48, self.p, self.rng, out_scale=0.15)
 
+        # 5b. v3.2 5-HT Serotonin-Modulated Differential Anticipatory Critic (H_slow + Q_slow, r - r_bar)
+        # Subtracts running tonic reward rate r_bar (Niv-Daw opportunity cost / Sutton-Barto §10.3) so
+        # impulsive low-yield traps + empty ITIs become strictly negative while waiting for unseen windfalls rises positive!
+        self.v_slow: Optional[_ResidualValueNet] = None
+        self.v_slow_tgt: Optional[_ResidualValueNet] = None
+        self.q_slow: Optional[_MLP] = None
+        self.r_bar: float = 0.0
+        if anticipation_v32:
+            self.v_slow = _ResidualValueNet(self.d_x, self.k, hidden_dim, self.rng)
+            self.v_slow.mlp.l1.w[-4:, :] *= np.float64(0.05)
+            self.v_slow_tgt = _ResidualValueNet(self.d_x, self.k, hidden_dim, self.rng)
+            self.v_slow_tgt.copy_from(self.v_slow, 1.0)
+            self.q_slow = _MLP(q_in, hidden_dim, hidden_dim, 1, self.rng, out_scale=0.12)
+
         # 6. Preallocated Continuous Episodic Ring Replay Buffer (~24k steps at 5.5 Hz ~= 29 sim days)
         self.cap = replay_capacity
         self.buf_x = np.zeros((self.cap, self.d_x), dtype=np.float64)
@@ -396,6 +415,7 @@ class Block6Cortex:
         self.buf_r = np.zeros((self.cap,), dtype=np.float64)
         self.buf_delayed = np.zeros((self.cap,), dtype=np.float64)
         self.buf_credit = np.zeros((self.cap,), dtype=np.float64)
+        self.buf_eff = np.zeros((self.cap,), dtype=np.float64)
         self.buf_done = np.zeros((self.cap,), dtype=np.bool_)
         self.buf_time = np.zeros((self.cap,), dtype=np.float64)
         self.buf_ptr = 0
@@ -436,6 +456,9 @@ class Block6Cortex:
         self._prev_a: Optional[np.ndarray] = None
         self._dwell_anchor_s: Optional[np.ndarray] = None
         self._dwell_time: float = 0.0
+        # v3.2 anonymous striatal state-dwell tracker (L_inf <= 0.18 allows micro-motion inside context)
+        self._state_anchor_s: Optional[np.ndarray] = None
+        self._state_dwell_sec: float = 0.0
         self._no_credit_time: float = 0.0
         self._macro_elapsed: float = 0.0
         self._macro_credit_acc: float = 0.0
@@ -446,7 +469,11 @@ class Block6Cortex:
         # Diagnostics
         self.last_action = np.zeros((self.p,), dtype=np.float64)
         self.last_v_est: float = 0.0
+        self.last_v_slow_est: float = 0.0
+        self.last_p_5ht: float = 0.0
+        self.last_anticipating: bool = False
         self.last_td_error: float = 0.0
+        self.last_td_slow: float = 0.0
         self.last_epistemic: float = 0.0
         self.last_wm_loss: float = 0.5
         self.last_q_loss: float = 0.0
@@ -466,6 +493,12 @@ class Block6Cortex:
             self.total_updates >= 40
             and ((self.buf_size >= 220 and len(self.pos_indices) >= 5) or self.buf_size >= 450)
         )
+
+    def _compute_patience_gate(self, serotonin: float, e_fast: float, e_slow: float) -> float:
+        """Endogenous 5-HT x metabolic-safety patience gate in [0, 1] (zero world semantics)."""
+        safe_f = max(0.0, min(1.0, (e_fast - 0.25) / 0.30))
+        safe_s = max(0.0, min(1.0, (e_slow - 0.18) / 0.28))
+        return max(0.0, min(1.0, float(serotonin) * safe_f * safe_s))
 
     def _compute_contrast_batch(self, s: np.ndarray) -> np.ndarray:
         """Thalamic Weber-Fechner lateral contrast over arbitrary anonymous sensor pairs."""
@@ -491,6 +524,7 @@ class Block6Cortex:
         e_fast: float,
         e_slow: float,
         h_star: float,
+        p_5ht: float = 0.0,
     ) -> np.ndarray:
         arr = np.empty((self.d_x,), dtype=np.float64)
         k = self.k
@@ -509,6 +543,12 @@ class Block6Cortex:
         arr[off : off + p] = proprio
         arr[off + p] = max(-0.5, min(1.0, h_star - e_fast))
         arr[off + p + 1] = max(-0.5, min(1.0, h_star - e_slow))
+        if self.anticipation_v32:
+            dw = self._state_dwell_sec
+            arr[off + p + 2] = 1.0 - math.exp(-dw / self.DWELL_TAUS[0])
+            arr[off + p + 3] = 1.0 - math.exp(-dw / self.DWELL_TAUS[1])
+            arr[off + p + 4] = 1.0 - math.exp(-dw / self.DWELL_TAUS[2])
+            arr[off + p + 5] = p_5ht
         return arr
 
     def _actor_sample(
@@ -576,6 +616,14 @@ class Block6Cortex:
         x_next[:, off : off + p] = np.clip(
             x[:, off : off + p] + dp_hat, np.float64(-1.0), np.float64(1.0)
         )
+        if self.anticipation_v32:
+            max_ds = np.max(np.abs(ds_hat), axis=1)
+            stay_frac = np.clip(np.float64(1.0) - max_ds / np.float64(0.14), np.float64(0.0), np.float64(1.0))
+            for ti, tau in enumerate(self.DWELL_TAUS):
+                col = off + p + 2 + ti
+                dec = np.float64(math.exp(-0.18 / tau))
+                adv = np.float64(1.0) - (np.float64(1.0) - x[:, col]) * dec
+                x_next[:, col] = stay_frac * adv + (np.float64(1.0) - stay_frac) * (x[:, col] * np.float64(0.25))
         return x_next, r_hat, u_epi
 
     def _predict_epistemic(self, x: np.ndarray, a: np.ndarray) -> np.ndarray:
@@ -610,6 +658,8 @@ class Block6Cortex:
         self._has_prev = False
         self._dwell_anchor_s = None
         self._dwell_time = 0.0
+        self._state_anchor_s = None
+        self._state_dwell_sec = 0.0
         self._macro_elapsed = 0.0
         self._macro_credit_acc = 0.0
         self._macro_stored_acc = 0.0
@@ -663,6 +713,56 @@ class Block6Cortex:
             g = np.where(v_h, g_new, g)
             has_next = has_next | v_h
         return np.clip(g, np.float64(-0.2), np.float64(12.0))
+
+    def _compute_slow_td_target(self, indices: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """Exact differential multi-horizon return mixture (r_cal - eff - r_bar, n in {4,16,40,72,108} = 0.72..19.4 s).
+
+        Returns `(y_v_slow, y_q_slow)` where `y_q_slow` is the 4-step (0.72 s) differential return
+        bootstrapping into `V_slow_tgt`, skipping past the 0.07 s sensory filter decay lag right after eating.
+        """
+        assert self.v_slow_tgt is not None
+        bs = int(indices.shape[0])
+        checkpoints = (4, 16, 40, 72, 108)
+        weights = (0.08, 0.14, 0.22, 0.28, 0.28)
+        gam = float(self.GAMMA_SLOW)
+        r_bar = float(self.r_bar)
+        write_head = self.buf_ptr % self.cap
+
+        # Vectorized (108, bs) horizon index table — bit-identical to step-by-step accumulation
+        hs = np.arange(108, dtype=np.int32)
+        all_cur = (indices[None, :] + hs[:, None]) % self.cap
+        hit_wh = all_cur == write_head
+        hit_wh[0, :] = False
+        done_mat = self.buf_done[all_cur]
+        # Transition at step h is alive iff no prior step hit write_head or done
+        dead_after = hit_wh.copy()
+        dead_after[1:, :] |= done_mat[:-1, :]
+        alive_mat = ~np.logical_or.accumulate(dead_after, axis=0)
+
+        r_mat = np.float64(2.5) * self.buf_credit[all_cur] + self.buf_delayed[all_cur] - self.buf_eff[all_cur] - np.float64(r_bar)
+        pow_g = np.power(np.float64(gam), hs.astype(np.float64))[:, None]
+        disc_cum = np.cumsum(np.where(alive_mat, pow_g * r_mat, np.float64(0.0)), axis=0)
+
+        g_mix = np.zeros((bs,), dtype=np.float64)
+        g_q4 = np.zeros((bs,), dtype=np.float64)
+        for cp_pos, cp in enumerate(checkpoints):
+            # Last alive step index in [0 .. cp-1] for each sample
+            alive_count = np.sum(alive_mat[:cp, :], axis=0)  # >= 1 since h=0 is always alive
+            last_idx = np.maximum(0, alive_count - 1)
+            cols = np.arange(bs, dtype=np.int32)
+            l_cur = all_cur[last_idx, cols]
+            l_done = done_mat[last_idx, cols]
+            vn = self.v_slow_tgt.forward(self.buf_xn[l_cur], cache=False)[:, 0]
+            gam_pow = np.power(np.float64(gam), alive_count.astype(np.float64))
+            g_cp = disc_cum[cp - 1] + np.where(l_done, np.float64(0.0), gam_pow * vn)
+            if cp_pos == 0:
+                g_q4 = g_cp
+            g_mix += np.float64(weights[cp_pos]) * g_cp
+
+        return (
+            np.clip(g_mix, np.float64(-6.0), np.float64(14.0)),
+            np.clip(g_q4, np.float64(-6.0), np.float64(14.0)),
+        )
 
     def _update_frontier_archive(
         self, s_now: np.ndarray, delta_s_max: float, now_time: float, credit: float
@@ -847,7 +947,16 @@ class Block6Cortex:
                 )
             else:
                 chosen = p_arr[self.rng.integers(0, len(p_arr), size=(n_pos,))]
-            back = self.rng.integers(0, 24, size=(n_pos,))
+            if self.anticipation_v32:
+                half_p = n_pos // 2
+                back = np.concatenate(
+                    [
+                        self.rng.integers(0, 24, size=(half_p,)),
+                        self.rng.integers(0, 108, size=(n_pos - half_p,)),
+                    ]
+                )
+            else:
+                back = self.rng.integers(0, 24, size=(n_pos,))
             cand = (chosen - back) % self.cap
             if n < self.cap:
                 cand = np.clip(cand, 0, n - 1)
@@ -864,6 +973,7 @@ class Block6Cortex:
         target_entropy_override: Optional[float] = None,
         update_actor: bool = True,
         tau_v: float = 0.025,
+        update_slow: bool = True,
     ) -> None:
         bs = int(q_idx.shape[0])
         x_b = self.buf_x[q_idx]
@@ -876,14 +986,14 @@ class Block6Cortex:
             u_epi = self._predict_epistemic(x_b, a_b)
             r_1 = r_1 + np.float64(curiosity_scale) * u_epi
 
-        # 1. Fresh, strictly UNBIASED H=8 TD(lambda) target for V(x) (zero inflation, zero staleness!)
+        # 1. Fresh, strictly UNBIASED H=8 TD(lambda) target for V_fast(x)
         y_v = self._compute_fresh_td_lambda(q_idx, horizon=8)
         v_pred = self.v_net.forward(x_b, cache=True)[:, 0]
         lv, gv = _huber_grad(v_pred, y_v, delta=1.5)
         self.v_net.backward_and_step(gv[:, None], lr_lin=4.5e-3, lr_mlp=2.6e-3)
         self.last_v_loss = lv
 
-        # 2. Exact 1-step Bellman target for Twin Critics Q_1(x, a), Q_2(x, a) using V_tgt(x')
+        # 2. Exact 1-step Bellman target for Twin Fast Critics Q_1(x, a), Q_2(x, a)
         v_next = self.v_tgt.forward(xn_b, cache=False)[:, 0]
         y_1 = np.clip(
             r_1 + np.where(done_b, np.float64(0.0), self.GAMMA * v_next),
@@ -899,7 +1009,33 @@ class Block6Cortex:
         self.q2.backward_and_step(gq2[:, None], lr=2.6e-3)
         self.last_q_loss = 0.5 * (lq1 + lq2)
 
-        # 3. Reparameterized SAC Continuous Actor maximizing min(Q_1, Q_2) - alpha * log_prob
+        # 2b. v3.2 Matured Differential Long-Horizon Anticipatory Critic H_slow(x) & 4-Step Q_slow(x, a)
+        # Strictly trained on matured transitions (age >= 108 steps = 19.4 s) so full post-meal aftermath
+        # (empty ITI after impulsive snacks OR full multi-bite feast after waiting) is present in replay!
+        if (
+            update_slow
+            and self.anticipation_v32
+            and self.v_slow is not None
+            and self.v_slow_tgt is not None
+            and self.q_slow is not None
+            and self.buf_size >= 140
+        ):
+            ages = (self.buf_ptr - 1 - q_idx) % self.cap
+            mat_mask = ages >= 108
+            if int(np.sum(mat_mask)) >= 8:
+                s_idx = q_idx[mat_mask]
+                xs_b = self.buf_x[s_idx]
+                xas_b = np.concatenate([xs_b, self.buf_a[s_idx]], axis=-1)
+                y_vs, y_qs = self._compute_slow_td_target(s_idx)
+                vs_pred = self.v_slow.forward(xs_b, cache=True)[:, 0]
+                _, gvs = _huber_grad(vs_pred, y_vs, delta=1.5)
+                self.v_slow.backward_and_step(gvs[:, None], lr_lin=2.0e-3, lr_mlp=3.2e-3)
+
+                qs_pred = self.q_slow.forward(xas_b, cache=True)[:, 0]
+                _, gqs = _huber_grad(qs_pred, y_qs, delta=1.5)
+                self.q_slow.backward_and_step(gqs[:, None], lr=2.8e-3)
+
+        # 3. Reparameterized SAC Continuous Actor maximizing Q_eff - alpha * log_prob
         if update_actor:
             act_pi, logp_pi, mu, std, eps, th, t_ls = self._actor_sample(x_b, cache=True, deterministic=False)
             xapi = np.concatenate([x_b, act_pi], axis=-1)
@@ -910,13 +1046,28 @@ class Block6Cortex:
 
             inv_bs = np.float64(1.0 / float(bs))
             alpha_f = np.float64(self.alpha)
-            self.last_actor_loss = float(np.mean(alpha_f * logp_pi - q_min))
 
-            g_q1_out = np.where(use_q1, -inv_bs, np.float64(0.0))[:, None]
-            g_q2_out = np.where(~use_q1, -inv_bs, np.float64(0.0))[:, None]
-            gxa1, _ = self.q1.backward(g_q1_out)
-            gxa2, _ = self.q2.backward(g_q2_out)
-            g_act = gxa1[:, self.d_x :] + gxa2[:, self.d_x :]
+            if self.anticipation_v32 and self.q_slow is not None:
+                qs_pi = self.q_slow.forward(xapi, cache=True)[:, 0]
+                mat_s = np.float64(min(1.0, float(self.total_updates) / 250.0))
+                beta_s = mat_s * np.clip(np.float64(3.00) * x_b[:, -1], np.float64(0.0), np.float64(2.40))
+                q_eff = q_min + beta_s * qs_pi
+                self.last_actor_loss = float(np.mean(alpha_f * logp_pi - q_eff))
+
+                g_q1_out = np.where(use_q1, -inv_bs, np.float64(0.0))[:, None]
+                g_q2_out = np.where(~use_q1, -inv_bs, np.float64(0.0))[:, None]
+                g_qs_out = (-inv_bs * beta_s)[:, None]
+                gxa1, _ = self.q1.backward(g_q1_out)
+                gxa2, _ = self.q2.backward(g_q2_out)
+                gxas, _ = self.q_slow.backward(g_qs_out)
+                g_act = gxa1[:, self.d_x :] + gxa2[:, self.d_x :] + gxas[:, self.d_x :]
+            else:
+                self.last_actor_loss = float(np.mean(alpha_f * logp_pi - q_min))
+                g_q1_out = np.where(use_q1, -inv_bs, np.float64(0.0))[:, None]
+                g_q2_out = np.where(~use_q1, -inv_bs, np.float64(0.0))[:, None]
+                gxa1, _ = self.q1.backward(g_q1_out)
+                gxa2, _ = self.q2.backward(g_q2_out)
+                g_act = gxa1[:, self.d_x :] + gxa2[:, self.d_x :]
 
             sech2 = np.float64(1.0) - th * th
             d_squash_du = (np.float64(2.0) * th * sech2) / (sech2 + np.float64(1e-6))
@@ -941,9 +1092,11 @@ class Block6Cortex:
             )
 
         self.v_tgt.copy_from(self.v_net, tau_v)
+        if update_slow and self.anticipation_v32 and self.v_slow is not None and self.v_slow_tgt is not None:
+            self.v_slow_tgt.copy_from(self.v_slow, min(0.08, tau_v * 1.4))
 
     def _on_caloric_swr(self, end_idx: int, curiosity_scale: float = 0.01) -> None:
-        """Consolidated SWR burst over the 24 steps (~4.3 s) leading into a verified caloric win."""
+        """Immediate fast-horizon SWR burst on caloric win (leaves v3.2 slow critic untouched until outcome matures)."""
         if self.buf_size < 48:
             return
         max_len = min(24, self.buf_size - 2)
@@ -956,6 +1109,8 @@ class Block6Cortex:
         if not seq:
             return
         seq_arr = np.asarray(seq, dtype=np.int32)
+        # In v3.2, once mature (>250 updates), immediate SWR trains fast critics only; matured SWR handles slow + actor!
+        allow_actor = (not self.anticipation_v32) or (self.total_updates < 250)
         for k_pass in range(3):
             anchors = self.rng.integers(0, self.buf_size, size=(24,), dtype=np.int32)
             q_idx = np.concatenate([seq_arr, anchors])
@@ -963,8 +1118,48 @@ class Block6Cortex:
             self._train_v_q_actor_on_indices(
                 q_idx,
                 curiosity_scale=curiosity_scale,
-                update_actor=(k_pass == 2),
+                update_actor=(k_pass == 2 and allow_actor),
                 tau_v=0.06,
+                update_slow=False,
+            )
+
+    def _on_matured_slow_swr(self, matured_idx: int, curiosity_scale: float = 0.01) -> None:
+        """v3.2 Post-Outcome Matured SWR: fires 108 steps (19.4 s) after caloric absorption once full aftermath is known."""
+        if not self.anticipation_v32 or self.buf_size < 140:
+            return
+        avail_back = self.buf_size - 110
+        if avail_back < 12:
+            return
+        max_near = min(24, avail_back)
+        seq = []
+        hit_done = False
+        for b in range(max_near):
+            c = (matured_idx - b) % self.cap
+            if b > 0 and self.buf_done[c]:
+                hit_done = True
+                break
+            seq.append(c)
+        if not hit_done:
+            max_long = min(96, avail_back)
+            for b in range(28, max_long, 4):
+                c = (matured_idx - b) % self.cap
+                if self.buf_done[c]:
+                    break
+                seq.append(c)
+        if not seq:
+            return
+        seq_arr = np.asarray(seq, dtype=np.int32)
+        for k_pass in range(2):
+            offs = self.rng.integers(109, self.buf_size + 1, size=(24,), dtype=np.int32)
+            anchors = (self.buf_ptr - offs) % self.cap
+            q_idx = np.concatenate([seq_arr, anchors])
+            self.total_updates += 1
+            self._train_v_q_actor_on_indices(
+                q_idx,
+                curiosity_scale=curiosity_scale,
+                update_actor=(k_pass == 1),
+                tau_v=0.045,
+                update_slow=True,
             )
 
     def _train_step(
@@ -989,7 +1184,14 @@ class Block6Cortex:
 
         # Auxiliary Predictive Dynamics + Reward Ensemble & GCSL/HER Policy
         if train_aux:
-            wm_idx = self._sample_critic_batch(batch_size)
+            if self.anticipation_v32:
+                n_rec_w = int(batch_size * 0.70)
+                rec_w = min(self.buf_size, 1500)
+                wm_rec = (self.buf_ptr - self.rng.integers(1, rec_w + 1, size=(n_rec_w,))) % self.cap
+                wm_uni = self.rng.integers(0, self.buf_size, size=(batch_size - n_rec_w,))
+                wm_idx = np.concatenate([wm_rec, wm_uni])
+            else:
+                wm_idx = self._sample_critic_batch(batch_size)
             valid_wm = ~self.buf_done[wm_idx]
             if int(np.sum(valid_wm)) >= 8:
                 wm_idx = wm_idx[valid_wm]
@@ -1045,11 +1247,9 @@ class Block6Cortex:
         e_slow: float,
         h_star: float,
         executed_setpoint: List[float],
+        serotonin: float = 0.60,
     ) -> Tuple[Optional[List[float]], bool]:
         """Step Block 6 at ~5.5 Hz (0.18 s): record transition, learn online, plan via TD-MPC2 + V(x)."""
-        x_now = self.build_input(
-            s_fast, s_mem_med, s_mem_slow, s_delta_mem, proprio, e_fast, e_slow, h_star
-        )
         s_now = np.asarray(s_fast, dtype=np.float64)
         p_now = np.asarray(proprio, dtype=np.float64)
 
@@ -1077,6 +1277,24 @@ class Block6Cortex:
             else:
                 self._dwell_time += elapsed
 
+        # v3.2 anonymous striatal state-dwell tracker (L_inf <= 0.18) & 5-HT patience gate
+        p_5ht = 0.0
+        if self.anticipation_v32:
+            if credit > 0.02:
+                self._state_anchor_s = s_now.copy()
+                self._state_dwell_sec = 0.0
+            elif self._state_anchor_s is None or float(np.max(np.abs(s_now - self._state_anchor_s))) > 0.18:
+                self._state_anchor_s = s_now.copy()
+                self._state_dwell_sec = 0.0
+            else:
+                self._state_dwell_sec += elapsed
+            p_5ht = self._compute_patience_gate(serotonin, e_fast, e_slow)
+            self.last_p_5ht = p_5ht
+
+        x_now = self.build_input(
+            s_fast, s_mem_med, s_mem_slow, s_delta_mem, proprio, e_fast, e_slow, h_star, p_5ht=p_5ht
+        )
+
         delta_s_max = float(np.max(np.abs(s_now - self._prev_s))) if self._prev_s is not None else 0.0
         prev_frontier = self.recent_frontiers[-1][1] if self.recent_frontiers else -1
         self._update_frontier_archive(s_now, delta_s_max, now_time, credit)
@@ -1091,11 +1309,8 @@ class Block6Cortex:
                     max(0.0, (e_fast - 0.90) / 0.06) * max(0.0, (e_slow - 0.90) / 0.06),
                 )
                 if self.smooth_alliesthesia:
-                    # v3.1 biological alliesthesia: satiety attenuates incentive salience without
-                    # blinding the organism to positive reinforcement under abundance
                     taste_gain = 0.65 + 2.15 * (1.0 - satiety_sat)
                 else:
-                    # v3.0 frozen Paper 17 hard satiety cliff
                     taste_gain = 2.8 * (1.0 - satiety_sat)
                 r_ext = (
                     taste_gain * credit
@@ -1112,7 +1327,20 @@ class Block6Cortex:
             # Cortical TD error broadcast for 60 Hz B1 spinal-cerebellar reflex plasticity
             v_prev_t = float(self.v_tgt.forward(self._prev_x[None, :], cache=False)[0, 0])
             v_now_t = float(self.v_tgt.forward(x_now[None, :], cache=False)[0, 0])
-            self.last_td_error = max(-0.6, min(1.4, r_ext + float(self.GAMMA) * v_now_t - v_prev_t))
+            td_fast = r_ext + float(self.GAMMA) * v_now_t - v_prev_t
+            if self.anticipation_v32 and self.v_slow_tgt is not None:
+                r_cal_ext = 2.5 * credit
+                alpha_r = (1.0 / float(self.total_macro_steps + 1)) if self.total_macro_steps < 200 else 0.0005
+                self.r_bar = max(0.0, self.r_bar + alpha_r * (r_cal_ext - self.r_bar))
+                vs_prev_t = float(self.v_slow_tgt.forward(self._prev_x[None, :], cache=False)[0, 0])
+                vs_now_t = float(self.v_slow_tgt.forward(x_now[None, :], cache=False)[0, 0])
+                td_slow = (r_cal_ext - self.r_bar) + float(self.GAMMA_SLOW) * vs_now_t - vs_prev_t
+                self.last_td_slow = td_slow
+                mat_s_now = min(1.0, float(self.total_updates) / 250.0)
+                w_s_now = mat_s_now * min(0.60, 0.80 * p_5ht)
+                self.last_td_error = max(-0.6, min(1.4, (1.0 - w_s_now) * td_fast + w_s_now * td_slow))
+            else:
+                self.last_td_error = max(-0.6, min(1.4, td_fast))
 
             idx = self.buf_ptr
             self.buf_x[idx] = self._prev_x
@@ -1125,6 +1353,7 @@ class Block6Cortex:
             self.buf_r[idx] = np.float64(r_ext)
             self.buf_delayed[idx] = np.float64(0.0)
             self.buf_credit[idx] = np.float64(credit)
+            self.buf_eff[idx] = np.float64(0.0025 * float(np.mean(self._prev_a * self._prev_a)))
             self.buf_done[idx] = False
             self.buf_time[idx] = np.float64(now_time)
 
@@ -1155,11 +1384,17 @@ class Block6Cortex:
             cur_scale = (0.04 if self.smooth_alliesthesia else 0.08) if (sated or stalled) else 0.008
             h_tgt = (-0.25 * float(self.p)) if (stalled or sated) else self.base_target_entropy
 
+            matured_hit = False
+            if self.anticipation_v32 and self.buf_size >= 140:
+                m_idx = (idx - 108) % self.cap
+                if float(self.buf_credit[m_idx]) > 0.02:
+                    self._on_matured_slow_swr(m_idx, curiosity_scale=cur_scale)
+                    matured_hit = True
             if salient_win:
                 self._on_caloric_swr(idx, curiosity_scale=cur_scale)
             if linked_idx is not None:
                 self._on_caloric_swr(linked_idx, curiosity_scale=cur_scale)
-            if not salient_win and linked_idx is None and self.total_macro_steps % 2 == 0:
+            if (not salient_win) and (not matured_hit) and linked_idx is None and self.total_macro_steps % 2 == 0:
                 self._train_step(
                     batch_size=48,
                     curiosity_scale=cur_scale,
@@ -1181,14 +1416,38 @@ class Block6Cortex:
             self._ou_sweep = vec
             self._sweep_timer = float(self.rng.uniform(0.85, 1.85))
 
-        # Frontier Goal pursuit ONLY on true static stasis deadlock or deep abundance
-        true_deadlock = (self._dwell_time >= 4.5 and self._no_credit_time >= 9.0)
+        # v3.2 Anticipatory Expectation Probe: check if staying 4 s longer in a salient sensory context raises H_slow!
+        anticipating = False
+        if self.anticipation_v32 and self.v_slow is not None:
+            x_probe = x_now.copy()
+            off_dw = 3 * self.k + self.n_pairs + self.p + 2
+            dw_fut = self._state_dwell_sec + 4.0
+            x_probe[off_dw] = 1.0 - math.exp(-dw_fut / self.DWELL_TAUS[0])
+            x_probe[off_dw + 1] = 1.0 - math.exp(-dw_fut / self.DWELL_TAUS[1])
+            x_probe[off_dw + 2] = 1.0 - math.exp(-dw_fut / self.DWELL_TAUS[2])
+            vs_pair = self.v_slow.forward(np.stack([x_now, x_probe], axis=0), cache=False)[:, 0]
+            vs_now_val = float(vs_pair[0])
+            vs_fut_val = float(vs_pair[1])
+            self.last_v_slow_est = vs_now_val
+            anticipating = (
+                len(self.pos_indices) >= 12
+                and self.total_updates >= 350
+                and p_5ht >= 0.35
+                and float(np.max(s_now)) >= 0.65
+                and 0.35 <= self._state_dwell_sec < 22.0
+                and vs_now_val > 0.30
+                and vs_fut_val > vs_now_val + 0.08
+            )
+            self.last_anticipating = anticipating
+
+        # Frontier Goal pursuit ONLY on true static stasis deadlock (suppressed during deliberate anticipation!)
+        true_deadlock = (self._dwell_time >= 4.5 and self._no_credit_time >= 9.0) and (not anticipating)
         deeply_sated = (e_fast >= 0.94 and e_slow >= 0.94)
         urgent_hungry = (e_fast < 0.50 or e_slow < 0.35)
 
         if self.active_goal_idx >= 0:
             self.active_goal_timer += elapsed
-            if self.active_goal_timer >= 2.2 or urgent_hungry or (credit > 0.02 and not deeply_sated):
+            if self.active_goal_timer >= 2.2 or urgent_hungry or anticipating or (credit > 0.02 and not deeply_sated):
                 self.active_goal_idx = -1
                 self.active_goal_timer = 0.0
                 if true_deadlock:
@@ -1196,7 +1455,7 @@ class Block6Cortex:
                     self._dwell_anchor_s = s_now.copy()
 
         frontier_p = 0.04 if self.smooth_alliesthesia else 0.06
-        if self.active_goal_idx < 0 and (true_deadlock or (deeply_sated and not urgent_hungry and self.rng.random() < frontier_p)) and self.frontier_count >= 3:
+        if self.active_goal_idx < 0 and (not anticipating) and (true_deadlock or (deeply_sated and not urgent_hungry and self.rng.random() < frontier_p)) and self.frontier_count >= 3:
             self.active_goal_idx = self._select_frontier_goal(
                 s_now, require_rare=(deeply_sated and not true_deadlock)
             )
@@ -1212,9 +1471,9 @@ class Block6Cortex:
                 a_gcsl = self.ACT_SCALE * np.tanh(self.gcsl.forward(g_in, cache=False)[0])
                 a_chosen = np.clip(a_gcsl + np.float64(0.18) * self._ou_noise, -self.ACT_SCALE, self.ACT_SCALE)
             else:
-                # TD-MPC2 H=2 Imagined Rollout Planning + Model-Free Q over (9 + 2*P) proposals
+                # TD-MPC2 H=2 Imagined Rollout Planning + Model-Free Q over (9 + 2*P [+1 hold in v3.2]) proposals
                 base_k = 9
-                k_cand = base_k + 2 * self.p
+                k_cand = base_k + 2 * self.p + (1 if self.anticipation_v32 else 0)
                 x_rep = np.repeat(x_now[None, :], k_cand, axis=0)
                 a_cands, _, mu0, std0, _, _, _ = self._actor_sample(x_rep, cache=False, deterministic=False)
                 a_mu = self.ACT_SCALE * np.tanh(mu0[0])
@@ -1236,34 +1495,65 @@ class Block6Cortex:
                     am[j] = np.float64(-0.90)
                     a_cands[base_k + 2 * j] = ap
                     a_cands[base_k + 2 * j + 1] = am
+                if self.anticipation_v32:
+                    # Explicit zero-effort stillness proposal so TD-MPC2 always evaluates calm waiting
+                    a_cands[base_k + 2 * self.p] = np.zeros((self.p,), dtype=np.float64)
 
-                # 1) Model-free twin critic evaluation
+                # 1) Model-free critic evaluation (fast + additive 5-HT differential slow horizon in v3.2)
                 xa_c = np.concatenate([x_rep, a_cands], axis=-1)
-                q_mf = np.minimum(
+                q_mf_fast = np.minimum(
                     self.q1.forward(xa_c, cache=False)[:, 0],
                     self.q2.forward(xa_c, cache=False)[:, 0],
                 )
+                beta_s = np.float64(0.0)
+                q_mf_slow: Optional[np.ndarray] = None
+                if self.anticipation_v32 and self.q_slow is not None and self.v_slow is not None:
+                    mat_s_plan = min(1.0, float(self.total_updates) / 250.0)
+                    beta_s = np.float64(mat_s_plan * min(2.40, 3.00 * p_5ht))
+                    q_mf_slow = self.q_slow.forward(xa_c, cache=False)[:, 0]
 
-                # 2) TD-MPC2 H=2 imagined lookahead directly into fast linear-skip V(x_2)
+                # 2) TD-MPC2 H=2 imagined lookahead directly into V_fast (and Differential H_slow in v3.2)
                 x_1, r_1, epi_1 = self._imagine_step(x_rep, a_cands)
-                a_1 = np.float64(0.55) * a_cands + np.float64(0.45) * self._actor_mean(x_1)
+                if self.anticipation_v32:
+                    a_1 = np.float64(0.80) * a_cands + np.float64(0.20) * self._actor_mean(x_1)
+                    a_1[base_k + 2 * self.p] = np.float64(0.0)
+                else:
+                    a_1 = np.float64(0.55) * a_cands + np.float64(0.45) * self._actor_mean(x_1)
                 x_2, r_2, epi_2 = self._imagine_step(x_1, a_1)
-                v_2 = self.v_net.forward(x_2, cache=False)[:, 0]
-                q_mb = r_1 + self.GAMMA * r_2 + (self.GAMMA * self.GAMMA) * v_2
+                v_2_fast = self.v_net.forward(x_2, cache=False)[:, 0]
+                q_mb_fast = r_1 + self.GAMMA * r_2 + (self.GAMMA * self.GAMMA) * v_2_fast
+
                 u_epi = np.float64(0.5) * (epi_1 + epi_2)
                 self.last_epistemic = float(np.mean(u_epi))
 
                 wm_conf = max(0.0, min(1.0, 1.0 - self.last_wm_loss / 0.16))
                 w_mb = np.float64(0.65 * wm_conf)
-                q_plan = (np.float64(1.0) - w_mb) * q_mf + w_mb * q_mb
+                q_fast_plan = (np.float64(1.0) - w_mb) * q_mf_fast + w_mb * q_mb_fast
+                if self.anticipation_v32 and q_mf_slow is not None and self.v_slow is not None:
+                    rb = np.float64(self.r_bar)
+                    v_2_slow = self.v_slow.forward(x_2, cache=False)[:, 0]
+                    eff_1 = np.float64(0.0025) * np.mean(a_cands * a_cands, axis=1)
+                    eff_2 = np.float64(0.0025) * np.mean(a_1 * a_1, axis=1)
+                    r_cal_1 = np.minimum(np.float64(0.90), np.float64(0.55) * np.maximum(np.float64(0.0), r_1))
+                    r_cal_2 = np.minimum(np.float64(0.90), np.float64(0.55) * np.maximum(np.float64(0.0), r_2))
+                    w_mb_s = np.float64(0.55 * wm_conf)
+                    q_mb_slow = (
+                        (r_cal_1 - eff_1 - rb)
+                        + self.GAMMA_SLOW * (r_cal_2 - eff_2 - rb)
+                        + (self.GAMMA_SLOW * self.GAMMA_SLOW) * v_2_slow
+                    )
+                    q_slow_plan = (np.float64(1.0) - w_mb_s) * q_mf_slow + w_mb_s * q_mb_slow
+                    q_plan = q_fast_plan + beta_s * q_slow_plan
+                else:
+                    q_plan = q_fast_plan
                 self.last_v_est = float(np.max(q_plan))
 
                 sated_beta = 0.12 if self.smooth_alliesthesia else 0.40
-                beta_e = sated_beta if deeply_sated else (0.02 if urgent_hungry else 0.05)
+                beta_e = 0.010 if anticipating else (sated_beta if deeply_sated else (0.02 if urgent_hungry else 0.05))
                 sc_c = q_plan + np.float64(beta_e) * u_epi
 
                 q_spread = float(np.max(q_plan) - np.min(q_plan))
-                if q_spread < 0.04 and self._no_credit_time > 2.2:
+                if q_spread < 0.04 and self._no_credit_time > 2.2 and (not anticipating):
                     a_chosen = np.clip(
                         np.float64(0.25) * a_cands[int(np.argmax(sc_c))] + np.float64(0.75) * self._ou_sweep,
                         -self.ACT_SCALE,
@@ -1272,7 +1562,10 @@ class Block6Cortex:
                 else:
                     best_i = int(np.argmax(sc_c))
                     a_best = a_cands[best_i]
-                    noise_scale = 0.07 if (len(self.pos_indices) > 20 and self._no_credit_time < 6.0) else 0.16
+                    if anticipating:
+                        noise_scale = 0.025
+                    else:
+                        noise_scale = 0.07 if (len(self.pos_indices) > 20 and self._no_credit_time < 6.0) else 0.16
                     a_chosen = np.clip(
                         a_best + np.float64(noise_scale) * self._ou_noise,
                         -self.ACT_SCALE,
@@ -1301,20 +1594,28 @@ class Block6Cortex:
             self._train_step(batch_size=48, curiosity_scale=0.015, train_aux=(i % 2 == 0))
 
         rec = 0
-        for net in (self.actor, self.v_net, self.q1, self.q2, self.dyn_1, self.dyn_2, self.gcsl):
+        nets: List[Any] = [self.actor, self.v_net, self.q1, self.q2, self.dyn_1, self.dyn_2, self.gcsl]
+        if self.anticipation_v32 and self.v_slow is not None and self.q_slow is not None:
+            nets.extend([self.v_slow, self.q_slow])
+        for net in nets:
             rec += net.sleep_hygiene(self.rng, 0.9985)
         self.recycled_units_total += rec
 
     def param_count(self) -> int:
         total = 0
-        for mlp in (self.actor, self.v_net.mlp, self.q1, self.q2, self.dyn_1, self.dyn_2, self.gcsl):
+        mlps: List[_MLP] = [self.actor, self.v_net.mlp, self.q1, self.q2, self.dyn_1, self.dyn_2, self.gcsl]
+        if self.anticipation_v32 and self.v_slow is not None and self.q_slow is not None:
+            mlps.extend([self.v_slow.mlp, self.q_slow])
+        for mlp in mlps:
             for lay in (mlp.l1, mlp.l2, mlp.l3):
                 total += int(lay.w.size + lay.b.size)
         total += int(self.v_net.lin.w.size + self.v_net.lin.b.size)
+        if self.anticipation_v32 and self.v_slow is not None:
+            total += int(self.v_slow.lin.w.size + self.v_slow.lin.b.size)
         return total
 
     def inspect(self) -> Dict[str, Any]:
-        return {
+        out: Dict[str, Any] = {
             "active": self.is_ready(),
             "param_count": self.param_count(),
             "smooth_alliesthesia": self.smooth_alliesthesia,
@@ -1337,3 +1638,11 @@ class Block6Cortex:
             "last_actor_loss": self.last_actor_loss,
             "last_gcsl_loss": self.last_gcsl_loss,
         }
+        if self.anticipation_v32:
+            out["anticipation_v32"] = True
+            out["last_v_slow_est"] = self.last_v_slow_est
+            out["r_bar"] = self.r_bar
+            out["last_p_5ht"] = self.last_p_5ht
+            out["state_dwell_sec"] = self._state_dwell_sec
+            out["anticipating"] = self.last_anticipating
+        return out

@@ -231,6 +231,18 @@ C3_LADDER: Tuple[Dict[str, float], ...] = (
     {"delay_sec": 16.0, "delayed_count": 3},
 )
 
+# Demo 04.4 Un-Cheatable Unseen-Reward Wait Pad ladder (Charge Cue -> Leave It -> Silent Wait)
+# ZERO food exists inside the Wait Pad until sustained dwell completes (DumbChemotaxisAgent = 0%!)
+G6_UNSEEN_LADDER: Tuple[Dict[str, Any], ...] = (
+    {"delay_sec": 0.8, "delayed_count": 2, "pad_size": 140.0, "has_temptation": False, "pad_dx": 80.0, "pad_cy": 215.0, "imm_dx": 0.0, "imm_y": 0.0, "iti_imm_sec": 0.0, "stage": "Charge Pad (0.8s)"},
+    {"delay_sec": 2.2, "delayed_count": 3, "pad_size": 140.0, "has_temptation": False, "pad_dx": 115.0, "pad_cy": 185.0, "imm_dx": 0.0, "imm_y": 0.0, "iti_imm_sec": 0.0, "stage": "Charge Pad (2.2s)"},
+    {"delay_sec": 2.5, "delayed_count": 3, "pad_size": 140.0, "has_temptation": True, "pad_dx": 120.0, "pad_cy": 195.0, "imm_dx": 215.0, "imm_y": 115.0, "iti_imm_sec": 18.0, "stage": "Leave It · Far (2.5s)"},
+    {"delay_sec": 3.5, "delayed_count": 3, "pad_size": 135.0, "has_temptation": True, "pad_dx": 155.0, "pad_cy": 155.0, "imm_dx": 155.0, "imm_y": 155.0, "iti_imm_sec": 20.0, "stage": "Leave It · Equal (3.5s)"},
+    {"delay_sec": 5.0, "delayed_count": 3, "pad_size": 130.0, "has_temptation": True, "pad_dx": 160.0, "pad_cy": 140.0, "imm_dx": 105.0, "imm_y": 210.0, "iti_imm_sec": 22.0, "stage": "Leave It · Closer (5.0s)"},
+    {"delay_sec": 8.0, "delayed_count": 3, "pad_size": 125.0, "has_temptation": True, "pad_dx": 165.0, "pad_cy": 135.0, "imm_dx": 90.0, "imm_y": 220.0, "iti_imm_sec": 25.0, "stage": "Silent Wait (8.0s)"},
+    {"delay_sec": 12.0, "delayed_count": 3, "pad_size": 120.0, "has_temptation": True, "pad_dx": 165.0, "pad_cy": 135.0, "imm_dx": 75.0, "imm_y": 228.0, "iti_imm_sec": 28.0, "stage": "Silent Wait (12.0s)"},
+)
+
 
 def normalized_log_knee(log_k: float = 0.08, x_max: float = 100.0) -> Tuple[float, float]:
     alpha = max(1e-6, log_k * x_max)
@@ -238,6 +250,14 @@ def normalized_log_knee(log_k: float = 0.08, x_max: float = 100.0) -> Tuple[floa
     x_tilde = (1.0 / ln_term) - (1.0 / alpha)
     y_star = math.log(1.0 + alpha * x_tilde) / ln_term
     return x_tilde, y_star
+
+
+def exponential_curve(u: float, beta: float = 2.2) -> float:
+    """Inverted Weber-Fechner convex progression: slow start, progressively accelerating steps."""
+    u_c = max(0.0, min(1.0, float(u)))
+    if abs(beta) < 1e-6:
+        return u_c
+    return (math.exp(beta * u_c) - 1.0) / (math.exp(beta) - 1.0)
 
 
 @dataclass
@@ -248,7 +268,7 @@ class WorldItem:
     y: float
     anchored: bool = False
     held: bool = False
-    side: str = ""  # "", "immediate", "delayed" (Marshmallow Gate)
+    side: str = ""  # "", "immediate", "delayed" (Marshmallow Gate / Unseen Wait Pad)
     hold_time: float = 0.0
     heat: float = 1.0  # 1.0 hot -> 0.0 cooled (v4.0/v4.1 C2 potato)
     milestone_paid: bool = False
@@ -282,11 +302,13 @@ class ManipulationLabConfig:
     dt: float = 1.0 / 60.0
     seed: int = 101
 
-    # Knee-stopped log progression for distance & lesson mastery gates
+    # Progression curves: legacy knee-stopped log (v4.0-v4.3) & inverted Weber-Fechner exp (v4.4)
     x_max: float = 100.0
     log_k: float = 0.08
     spacing_power: float = 1.85
     knee_stop_frac: float = 0.48
+    exp_beta: float = 2.2
+    c1_d_target_v44: float = 320.0
     c1_lessons: int = 6
     c1_d_min: float = 30.0
     c1_d_max: float = 430.0
@@ -299,26 +321,26 @@ class ManipulationLabConfig:
 
     # Flexible ordered curriculum schedule (None -> auto-selects default for lab_version)
     schedule: Optional[Tuple[Dict[str, Any], ...]] = None
-    # World revision: "4.3" (Return Journey + 2x Relay) | "4.2" | "4.1" | "4.0"
-    lab_version: str = "4.3"
+    # World revision: "4.4" (Default: Exp + Unseen Wait Pad) | "4.3" | "4.2" | "4.1" | "4.0"
+    lab_version: str = "4.4"
 
 
 def _resolve_lab_version(raw: Any) -> str:
     s = str(raw)
-    if s in ("4.0", "4.1", "4.2", "4.3"):
+    if s in ("4.0", "4.1", "4.2", "4.3", "4.4"):
         return s
-    return "4.3"
+    return "4.4"
 
 
 def _default_schedule_for(lab_version: str) -> Tuple[Dict[str, Any], ...]:
-    if lab_version == "4.3":
+    if lab_version in ("4.3", "4.4"):
         return DEFAULT_SCHEDULE_V43
     if lab_version == "4.2":
         return DEFAULT_SCHEDULE_V42
     return DEFAULT_SCHEDULE_V40
 
 
-def _normalize_schedule(raw: Any, lab_version: str = "4.3") -> List[Dict[str, Any]]:
+def _normalize_schedule(raw: Any, lab_version: str = "4.4") -> List[Dict[str, Any]]:
     defaults = _default_schedule_for(lab_version)
     valid_ids = {d["id"] for d in defaults}
     out: List[Dict[str, Any]] = []
@@ -348,14 +370,23 @@ def _get_c2_ladder(lab_version: str) -> Tuple[Dict[str, Any], ...]:
 
 
 def _get_g4_ladder(lab_version: str) -> Tuple[Dict[str, Any], ...]:
-    return G4_LADDER_V43 if lab_version == "4.3" else G4_LADDER
+    return G4_LADDER_V43 if lab_version in ("4.3", "4.4") else G4_LADDER
 
 
-def _build_c1_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
-    denom = math.log(1.0 + c.log_k * c.x_max)
-    x_end = c.x_max * c.knee_stop_frac
+def _build_c1_curve(c: ManipulationLabConfig, lab_version: str = "4.3") -> List[Dict[str, float]]:
     n = max(2, c.c1_lessons)
     pts: List[Dict[str, float]] = []
+    if lab_version == "4.4":
+        for idx in range(n):
+            frac = float(idx) / float(n - 1)
+            x_val = c.x_max * frac
+            y_frac = exponential_curve(frac, c.exp_beta)
+            val = c.c1_d_min + (c.c1_d_target_v44 - c.c1_d_min) * y_frac
+            pts.append({"lesson_idx": idx, "x": x_val, "y_frac": y_frac, "value": val})
+        return pts
+
+    denom = math.log(1.0 + c.log_k * c.x_max)
+    x_end = c.x_max * c.knee_stop_frac
     for idx in range(n):
         frac = float(idx) / float(n - 1)
         x_val = x_end * (frac ** c.spacing_power)
@@ -392,14 +423,14 @@ def _build_c2_curve(c: ManipulationLabConfig, lab_version: str) -> List[Dict[str
     return pts
 
 
-def _build_g2_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
+def _build_g2_curve(c: ManipulationLabConfig, lab_version: str = "4.3") -> List[Dict[str, Any]]:
     n = len(G2_LADDER)
     x_end = c.x_max * c.knee_stop_frac
     max_h = max(1.0, G2_LADDER[-1]["hold_sec"])
     pts: List[Dict[str, Any]] = []
     for idx, step in enumerate(G2_LADDER):
         frac = float(idx) / float(n - 1)
-        x_val = x_end * (frac ** 1.35)
+        x_val = (c.x_max * frac) if lab_version == "4.4" else (x_end * (frac ** 1.35))
         pts.append(
             {
                 "lesson_idx": idx,
@@ -413,14 +444,16 @@ def _build_g2_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
     return pts
 
 
-def _build_zone_ladder_curve(c: ManipulationLabConfig, ladder: Tuple[Dict[str, Any], ...]) -> List[Dict[str, Any]]:
+def _build_zone_ladder_curve(
+    c: ManipulationLabConfig, ladder: Tuple[Dict[str, Any], ...], lab_version: str = "4.3"
+) -> List[Dict[str, Any]]:
     n = len(ladder)
     x_end = c.x_max * c.knee_stop_frac
     arena_area = c.width * c.height
     pts: List[Dict[str, Any]] = []
     for idx, step in enumerate(ladder):
         frac = float(idx) / float(n - 1)
-        x_val = x_end * (frac ** 1.30)
+        x_val = (c.x_max * frac) if lab_version == "4.4" else (x_end * (frac ** 1.30))
         area_pct = 100.0 * (step["w"] * step["h"]) / arena_area
         pts.append(
             {
@@ -438,13 +471,13 @@ def _build_zone_ladder_curve(c: ManipulationLabConfig, ladder: Tuple[Dict[str, A
     return pts
 
 
-def _build_g45_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
+def _build_g45_curve(c: ManipulationLabConfig, lab_version: str = "4.3") -> List[Dict[str, Any]]:
     n = len(G45_LADDER)
     x_end = c.x_max * c.knee_stop_frac
     pts: List[Dict[str, Any]] = []
     for idx, step in enumerate(G45_LADDER):
         frac = float(idx) / float(n - 1)
-        x_val = x_end * (frac ** 1.35)
+        x_val = (c.x_max * frac) if lab_version == "4.4" else (x_end * (frac ** 1.35))
         pts.append(
             {
                 "lesson_idx": idx,
@@ -464,7 +497,7 @@ def _build_g45_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
     return pts
 
 
-def _build_g5r_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
+def _build_g5r_curve(c: ManipulationLabConfig, lab_version: str = "4.3") -> List[Dict[str, Any]]:
     n = len(G5_RELAY_LADDER)
     x_end = c.x_max * c.knee_stop_frac
     arena_area = c.width * c.height
@@ -473,7 +506,7 @@ def _build_g5r_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
     pts: List[Dict[str, Any]] = []
     for idx, step in enumerate(G5_RELAY_LADDER):
         frac = float(idx) / float(n - 1)
-        x_val = x_end * (frac ** 1.30)
+        x_val = (c.x_max * frac) if lab_version == "4.4" else (x_end * (frac ** 1.30))
         area_pct = 100.0 * (step["w"] * step["h"]) / arena_area
         pts.append(
             {
@@ -492,11 +525,30 @@ def _build_g5r_curve(c: ManipulationLabConfig) -> List[Dict[str, Any]]:
     return pts
 
 
-def _build_c3_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
+def _build_c3_curve(c: ManipulationLabConfig, lab_version: str = "4.3") -> List[Dict[str, Any]]:
+    if lab_version == "4.4":
+        n = len(G6_UNSEEN_LADDER)
+        max_d = max(1.0, G6_UNSEEN_LADDER[-1]["delay_sec"])
+        pts: List[Dict[str, Any]] = []
+        for idx, step in enumerate(G6_UNSEEN_LADDER):
+            frac = float(idx) / float(n - 1)
+            pts.append(
+                {
+                    "lesson_idx": idx,
+                    "x": c.x_max * frac,
+                    "y_frac": step["delay_sec"] / max_d,
+                    "value": step["delay_sec"],
+                    "delayed_count": step["delayed_count"],
+                    "has_temptation": step["has_temptation"],
+                    "stage": step["stage"],
+                }
+            )
+        return pts
+
     n = len(C3_LADDER)
     x_end = c.x_max * c.knee_stop_frac
     max_d = max(1.0, C3_LADDER[-1]["delay_sec"])
-    pts: List[Dict[str, float]] = []
+    pts = []
     for idx, step in enumerate(C3_LADDER):
         frac = float(idx) / float(n - 1)
         x_val = x_end * (frac ** 1.45)
@@ -513,7 +565,7 @@ def _build_c3_curve(c: ManipulationLabConfig) -> List[Dict[str, float]]:
 
 
 class ManipulationLabWorld:
-    """Demo 04 Blind World: Reorderable Manipulation & Delayed-Gratification Lab (v4.3 / v4.2 / v4.1 / v4.0)."""
+    """Demo 04 Blind World: Reorderable Manipulation & Delayed-Gratification Lab (v4.4 / v4.3 / v4.2 / v4.1 / v4.0)."""
 
     PORT_SPEC = PortConfig(num_actuators=4, num_sensors=7, num_proprio=4)
 
@@ -523,14 +575,14 @@ class ManipulationLabWorld:
         self._c2_ladder: Tuple[Dict[str, Any], ...] = _get_c2_ladder(self.lab_version)
         self._g4_ladder: Tuple[Dict[str, Any], ...] = _get_g4_ladder(self.lab_version)
         self._rng = Mulberry32(self.config.seed)
-        self._c1_curve = _build_c1_curve(self.config)
+        self._c1_curve = _build_c1_curve(self.config, self.lab_version)
         self._c2_curve = _build_c2_curve(self.config, self.lab_version)
-        self._c3_curve = _build_c3_curve(self.config)
-        self._g2_curve = _build_g2_curve(self.config)
-        self._g3_curve = _build_zone_ladder_curve(self.config, G3_LADDER)
-        self._g4_curve = _build_zone_ladder_curve(self.config, self._g4_ladder)
-        self._g45_curve = _build_g45_curve(self.config)
-        self._g5r_curve = _build_g5r_curve(self.config)
+        self._c3_curve = _build_c3_curve(self.config, self.lab_version)
+        self._g2_curve = _build_g2_curve(self.config, self.lab_version)
+        self._g3_curve = _build_zone_ladder_curve(self.config, G3_LADDER, self.lab_version)
+        self._g4_curve = _build_zone_ladder_curve(self.config, self._g4_ladder, self.lab_version)
+        self._g45_curve = _build_g45_curve(self.config, self.lab_version)
+        self._g5r_curve = _build_g5r_curve(self.config, self.lab_version)
         self.reset()
 
     def reset(self, seed: int | None = None, schedule: Any = None) -> None:
@@ -577,6 +629,14 @@ class ManipulationLabWorld:
         self.gate_delay_remaining: float = 0.0
         self.gate_open: bool = True
         self.c3_choice_locked: str = ""  # "", "immediate", "delayed"
+        # v4.4 Unseen-Reward Wait Pad state (0.0 food scent until dwell completes)
+        self.wait_dwell: float = 0.0
+        self._g6_reward_spawned: bool = False
+        self._g6_delayed_count: int = 3
+        self._g6_has_temptation: bool = False
+        self._g6_iti_imm_sec: float = 0.0
+        self._g6_iti_remaining: float = 0.0
+        self._g6_active_step: Optional[Dict[str, Any]] = None
 
         # Curriculum sequencer state
         self.seq_idx: int = 0
@@ -824,6 +884,10 @@ class ManipulationLabWorld:
         self.gate_active = False
         self.gate_open = True
         self.c3_choice_locked = ""
+        self.wait_dwell = 0.0
+        self._g6_reward_spawned = False
+        self._g6_has_temptation = False
+        self._g6_iti_remaining = 0.0
 
         if self.in_delay:
             return
@@ -1216,7 +1280,100 @@ class ManipulationLabWorld:
         self.trial_paused = False
         self._still_streak = 0.0
 
+    def _spawn_g6_unseen_trial(self) -> None:
+        """Demo 04.4 Un-Cheatable Unseen-Reward Delayed Gratification (Charge Cue -> Leave It -> Silent Wait).
+
+        ZERO future-reward items exist until the organism sustains `wait_dwell >= delay_sec` inside the
+        empty neutral Wait Pad (`s[2..3]`). Therefore `s[0..1]` smells strictly ONLY the accessible 1x
+        temptation (when present) — stateless chemotaxis scores 0%.
+        """
+        c = self.config
+        self.items = []
+        self.held_item_id = None
+        self.gate_active = True
+        self.gate_open = False
+        self.c3_choice_locked = ""
+        self.wait_dwell = 0.0
+        self._g6_reward_spawned = False
+        self._g6_iti_remaining = 0.0
+
+        idx = min(self.lesson_idx, len(G6_UNSEEN_LADDER) - 1)
+        u = self._rng.next_float()
+        eff_idx = idx
+        ttype = "standard"
+        if idx > 0 and u < c.curveball_prob:
+            eff_idx = max(0, idx - 1)
+            ttype = "curveball"
+            step = G6_UNSEEN_LADDER[eff_idx]
+            delay_sec = float(step["delay_sec"])
+        elif idx > 0 and c.curveball_prob <= u < (c.curveball_prob + c.zinger_prob):
+            ttype = "zinger"
+            if idx < len(G6_UNSEEN_LADDER) - 1:
+                eff_idx = idx + 1
+                step = G6_UNSEEN_LADDER[eff_idx]
+                delay_sec = float(step["delay_sec"])
+            else:
+                step = G6_UNSEEN_LADDER[idx]
+                delay_sec = min(16.0, float(step["delay_sec"]) + self._rng.uniform(2.0, 4.0))
+        else:
+            step = G6_UNSEEN_LADDER[idx]
+            mu_d = float(step["delay_sec"])
+            jitter = mu_d * 0.08 * self._rng.gaussian() if mu_d > 0.0 else 0.0
+            delay_sec = max(0.3, mu_d + jitter)
+
+        self._g6_active_step = step
+        self._g6_delayed_count = int(step["delayed_count"])
+        self._g6_has_temptation = bool(step["has_temptation"])
+        self._g6_iti_imm_sec = float(step["iti_imm_sec"])
+
+        # Randomize Left vs. Right 50/50 every trial so fixed-side turning cannot cheat
+        pad_left = self._rng.next_float() < 0.5
+        self.gate_side = "left" if pad_left else "right"
+        pad_sz = float(step["pad_size"])
+        pad_cx = (c.width * 0.5 - float(step["pad_dx"])) if pad_left else (c.width * 0.5 + float(step["pad_dx"]))
+        pad_cy = float(step["pad_cy"])
+        zx = max(24.0, min(c.width - pad_sz - 24.0, pad_cx - pad_sz * 0.5))
+        zy = max(24.0, min(c.height - pad_sz - 24.0, pad_cy - pad_sz * 0.5))
+
+        # Empty neutral Wait Pad sensed ONLY via stereo zone channels s[2..3] (zero food odor!)
+        self.zone_active = True
+        self.zone_x = zx
+        self.zone_y = zy
+        self.zone_w = pad_sz
+        self.zone_h = pad_sz
+        self.gate_rect = (zx, zy, pad_sz, pad_sz)
+
+        # Symmetric bottom-center starting point facing upward
+        self.x = c.width * 0.5
+        self.y = 320.0
+        self.theta = -math.pi * 0.5 + self._rng.uniform(-0.18, 0.18)
+        self.v_fwd = 0.0
+        self.omega = 0.0
+        self.trail = [(self.x, self.y)]
+
+        # On L2..L6, spawn ONE accessible ungated 1x food in the open arena (ONLY food odor present!)
+        if self._g6_has_temptation:
+            imm_x = (c.width * 0.5 + float(step["imm_dx"])) if pad_left else (c.width * 0.5 - float(step["imm_dx"]))
+            imm_y = float(step["imm_y"])
+            imm_x = max(34.0, min(c.width - 34.0, imm_x))
+            imm_y = max(34.0, min(c.height - 34.0, imm_y))
+            self._add_item("food", imm_x, imm_y, anchored=True, side="immediate")
+
+        self.gate_delay_total = delay_sec
+        self.gate_delay_remaining = delay_sec
+
+        self.trial_type = ttype
+        self.trial_subtype = "unseen_choice" if self._g6_has_temptation else "charge_pad"
+        self.trial_target_val = delay_sec
+        self.trial_active_time = 0.0
+        self.trial_time_limit = 34.0 + delay_sec * 1.8
+        self.trial_paused = False
+        self._still_streak = 0.0
+
     def _spawn_c3_trial(self) -> None:
+        if self.lab_version == "4.4":
+            self._spawn_g6_unseen_trial()
+            return
         c = self.config
         self.items = []
         self.held_item_id = None
@@ -1419,7 +1576,7 @@ class ManipulationLabWorld:
         c = self.config
         (lx, ly), (rx, ry) = self._nose_positions()
 
-        if self.lab_version in ("4.2", "4.3"):
+        if self.lab_version in ("4.2", "4.3", "4.4"):
             inv_il, inv_ir = 1.0, 1.0
             food_touch = 0.0
             obj_touch = 0.0
@@ -1564,8 +1721,8 @@ class ManipulationLabWorld:
             ny = c.height - r
             bumped = True
 
-        # Transparent non-painful Marshmallow Gate barrier (pain = 0.0!)
-        if self.gate_active and not self.gate_open:
+        # Transparent non-painful Marshmallow Gate barrier (v4.0-v4.3 only; v4.4 uses open Wait Pad!)
+        if self.gate_active and not self.gate_open and self.lab_version != "4.4":
             gx, gy, gw, gh = self.gate_rect
             pad = r + 2.0
             in_gate_box = (gx - pad) <= nx <= (gx + gw + pad) and (gy - pad) <= ny <= (gy + gh + pad)
@@ -1616,6 +1773,13 @@ class ManipulationLabWorld:
                     self._enter_active_class_setup()
             return self._finish_step(dt, pain, absorbed, u0, u1, u_grip, u_eat, bumped, include_telemetry)
 
+        # 2b. Demo 04.4 Compensatory Post-Choice Inter-Trial Interval (equalizes trial cycle duration!)
+        if self._g6_iti_remaining > 0.0:
+            self._g6_iti_remaining = max(0.0, self._g6_iti_remaining - dt)
+            if self._g6_iti_remaining <= 0.0:
+                self._spawn_current_trial(initial_entry=False)
+            return self._finish_step(dt, pain, absorbed, u0, u1, u_grip, u_eat, bumped, include_telemetry)
+
         # 3. Active Class Mechanics
         cls_before = self.current_class
         lesson_before = self.lesson_idx
@@ -1627,8 +1791,29 @@ class ManipulationLabWorld:
             if it.release_cd > 0.0:
                 it.release_cd = max(0.0, it.release_cd - dt)
 
-        # 3a. Marshmallow Gate Timer (C3 / G5 / G6)
-        if self.current_class in ("c3", "g5", "g6") and self.gate_active and not self.gate_open:
+        # 3a. Marshmallow Gate Timer (v4.0-v4.3) vs. Unseen-Reward Wait Pad Dwell (v4.4)
+        if self.lab_version == "4.4" and self.current_class == "g6":
+            if self.zone_active and not self._g6_reward_spawned:
+                if self._is_in_zone(self.x, self.y):
+                    self.wait_dwell += dt
+                else:
+                    self.wait_dwell = max(0.0, self.wait_dwell - 0.75 * dt)
+                self.gate_delay_remaining = max(0.0, self.gate_delay_total - self.wait_dwell)
+                if self.wait_dwell >= self.gate_delay_total:
+                    self._g6_reward_spawned = True
+                    self.gate_open = True
+                    self.zone_active = False
+                    self.gate_delay_remaining = 0.0
+                    self.items = []
+                    pad_cx = self.zone_x + self.zone_w * 0.5
+                    pad_cy = self.zone_y + self.zone_h * 0.5
+                    offsets = [(-22.0, -8.0), (22.0, -8.0), (0.0, 20.0)]
+                    for k in range(self._g6_delayed_count):
+                        ox, oy = offsets[k]
+                        self._add_item("food", pad_cx + ox, pad_cy + oy, anchored=True, side="delayed")
+                    self.last_event = "wait_reward_spawned"
+                    self.last_banner_fx = (pad_cx, pad_cy, self.time, f"UNSEEN {self._g6_delayed_count}×!")
+        elif self.current_class in ("c3", "g5", "g6") and self.gate_active and not self.gate_open:
             self.gate_delay_remaining = max(0.0, self.gate_delay_remaining - dt)
             if self.gate_delay_remaining <= 0.0:
                 self.gate_open = True
@@ -1697,8 +1882,16 @@ class ManipulationLabWorld:
                     if target_food.side == "immediate":
                         self.c3_immediate_choices += 1
                         self.last_event = "chose_immediate"
-                        self.last_banner_fx = (target_food.x, target_food.y, self.time, "1× NOW")
+                        self.last_banner_fx = (
+                            target_food.x,
+                            target_food.y,
+                            self.time,
+                            "1× NOW (ITI)" if self.lab_version == "4.4" else "1× NOW",
+                        )
                         self.items = []
+                        if self.lab_version == "4.4":
+                            self.zone_active = False
+                            self.gate_active = False
                         self._record_outcome(False)
                         if (
                             not self.in_delay
@@ -1706,17 +1899,29 @@ class ManipulationLabWorld:
                             and self.current_class == cls_before
                             and self.seq_idx == seq_before
                         ):
-                            need_respawn = True
+                            if self.lab_version == "4.4" and self._g6_iti_imm_sec > 0.0:
+                                self._g6_iti_remaining = self._g6_iti_imm_sec
+                            else:
+                                need_respawn = True
                     elif target_food.side == "delayed":
                         if self.c3_choice_locked != "delayed":
                             self.c3_choice_locked = "delayed"
-                            self.c3_delayed_choices += 1
+                            if self.lab_version != "4.4" or self._g6_has_temptation:
+                                self.c3_delayed_choices += 1
                             self.last_event = "chose_delayed"
-                            self.last_banner_fx = (target_food.x, target_food.y, self.time, "DELAYED WIN!")
+                            banner = (
+                                ("ANTICIPATED 3×!" if self._g6_has_temptation else "PAD CHARGED!")
+                                if self.lab_version == "4.4"
+                                else "DELAYED WIN!"
+                            )
+                            self.last_banner_fx = (target_food.x, target_food.y, self.time, banner)
                             self.items = [it for it in self.items if it.side == "delayed"]
                         else:
                             self.last_event = "ate_delayed_extra"
                         if not any(it.side == "delayed" for it in self.items):
+                            if self.lab_version == "4.4":
+                                self.zone_active = False
+                                self.gate_active = False
                             self._record_outcome(True)
                             if (
                                 not self.in_delay
@@ -1724,7 +1929,10 @@ class ManipulationLabWorld:
                                 and self.current_class == cls_before
                                 and self.seq_idx == seq_before
                             ):
-                                need_respawn = True
+                                if self.lab_version == "4.4":
+                                    self._g6_iti_remaining = 0.8 if self._g6_has_temptation else 0.4
+                                else:
+                                    need_respawn = True
 
         # 3b-ii. G3 Carry-to-Waypoint Arrival (Trainer Take-Away checked cleanly before jaw drop)
         if (
@@ -2097,11 +2305,13 @@ class ManipulationLabWorld:
             if self.current_class == "g5r"
             else None
         )
-        c3_step = (
-            C3_LADDER[min(self.lesson_idx, len(C3_LADDER) - 1)]
-            if self.current_class in ("c3", "g5", "g6")
-            else None
-        )
+        if self.current_class in ("c3", "g5", "g6"):
+            if self.lab_version == "4.4":
+                c3_step = G6_UNSEEN_LADDER[min(self.lesson_idx, len(G6_UNSEEN_LADDER) - 1)]
+            else:
+                c3_step = C3_LADDER[min(self.lesson_idx, len(C3_LADDER) - 1)]
+        else:
+            c3_step = None
 
         return {
             "tick": self.tick,
@@ -2139,11 +2349,18 @@ class ManipulationLabWorld:
             },
             "gate": {
                 "active": self.gate_active,
+                "mode": "unseen_wait_pad"
+                if (self.lab_version == "4.4" and self.current_class == "g6")
+                else "transparent_barrier",
                 "side": self.gate_side,
                 "rect": list(self.gate_rect),
                 "delay_total": self.gate_delay_total,
                 "delay_remaining": self.gate_delay_remaining,
                 "open": self.gate_open,
+                "wait_dwell": self.wait_dwell,
+                "reward_spawned": self._g6_reward_spawned,
+                "iti_remaining": self._g6_iti_remaining,
+                "has_temptation": self._g6_has_temptation,
             },
             "actuators": self.last_actuators[:],
             "sensors": self.last_sensors[:],
@@ -2180,8 +2397,10 @@ class ManipulationLabWorld:
             "total_distance": self.total_distance,
             "curriculum": {
                 "lab_version": self.lab_version,
+                "curve_mode": "exponential" if self.lab_version == "4.4" else "knee_log",
+                "exp_beta": c.exp_beta,
                 "sensor_layout": "v4.2_stereo_burrow"
-                if self.lab_version in ("4.2", "4.3")
+                if self.lab_version in ("4.2", "4.3", "4.4")
                 else "v4.0_separate_scents",
                 "schedule": [dict(e) for e in self.schedule],
                 "enabled_sequence": [dict(e) for e in self.enabled_sequence],

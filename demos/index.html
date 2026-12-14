@@ -297,9 +297,9 @@
         Every simulation marked <strong>MVP-Full Architecture</strong> runs our self-contained, embodiment-agnostic continual-learning organism strictly behind the zero-cheat <code>BlackBoxAgent</code> interface—worlds never see internal brain state, and the organism never sees world geometry, target locations, or appendage semantics.
       </p>
       <div class="demos-spec-bar">
-        <a class="btn" href="../architecture/?ver=3.1">System Diagram (v3.1)</a>
-        <a class="btn" href="../architecture/math.html?ver=3.1">Mathematical Diagram (&Sigma;)</a>
-        <a class="btn" href="../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31">Design Note 04 (v3.1)</a>
+        <a class="btn" href="../architecture/?ver=3.2">System Diagram (v3.2)</a>
+        <a class="btn" href="../architecture/math.html?ver=3.2">Mathematical Diagram (&Sigma;)</a>
+        <a class="btn" href="../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32">Design Note 05 (v3.2)</a>
         <a class="btn" href="../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3">Paper 17 (Block 6 v3.0)</a>
         <a class="btn" href="../research/reader.html?paper=coaching-curriculum-spec">Coaching Curriculum Spec</a>
         <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/organism/INTERFACE.md" target="_blank" rel="noopener">Black-Box Interface Spec</a>
@@ -309,18 +309,18 @@
     <!-- Narrated Research Walkthrough Video -->
     <section id="walkthrough-video" aria-labelledby="walkthrough-heading">
       <div class="demo-section-head">
-        <h2 id="walkthrough-heading">Short Overview Video (2m 41s)</h2>
-        <span class="demo-section-sub">Calm, jargon-free overview of continual learning, humane coaching &amp; Demo 04.3 · <a href="../overview/?cut=full">Full 9m 48s Deep Dive &rarr;</a></span>
+        <h2 id="walkthrough-heading">Short Overview Video (2m 40s)</h2>
+        <span class="demo-section-sub">Calm, jargon-free overview of continual learning, convex coaching &amp; Demo 04.4 · <a href="../overview/?cut=full">Full 10m 30s Deep Dive &rarr;</a></span>
       </div>
       <div class="video-card">
         <div class="video-card-head">
-          <span><strong>LEARNING TO LIVE ONLINE</strong> · Real Demo 04.3 &amp; 04.2 footage (0 mockups)</span>
+          <span><strong>LEARNING TO LIVE ONLINE</strong> · Real Demo 04.4 &amp; 04.2 footage (0 mockups)</span>
           <span>
             <span id="video-chap-badge">00:00 · One Unbroken Life</span>
             &nbsp;·&nbsp;
             <a href="../overview/">Overview Page &nearr;</a>
             &nbsp;·&nbsp;
-            <a href="../overview/?cut=full">Full Cut (9m 48s)</a>
+            <a href="../overview/?cut=full">Full Cut (10m 30s)</a>
             &nbsp;·&nbsp;
             <a href="../media/dexterity_short.mp4" target="_blank" rel="noopener">MP4</a>
           </span>
@@ -334,11 +334,11 @@
         <div class="video-chapters" id="video-chapters" role="group" aria-label="Video chapters">
           <button type="button" class="chap-btn active" data-chap="0"><span class="chap-time">00:00</span>One Unbroken Life</button>
           <button type="button" class="chap-btn" data-chap="1"><span class="chap-time">00:14</span>Real Stakes to Live</button>
-          <button type="button" class="chap-btn" data-chap="2"><span class="chap-time">00:32</span>Meerkat Coaching</button>
-          <button type="button" class="chap-btn" data-chap="3"><span class="chap-time">01:00</span>Stacking Skills</button>
-          <button type="button" class="chap-btn" data-chap="4"><span class="chap-time">01:19</span>Breaking the 2-Step Wall</button>
-          <button type="button" class="chap-btn" data-chap="5"><span class="chap-time">01:46</span>Delayed Gratification</button>
-          <button type="button" class="chap-btn" data-chap="6"><span class="chap-time">02:28</span>Open Lab Notes</button>
+          <button type="button" class="chap-btn" data-chap="2"><span class="chap-time">00:32</span>Gentle-to-Fast Coaching</button>
+          <button type="button" class="chap-btn" data-chap="3"><span class="chap-time">00:57</span>Stacking Skills</button>
+          <button type="button" class="chap-btn" data-chap="4"><span class="chap-time">01:13</span>Breaking the 2-Step Wall</button>
+          <button type="button" class="chap-btn" data-chap="5"><span class="chap-time">01:40</span>Unseen-Reward Patience</button>
+          <button type="button" class="chap-btn" data-chap="6"><span class="chap-time">02:26</span>Open Lab Notes</button>
         </div>
       </div>
     </section>
@@ -347,7 +347,7 @@
     <section aria-labelledby="mvp-demos-heading">
       <div class="demo-section-head">
         <h2 id="mvp-demos-heading">MVP-Full Architecture Demos</h2>
-        <span class="demo-section-sub">Canonical Python core + bit-exact Float64 ES Module JS port (v1.0 → v3.1 Block 6, Parity &lt; 10⁻¹³) · Strict Black-Box Contract</span>
+        <span class="demo-section-sub">Canonical Python core + bit-exact Float64 ES Module JS port (v1.0 → v3.2 Block 6, Parity &lt; 10⁻¹³) · Strict Black-Box Contract</span>
       </div>
 
       <div class="demo-grid">
@@ -428,26 +428,26 @@
         <article class="demo-card featured-mvp">
           <div>
             <div class="demo-badges">
-              <span class="badge-mvp">&#9679; MVP-Full v3.1 / v3.0 / v2.0 / v1.2 / v1.1</span>
+              <span class="badge-mvp">&#9679; MVP-Full v3.2 / v3.1 / v3.0 / v2.0 / v1.2 / v1.1</span>
               <span class="badge-port">Port: 4 Actuators · 7 Sensors · 4 Proprio</span>
-              <span class="badge-port" style="color:#60a5fa;background:rgba(59,130,246,0.14);border-color:rgba(59,130,246,0.40)">6/6 G1→G5 (No G4.5) in v3.1</span>
+              <span class="badge-port" style="color:#60a5fa;background:rgba(59,130,246,0.14);border-color:rgba(59,130,246,0.40)">v3.2: 52.2% Unseen Wait (0% Chemo)</span>
             </div>
-            <h3>Demo 04.3 — Manipulation &amp; Delayed-Gratification Lab</h3>
+            <h3>Demo 04.4 — Convex Coaching &amp; Unseen-Reward Patience Lab</h3>
             <p>
-              Tests multi-step foraging, stereo carrying, return journeys, and Marshmallow delayed gratification behind Option B Stereo Burrow (<code>K=7</code>). Live organism switcher spans <strong><code>v3.1</code> (Block 6 + 60 Hz B1 spine: 6/6 full <code>G1→G5</code> on <code>v4.2 No G4.5</code>, 394 continuous <code>1×1</code> relays)</strong>, <code>v3.0</code>, <code>v2.0</code>, <code>v1.2</code>, and <code>v1.1</code> with a real-time Block 6 Cortex &amp; LTM observer and <code>v4.3 / v4.2 / v4.1 / v4.0</code> lab toggle.
+              Fixes two scientific flaws caught in <code>v4.3</code>: replaces the inverted log ramp with a <strong>convex exponential curve (&beta;=2.2)</strong> and replaces the scent-stacked barrier with an <strong>un-cheatable empty Wait Pad</strong> (<code>0</code> food inside before dwell, <code>18–28 s</code> empty ITIs, <code>DumbChemotaxis = 0/120</code>). Live switcher spans <strong><code>v3.2</code> (5-HT differential anticipation: <code>52.2%</code> mean unseen wait vs. <code>10.0%</code> / <code>0.5%</code> final wk in <code>v3.1</code>)</strong> alongside <code>v3.1 / v3.0 / v2.0 / v1.2 / v1.1</code> and <code>v4.4 / v4.3 / v4.2 No G4.5</code> lab toggles.
             </p>
             <div class="demo-meta">
-              <span>Live Block 6 Cortex Observer</span>
+              <span>Live 5-HT Block 6 Observer</span>
               <span>·</span>
-              <span>v4.3 G4.5 &amp; v4.2 No-G4.5 Benchmark</span>
+              <span>Convex Ramp + Empty Wait Pad</span>
               <span>·</span>
-              <span>v3.1 / v3.0 / v2.0 / v1.2 / v1.1</span>
+              <span>v3.2 / v3.1 / v3.0 / v2.0 / v1.2 / v1.1</span>
             </div>
           </div>
           <div class="demo-actions">
-            <a class="btn btn-primary" href="./manipulation-lab/">Launch Demo 04 &rarr;</a>
-            <a class="btn" href="./manipulation-lab/?org=3.1&amp;lab=4.2">v3.1 on v4.2 (No G4.5)</a>
-            <a class="btn" href="../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31">Design Note 04</a>
+            <a class="btn btn-primary" href="./manipulation-lab/">Launch Demo 04.4 &rarr;</a>
+            <a class="btn" href="./manipulation-lab/?org=3.2&amp;lab=4.4&amp;preset=patience">v3.2 Patience Track</a>
+            <a class="btn" href="../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32">Design Note 05</a>
           </div>
         </article>
 
@@ -592,11 +592,11 @@
       const CHAPTERS = [
         { start: 0.0,    badge: '00:00 · One Unbroken Life' },
         { start: 14.33,  badge: '00:14 · Real Stakes to Live' },
-        { start: 31.53,  badge: '00:32 · Meerkat Coaching' },
-        { start: 60.40,  badge: '01:00 · Stacking Skills' },
-        { start: 78.77,  badge: '01:19 · Breaking the 2-Step Wall' },
-        { start: 105.77, badge: '01:46 · Delayed Gratification' },
-        { start: 147.53, badge: '02:28 · Open Lab Notes' }
+        { start: 31.57,  badge: '00:32 · Gentle-to-Fast Coaching' },
+        { start: 56.57,  badge: '00:57 · Stacking Skills' },
+        { start: 73.30,  badge: '01:13 · Breaking the 2-Step Wall' },
+        { start: 100.13, badge: '01:40 · Unseen-Reward Patience' },
+        { start: 145.90, badge: '02:26 · Open Lab Notes' }
       ];
       const video = document.getElementById('overviewVideo');
       const badge = document.getElementById('video-chap-badge');
