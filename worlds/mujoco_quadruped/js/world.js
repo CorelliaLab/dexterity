@@ -398,7 +398,7 @@ export class MujocoQuadrupedWorld {
       this.flipTime = 0.0;
     }
 
-    if (this._bucketTicks >= 1800) {
+    if (this._bucketTicks >= 600) {
       const dc = this.captures - this._bucketCapStart;
       const df = this.fails - this._bucketFailStart;
       this.history.push({

@@ -1368,8 +1368,8 @@
       const hist = world ? world.history : [];
       if (hist.length < 2) {
         sparkCtx.fillStyle = isDark ? '#64748b' : '#475569';
-        sparkCtx.font = '11px "JetBrains Mono", monospace';
-        sparkCtx.fillText('Collecting 30 s telemetry buckets… (boost to 10× / 20× to watch adaptation curve)', 12, h * 0.54);
+        sparkCtx.font = '10px "JetBrains Mono", monospace';
+        sparkCtx.fillText('Collecting 10 s telemetry buckets… (use 4×–20× to watch curve)', 10, h * 0.54);
         return;
       }
 
@@ -1551,10 +1551,11 @@
       document.getElementById('telFalls').textContent = String(tel.falls);
       document.getElementById('telFps').textContent = String(Math.round(fps));
 
-      // 4-foot contact bars
+      // 4-foot cycle-averaged load bars (matches organism s[6..9] without 2 Hz strobe lag)
       for (let i = 0; i < 4; i++) {
-        const fN = tel.touch[i];
-        const pct = Math.min(100, (fN / 24.0) * 100);
+        const load = tel.footLoad[i];
+        const fN = load * 22.0;
+        const pct = Math.min(100, load * 100);
         const bar = document.getElementById(`touchBar${i}`);
         bar.style.width = `${pct.toFixed(1)}%`;
         bar.style.background =
