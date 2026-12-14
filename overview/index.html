@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overview Video — Learning to Live Online | CorelliaLab Dexterity</title>
+  <meta name="description" content="Narrated 9m 48s research walkthrough of continual learning, autopoiesis, humane cross-disciplinary coaching, and real Demo 04.3 footage on MVP-Full v3.1 vs. v2.0." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2338bdf8'%3EDx%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../research/site.css?v=20261213-1" />
+  <style>
+    .overview-wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 68px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .overview-hero {
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .overview-hero h1 {
+      margin: 8px 0 10px;
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 3.8vw, 2.7rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+
+    .overview-hero p {
+      margin: 0;
+      max-width: 74ch;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+      line-height: 1.65;
+    }
+
+    .overview-pills {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .meta-pill.accent {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+    }
+
+    .video-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .video-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .video-topbar strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .video-topbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chap-live-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+      font-weight: 600;
+    }
+
+    .video-stage {
+      background: #141210;
+      width: 100%;
+    }
+
+    .video-stage video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #141210;
+    }
+
+    .chapters-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    @media (max-width: 820px) {
+      .chapters-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .chap-btn {
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      touch-action: manipulation;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .chap-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chap-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+
+    .chap-time {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--accent);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .section-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .next-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .next-grid { grid-template-columns: 1fr; }
+    }
+
+    .next-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .next-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .next-card p {
+      margin: 0;
+      font-size: 0.87rem;
+      line-height: 1.58;
+      color: var(--text-secondary);
+    }
+
+    .next-card-foot {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .footnote-bar {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.6;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../research/">
+        <span class="brand-mark">Dx</span>
+        <span>V. Simmons with Gemini</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">CorelliaLab · Overview</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link active" href="./">Overview</a>
+        <a class="nav-link" href="../research/">Research Hub</a>
+        <a class="nav-link" href="../architecture/">System Diagram</a>
+        <a class="nav-link" href="../demos/">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="overview-wrap">
+    <section class="overview-hero">
+      <div class="hero-kicker">CorelliaLab · Dexterity Research Walkthrough · 9m 48s</div>
+      <h1>Learning to Live Online</h1>
+      <p>
+        A plain-language overview of our work on continual learning, autopoietic agency, cross-disciplinary humane coaching, and how a blind embodied organism grows organically from its first twitches to foraging, continuous multi-trip caching relays, and voluntary delayed gratification in <strong>Demo 04.3</strong>.
+      </p>
+      <div class="overview-pills">
+        <span class="meta-pill accent">Real MVP-Full v3.1 vs. v2.0 Footage</span>
+        <span class="meta-pill">0 Human Demos</span>
+        <span class="meta-pill">0 World Labels (Leak Audited)</span>
+        <span class="meta-pill">16.7 s Marshmallow Gate Win</span>
+      </div>
+    </section>
+
+    <section aria-label="Narrated walkthrough video player">
+      <div class="video-shell">
+        <div class="video-topbar">
+          <span><strong>NARRATED WALKTHROUGH</strong> · Real Demo 04.3 &amp; 04.2 trajectories (0 mockups)</span>
+          <div class="video-topbar-right">
+            <span id="video-chap-badge" class="chap-live-badge">00:00 · Intro</span>
+            <a href="../media/dexterity_overview.mp4" target="_blank" rel="noopener">MP4 (16 MB)</a>
+            <a href="../media/dexterity_overview.vtt" target="_blank" rel="noopener">Captions (.vtt)</a>
+          </div>
+        </div>
+        <div class="video-stage">
+          <video id="overviewVideo" controls playsinline preload="metadata" poster="../media/poster.jpg">
+            <source src="../media/dexterity_overview.mp4" type="video/mp4" />
+            <track kind="captions" src="../media/dexterity_overview.vtt" srclang="en" label="English" default />
+          </video>
+        </div>
+        <div class="chapters-grid" id="video-chapters" role="group" aria-label="Jump to video chapter">
+          <button type="button" class="chap-btn active" data-chap="0"><span class="chap-time">00:00</span>Intro &amp; Overview</button>
+          <button type="button" class="chap-btn" data-chap="1"><span class="chap-time">00:31</span>Continual &amp; Autopoiesis</button>
+          <button type="button" class="chap-btn" data-chap="2"><span class="chap-time">01:29</span>Blind Brain &amp; Evolution</button>
+          <button type="button" class="chap-btn" data-chap="3"><span class="chap-time">03:15</span>Science of Coaching</button>
+          <button type="button" class="chap-btn" data-chap="4"><span class="chap-time">05:25</span>Demo 04.3: Forage &amp; Carry</button>
+          <button type="button" class="chap-btn" data-chap="5"><span class="chap-time">06:17</span>2-Step Wall (v3.1 vs v2.0)</button>
+          <button type="button" class="chap-btn" data-chap="6"><span class="chap-time">07:42</span>Delayed Gratification</button>
+          <button type="button" class="chap-btn" data-chap="7"><span class="chap-time">08:51</span>Honest Boundaries</button>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="explore-heading">
+      <div class="section-head">
+        <h2 id="explore-heading">Try What You Saw Live in the Browser</h2>
+        <span class="section-sub">Every simulation, diagram, and working paper shown in the video is open to inspect</span>
+      </div>
+      <div class="next-grid">
+        <article class="next-card">
+          <div>
+            <h3>Demo 04.3 — Manipulation &amp; Delayed-Gratification Lab</h3>
+            <p>
+              Watch the exact 7-grade curriculum live at 60 FPS (foraging, holding, carrying, return journey, 2× relays, and the Marshmallow Gate). Switch live between <code>v3.1</code>, <code>v2.0</code>, and <code>v1.1</code> or reorder the curriculum yourself.
+            </p>
+          </div>
+          <div class="next-card-foot">
+            <a class="btn btn-primary" href="../demos/manipulation-lab/">Launch Demo 04.3 &rarr;</a>
+            <a class="btn" href="../demos/">All Live Demos</a>
+          </div>
+        </article>
+
+        <article class="next-card">
+          <div>
+            <h3>System Architecture Diagram (<code>v1.0 → v3.1</code>)</h3>
+            <p>
+              Inspect the 8 functional circuits—fast 60 Hz sensorimotor reflexes, energy vaults, sleep maintenance, and the removable 47K-parameter Block 6 cortex—with a Conceptual &harr; Math toggle.
+            </p>
+          </div>
+          <div class="next-card-foot">
+            <a class="btn btn-primary" href="../architecture/?ver=3.1">Open System Diagram &rarr;</a>
+            <a class="btn" href="../architecture/math.html?ver=3.1">Math View (&Sigma;)</a>
+          </div>
+        </article>
+
+        <article class="next-card">
+          <div>
+            <h3>Coaching Curriculum &amp; Design Note 04</h3>
+            <p>
+              Read the full specification behind knee-stopped logarithmic ramps, zero-pain humane training, Montessori isolation of difficulty, and the 6-seed held-out <code>v3.1</code> benchmark ledger.
+            </p>
+          </div>
+          <div class="next-card-foot">
+            <a class="btn" href="../research/reader.html?paper=coaching-curriculum-spec">Coaching Curriculum Spec</a>
+            <a class="btn" href="../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31">Design Note 04 (v3.1)</a>
+          </div>
+        </article>
+
+        <article class="next-card">
+          <div>
+            <h3>Research Lab Notebook (17 Papers &amp; Evolution Map)</h3>
+            <p>
+              Browse the full work-in-progress research corpus, trace how ideas evolved from frozen world models to Block 6, or search every monograph with <kbd class="inline-kbd">⌘K</kbd>.
+            </p>
+          </div>
+          <div class="next-card-foot">
+            <a class="btn" href="../research/">Open Research Hub &rarr;</a>
+            <a class="btn" href="../research/?view=map">Evolution Map</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footnote-bar">
+      <strong>Reproducible video pipeline:</strong> Every simulation frame was recorded directly from unmodified <code>MVPFullOrganism</code> behind <code>BlackBoxAgent</code> via <code>tools/video/capture_dexterity_tracks.py</code>, narrated via <code>tools/video/generate_narration.py</code>, and rendered &amp; audio-audited via <code>tools/video/render_video.py</code>.
+    </footer>
+  </main>
+
+  <script src="../research/papers.js?v=20261213-1"></script>
+  <script>
+    window.DexteritySite.initTheme();
+    (function () {
+      'use strict';
+      const CHAPTERS = [
+        { start: 0.0,    badge: '00:00 · Intro' },
+        { start: 30.63,  badge: '00:31 · Continual & Autopoiesis' },
+        { start: 88.53,  badge: '01:29 · Blind Brain & Evolution' },
+        { start: 194.87, badge: '03:15 · Science of Coaching' },
+        { start: 324.70, badge: '05:25 · Demo 04.3 Foraging & Carry' },
+        { start: 376.63, badge: '06:17 · 2-Step Wall (v3.1 vs v2.0)' },
+        { start: 462.17, badge: '07:42 · Delayed Gratification' },
+        { start: 531.03, badge: '08:51 · Honest Boundaries' }
+      ];
+      const video = document.getElementById('overviewVideo');
+      const badge = document.getElementById('video-chap-badge');
+      const btns = Array.from(document.querySelectorAll('#video-chapters .chap-btn'));
+      if (!video || !btns.length) return;
+
+      function setActive(idx) {
+        btns.forEach((b, i) => b.classList.toggle('active', i === idx));
+        if (badge && CHAPTERS[idx]) badge.textContent = CHAPTERS[idx].badge;
+      }
+
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-chap') || 0);
+          const ch = CHAPTERS[idx];
+          if (!ch) return;
+          video.currentTime = ch.start;
+          video.play().catch(() => {});
+          setActive(idx);
+        });
+      });
+
+      video.addEventListener('timeupdate', () => {
+        const t = video.currentTime || 0;
+        let active = 0;
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          if (t >= CHAPTERS[i].start - 0.15) active = i;
+        }
+        setActive(active);
+      });
+
+      // Optional hash jump support: #t=462 or #chap=6
+      function applyHash() {
+        const h = (window.location.hash || '').replace(/^#/, '');
+        if (!h) return;
+        const mChap = h.match(/^chap(?:ter)?=(\d+)$/i);
+        if (mChap) {
+          const idx = Number(mChap[1]);
+          if (CHAPTERS[idx]) {
+            video.currentTime = CHAPTERS[idx].start;
+            setActive(idx);
+          }
+          return;
+        }
+        const mT = h.match(/^t=(\d+(?:\.\d+)?)$/i);
+        if (mT) {
+          video.currentTime = Number(mT[1]);
+        }
+      }
+      video.addEventListener('loadedmetadata', applyHash, { once: true });
+    })();
+  </script>
+</body>
+</html>
