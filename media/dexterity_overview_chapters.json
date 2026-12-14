@@ -1,0 +1,37 @@
+{
+  "duration_sec": 588.23,
+  "chapters": [
+    {
+      "id": "title",
+      "start": 0.0
+    },
+    {
+      "id": "card1",
+      "start": 30.63
+    },
+    {
+      "id": "card2",
+      "start": 88.53
+    },
+    {
+      "id": "card3",
+      "start": 194.87
+    },
+    {
+      "id": "card4",
+      "start": 324.7
+    },
+    {
+      "id": "card5",
+      "start": 376.63
+    },
+    {
+      "id": "card6",
+      "start": 462.17
+    },
+    {
+      "id": "outro",
+      "start": 531.03
+    }
+  ]
+}
