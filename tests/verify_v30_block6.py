@@ -167,7 +167,7 @@ def _check_gradients() -> None:
             sac_max_err = max(sac_max_err, abs((lp - lm) / (2.0 * eps) - flat_g[idx]))
 
     assert sac_max_err < 1e-8, f"SAC actor gradient check failed: max_err={sac_max_err:.3e}"
-    print(f"  [1/5] Float64 gradient parity PASSED (_MLP={max_err:.3e}, SAC_actor={sac_max_err:.3e})")
+    print(f"  [1/6] Float64 gradient parity PASSED (_MLP={max_err:.3e}, SAC_actor={sac_max_err:.3e})")
 
 
 def _check_inv02_and_activation() -> None:
@@ -199,7 +199,7 @@ def _check_inv02_and_activation() -> None:
         assert "b6" in snap
         assert snap["b6"]["total_updates"] >= 40, f"Block 6 failed to train for ({m},{k},{p})"
         assert org._b6_active, f"Block 6 did not activate for ({m},{k},{p}): {snap['b6']}"
-    print("  [2/5] INV-02 arbitrary (M,K,P) activation & planning PASSED ((1,1,1) .. (7,14,7))")
+    print("  [2/6] INV-02 arbitrary (M,K,P) activation & planning PASSED ((1,1,1) .. (7,14,7))")
 
 
 def _check_windfall_and_sleep_renewal() -> None:
@@ -230,7 +230,7 @@ def _check_windfall_and_sleep_renewal() -> None:
     b6.accumulate_tick(0.2, 0.72, 0.72, 0.15, 0.0)
     b6.step_control(170.0, s_rel, s_rel, s_rel, [0.0] * 7, zero_p, 0.5, 0.7, 0.78, zero_p)
     assert b6.delayed_credit_links >= 1, f"Expected delayed windfall link, got {b6.delayed_credit_links}"
-    print(f"  [3/5] State-swap macro-event windfall linking PASSED (links={b6.delayed_credit_links})")
+    print(f"  [3/6] State-swap macro-event windfall linking PASSED (links={b6.delayed_credit_links})")
 
     # Force a genuinely dead/dormant neuron and verify NREM SHY + Dohare-Sutton recycling
     b6.actor.l1.w[:, 0] = 0.0
@@ -241,23 +241,116 @@ def _check_windfall_and_sleep_renewal() -> None:
     assert b6.recycled_units_total >= 1, "Dormant neuron was not recycled during NREM sleep"
     assert b6.actor.h1_ema[0] >= 0.20, "Recycled neuron EMA was not reset"
     assert float(np.linalg.norm(b6.actor.l1.w[:, 0])) > 0.0, "Recycled neuron incoming weights not re-initialized"
-    print(f"  [4/5] NREM sleep consolidation & Dohare-Sutton recycling PASSED (recycled={b6.recycled_units_total}, q1_norm_before={w_before:.3f})")
+    print(f"  [4/6] NREM sleep consolidation & Dohare-Sutton recycling PASSED (recycled={b6.recycled_units_total}, q1_norm_before={w_before:.3f})")
 
 
 def _check_inv06_isolation() -> None:
     o2 = MVPFullOrganism(PortConfig(4, 7, 4, seed=101), version="2.0")
     assert o2._b6 is None, "v2.0 must never instantiate Block 6"
     assert "b6" not in o2.inspect(), "v2.0 inspect() must remain unchanged"
-    print("  [5/5] INV-06 optional cortex isolation PASSED (v2.0 untouched)")
+    print("  [5/6] INV-06 optional cortex isolation PASSED (v2.0 untouched)")
+
+
+def _max_nested_diff(a: object, b: object, path: str = "") -> tuple[float, str]:
+    if isinstance(a, bool):
+        return (0.0 if a == b else 1.0), path
+    if isinstance(a, (int, float)):
+        return abs(float(a) - float(b)), path
+    if isinstance(a, list) and isinstance(b, list):
+        md, mp = 0.0, path
+        for i, (x, y) in enumerate(zip(a, b)):
+            d, p = _max_nested_diff(x, y, f"{path}[{i}]")
+            if d > md:
+                md, mp = d, p
+        return md, mp
+    if isinstance(a, dict) and isinstance(b, dict):
+        md, mp = 0.0, path
+        for k in a:
+            d, p = _max_nested_diff(a[k], b[k], f"{path}.{k}")
+            if d > md:
+                md, mp = d, p
+        return md, mp
+    return 0.0, path
+
+
+def _check_python_js_parity() -> None:
+    import json
+    import subprocess
+
+    def run_py(ver: str) -> dict:
+        org = MVPFullOrganism(PortConfig(7, 14, 7, seed=101), version=ver)
+        bb = BlackBoxAgent(org)
+        u_last = [0.0] * 7
+        dt = 1.0 / 60.0
+        for step in range(5400):
+            t = step * dt
+            sensors = [max(0.0, 0.45 + 0.40 * math.sin(0.5 * t + 0.7 * j)) for j in range(14)]
+            proprio = [0.7 * u_last[j] for j in range(7)]
+            energy = 0.36 if (step > 0 and step % 480 == 0) else 0.0
+            pain = 0.22 if (step % 700 == 350) else 0.0
+            act = bb.step(
+                Observation(
+                    dt=dt,
+                    sensors=sensors,
+                    proprio=proprio,
+                    absorbed_energy=energy,
+                    pain=pain,
+                    circadian_phase=(t / 150.0) % 1.0,
+                )
+            )
+            u_last = list(act.actuators)
+        org._b6.on_nrem_sleep()
+        return org.inspect()
+
+    js_script = r"""
+import { MVPFullOrganism } from './organism/js/mvp_full.js';
+import { BlackBoxAgent, createPortConfig } from './organism/js/interface.js';
+
+function runJs(ver) {
+  const org = new MVPFullOrganism(createPortConfig({ num_actuators: 7, num_sensors: 14, num_proprio: 7, seed: 101 }), ver);
+  const bb = new BlackBoxAgent(org);
+  let uLast = new Array(7).fill(0.0);
+  const dt = 1.0 / 60.0;
+  for (let step = 0; step < 5400; step++) {
+    const t = step * dt;
+    const sensors = Array.from({ length: 14 }, (_, j) => Math.max(0.0, 0.45 + 0.40 * Math.sin(0.5 * t + 0.7 * j)));
+    const proprio = Array.from({ length: 7 }, (_, j) => 0.7 * uLast[j]);
+    const energy = (step > 0 && step % 480 === 0) ? 0.36 : 0.0;
+    const pain = (step % 700 === 350) ? 0.22 : 0.0;
+    const act = bb.step({ dt, sensors, proprio, absorbed_energy: energy, pain, circadian_phase: (t / 150.0) % 1.0 });
+    uLast = act.actuators.slice();
+  }
+  org._b6.onNremSleep();
+  return org.inspect();
+}
+console.log(JSON.stringify({ '3.0': runJs('3.0'), '3.1': runJs('3.1') }));
+"""
+    js_out = subprocess.check_output(
+        ["node", "--input-type=module", "-e", js_script], cwd=str(ROOT), text=True
+    )
+    js_res = json.loads(js_out)
+
+    diffs = {}
+    for ver in ("3.0", "3.1"):
+        py = run_py(ver)
+        js = js_res[ver]
+        assert py["b6"]["active"], f"v{ver} Block 6 did not activate in parity test"
+        md, mp = _max_nested_diff(py, js, f"v{ver}")
+        assert md < 1e-9, f"v{ver} Python <-> JS parity failed: max_diff={md:.3e} at {mp}"
+        diffs[ver] = md
+    print(
+        f"  [6/6] Python <-> JS parity PASSED (7-DoF active + NREM: v3.0={diffs['3.0']:.3e}, v3.1={diffs['3.1']:.3e} < 1e-9)"
+    )
 
 
 def main() -> int:
-    print("Running MVP-Full v3.0 (Block 6) verification suite...")
+    print("Running MVP-Full v3.0 / v3.1 (Block 6 + 60 Hz B1) verification suite...")
     _check_gradients()
     _check_inv02_and_activation()
     _check_windfall_and_sleep_renewal()
     _check_inv06_isolation()
-    print("PASS: All MVP-Full v3.0 (Block 6) checks verified.")
+    _check_python_js_parity()
+    print("PASS: All MVP-Full v3.0 / v3.1 (Block 6) checks verified.")
     return 0
 
 

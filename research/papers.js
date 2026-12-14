@@ -194,12 +194,12 @@ window.DexteritySite = (function () {
       mapCode: 'MAP',
       mapLabel: 'System Map',
       shortTitle: 'Conceptual Diagram',
-      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v2.0)',
+      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v3.1)',
       repoPath: 'architecture/index.html',
-      version: 'v2.0',
-      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v2.0), circuit soloing, biological homolog inspector, and SVG export.',
-      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2']
+      version: 'v3.1',
+      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v3.1), active Circuit 8 / Block 6 Cortex + 60 Hz B1 spine routing, biological homolog inspector, and SVG export.',
+      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'Block 6', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31']
     },
     {
       id: 'diagram-math',
@@ -208,27 +208,27 @@ window.DexteritySite = (function () {
       mapCode: 'Σ',
       mapLabel: 'Math Diagram',
       shortTitle: 'Mathematical Diagram',
-      title: 'Interactive Mathematical System Diagram (Exact mvp_full.py Equations)',
+      title: 'Interactive Mathematical System Diagram (Exact mvp_full.py + block6_cortex.py Equations)',
       repoPath: 'architecture/math.html',
-      version: 'v2.0',
-      summary: 'Implementation-exact KaTeX equations for every block (B0A–B5, THAL, MOSAIC G_m, option latch, B5_LTM) synced with the conceptual diagram.',
-      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2']
+      version: 'v3.1',
+      summary: 'Implementation-exact KaTeX equations across v1.0–v3.1 (B0A–B5, THAL, Block 6 Linear-Skip TD(λ) / TD-MPC2 / GCSL-HER, and 60 Hz cortically-gated B1 MOSAIC + Golgi Ib spine) synced with the conceptual diagram.',
+      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'Block 6', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31']
     },
     {
       id: 'demo-03',
       kind: 'demo',
       badge: 'Demo 03',
       mapCode: 'D03',
-      mapLabel: 'Seasons v1.1',
+      mapLabel: 'Seasons v3.1',
       shortTitle: 'Demo 03 · Coached Cache',
       title: 'Demo 03 — Coached Caching & Accelerated Seasonal Ecology',
       repoPath: 'demos/coached-caching/index.html',
-      version: 'v1.1',
+      version: 'v3.1',
       ports: 'M=4, K=7, P=4',
-      summary: 'Paper 13 world-side coaching curriculum (Anchored Feed Tube, knee-stopped log curve, LIMA zero-pain, Summer/Winter seasons) with v1.1 vs. v1.0 ablation arms.',
-      tags: ['Demo', 'v1.1', 'Curriculum', 'LIMA', 'Seasons'],
-      dependsOn: ['coaching-curricula-autopoietic-constructs']
+      summary: 'Paper 13 world-side coaching curriculum (Anchored Feed Tube, knee-stopped log curve, LIMA zero-pain, Summer/Winter seasons) now runnable live on v3.1/v3.0 Block 6 + v2.0 alongside Paper 13 v1.1/v1.0 ablation arms.',
+      tags: ['Demo', 'v1.1', 'v2.0', 'v3.0', 'v3.1', 'Block 6', 'Curriculum', 'LIMA', 'Seasons'],
+      dependsOn: ['coaching-curricula-autopoietic-constructs', 'block6-cortico-hippocampal-cortex-v3']
     },
     {
       id: 'demo-04',
@@ -239,11 +239,11 @@ window.DexteritySite = (function () {
       shortTitle: 'Demo 04.3 · 2× Relay',
       title: 'Demo 04.3 — Manipulation, Grade 4.5 Return Journey & 2× Relay Lab',
       repoPath: 'demos/manipulation-lab/index.html',
-      version: 'v2.0',
+      version: 'v3.1',
       ports: 'M=4, K=7, P=4',
-      summary: '7-grade manipulation sequencer (G1–G6) with Astra\'s Grade 4.5 Return Journey, relaxed zero-reset 2× relays (G5R), Marshmallow Gate, and v2.0/v1.2/v1.1 switcher.',
-      tags: ['Demo', 'v1.1', 'v1.2', 'v2.0', 'Curriculum', 'Relay', 'G4.5'],
-      dependsOn: ['consultation-01-astra-caching-curriculum', 'coaching-curriculum-spec']
+      summary: '7-grade manipulation sequencer (v4.3 G1–G6) and v4.2 No-G4.5 benchmark (6/6 full G1→G5 in v3.1) with live Block 6 Cortex observer and v3.1/v3.0/v2.0/v1.2/v1.1 switcher.',
+      tags: ['Demo', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'Block 6', 'Curriculum', 'Relay', 'G4.5'],
+      dependsOn: ['consultation-01-astra-caching-curriculum', 'coaching-curriculum-spec', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31']
     },
     {
       id: 'demo-forensics',
@@ -268,11 +268,11 @@ window.DexteritySite = (function () {
       shortTitle: 'Demo 05 · Precision Lab',
       title: 'Demo 05 — Primitive Precision & Motor Fluency Lab (C1/C2/C3)',
       repoPath: 'demos/precision-lab/index.html',
-      version: 'v2.0',
+      version: 'v3.1',
       ports: 'M=2, K=4, P=2',
-      summary: 'Diagnostic arena testing C1 Tightrope, C2 Circle Orbit, and C3 Figure-8 across 4 feedback regimes (Montessori, Open R+, Pain P+, Limited Hold) with 2D chord observer.',
-      tags: ['Demo', 'v1.1', 'v1.2', 'v2.0', 'Montessori', 'Handedness', 'Precision'],
-      dependsOn: ['behavioral-forensics-negative-feedback-motor-hygiene', 'continuous-reflexes-mode-latching-long-range-memory-v2']
+      summary: 'Diagnostic arena testing C1 Tightrope, C2 Circle Orbit, and C3 Figure-8 across 4 feedback regimes (Montessori, Open R+, Pain P+, Limited Hold) with live Block 6 Cortex & 2D chord observer across v3.1–v1.1.',
+      tags: ['Demo', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'Block 6', 'Montessori', 'Handedness', 'Precision'],
+      dependsOn: ['behavioral-forensics-negative-feedback-motor-hygiene', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3']
     },
     {
       id: 'demo-06',
@@ -283,11 +283,11 @@ window.DexteritySite = (function () {
       shortTitle: 'Demo 06 · 3-Finger Rig',
       title: 'Demo 06 — 2D/2.5D 3-Finger Manipulator & Screw-Turning Lab',
       repoPath: 'demos/tri-finger-rig/index.html',
-      version: 'v2.0',
+      version: 'v3.1',
       ports: 'M=7, K=14, P=7',
-      summary: 'Zero-cheat 7-DoF 3-finger + ±55° wrist rig with series-elastic contact pads and 6 stacked grades (D1–D6) forcing genuine multi-stroke cyclical finger gaiting.',
-      tags: ['Demo', 'v2.0', '7-DoF', 'Manipulation', 'Finger Gaiting', 'MOSAIC'],
-      dependsOn: ['continuous-reflexes-mode-latching-long-range-memory-v2']
+      summary: 'Zero-cheat 7-DoF 3-finger + ±55° wrist rig with series-elastic contact pads and 6 stacked grades (D1–D6) — live on v3.1 Block 6 + 60 Hz B1 spinal reflex (6/6 D4 · 5/6 D5 360° · 2/6 full D6) alongside v3.0–v1.1.',
+      tags: ['Demo', 'v2.0', 'v3.0', 'v3.1', 'Block 6', '7-DoF', 'Manipulation', 'Finger Gaiting', 'MOSAIC'],
+      dependsOn: ['continuous-reflexes-mode-latching-long-range-memory-v2', 'design-note-04-block6-branch-outcomes-v31']
     }
   ];
 

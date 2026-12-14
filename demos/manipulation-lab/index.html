@@ -644,13 +644,13 @@
     <section class="sim-header">
       <div>
         <div class="sim-badges">
-          <span id="badge-mvp-org" class="badge-mvp">&#9679; MVP-Full v1.1 Architecture</span>
+          <span id="badge-mvp-org" class="badge-mvp">&#9679; MVP-Full v3.1 (Block 6 Cortex + 60 Hz B1 Spine)</span>
           <span id="badge-port" class="badge-contract">Zero-Cheat BlackBoxAgent · Option B Stereo Burrow (K=7)</span>
           <span id="badge-lab" class="badge-lab">Demo 04.3 · Return Journey &amp; 2× Relay (7-Grade)</span>
         </div>
         <h1>Demo 04.3 — Manipulation &amp; Delayed-Gratification Lab</h1>
         <p class="sim-sub">
-          Testing <a href="../../research/reader.html?paper=consultation-01-astra-caching-curriculum">GPT-6.3 Astra's</a> Return Journey &amp; multi-axis relay hypothesis on embodiment-agnostic <code>MVP-Full</code> (<code>v2.0</code> continuous reflexes + LTM, <code>v1.2</code> hygiene, or <code>v1.1</code> baseline): <strong>G1</strong> Eat vs. Grab → <strong>G2</strong> Pure Hold → <strong>G3</strong> Stereo Carry → <strong>G4</strong> Single-Trip Drop → <strong>G4.5</strong> Return Journey (<code>4.5A</code> Leave Nest → <code>4.5B</code> Outside Reward → <code>4.5C</code> Fading Bridge) → <strong>G5R</strong> Relaxed <code>2×</code> Relay (<code>0</code> reset, <code>0</code> outside food) → <strong>G6</strong> Marshmallow Gate. Switch <code>v4.3 / v4.2 / v4.1 / v4.0</code> or read <a href="../../research/reader.html?paper=coaching-curriculum-spec">CURRICULUM.md</a>.
+          Testing multi-step foraging, stereo carrying, return journeys, and delayed gratification on embodiment-agnostic <code>MVP-Full</code> (<strong><code>v3.1</code> Block 6 + 60 Hz B1 spine</strong>, <code>v3.0</code> Block 6, <code>v2.0</code> continuous + LTM, <code>v1.2</code> hygiene, or <code>v1.1</code> baseline): <strong>G1</strong> Eat vs. Grab → <strong>G2</strong> Pure Hold → <strong>G3</strong> Stereo Carry → <strong>G4</strong> Single-Trip Drop → <strong>G4.5</strong> Return Journey → <strong>G5R</strong> Relaxed <code>2×</code> Relay → <strong>G6</strong> Marshmallow Gate. Switch <code>v4.3 / v4.2 (No G4.5 benchmark: 6/6 G1→G5 in v3.1) / v4.1 / v4.0</code> or read <a href="../../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31">Design Note 04</a>.
         </p>
       </div>
 
@@ -664,13 +664,15 @@
           <button type="button" data-speed="60">60×</button>
         </div>
         <select id="org-version-select" class="ctrl-select" aria-label="Organism version">
-          <option value="2.0" selected>Org: v2.0 · Continuous + LTM</option>
+          <option value="3.1" selected>Org: v3.1 · Block 6 + 60 Hz B1</option>
+          <option value="3.0">Org: v3.0 · Block 6 Cortex</option>
+          <option value="2.0">Org: v2.0 · Continuous + LTM</option>
           <option value="1.2">Org: v1.2 · Motor Hygiene</option>
           <option value="1.1">Org: v1.1 · Baseline</option>
         </select>
         <select id="version-select" class="ctrl-select" aria-label="Lab revision">
           <option value="4.3" selected>v4.3 · Return Journey &amp; 2× Relay</option>
-          <option value="4.2">v4.2 · 5-Grade Primary School</option>
+          <option value="4.2">v4.2 · 5-Grade Primary School (No G4.5)</option>
           <option value="4.1">v4.1 · Full-World Burrow</option>
           <option value="4.0">v4.0 · Original (85% Out)</option>
         </select>
@@ -869,6 +871,36 @@
         </div>
 
         <div class="observer-body">
+          <!-- Block 6 Cortex (v3.0 / v3.1) -->
+          <div id="obs-b6" class="obs-section" style="display:none;border-color:rgba(59,130,246,0.45);background:linear-gradient(180deg, rgba(59,130,246,0.08), var(--surface-2) 55%);">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#3b82f6"></span><span id="b6-title">Block 6 · TD-MPC2 Cortex</span></span>
+              <span id="b6-status-pill" class="sleep-pill" style="border-color:rgba(59,130,246,0.5);color:#60a5fa">WARMUP (B4)</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">V(x) Critic</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-b6v" class="bi-fill"></div></div>
+              <span id="val-b6v" class="meter-num">+0.00</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">δ_ctx RPE</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-b6td" class="bi-fill"></div></div>
+              <span id="val-b6td" class="meter-num">+0.00</span>
+            </div>
+            <div class="mini-stats">
+              <span>Params: <strong id="val-b6-params">—</strong></span>
+              <span>Upd: <strong id="val-b6-upd">0</strong></span>
+              <span>Buf: <strong id="val-b6-buf">0</strong></span>
+              <span>u_epi: <strong id="val-b6-epi">0.00</strong></span>
+            </div>
+            <div class="mini-stats" style="border-top:1px dashed var(--border);padding-top:5px;">
+              <span>Goals: <strong id="val-b6-goals">0 (0✓)</strong></span>
+              <span>Windfall: <strong id="val-b6-wf">0</strong></span>
+              <span>DS Recyc: <strong id="val-b6-ds">0</strong></span>
+              <span>B1 Spine ‖G‖: <strong id="val-b6-spine">0.00</strong></span>
+            </div>
+          </div>
+
           <!-- Block 0A -->
           <div class="obs-section">
             <div class="obs-head">
@@ -1002,13 +1034,13 @@
 
     <footer class="spec-footer">
       <div>
-        <strong>Zero-Cheat Boundary:</strong> <code>ManipulationLabWorld</code> runs <code>MVPFullOrganism</code> (<code>v2.0</code>, <code>v1.2</code>, or <code>v1.1</code>) strictly behind <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Verified Python ↔ JS parity &lt; 10<sup>&minus;9</sup> via <code>tests/verify_demo04.py</code> &amp; <code>tests/verify_v20.py</code>.
+        <strong>Zero-Cheat Boundary:</strong> <code>ManipulationLabWorld</code> runs <code>MVPFullOrganism</code> (<code>v3.1</code>, <code>v3.0</code>, <code>v2.0</code>, <code>v1.2</code>, or <code>v1.1</code>) strictly behind <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Verified Python ↔ JS parity &lt; 10<sup>&minus;13</sup> for <code>v3.1/v3.0</code> via <code>tests/verify_v30_block6.py</code> &amp; <code>tests/verify_demo04.py</code>.
       </div>
       <div class="spec-footer-links">
+        <a href="../../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31">Design Note 04 (v3.1)</a>
+        <a href="../../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3">Paper 17 (Block 6)</a>
         <a href="../../research/reader.html?paper=coaching-curriculum-spec">CURRICULUM.md</a>
-        <a href="../../research/reader.html?paper=consultation-01-astra-caching-curriculum">Consultation 01 (Astra)</a>
-        <a href="../../research/reader.html?paper=design-note-01-future-memory-horizons">Future Memory Notes</a>
-        <a href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/manipulation_lab/README.md" target="_blank" rel="noopener">World 04 Spec</a>
+        <a href="../../architecture/?ver=3.1">Architecture v3.1</a>
         <a href="../">All Demos</a>
       </div>
     </footer>
@@ -1251,7 +1283,7 @@
     let observerVisible = true;
     let currentSeed = 101;
     let currentLabVersion = '4.3';
-    let currentOrgVersion = '2.0';
+    let currentOrgVersion = '3.1';
     let draftSchedule = DEFAULT_SCHEDULE_V43.map((e) => ({ ...e }));
     let activeSchedule = DEFAULT_SCHEDULE_V43.map((e) => ({ ...e }));
     let scheduleDirty = false;
@@ -1496,15 +1528,23 @@
 
       syncVersionChrome(currentLabVersion);
       document.getElementById('badge-mvp-org').textContent =
-        currentOrgVersion === '2.0'
-          ? '● MVP-Full v2.0 (Continuous Reflex + LTM)'
-          : (currentOrgVersion === '1.2'
-              ? '● MVP-Full v1.2 (Motor & Plasticity Hygiene)'
-              : '● Untouched MVP-Full v1.1 Architecture');
+        currentOrgVersion === '3.1'
+          ? '● MVP-Full v3.1 (Block 6 Cortex + 60 Hz B1 Spine)'
+          : (currentOrgVersion === '3.0'
+              ? '● MVP-Full v3.0 (Block 6 Cortex)'
+              : (currentOrgVersion === '2.0'
+                  ? '● MVP-Full v2.0 (Continuous Reflex + LTM)'
+                  : (currentOrgVersion === '1.2'
+                      ? '● MVP-Full v1.2 (Motor & Plasticity Hygiene)'
+                      : '● Untouched MVP-Full v1.1 Architecture')));
       document.getElementById('obs-org-pill').textContent =
-        currentOrgVersion === '2.0'
-          ? 'MVP-Full v2.0 (Continuous)'
-          : (currentOrgVersion === '1.2' ? 'MVP-Full v1.2 (Hygiene)' : 'MVP-Full v1.1 (Untouched)');
+        currentOrgVersion === '3.1'
+          ? 'MVP-Full v3.1 (Block 6 + B1)'
+          : (currentOrgVersion === '3.0'
+              ? 'MVP-Full v3.0 (Block 6)'
+              : (currentOrgVersion === '2.0'
+                  ? 'MVP-Full v2.0 (Continuous)'
+                  : (currentOrgVersion === '1.2' ? 'MVP-Full v1.2 (Hygiene)' : 'MVP-Full v1.1 (Untouched)')));
 
       world = new ManipulationLabWorld(
         createManipulationLabConfig({ seed, schedule: activeSchedule, lab_version: currentLabVersion }),
@@ -2316,6 +2356,44 @@
 
       const s = organism.inspect();
 
+      const b6Box = document.getElementById('obs-b6');
+      if (b6Box) {
+        if (!s.b6) {
+          b6Box.style.display = 'none';
+        } else {
+          b6Box.style.display = '';
+          const b6 = s.b6;
+          const isV31 = currentOrgVersion === '3.1';
+          document.getElementById('b6-title').textContent = isV31
+            ? 'Block 6 · 5.5 Hz Cortex + 60 Hz B1 Spine'
+            : 'Block 6 · 5.5 Hz TD-MPC2 Cortex (v3.0)';
+          const pill = document.getElementById('b6-status-pill');
+          if (b6.active) {
+            pill.textContent = isV31 ? 'ACTIVE · CORTEX+B1' : 'ACTIVE · 5.5 Hz';
+            pill.style.borderColor = '#10b981';
+            pill.style.background = 'rgba(16, 185, 129, 0.16)';
+            pill.style.color = '#34d399';
+          } else {
+            pill.textContent = `WARMUP (${b6.total_updates}/40)`;
+            pill.style.borderColor = 'rgba(59, 130, 246, 0.5)';
+            pill.style.background = 'rgba(59, 130, 246, 0.14)';
+            pill.style.color = '#60a5fa';
+          }
+          setBiBar(document.getElementById('bar-b6v'), b6.last_v_est / 3.0, '#3b82f6', '#f43f5e');
+          document.getElementById('val-b6v').textContent = fmtSigned(b6.last_v_est);
+          setBiBar(document.getElementById('bar-b6td'), b6.last_td_error / 2.0, '#10b981', '#f43f5e');
+          document.getElementById('val-b6td').textContent = fmtSigned(b6.last_td_error);
+          document.getElementById('val-b6-params').textContent = `${(b6.param_count / 1000).toFixed(1)}k`;
+          document.getElementById('val-b6-upd').textContent = String(b6.total_updates);
+          document.getElementById('val-b6-buf').textContent = String(b6.buf_size);
+          document.getElementById('val-b6-epi').textContent = b6.last_epistemic.toFixed(2);
+          document.getElementById('val-b6-goals').textContent = `${b6.frontier_count} (${b6.frontier_goals_reached}✓)`;
+          document.getElementById('val-b6-wf').textContent = String(b6.delayed_credit_links);
+          document.getElementById('val-b6-ds').textContent = String(b6.recycled_units);
+          document.getElementById('val-b6-spine').textContent = isV31 ? (s.b1.mean_g_norm || 0).toFixed(2) : 'OFF';
+        }
+      }
+
       document.getElementById('b0a-sub').textContent = `h* = ${s.b0a.h_star.toFixed(2)}`;
       document.getElementById('bar-ef').style.width = `${(s.b0a.e_fast * 100).toFixed(1)}%`;
       document.getElementById('val-ef').textContent = s.b0a.e_fast.toFixed(2);
@@ -2418,14 +2496,15 @@
 
     function loop() {
       if (running) {
+        const tStart = performance.now();
         for (let i = 0; i < speedMult; i++) {
-          const isLast = i === speedMult - 1;
+          const budgetExhausted = i > 0 && (performance.now() - tStart) >= 26;
+          const isLast = i === speedMult - 1 || budgetExhausted;
           const tel = world.step(blackbox, isLast);
           if (organism._sleep_state === 'WAKE') {
             wakeTicks += 1;
             if (organism._last_noise_flipped) noiseFlips += 1;
           }
-          if (isLast) lastTel = tel;
           if (world.last_event === 'chose_delayed' || world.last_event === 'chose_immediate') {
             const ef = organism.inspect().b0a.e_fast;
             const isDel = world.last_event === 'chose_delayed';
@@ -2437,6 +2516,10 @@
               if (isDel) c3HungryDelayed += 1;
             }
           }
+          if (isLast) {
+            lastTel = tel;
+            break;
+          }
         }
         renderWorld();
         renderReadouts();
@@ -2444,6 +2527,18 @@
       requestAnimationFrame(loop);
     }
 
+    const qParams = new URLSearchParams(window.location.search);
+    const qOrg = qParams.get('org');
+    if (qOrg && ['3.1', '3.0', '2.0', '1.2', '1.1'].includes(qOrg)) {
+      currentOrgVersion = qOrg;
+      orgVersionSelect.value = qOrg;
+    }
+    const qLab = qParams.get('lab');
+    if (qLab && ['4.3', '4.2', '4.1', '4.0'].includes(qLab)) {
+      currentLabVersion = qLab;
+      versionSelect.value = qLab;
+      activeSchedule = null;
+    }
     initRun(currentSeed, activeSchedule, currentLabVersion, currentOrgVersion);
     requestAnimationFrame(loop);
   </script>

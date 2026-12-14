@@ -740,13 +740,13 @@
     <section class="sim-header">
       <div>
         <div class="sim-badges">
-          <span id="badge-core" class="badge-mvp">&#9679; MVP-Full v1.1 Architecture (Opt-In Paper 13 §5.1)</span>
+          <span id="badge-core" class="badge-mvp">&#9679; MVP-Full v3.1 (Block 6 Cortex + 60 Hz B1 Spine)</span>
           <span class="badge-contract">Zero-Cheat BlackBoxAgent · Port(M=4, K=7, P=4)</span>
           <span class="badge-p13">Paper 13: Knee-Stopped Coaching → Accelerated Seasons · LIMA 0-Pain</span>
         </div>
         <h1>Demo 03 — Coached Caching &amp; Accelerated Seasonal Ecology</h1>
         <p class="sim-sub">
-          Iterating on Demo 02 via Paper 13's world-side coaching curriculum: <strong>Class 1</strong> (Anchored Feed Tube), <strong>Class 2</strong> (in-place <code>1×1 → 2×2</code> burrow + bridging treats thinned <code>100% → 0%</code>), and <strong>Class 3</strong> (pure natural abundance bursts + mild gaps), exiting at the logarithmic knee (<code>x_stop = 48%</code>) into free-living <strong>Phase 4 Summer ↔ Winter Seasons</strong>.
+          Iterating on Demo 02 via Paper 13's world-side coaching curriculum: <strong>Class 1</strong> (Anchored Feed Tube), <strong>Class 2</strong> (in-place <code>1×1 → 2×2</code> burrow + bridging treats thinned <code>100% → 0%</code>), and <strong>Class 3</strong> (pure natural abundance bursts + mild gaps), exiting at the logarithmic knee (<code>x_stop = 48%</code>) into free-living <strong>Phase 4 Summer ↔ Winter Seasons</strong> — now runnable on <strong><code>v3.1</code> / <code>v3.0</code> Block 6</strong> as well as Paper 13's original <code>v1.1 / v1.0</code> ablation arms.
         </p>
       </div>
 
@@ -759,8 +759,11 @@
           <button type="button" data-speed="20">20×</button>
           <button type="button" data-speed="60">60×</button>
         </div>
-        <select id="arm-select" class="ctrl-select" aria-label="Paper 13 Ablation Arm">
-          <option value="arm_d" selected>Arm D: v1.1 + Coached Knee-Stop</option>
+        <select id="arm-select" class="ctrl-select" aria-label="Organism & Paper 13 Ablation Arm">
+          <option value="arm_v31" selected>v3.1 Block 6 + 60 Hz B1 (Knee-Stop)</option>
+          <option value="arm_v30">v3.0 Block 6 Cortex (Knee-Stop)</option>
+          <option value="arm_v20">v2.0 Continuous + LTM (Knee-Stop)</option>
+          <option value="arm_d">Arm D: v1.1 + Coached Knee-Stop</option>
           <option value="arm_c">Arm C: v1.1 + Full Asymptote</option>
           <option value="arm_a">Arm A: v1.1 + Wild Seasons Only</option>
           <option value="arm_b">Arm B: v1.0 Frozen + Knee-Stop</option>
@@ -961,6 +964,36 @@
         </div>
 
         <div class="observer-body">
+          <!-- Block 6 Cortex (v3.0 / v3.1) -->
+          <div id="obs-b6" class="obs-section" style="display:none;border-color:rgba(59,130,246,0.45);background:linear-gradient(180deg, rgba(59,130,246,0.08), var(--surface-2) 55%);">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#3b82f6"></span><span id="b6-title">Block 6 · TD-MPC2 Cortex</span></span>
+              <span id="b6-status-pill" class="sleep-pill" style="border-color:rgba(59,130,246,0.5);color:#60a5fa">WARMUP (B4)</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">V(x) Critic</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-b6v" class="bi-fill"></div></div>
+              <span id="val-b6v" class="meter-num">+0.00</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">δ_ctx RPE</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-b6td" class="bi-fill"></div></div>
+              <span id="val-b6td" class="meter-num">+0.00</span>
+            </div>
+            <div class="mini-stats">
+              <span>Params: <strong id="val-b6-params">—</strong></span>
+              <span>Upd: <strong id="val-b6-upd">0</strong></span>
+              <span>Buf: <strong id="val-b6-buf">0</strong></span>
+              <span>u_epi: <strong id="val-b6-epi">0.00</strong></span>
+            </div>
+            <div class="mini-stats" style="border-top:1px dashed var(--border);padding-top:5px;">
+              <span>Goals: <strong id="val-b6-goals">0 (0✓)</strong></span>
+              <span>Windfall: <strong id="val-b6-wf">0</strong></span>
+              <span>DS Recyc: <strong id="val-b6-ds">0</strong></span>
+              <span>B1 Spine ‖G‖: <strong id="val-b6-spine">0.00</strong></span>
+            </div>
+          </div>
+
           <!-- Block 0A -->
           <div class="obs-section">
             <div class="obs-head">
@@ -1070,13 +1103,13 @@
 
     <footer class="spec-footer">
       <div>
-        <strong>Zero-Cheat Boundary:</strong> <code>CoachedCachingWorld</code> communicates strictly via <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Switch between <strong>Arm D</strong> (<code>v1.1</code> + knee-stop), <strong>Arm C</strong> (full asymptote), <strong>Arm A</strong> (wild baseline), and <strong>Arm B</strong> (<code>v1.0</code> frozen ceiling) to reproduce Paper 13 §5.1 live.
+        <strong>Zero-Cheat Boundary:</strong> <code>CoachedCachingWorld</code> communicates strictly via <code>BlackBoxAgent</code> (hiding <code>inspect()</code>). Compare <strong><code>v3.1 / v3.0</code> Block 6</strong> and <code>v2.0</code> directly against Paper 13 §5.1's <strong>Arm D / C / A / B</strong> (<code>v1.1 / v1.0</code>).
       </div>
       <div class="spec-footer-links">
+        <a href="../../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31">Design Note 04 (v3.1)</a>
+        <a href="../../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3">Paper 17 (Block 6)</a>
         <a href="../../research/reader.html?paper=coaching-curricula-autopoietic-constructs">Paper 13</a>
-        <a href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/coached_caching/README.md" target="_blank" rel="noopener">World 03 Spec</a>
         <a href="../manipulation-lab/">Demo 04</a>
-        <a href="../foraging-cache/">Demo 02</a>
         <a href="../">All Demos</a>
       </div>
     </footer>
@@ -1101,6 +1134,9 @@
     const currCtx = currCanvas.getContext('2d');
 
     const ARM_PRESETS = {
+      arm_v31: { version: '3.1', mode: 'coached_knee', label: 'MVP-Full v3.1 (Block 6 + 60 Hz B1 · Knee-Stopped)' },
+      arm_v30: { version: '3.0', mode: 'coached_knee', label: 'MVP-Full v3.0 (Block 6 Cortex · Knee-Stopped)' },
+      arm_v20: { version: '2.0', mode: 'coached_knee', label: 'MVP-Full v2.0 (Continuous + LTM · Knee-Stopped)' },
       arm_d: { version: '1.1', mode: 'coached_knee', label: 'MVP-Full v1.1 Architecture (Arm D · Knee-Stopped)' },
       arm_c: { version: '1.1', mode: 'coached_asymptote', label: 'MVP-Full v1.1 Architecture (Arm C · Full Asymptote)' },
       arm_a: { version: '1.1', mode: 'wild_baseline', label: 'MVP-Full v1.1 Architecture (Arm A · Wild Baseline)' },
@@ -1111,7 +1147,7 @@
     let speedMult = 1;
     let observerVisible = true;
     let currentSeed = 101;
-    let currentArm = 'arm_d';
+    let currentArm = 'arm_v31';
 
     let world = null;
     let organism = null;
@@ -1985,6 +2021,45 @@
 
       const s = organism.inspect();
 
+      const b6Box = document.getElementById('obs-b6');
+      if (b6Box) {
+        if (!s.b6) {
+          b6Box.style.display = 'none';
+        } else {
+          b6Box.style.display = '';
+          const b6 = s.b6;
+          const ver = (ARM_PRESETS[currentArm] || ARM_PRESETS.arm_v31).version;
+          const isV31 = ver === '3.1';
+          document.getElementById('b6-title').textContent = isV31
+            ? 'Block 6 · 5.5 Hz Cortex + 60 Hz B1 Spine'
+            : 'Block 6 · 5.5 Hz TD-MPC2 Cortex (v3.0)';
+          const pill = document.getElementById('b6-status-pill');
+          if (b6.active) {
+            pill.textContent = isV31 ? 'ACTIVE · CORTEX+B1' : 'ACTIVE · 5.5 Hz';
+            pill.style.borderColor = '#10b981';
+            pill.style.background = 'rgba(16, 185, 129, 0.16)';
+            pill.style.color = '#34d399';
+          } else {
+            pill.textContent = `WARMUP (${b6.total_updates}/40)`;
+            pill.style.borderColor = 'rgba(59, 130, 246, 0.5)';
+            pill.style.background = 'rgba(59, 130, 246, 0.14)';
+            pill.style.color = '#60a5fa';
+          }
+          setBiBar(document.getElementById('bar-b6v'), b6.last_v_est / 3.0, '#3b82f6', '#f43f5e');
+          document.getElementById('val-b6v').textContent = fmtSigned(b6.last_v_est);
+          setBiBar(document.getElementById('bar-b6td'), b6.last_td_error / 2.0, '#10b981', '#f43f5e');
+          document.getElementById('val-b6td').textContent = fmtSigned(b6.last_td_error);
+          document.getElementById('val-b6-params').textContent = `${(b6.param_count / 1000).toFixed(1)}k`;
+          document.getElementById('val-b6-upd').textContent = String(b6.total_updates);
+          document.getElementById('val-b6-buf').textContent = String(b6.buf_size);
+          document.getElementById('val-b6-epi').textContent = b6.last_epistemic.toFixed(2);
+          document.getElementById('val-b6-goals').textContent = `${b6.frontier_count} (${b6.frontier_goals_reached}✓)`;
+          document.getElementById('val-b6-wf').textContent = String(b6.delayed_credit_links);
+          document.getElementById('val-b6-ds').textContent = String(b6.recycled_units);
+          document.getElementById('val-b6-spine').textContent = isV31 ? (s.b1.mean_g_norm || 0).toFixed(2) : 'OFF';
+        }
+      }
+
       document.getElementById('b0a-sub').textContent = `h* = ${s.b0a.h_star.toFixed(2)}`;
       document.getElementById('bar-ef').style.width = `${(s.b0a.e_fast * 100).toFixed(1)}%`;
       document.getElementById('val-ef').textContent = s.b0a.e_fast.toFixed(2);
@@ -2069,8 +2144,10 @@
 
     function loop() {
       if (running) {
+        const tStart = performance.now();
         for (let i = 0; i < speedMult; i++) {
           lastTel = world.step(blackbox);
+          if (i > 0 && (performance.now() - tStart) >= 26) break;
         }
         renderWorld();
         renderReadouts();
@@ -2083,6 +2160,13 @@
     if (qArm && ARM_PRESETS[qArm]) {
       currentArm = qArm;
       armSelect.value = qArm;
+    } else {
+      const qOrg = params.get('org');
+      const orgMap = { '3.1': 'arm_v31', '3.0': 'arm_v30', '2.0': 'arm_v20', '1.1': 'arm_d', '1.0': 'arm_b' };
+      if (qOrg && orgMap[qOrg]) {
+        currentArm = orgMap[qOrg];
+        armSelect.value = currentArm;
+      }
     }
     const qSeed = Number(params.get('seed'));
     if (Number.isInteger(qSeed) && qSeed > 0) {

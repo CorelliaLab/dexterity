@@ -8,6 +8,7 @@
  */
 
 import { Mulberry32 } from './prng.js';
+import { Block6Cortex } from './block6_cortex.js';
 
 function clamp(x, lo, hi) {
   if (!Number.isFinite(x)) return 0.0;
@@ -74,9 +75,21 @@ export class MVPFullOrganism {
         : String(version || '1.0');
     this.config = config;
     this.version = resolvedVersion;
-    this._is_v20 = resolvedVersion === '2.0';
-    this._is_v12 = resolvedVersion === '1.2' || resolvedVersion === '2.0';
-    this._is_v11 = resolvedVersion === '1.1' || resolvedVersion === '1.2' || resolvedVersion === '2.0';
+    this._is_v31 = resolvedVersion === '3.1';
+    this._is_v30 = resolvedVersion === '3.0' || resolvedVersion === '3.1';
+    this._is_v20 =
+      resolvedVersion === '2.0' || resolvedVersion === '3.0' || resolvedVersion === '3.1';
+    this._is_v12 =
+      resolvedVersion === '1.2' ||
+      resolvedVersion === '2.0' ||
+      resolvedVersion === '3.0' ||
+      resolvedVersion === '3.1';
+    this._is_v11 =
+      resolvedVersion === '1.1' ||
+      resolvedVersion === '1.2' ||
+      resolvedVersion === '2.0' ||
+      resolvedVersion === '3.0' ||
+      resolvedVersion === '3.1';
     this._rng = new Mulberry32(config.seed);
 
     this._m = config.num_actuators;
@@ -318,6 +331,29 @@ export class MVPFullOrganism {
     this._b5_archive = [];
     this._swr_bursts = 0;
     this._last_swr_time = -999.0;
+
+    // BLOCK 6 (Optional Removable Cortex — INV-06, active strictly in v3.0 / v3.1)
+    this._b6 = null;
+    this._b6_active = false;
+    this._b6_accum = 0.0;
+    this._b6_target = null;
+    this._b6_prev_target = null;
+    this._b6_ref_weights = [[0, 1.0]];
+    this._b6_g_eff = [];
+    this._b6_e_g = [];
+    this._last_stored_gain = 0.0;
+    if (this._is_v30) {
+      this._b6 = new Block6Cortex({
+        numSensors: this._k,
+        numProprio: this._p,
+        nModes: this._n_slots,
+        pairs: this._pairs,
+        seed: config.seed,
+        smoothAlliesthesia: this._is_v31,
+      });
+      this._b6_g_eff = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
+      this._b6_e_g = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
+    }
   }
 
   _buildPsiVal() {
@@ -540,18 +576,95 @@ export class MVPFullOrganism {
       this._psi_ref_now = this._buildReflexFeatures(proprio);
     }
 
-    const zT = this._buildThalamicState(proprio);
-    this._phi_prev = this._phi_now;
-    this._phi_now = this._buildB4Features(zT);
+    if (this._is_v30 && this._b6_active) {
+      // Skip redundant B4 feature expansion when continuous Block 6 is leading
+    } else if (this._is_v30) {
+      if (this._selection_accum + dt >= this._selection_dt || this._tick === 1) {
+        const zT = this._buildThalamicState(proprio);
+        this._phi_prev = this._phi_now;
+        this._phi_now = this._buildB4Features(zT);
+      }
+    } else {
+      const zT = this._buildThalamicState(proprio);
+      this._phi_prev = this._phi_now;
+      this._phi_now = this._buildB4Features(zT);
+    }
     this._psi_val_now = this._buildPsiVal();
     this._v_prev = this._v_now;
     this._v_now = this._predictValue(this._psi_val_now);
 
     const hardBoundary = this._stepB2Homeostasis(dt, neuropodCredit, pain);
     this._stepB3Neuromodulators(dt, pain);
-    this._stepB4B5LearningAndSelection(dt, proprio, neuropodCredit, pain, hardBoundary);
-    if (this._is_v20) {
-      this._stepV20B1ContinuousReflex(dt);
+
+    if (this._b6 !== null) {
+      this._b6.accumulateTick(
+        dt,
+        neuropodCredit,
+        this._last_stored_gain,
+        Math.max(0.0, this._drive_prev - this._drive_now),
+        pain
+      );
+      this._b6_accum += dt;
+      if (!this._b6_active) {
+        this._stepB4B5LearningAndSelection(dt, proprio, neuropodCredit, pain, hardBoundary);
+        this._stepV20B1ContinuousReflex(dt);
+      }
+      if (this._b6_accum >= 0.18 || neuropodCredit > 0.02) {
+        this._b6_accum = 0.0;
+        const execSp =
+          this._is_v31 && this._b6_active && this._b6_target !== null
+            ? this._b6_target
+            : this._wtm_target;
+        const [gCtx, isActive] = this._b6.stepControl({
+          nowTime: this._time,
+          sFast: this._s_fast,
+          sMemMed: this._s_mem_med,
+          sMemSlow: this._s_mem_slow,
+          sDeltaMem: this._s_delta_mem,
+          proprio,
+          eFast: this._e_fast,
+          eSlow: this._e_slow,
+          hStar: this._h_star,
+          executedSetpoint: execSp,
+        });
+        if (this._is_v31 && this._b6_active && Math.abs(this._b6.lastTdError) > 0.015) {
+          this._updateB6SpinalReflexWeights(this._b6.lastTdError, 0.030);
+        }
+        this._b6_active = isActive;
+        if (isActive && gCtx !== null) {
+          this._b6_target = gCtx;
+          if (this._is_v31) {
+            this._refreshB6SpinalReflexBlend(gCtx);
+          } else {
+            this._wtm_target = gCtx.slice();
+          }
+          this._policy_conf = Math.min(
+            0.95,
+            Math.max(this._policy_conf, this._b6.totalUpdates / 300.0)
+          );
+          this._v_now = Math.max(this._v_now, clamp(0.15 * this._b6.lastVEst, 0.0, 1.0));
+          if (neuropodCredit > 0.02) {
+            const vErr = clamp(neuropodCredit - this._predictValue(this._psi_val_now), -0.5, 1.5);
+            for (let k = 0; k < this._d_val; k++) {
+              this._w_val[k] += 0.08 * vErr * this._psi_val_now[k];
+            }
+          }
+          this._plasticity_burn_step += 0.008;
+        }
+      }
+      if (this._b6_active && this._b6_target !== null) {
+        if (this._is_v31) {
+          this._stepB6SpinalReflex60hz(dt, pain);
+        } else {
+          this._wtm_target = this._b6_target.slice();
+        }
+        this._v_now = Math.max(this._v_now, clamp(0.15 * this._b6.lastVEst, 0.0, 1.0));
+      }
+    } else {
+      this._stepB4B5LearningAndSelection(dt, proprio, neuropodCredit, pain, hardBoundary);
+      if (this._is_v20) {
+        this._stepV20B1ContinuousReflex(dt);
+      }
     }
     const uOut = this._synthesizeActuation(dt);
 
@@ -680,6 +793,7 @@ export class MVPFullOrganism {
         ltm_recall_hits: this._ltm_recall_hits,
         last_ltm_bonus: this._last_ltm_bonus,
       },
+      ...(this._b6 !== null ? { b6: this._b6.inspect() } : {}),
     };
   }
 
@@ -707,6 +821,7 @@ export class MVPFullOrganism {
     this._e_fast = clamp(this._e_fast - burn, 0.0, 1.0);
 
     let neuropodCredit = 0.0;
+    this._last_stored_gain = 0.0;
     if (absorbed > 0.0) {
       this._total_absorbed += absorbed;
       this._neuropod_events += 1;
@@ -716,9 +831,13 @@ export class MVPFullOrganism {
       const toFast = Math.min(roomFast, absorbed);
       this._e_fast += toFast;
       const overflow = absorbed - toFast;
+      let storedSlow = 0.0;
       if (overflow > 0.0) {
+        const prevSlow = this._e_slow;
         this._e_slow = clamp(this._e_slow + 0.25 * overflow, 0.0, 1.0);
+        storedSlow = this._e_slow - prevSlow;
       }
+      this._last_stored_gain = toFast + storedSlow;
     }
 
     // 6x slow adipose vault capacity (E_s buffers multi-day droughts into blood glucose E_f)
@@ -825,6 +944,9 @@ export class MVPFullOrganism {
   }
 
   _runNremMaintenance() {
+    if (this._b6 !== null) {
+      this._b6.onNremSleep();
+    }
     for (const ep of this._b5_archive) {
       for (const [phi, psiV, slotIdx, weight] of ep) {
         const vEst = this._predictValue(psiV);
@@ -1301,6 +1423,134 @@ export class MVPFullOrganism {
       for (let p = 0; p < this._p; p++) this._ou_xi_acc[p] += this._ou_xi[p];
       for (let d = 0; d < this._d_ref; d++) this._ou_psi_acc[d] += this._psi_ref_now[d];
       this._ou_acc_n += 1;
+    }
+  }
+
+  _reblendB6GEff() {
+    const gEff = this._b6_g_eff;
+    const dRef = this._d_ref;
+    for (let p = 0; p < this._p; p++) {
+      const row = gEff[p];
+      for (let d = 0; d < dRef; d++) row[d] = 0.0;
+    }
+    for (const [idx, w] of this._b6_ref_weights) {
+      const gm = this._g_ref[idx];
+      for (let p = 0; p < this._p; p++) {
+        const row = gEff[p];
+        const src = gm[p];
+        for (let d = 0; d < dRef; d++) row[d] += w * src[d];
+      }
+    }
+  }
+
+  _refreshB6SpinalReflexBlend(gCtx) {
+    if (this._b6_prev_target !== null) {
+      let jumpSq = 0.0;
+      for (let p = 0; p < this._p; p++) {
+        const df = gCtx[p] - this._b6_prev_target[p];
+        jumpSq += df * df;
+      }
+      if (jumpSq > 0.42) {
+        for (let p = 0; p < this._p; p++) {
+          const egRow = this._b6_e_g[p];
+          for (let d = 0; d < this._d_ref; d++) egRow[d] *= 0.30;
+        }
+      }
+    }
+    this._b6_prev_target = gCtx.slice();
+
+    let gSq = 0.0;
+    for (let p = 0; p < this._p; p++) gSq += gCtx[p] * gCtx[p];
+    const gNorm = Math.sqrt(gSq);
+    if (gNorm < 1e-4) {
+      this._b6_ref_weights = [[0, 1.0]];
+      this._reblendB6GEff();
+      return;
+    }
+
+    const scored = [];
+    for (let j = 0; j < this._n_slots; j++) {
+      const bj = this._slot_targets[j];
+      let dot = 0.0;
+      let bn2 = 0.0;
+      for (let p = 0; p < this._p; p++) {
+        dot += gCtx[p] * bj[p];
+        bn2 += bj[p] * bj[p];
+      }
+      const cosSim = dot / (gNorm * Math.sqrt(Math.max(bn2, 1e-8)));
+      scored.push([cosSim, j]);
+    }
+    scored.sort((a, b) => (b[0] - a[0]) || (a[1] - b[1]));
+    const top3 = scored.slice(0, 3);
+    const mSc = top3[0][0];
+    const ws = top3.map(([sc]) => Math.exp(clamp(5.0 * (sc - mSc), -10.0, 0.0)));
+    let wSum = 0.0;
+    for (let i = 0; i < ws.length; i++) wSum += ws[i];
+    wSum = Math.max(wSum, 1e-8);
+    this._b6_ref_weights = top3.map(([, j], i) => [j, ws[i] / wSum]);
+    this._reblendB6GEff();
+  }
+
+  _updateB6SpinalReflexWeights(daSignal, lrBase = 0.030) {
+    const sSign = daSignal > 0.0 ? 1.0 : 0.55;
+    const lrEff = lrBase * this._ach * sSign * daSignal;
+    const dRef = this._d_ref;
+    for (const [idx, w] of this._b6_ref_weights) {
+      const lrJ = lrEff * w;
+      const gm = this._g_ref[idx];
+      for (let p = 0; p < this._p; p++) {
+        const row = gm[p];
+        const egRow = this._b6_e_g[p];
+        for (let d = 0; d < dRef; d++) {
+          row[d] = clamp(0.9997 * row[d] + lrJ * egRow[d], -1.5, 1.5);
+        }
+      }
+      this._capGRef(idx);
+    }
+    this._reblendB6GEff();
+  }
+
+  _stepB6SpinalReflex60hz(dt, pain) {
+    const sigmaF = clamp(
+      0.020 + 0.055 * this._ne * (1.0 - 0.65 * this._policy_conf),
+      0.020,
+      0.075
+    );
+    this._last_ou_sigma = sigmaF;
+    const aOu = Math.exp(-dt / 0.10);
+    const sOu = sigmaF * Math.sqrt(Math.max(0.0, 1.0 - aOu * aOu));
+    for (let p = 0; p < this._p; p++) {
+      this._ou_xi[p] = aOu * this._ou_xi[p] + sOu * this._rng.gaussian();
+    }
+
+    const psi = this._psi_ref_now;
+    const gEff = this._b6_g_eff;
+    const dRef = this._d_ref;
+    const gCmd = new Array(this._p).fill(0.0);
+    for (let p = 0; p < this._p; p++) {
+      const row = gEff[p];
+      let raw = 0.0;
+      for (let d = 0; d < dRef; d++) raw += row[d] * psi[d];
+      const deltaRef = 0.42 * Math.tanh(raw);
+      gCmd[p] = clamp(this._b6_target[p] + deltaRef + this._ou_xi[p], -0.95, 0.95);
+    }
+    this._wtm_target = gCmd;
+
+    if (this._recoil_timer <= 0.0) {
+      const lamF = Math.exp(-dt / 0.14);
+      const invSig = 1.0 / Math.max(0.03, sigmaF);
+      for (let p = 0; p < this._p; p++) {
+        const zP = clamp(this._ou_xi[p] * invSig, -2.5, 2.5);
+        const egRow = this._b6_e_g[p];
+        for (let d = 0; d < dRef; d++) {
+          egRow[d] = lamF * egRow[d] + zP * psi[d];
+        }
+      }
+    }
+
+    // Golgi tendon organ Ib 60 Hz autogenic pain-limiting reflex
+    if (pain > 0.01) {
+      this._updateB6SpinalReflexWeights(-0.22 * pain, 0.045);
     }
   }
 

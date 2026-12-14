@@ -731,19 +731,21 @@
     <section class="sim-header">
       <div>
         <div class="sim-badges">
-          <span id="badge-org" class="badge-mvp">&#9679; MVP-Full v2.0 (Continuous Reflex + LTM)</span>
+          <span id="badge-org" class="badge-mvp">&#9679; MVP-Full v3.1 (Block 6 Cortex + 60 Hz B1 Spine)</span>
           <span class="badge-contract">Zero-Cheat BlackBoxAgent · Port(M=2, K=4, P=2)</span>
-          <span class="badge-lab">Demo 05 · Paper 14 / 15 Precision &amp; Feedback Lab</span>
+          <span class="badge-lab">Demo 05 · Paper 14 / 15 / 17 Precision &amp; Feedback Lab</span>
         </div>
         <h1>Demo 05 — Primitive Precision &amp; Motor Fluency Lab</h1>
         <p class="sim-sub">
-          Fast diagnostic arena isolating smooth continuous steering (<code>C1</code> Tightrope, <code>C2</code> Radius-<em>R</em> Circle Orbit, <code>C3</code> Figure-8 Inflection) while comparing <strong>four ethical world-side feedback regimes</strong> and head-to-head <strong><code>MVP-Full v2.0</code> vs. <code>v1.2</code> vs. <code>v1.1</code></strong> behind the identical blind interface.
+          Fast diagnostic arena isolating smooth continuous steering (<code>C1</code> Tightrope, <code>C2</code> Radius-<em>R</em> Circle Orbit, <code>C3</code> Figure-8 Inflection) while comparing <strong>four ethical world-side feedback regimes</strong> and head-to-head <strong><code>v3.1</code> vs. <code>v3.0</code> vs. <code>v2.0</code> vs. <code>v1.2</code> vs. <code>v1.1</code></strong> behind the identical blind interface.
         </p>
       </div>
 
       <div class="sim-controls">
         <select id="org-select" class="ctrl-select" aria-label="Organism Version">
-          <option value="2.0" selected>Organism: MVP-Full v2.0 (Continuous + LTM)</option>
+          <option value="3.1" selected>Organism: MVP-Full v3.1 (Block 6 + 60 Hz B1)</option>
+          <option value="3.0">Organism: MVP-Full v3.0 (Block 6 Cortex)</option>
+          <option value="2.0">Organism: MVP-Full v2.0 (Continuous + LTM)</option>
           <option value="1.2">Organism: MVP-Full v1.2 (Hygiene)</option>
           <option value="1.1">Organism: MVP-Full v1.1 (Baseline)</option>
         </select>
@@ -948,6 +950,36 @@
         </div>
 
         <div class="observer-body">
+          <!-- Block 6 Cortex (v3.0 / v3.1) -->
+          <div id="obs-b6" class="obs-section" style="display:none;border-color:rgba(59,130,246,0.45);background:linear-gradient(180deg, rgba(59,130,246,0.08), var(--surface-2) 55%);">
+            <div class="obs-head">
+              <span class="obs-title"><span class="dot" style="background:#3b82f6"></span><span id="b6-title">Block 6 · TD-MPC2 Cortex</span></span>
+              <span id="b6-status-pill" class="sleep-pill" style="border-color:rgba(59,130,246,0.5);color:#60a5fa">WARMUP (B4)</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">V(x) Critic</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-b6v" class="bi-fill"></div></div>
+              <span id="val-b6v" class="meter-num">+0.00</span>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">δ_ctx RPE</span>
+              <div class="bi-track"><div class="bi-center"></div><div id="bar-b6td" class="bi-fill"></div></div>
+              <span id="val-b6td" class="meter-num">+0.00</span>
+            </div>
+            <div class="mini-stats">
+              <span>Params: <strong id="val-b6-params">—</strong></span>
+              <span>Upd: <strong id="val-b6-upd">0</strong></span>
+              <span>Buf: <strong id="val-b6-buf">0</strong></span>
+              <span>u_epi: <strong id="val-b6-epi">0.00</strong></span>
+            </div>
+            <div class="mini-stats" style="border-top:1px dashed var(--border);padding-top:5px;">
+              <span>Goals: <strong id="val-b6-goals">0 (0✓)</strong></span>
+              <span>Windfall: <strong id="val-b6-wf">0</strong></span>
+              <span>DS Recyc: <strong id="val-b6-ds">0</strong></span>
+              <span>B1 Spine ‖G‖: <strong id="val-b6-spine">0.00</strong></span>
+            </div>
+          </div>
+
           <!-- Motor Hygiene Forensics (Paper 14 / 15 Diagnostics) -->
           <div class="obs-section">
             <div class="obs-head">
@@ -1068,14 +1100,13 @@
 
     <footer class="spec-footer">
       <div>
-        <strong>Zero-Cheat Boundary:</strong> <code>PrecisionLabWorld</code> communicates exclusively through <code>BlackBoxAgent.step(Observation) &rarr; Action</code> (<code>M=2, K=4, P=2</code>). Python &harr; JS parity verified by <code>tests/verify_demo05.py</code>.
+        <strong>Zero-Cheat Boundary:</strong> <code>PrecisionLabWorld</code> communicates exclusively through <code>BlackBoxAgent.step(Observation) &rarr; Action</code> (<code>M=2, K=4, P=2</code>) across <code>v3.1 / v3.0 / v2.0 / v1.2 / v1.1</code>. Python &harr; JS parity verified by <code>tests/verify_v30_block6.py</code> &amp; <code>tests/verify_demo05.py</code>.
       </div>
       <div class="spec-footer-links">
-        <a href="../../research/reader.html?paper=behavioral-forensics-negative-feedback-motor-hygiene">Paper 14 (Forensics &amp; Hygiene)</a>
-        <a href="../../research/reader.html?paper=design-note-02-emergent-motor-handedness">Design Note 02 (Handedness)</a>
-        <a href="../forensics-observatory/">300-Day Forensics Observatory</a>
-        <a href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/precision_lab/README.md" target="_blank" rel="noopener">World 05 Spec</a>
-        <a href="../manipulation-lab/">Demo 04.3 (v1.2 Switcher)</a>
+        <a href="../../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31">Design Note 04 (v3.1)</a>
+        <a href="../../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3">Paper 17 (Block 6)</a>
+        <a href="../../research/reader.html?paper=behavioral-forensics-negative-feedback-motor-hygiene">Paper 14 (Forensics)</a>
+        <a href="../forensics-observatory/">Forensics Observatory</a>
         <a href="../">All Demos</a>
       </div>
     </footer>
@@ -1125,7 +1156,7 @@
     let running = true;
     let speedMult = 1;
     let observerVisible = true;
-    let currentOrgVer = '2.0';
+    let currentOrgVer = '3.1';
     let currentMode = 'montessori';
     let currentPreset = 'full';
     let currentSeed = 101;
@@ -1162,6 +1193,14 @@
       return `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
     }
 
+    function orgLabels(v) {
+      if (v === '3.1') return { badge: '● MVP-Full v3.1 (Block 6 Cortex + 60 Hz B1 Spine)', pill: 'MVP-Full v3.1 (Block 6 + B1)' };
+      if (v === '3.0') return { badge: '● MVP-Full v3.0 (Block 6 Cortex)', pill: 'MVP-Full v3.0 (Block 6)' };
+      if (v === '2.0') return { badge: '● MVP-Full v2.0 (Continuous Reflex + LTM)', pill: 'MVP-Full v2.0 (Continuous)' };
+      if (v === '1.2') return { badge: '● MVP-Full v1.2 (Motor & Plasticity Hygiene)', pill: 'MVP-Full v1.2 (Hygiene)' };
+      return { badge: '● MVP-Full v1.1 (Untouched Baseline)', pill: 'MVP-Full v1.1 (Baseline)' };
+    }
+
     function initRun() {
       const sched = PRESETS[currentPreset] || DEFAULT_SCHEDULE;
       world = new PrecisionLabWorld(
@@ -1188,16 +1227,9 @@
       lastTel = world.telemetry();
 
       // Update chrome badges
-      document.getElementById('badge-org').textContent =
-        currentOrgVer === '2.0'
-          ? '● MVP-Full v2.0 (Continuous Reflex + LTM)'
-          : (currentOrgVer === '1.2'
-              ? '● MVP-Full v1.2 (Motor & Plasticity Hygiene)'
-              : '● MVP-Full v1.1 (Untouched Baseline)');
-      document.getElementById('obs-ver-pill').textContent =
-        currentOrgVer === '2.0'
-          ? 'MVP-Full v2.0 (Continuous)'
-          : (currentOrgVer === '1.2' ? 'MVP-Full v1.2 (Hygiene)' : 'MVP-Full v1.1 (Baseline)');
+      const lbl = orgLabels(currentOrgVer);
+      document.getElementById('badge-org').textContent = lbl.badge;
+      document.getElementById('obs-ver-pill').textContent = lbl.pill;
       const mInfo = MODE_META[currentMode] || MODE_META.montessori;
       const mp = document.getElementById('world-mode-pill');
       mp.textContent = mInfo.pill;
@@ -1208,14 +1240,19 @@
     }
 
     function stepSimulation(nSteps) {
+      const tStart = performance.now();
       for (let i = 0; i < nSteps; i++) {
-        const isLast = i === nSteps - 1;
+        const budgetExhausted = i > 0 && (performance.now() - tStart) >= 26;
+        const isLast = i === nSteps - 1 || budgetExhausted;
         const tel = world.step(blackbox, isLast);
         if (organism._sleep_state === 'WAKE') {
           wakeTicks += 1;
           if (organism._last_noise_flipped) noiseFlips += 1;
         }
-        if (isLast) lastTel = tel;
+        if (isLast) {
+          lastTel = tel;
+          break;
+        }
       }
     }
 
@@ -1651,6 +1688,45 @@
       document.getElementById('bar-pain').style.width = `${(Math.min(1, t.pain) * 100).toFixed(1)}%`;
       document.getElementById('val-pain').textContent = t.pain.toFixed(2);
 
+      // Block 6 Cortex Observer (v3.0 / v3.1)
+      const b6Box = document.getElementById('obs-b6');
+      if (b6Box) {
+        if (!snap.b6) {
+          b6Box.style.display = 'none';
+        } else {
+          b6Box.style.display = '';
+          const b6 = snap.b6;
+          const isV31 = currentOrgVer === '3.1';
+          document.getElementById('b6-title').textContent = isV31
+            ? 'Block 6 · 5.5 Hz Cortex + 60 Hz B1 Spine'
+            : 'Block 6 · 5.5 Hz TD-MPC2 Cortex (v3.0)';
+          const pill = document.getElementById('b6-status-pill');
+          if (b6.active) {
+            pill.textContent = isV31 ? 'ACTIVE · CORTEX+B1' : 'ACTIVE · 5.5 Hz';
+            pill.style.borderColor = '#10b981';
+            pill.style.background = 'rgba(16, 185, 129, 0.16)';
+            pill.style.color = '#34d399';
+          } else {
+            pill.textContent = `WARMUP (${b6.total_updates}/40)`;
+            pill.style.borderColor = 'rgba(59, 130, 246, 0.5)';
+            pill.style.background = 'rgba(59, 130, 246, 0.14)';
+            pill.style.color = '#60a5fa';
+          }
+          setBiBar(document.getElementById('bar-b6v'), b6.last_v_est / 3.0, '#3b82f6', '#f43f5e');
+          document.getElementById('val-b6v').textContent = fmtSigned(b6.last_v_est);
+          setBiBar(document.getElementById('bar-b6td'), b6.last_td_error / 2.0, '#10b981', '#f43f5e');
+          document.getElementById('val-b6td').textContent = fmtSigned(b6.last_td_error);
+          document.getElementById('val-b6-params').textContent = `${(b6.param_count / 1000).toFixed(1)}k`;
+          document.getElementById('val-b6-upd').textContent = String(b6.total_updates);
+          document.getElementById('val-b6-buf').textContent = String(b6.buf_size);
+          document.getElementById('val-b6-epi').textContent = b6.last_epistemic.toFixed(2);
+          document.getElementById('val-b6-goals').textContent = `${b6.frontier_count} (${b6.frontier_goals_reached}✓)`;
+          document.getElementById('val-b6-wf').textContent = String(b6.delayed_credit_links);
+          document.getElementById('val-b6-ds').textContent = String(b6.recycled_units);
+          document.getElementById('val-b6-spine').textContent = isV31 ? (snap.b1.mean_g_norm || 0).toFixed(2) : 'OFF';
+        }
+      }
+
       // Observer Forensics
       const w1 = snap.b4.mean_w1_norm;
       const w2 = snap.b4.mean_w2_norm;
@@ -1767,6 +1843,11 @@
       requestAnimationFrame(frame);
     }
 
+    const qOrg = new URLSearchParams(window.location.search).get('org');
+    if (qOrg && ['3.1', '3.0', '2.0', '1.2', '1.1'].includes(qOrg)) {
+      currentOrgVer = qOrg;
+      document.getElementById('org-select').value = qOrg;
+    }
     initRun();
     requestAnimationFrame(frame);
   </script>

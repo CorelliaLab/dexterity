@@ -104,8 +104,8 @@ def verify_runtime_proxy() -> list[str]:
     if any(not (-1.0 <= v <= 1.0) for v in act.actuators):
         failures.append(f"[runtime] Out-of-bounds actuator output: {act.actuators}")
 
-    # Verify arbitrary dimensionality generalization (INV-02: M=1..7, K=1..14, P=1..7) for v1.0–v3.0
-    for ver in ("1.0", "1.1", "1.2", "2.0", "3.0"):
+    # Verify arbitrary dimensionality generalization (INV-02: M=1..7, K=1..14, P=1..7) for v1.0–v3.1
+    for ver in ("1.0", "1.1", "1.2", "2.0", "3.0", "3.1"):
         for m, k, p in [(1, 1, 1), (4, 5, 3), (3, 1, 4), (4, 7, 4), (2, 4, 2), (7, 14, 7)]:
             o = MVPFullOrganism(PortConfig(m, k, p, seed=13), version=ver)
             proxy = BlackBoxAgent(o)

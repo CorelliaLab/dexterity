@@ -80,10 +80,11 @@ class MVPFullOrganism:
     def __init__(self, config: PortConfig, version: str = "1.0") -> None:
         self.config = config
         self.version: str = version
-        self._is_v30: bool = version == "3.0"
-        self._is_v20: bool = version in ("2.0", "3.0")
-        self._is_v12: bool = version in ("1.2", "2.0", "3.0")
-        self._is_v11: bool = version in ("1.1", "1.2", "2.0", "3.0")
+        self._is_v31: bool = version == "3.1"
+        self._is_v30: bool = version in ("3.0", "3.1")
+        self._is_v20: bool = version in ("2.0", "3.0", "3.1")
+        self._is_v12: bool = version in ("1.2", "2.0", "3.0", "3.1")
+        self._is_v11: bool = version in ("1.1", "1.2", "2.0", "3.0", "3.1")
         self._rng = Mulberry32(config.seed)
 
         self._m = config.num_actuators
@@ -374,6 +375,7 @@ class MVPFullOrganism:
                 n_modes=self._n_slots,
                 pairs=self._pairs,
                 seed=config.seed,
+                smooth_alliesthesia=self._is_v31,
             )
             self._b6_g_eff = [[0.0] * self._d_ref for _ in range(self._p)]
             self._b6_e_g = [[0.0] * self._d_ref for _ in range(self._p)]
@@ -627,7 +629,7 @@ class MVPFullOrganism:
                 self._b6_accum = 0.0
                 exec_sp = (
                     self._b6_target
-                    if (self._b6_active and self._b6_target is not None)
+                    if (self._is_v31 and self._b6_active and self._b6_target is not None)
                     else self._wtm_target
                 )
                 g_ctx, is_active = self._b6.step_control(
@@ -642,14 +644,17 @@ class MVPFullOrganism:
                     h_star=self._h_star,
                     executed_setpoint=exec_sp,
                 )
-                if self._b6_active and abs(self._b6.last_td_error) > 0.015:
+                if self._is_v31 and self._b6_active and abs(self._b6.last_td_error) > 0.015:
                     self._update_b6_spinal_reflex_weights(
                         self._b6.last_td_error, lr_base=0.030
                     )
                 self._b6_active = is_active
                 if is_active and g_ctx is not None:
                     self._b6_target = g_ctx
-                    self._refresh_b6_spinal_reflex_blend(g_ctx)
+                    if self._is_v31:
+                        self._refresh_b6_spinal_reflex_blend(g_ctx)
+                    else:
+                        self._wtm_target = g_ctx[:]
                     self._policy_conf = min(
                         0.95, max(self._policy_conf, self._b6.total_updates / 300.0)
                     )
@@ -662,7 +667,10 @@ class MVPFullOrganism:
                             self._w_val[k] += 0.08 * v_err * self._psi_val_now[k]
                     self._plasticity_burn_step += 0.008
             if self._b6_active and self._b6_target is not None:
-                self._step_b6_spinal_reflex_60hz(dt, pain)
+                if self._is_v31:
+                    self._step_b6_spinal_reflex_60hz(dt, pain)
+                else:
+                    self._wtm_target = self._b6_target[:]
                 self._v_now = max(
                     self._v_now, _clamp(0.15 * self._b6.last_v_est, 0.0, 1.0)
                 )
@@ -1423,7 +1431,7 @@ class MVPFullOrganism:
                 bn2 += bj[p] * bj[p]
             cos_sim = dot / (g_norm * math.sqrt(max(bn2, 1e-8)))
             scored.append((cos_sim, j))
-        scored.sort(key=lambda pair: pair[0], reverse=True)
+        scored.sort(key=lambda pair: (-pair[0], pair[1]))
         top3 = scored[:3]
         m_sc = top3[0][0]
         ws = [math.exp(_clamp(5.0 * (sc - m_sc), -10.0, 0.0)) for sc, _ in top3]
