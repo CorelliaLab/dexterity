@@ -1254,7 +1254,7 @@
       for (const gid of ['g1', 'g2', 'g3', 'g4', 'g5']) {
         const chip = document.getElementById(`gc-${gid}`);
         const sub = document.getElementById(`gs-${gid}`);
-        const done = comp[gid] !== undefined;
+        const done = comp[gid] !== undefined && comp[gid] !== null;
         const active = !cur.graduated && cur.current_class === gid;
         chip.classList.toggle('done', done);
         chip.classList.toggle('active', active);
@@ -1281,6 +1281,7 @@
       document.getElementById('obsParams').textContent = b6.param_count ? b6.param_count.toLocaleString() : '—';
 
       // Free Energy / EqProp Relaxation Curve
+      const fmtEnergy = (v) => (v > 0 && v < 0.001) ? v.toExponential(1) : v.toFixed(4);
       const trace = b6.free_energy_trace || [];
       document.getElementById('feTitle').textContent =
         !isDigital && b6.engine === 'eqprop'
@@ -1292,16 +1293,16 @@
         const fEnd = trace[trace.length - 1];
         const dropPct = f0 > 1e-12 ? ((f0 - fEnd) / f0) * 100 : 0;
         document.getElementById('feDropBadge').textContent =
-          `${f0.toFixed(4)} → ${fEnd.toFixed(4)} (${dropPct >= 0 ? '-' : '+'}${Math.abs(dropPct).toFixed(1)}%)`;
+          `${fmtEnergy(f0)} → ${fmtEnergy(fEnd)} (${dropPct >= 0 ? '-' : '+'}${Math.abs(dropPct).toFixed(1)}%)`;
       } else {
         document.getElementById('feDropBadge').textContent = isDigital ? 'Digital Reference' : 'Warming up…';
       }
 
       const le = b6.layer_energies || [0, 0, 0];
-      const maxE = Math.max(1e-5, le[0], le[1], le[2]);
+      const maxE = Math.max(1e-9, le[0], le[1], le[2]);
       for (let i = 0; i < 3; i++) {
         document.getElementById(`barE${i + 1}`).style.width = `${Math.min(100, (le[i] / maxE) * 100).toFixed(1)}%`;
-        document.getElementById(`valE${i + 1}`).textContent = le[i].toFixed(3);
+        document.getElementById(`valE${i + 1}`).textContent = (le[i] > 0 && le[i] < 0.001) ? le[i].toExponential(1) : le[i].toFixed(3);
       }
 
       // Cosine alignment gauges
