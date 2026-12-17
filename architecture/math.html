@@ -65,6 +65,11 @@
       background: rgba(59, 130, 246, 0.15);
       color: #60a5fa;
     }
+    .ver-pill[data-ver="4.0"] {
+      border-color: rgba(245, 158, 11, 0.58);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+    }
     .ver-pill[data-ver="3.0"] {
       border-color: rgba(168, 85, 247, 0.52);
       background: rgba(168, 85, 247, 0.14);
@@ -749,14 +754,15 @@
 
       <div class="arch-toolbar">
         <div class="mode-toggle" role="group" aria-label="Diagram view mode">
-          <a id="mode-conceptual" class="mode-tab" href="./?ver=3.1" title="Switch to conceptual biological system diagram (preserves version &amp; selection)">Conceptual</a>
-          <a id="mode-math" class="mode-tab active" href="./math.html?ver=3.1" aria-current="page">Mathematics (&Sigma;)</a>
+          <a id="mode-conceptual" class="mode-tab" href="./?ver=4.0" title="Switch to conceptual biological system diagram (preserves version &amp; selection)">Conceptual</a>
+          <a id="mode-math" class="mode-tab active" href="./math.html?ver=4.0" aria-current="page">Mathematics (&Sigma;)</a>
         </div>
 
         <label class="ver-select-wrap" aria-label="Implementation version">
           <span class="ver-select-lbl">Ver</span>
           <select id="ver-select" class="ver-select">
-            <option value="3.2" selected>v3.2 (Current · 5-HT Anticipation)</option>
+            <option value="4.0" selected>v4.0 (Path 2 · Analog Local PCN/EqProp)</option>
+            <option value="3.2">v3.2 (5-HT Anticipation · Demo 04.4)</option>
             <option value="3.1">v3.1 (B6 + 60 Hz B1 Spine)</option>
             <option value="3.0">v3.0 (Block 6 Cortex · Paper 17)</option>
             <option value="2.0">v2.0 (Continuous MOSAIC + LTM)</option>
@@ -775,14 +781,14 @@
           <button id="zoom-fit" class="zoom-fit" type="button" title="Fit width">Fit</button>
         </div>
         <button id="btn-export" class="nav-btn" type="button">Download SVG</button>
-        <a class="nav-btn" href="../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32" title="Read Design Note 05: Demo 04.4 & v3.2">v3.2 Note 05 &rarr;</a>
+        <a class="nav-btn" href="../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40" title="Read Design Note 06: Path 2 Analog Local-Learning Cortex v4.0">v4.0 Note 06 &rarr;</a>
       </div>
     </section>
 
     <!-- Version Summary Strip -->
     <section class="ver-strip" aria-live="polite">
       <div id="ver-strip-text"></div>
-      <a id="ver-strip-paper" class="ver-strip-link" href="../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32">Read Design Note 05 (Demo 04.4 &amp; v3.2) &rarr;</a>
+      <a id="ver-strip-paper" class="ver-strip-link" href="../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40">Read Design Note 06 (Path 2 Analog v4.0) &rarr;</a>
     </section>
 
     <!-- 8 Color-Coded Circuit Filter Pills -->
@@ -871,16 +877,27 @@
 
       const REPO_PY = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/python/mvp_full.py';
       const REPO_B6_PY = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/python/block6_cortex.py';
+      const REPO_B6_ANALOG_PY = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/python/block6_analog_cortex.py';
       const REPO_JS = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/js/mvp_full.js';
       const REPO_B6_JS = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/js/block6_cortex.js';
-      const VALID_VERS = ['3.2', '3.1', '3.0', '2.0', '1.2', '1.1', '1.0'];
+      const REPO_B6_ANALOG_JS = 'https://github.com/CorelliaLab/dexterity/blob/main/organism/js/block6_analog_cortex.js';
+      const VALID_VERS = ['4.0', '3.2', '3.1', '3.0', '2.0', '1.2', '1.1', '1.0'];
 
       const VER_META = {
+        '4.0': {
+          pill: 'MVP-Full v4.0 · Analog Local',
+          short: 'v4.0 (Path 2 Analog)',
+          chip: 'mvp_full.py + block6_analog_cortex.py · v4.0 (0 Backprop · Parity 5.13×10⁻¹³..4.58×10⁻¹²)',
+          stripHtml: '<strong>v4.0 (Path 2 Analog Local Learning · Design Note 06 · Live in Demo 08):</strong> Standalone zero-backprop <code>Block6AnalogCortex</code> (leaving <code>v3.0–v3.2</code> untouched) atop the <code>60 Hz B1</code> spine: <strong>Friston Precision-Weighted PCN</strong> (<code>λ=0.20</code>, local dendritic shunting <code>C_{l,i} = 1 + λ∑W²</code>), <strong>Kolen–Pollack</strong> 0-WT feedback, <strong>local homeostasis</strong> (0 Adam), and <strong>Centered ±β EqProp</strong> (0 error cells). <strong>6-seed Pure Analog proof (Demo 04.2 No G4.5): 6/6 G3 &amp; G4 L6+, 4/6 full G1→G5 grad, 120 1&times;1 relays, KP 1.000, cos 0.967.</strong>',
+          paperUrl: '../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40',
+          paperLabel: 'Read Design Note 06 (Path 2 Analog Cortex v4.0 & Demo 08) →',
+          parity: '5.13e-13 (PCN) / 4.73e-13 (KP) / 4.58e-12 (4.0-analog) / 1.27e-12 (EqProp) · Ckpt 2.22e-16'
+        },
         '3.2': {
-          pill: 'MVP-Full v3.2 · Current',
-          short: 'v3.2 (Current)',
+          pill: 'MVP-Full v3.2 · 5-HT Patience',
+          short: 'v3.2 (5-HT Patience)',
           chip: 'mvp_full.py + block6_cortex.py · v3.2 (Parity 6.97×10⁻¹⁴ with JS)',
-          stripHtml: '<strong>v3.2 (Current · Design Note 05):</strong> Extends <code>v3.1</code> with <strong>5-HT Serotonin-Modulated Matured Differential Anticipation</strong>: <code>H_slow / Q_slow</code> trained strictly on matured transitions (<code>age ≥ 108</code> steps = <code>19.4 s</code> + Post-Outcome Matured SWR) over unsaturated caloric yield <code>2.5·c - 0.0025·‖a‖² - r̄</code>, striatal dwell clock <code>τ ∈ {1.5, 5, 16} s</code>, additive <code>Q_fast + β_5HT·Q_slow</code> (<code>β_5HT = min(2.4, 3.0·p_5HT)</code>), and cortical-stillness spinal reflex gating.',
+          stripHtml: '<strong>v3.2 (Design Note 05):</strong> Extends <code>v3.1</code> with <strong>5-HT Serotonin-Modulated Matured Differential Anticipation</strong>: <code>H_slow / Q_slow</code> trained strictly on matured transitions (<code>age ≥ 108</code> steps = <code>19.4 s</code> + Post-Outcome Matured SWR) over unsaturated caloric yield <code>2.5·c - 0.0025·‖a‖² - r̄</code>, striatal dwell clock <code>τ ∈ {1.5, 5, 16} s</code>, additive <code>Q_fast + β_5HT·Q_slow</code> (<code>β_5HT = min(2.4, 3.0·p_5HT)</code>), and cortical-stillness spinal reflex gating.',
           paperUrl: '../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32',
           paperLabel: 'Read Design Note 05 (Demo 04.4 & MVP-Full v3.2) →',
           parity: '6.97e-14 (7-DoF active Block 6 + Matured SWR + NREM)'
@@ -943,7 +960,7 @@
 
       const vFlags = (ver) => {
         const n = parseFloat(ver);
-        return { ver, isV11: n >= 1.1, isV12: n >= 1.2, isV20: n >= 2.0, isV30: n >= 3.0, isV31: n >= 3.1, isV32: n >= 3.2 };
+        return { ver, isV11: n >= 1.1, isV12: n >= 1.2, isV20: n >= 2.0, isV30: n >= 3.0, isV31: n >= 3.1, isV32: ver === '3.2', isV40: ver === '4.0' };
       };
 
       function renderTex(tex, displayMode = false) {
@@ -959,7 +976,7 @@
       // 1. VERSION-AWARE CIRCUIT DEFINITIONS (Exact mvp_full.py Math)
       // =========================================================================
       function getCircuits(ver) {
-        const { isV11, isV12, isV20, isV30, isV31, isV32 } = vFlags(ver);
+        const { isV11, isV12, isV20, isV30, isV31, isV32, isV40 } = vFlags(ver);
         return [
           {
             id: 'c1',
@@ -1254,24 +1271,33 @@
           {
             id: 'c8',
             num: '8',
-            name: isV32
-              ? 'Block 6 Cortex (v3.2): Serotonin-Gated Differential Anticipation (H_slow / Q_slow)'
-              : (isV31
-                ? 'Block 6 Cortex (5.5 Hz) → 60 Hz Spinal Handoff (v3.1)'
-                : (isV30 ? 'Block 6 Cortico-Hippocampal World Model & Planner (v3.0)' : 'Optional Async Cortex Slot (Reserved · B6 = None)')),
-            short: isV32 ? '8. Block 6 v3.2 (5-HT)' : (isV31 ? '8. Block 6 + B1 (v3.1)' : (isV30 ? '8. Block 6 (v3.0)' : '8. Optional Cortex (None)')),
+            name: isV40
+              ? 'Block 6 Analog Local-Learning Cortex (v4.0 · 0 Backprop: PCN / KP / EqProp)'
+              : (isV32
+                ? 'Block 6 Cortex (v3.2): Serotonin-Gated Differential Anticipation (H_slow / Q_slow)'
+                : (isV31
+                  ? 'Block 6 Cortex (5.5 Hz) → 60 Hz Spinal Handoff (v3.1)'
+                  : (isV30 ? 'Block 6 Cortico-Hippocampal World Model & Planner (v3.0)' : 'Optional Async Cortex Slot (Reserved · B6 = None)'))),
+            short: isV40 ? '8. Analog B6 (0 BP)' : (isV32 ? '8. Block 6 v3.2 (5-HT)' : (isV31 ? '8. Block 6 + B1 (v3.1)' : (isV30 ? '8. Block 6 (v3.0)' : '8. Optional Cortex (None)'))),
             color: '#3b82f6',
-            timescale: isV32 ? '5.5 Hz · 19.4 s Slow Horizon' : (isV30 ? '5.5 Hz (0.18 s) · Active' : 'Unimplemented (INV-06)'),
+            timescale: isV40 ? '5.5 Hz · RC Relax (0 BP)' : (isV32 ? '5.5 Hz · 19.4 s Slow Horizon' : (isV30 ? '5.5 Hz (0.18 s) · Active' : 'Unimplemented (INV-06)')),
             nodes: isV30 ? ['B6', 'THAL', 'B4', 'B5', 'B1_ACT', 'B1_FRAME', 'B0B_SLEEP'] : ['B6', 'THAL', 'B4', 'B5'],
-            pyLine: isV30 ? 'block6_cortex.py' : '#L14-L16',
-            summary: isV32
-              ? 'Adds a second long-horizon differential critic (H_slow = 108 steps = 19.4 s, γ_s = 0.992, λ_s = 0.95) grounded on unsaturated caloric rate minus average rate r̄, trained strictly after 19.4 s outcome maturation (Post-Outcome Matured SWR) alongside a 3-scale striatal dwell clock (τ ∈ {1.5, 5.0, 16.0} s). Additive serotonin-gated augmentation Q_eff = Q_fast + β_5HT·Q_slow (β_5HT = mat_s·min(2.40, 3.00·p_5HT)) keeps Q_fast at 100% strength while enabling genuine anticipation of unseen delayed payouts.'
-              : (isV31
-                ? 'Active removable Block 6 (36k–59k Float64 params, INV-06) with smooth biological alliesthesia (taste_gain = 0.65 + 2.15(1 - sat), -0.12·pain, sated β_e = 0.12): linear-skip H=8 TD(λ) V(x), 1-step twin Q1/Q2, 8× dynamics ensemble + TD-MPC2 H=2 lookahead + Plan2Explore, 64-slot GCSL/HER Frontier Archive, 600 s windfall linker, and cortical TD error δ_ctx broadcast directly into B1’s 60 Hz MOSAIC spinal stabilizer.'
-                : (isV30
-                  ? 'Active removable Block 6 (36k–59k Float64 params, INV-06) running at 5.5 Hz atop frozen Blocks 0–5: THAL Weber–Fechner contrast x_t, linear-skip V(x) trained on fresh unbiased H=8 TD(λ), exact 1-step twin Q1/Q2 (zero entropy pedestal), 2-member 8× dynamics ensemble powering TD-MPC2 H=2 lookahead & Plan2Explore, GCSL/HER over 64 Frontier slots, and a 600 s state-swap windfall linker.'
-                  : 'Per Invariant INV-06, Block 6 remains strictly optional and unimplemented (B6 = None) across MVPFullOrganism v1.0–v2.0. Blocks 0–5 + THAL run 100% standalone. Switch the Version dropdown to v3.0, v3.1, or v3.2 to inspect the active Block 6 equations.')),
-            eqs: isV32 ? [
+            pyLine: isV40 ? 'block6_analog_cortex.py' : (isV30 ? 'block6_cortex.py' : '#L14-L16'),
+            summary: isV40
+              ? 'Standalone zero-backprop analog-compatible Block 6 cortex (block6_analog_cortex.py/.js, leaving v3.0–v3.2 untouched) running atop the 60 Hz B1 spine: minimizes Friston Precision-Weighted Free Energy F via local RC-like voltage relaxation stabilized by per-neuron dendritic shunting capacitance C_{l,i} = 1 + λ∑W² (PCN, λ=0.20, finite-diff cos=1.0000), or Centered ±β Equilibrium Propagation on an impedance-tapered Hopfield energy circuit (EqProp, λ=0.25, cos=0.9993, zero error neurons). Supports Kolen–Pollack zero-weight-transport feedback, per-synapse local homeostasis (zero Adam), coupled Actor–Critic input-pin current injection, and live memristor write noise & 4–8 bit stochastic quantization.'
+              : (isV32
+                ? 'Adds a second long-horizon differential critic (H_slow = 108 steps = 19.4 s, γ_s = 0.992, λ_s = 0.95) grounded on unsaturated caloric rate minus average rate r̄, trained strictly after 19.4 s outcome maturation (Post-Outcome Matured SWR) alongside a 3-scale striatal dwell clock (τ ∈ {1.5, 5.0, 16.0} s). Additive serotonin-gated augmentation Q_eff = Q_fast + β_5HT·Q_slow (β_5HT = mat_s·min(2.40, 3.00·p_5HT)) keeps Q_fast at 100% strength while enabling genuine anticipation of unseen delayed payouts.'
+                : (isV31
+                  ? 'Active removable Block 6 (36k–59k Float64 params, INV-06) with smooth biological alliesthesia (taste_gain = 0.65 + 2.15(1 - sat), -0.12·pain, sated β_e = 0.12): linear-skip H=8 TD(λ) V(x), 1-step twin Q1/Q2, 8× dynamics ensemble + TD-MPC2 H=2 lookahead + Plan2Explore, 64-slot GCSL/HER Frontier Archive, 600 s windfall linker, and cortical TD error δ_ctx broadcast directly into B1’s 60 Hz MOSAIC spinal stabilizer.'
+                  : (isV30
+                    ? 'Active removable Block 6 (36k–59k Float64 params, INV-06) running at 5.5 Hz atop frozen Blocks 0–5: THAL Weber–Fechner contrast x_t, linear-skip V(x) trained on fresh unbiased H=8 TD(λ), exact 1-step twin Q1/Q2 (zero entropy pedestal), 2-member 8× dynamics ensemble powering TD-MPC2 H=2 lookahead & Plan2Explore, GCSL/HER over 64 Frontier slots, and a 600 s state-swap windfall linker.'
+                    : 'Per Invariant INV-06, Block 6 remains strictly optional and unimplemented (B6 = None) across MVPFullOrganism v1.0–v2.0. Blocks 0–5 + THAL run 100% standalone. Switch the Version dropdown to v3.0–v4.0 to inspect the active Block 6 equations.'))),
+            eqs: isV40 ? [
+              { lbl: 'v4.0 Friston Precision-Weighted PCN & Local Dendritic Shunting Capacitance (λ = 0.20)', tex: 'F = \\tfrac{1}{2}\\big(\\|e_1\\|^2 + \\lambda\\|e_2\\|^2 + \\lambda^2\\|e_3\\|^2\\big), \\quad \\Delta z_\\ell = \\frac{\\eta}{C_\\ell}\\big(-e_\\ell + \\lambda\\phi\'(z_\\ell)\\odot(e_{\\ell+1}B_{\\ell+1})\\big), \\quad C_{\\ell,i} = 1 + \\lambda\\sum_j W_{\\ell+1,ij}^2', cls: 'v20-highlight' },
+              { lbl: 'v4.0 Strictly Local Two-Factor Hebbian Update & Kolen–Pollack Zero Weight Transport', tex: 'g_{W_\\ell} = -\\frac{1}{\\beta\\lambda^{3-\\ell}}\\,r_{\\ell-1}^\\top e_\\ell, \\qquad B_\\ell^{\\text{fb}} \\leftarrow (1-\\gamma_{\\text{KP}})B_\\ell^{\\text{fb}} + \\Delta W_\\ell^\\top, \\quad W_\\ell \\leftarrow (1-\\gamma_{\\text{KP}})W_\\ell', cls: 'v20-highlight' },
+              { lbl: 'v4.0 Impedance-Tapered Centered ±β EqProp (Zero Error Neurons · λ = 0.25)', tex: '\\alpha_\\ell = \\lambda^{\\ell-1}, \\qquad g_{W_\\ell}^{\\text{EqProp}} = -\\frac{\\alpha_\\ell}{2\\beta}\\big(s_{\\ell-1}^{+\\top} s_\\ell^+ - s_{\\ell-1}^{-\\top} s_\\ell^-\\big), \\qquad g_x = -\\frac{1}{2\\beta}(s_1^+ - s_1^-)B_1', cls: 'v20-highlight' },
+              { lbl: 'v4.0 Coupled Local Actor–Critic Pin Junction & Per-Synapse Homeostasis (0 Adam)', tex: 'g_a^{\\text{local}} = \\text{pin}_a\\big(Q_1(x,a)\\text{ fixed-}W\\text{ relax}\\big), \\qquad v_{ij} \\leftarrow \\rho v_{ij} + (1-\\rho)g_{ij}^2, \\quad \\Delta w_{ij} = -\\eta\\frac{m_{ij}}{\\sqrt{v_{ij}}+\\epsilon} + \\mathcal{N}(0,\\sigma^2)', cls: 'v20-highlight' }
+            ] : (isV32 ? [
               { lbl: 'v3.2 Dual-Horizon Critics: Fast H=8 TD(λ) + Slow Differential H=108 (19.4 s)', tex: 'r_{\\text{slow}} = 2.5\\,c_t - 0.0025\\,\\frac{\\|a_t\\|^2}{P} - \\bar{r}, \\quad y_{V_{\\text{slow}}} = \\text{TD}_{\\text{diff}}(\\gamma_s=0.992,\\, \\lambda_s=0.95,\\, H=108)' , cls: 'v20-highlight' },
               { lbl: 'v3.2 Additive Serotonin-Gated Augmentation (100% Q_fast + β_5HT · Q_slow)', tex: 'Q_{\\text{eff}}(x, a) = Q_{\\text{fast}}(x, a) + \\beta_{5\\text{HT}}\\,Q_{\\text{slow}}(x, a), \\qquad \\beta_{5\\text{HT}} = \\text{mat}_s\\cdot\\min(2.40,\\; 3.00\\,p_{5\\text{HT}})', cls: 'v20-highlight' },
               { lbl: 'v3.2 Exact 2-Step Differential Bellman Rollout + Stillness Candidate (a=0)', tex: 'Q_{\\text{MB}}^{\\text{slow}} = (\\hat{r}_{\\text{cal},1} - e_1 - \\bar{r}) + \\gamma_s(\\hat{r}_{\\text{cal},2} - e_2 - \\bar{r}) + \\gamma_s^2 V_{\\text{slow}}(\\hat{x}_2), \\quad w_{\\text{mb},s} = 0.55\\,c_{\\text{wm}}', cls: 'v20-highlight' },
@@ -1289,9 +1315,16 @@
               { lbl: 'GCSL / HER Hindsight Goal Policy & Squashed-Gaussian SAC Actor', tex: '\\pi(a|x) = 0.92\\tanh(\\mu_\\theta(x) + \\sigma_\\theta(x)\\epsilon), \\quad \\mathcal{L}_{\\text{GCSL}} = \\text{Huber}\\big(0.92\\tanh(f_{\\text{GCSL}}(s,p,g,g-s)),\\; a\\big)' }
             ] : [
               { lbl: `Current Implementation Status (MVP-Full v${ver})`, tex: '\\mathcal{B}_6 \\equiv \\varnothing \\quad (\\text{zero cortex parameters; Blocks } 0\\text{--}5 + \\text{THAL standalone})' },
-              { lbl: 'Activated in v3.0 / v3.1 / v3.2 (Optional Removable Cortex · INV-06)', tex: 'V(x) = w_{\\text{lin}}^\\top s_{\\text{fast}} + \\text{MLP}(x), \\quad Q_{\\text{eff}} = Q_{\\text{fast}} + \\beta_{5\\text{HT}} Q_{\\text{slow}}' }
-            ]),
-            params: isV30 ? [
+              { lbl: 'Activated in v3.0–v4.0 (Optional Removable Cortex · INV-06)', tex: 'V(x) = w_{\\text{lin}}^\\top s_{\\text{fast}} + \\text{MLP}(x), \\quad \\Delta W_\\ell \\propto r_{\\ell-1}^\\top e_\\ell' }
+            ])),
+            params: isV40 ? [
+              ['Backprop Calls', '0 (AST + JS audited · 100% local relaxation)'],
+              ['PCN Engine (4.0)', 'λ=0.20, C_{l,i} shunting, T=8, FD cos=1.0000'],
+              ['EqProp Engine', 'λ=0.25 centered ±β, T=6, FD cos=0.9993'],
+              ['Zero-WT / 0-Adam', 'Kolen–Pollack (γ=3e-4, cos=0.946) + local_homeo (ε=1e-6)'],
+              ['Silicon Controls', 'Live noise σ∈[0,0.25] & 4–8b stochastic memristor'],
+              ['Py ↔ JS Parity', VER_META[ver].parity]
+            ] : (isV30 ? [
               ['Params (2,4,2 / 4,7,4 / 7,14,7)', isV32 ? '49,907 / 63,385 / 79,044 (Float64)' : '36,396 / 46,799 / 59,187 (Float64)'],
               ['Cadence / Warmup', '5.5 Hz (0.18 s) / ≥40 upd & ≥5 wins'],
               ['Replay / Frontier', isV32 ? '24k ring · 108-step (19.4 s) matured SWR' : '24,000 ring / 64 frontier goals'],
@@ -1307,8 +1340,8 @@
             ] : [
               ['Status in code', 'B6 = None (INV-06)'],
               ['Standalone viability', '100% (Blocks 0–5 + THAL)'],
-              ['Activated in', 'v3.0 (Paper 17), v3.1 (Note 04), v3.2 (Note 05)']
-            ]
+              ['Activated in', 'v3.0–v3.2 (Digital) & v4.0 (Analog Local)']
+            ])
           }
         ];
       }
@@ -1317,7 +1350,7 @@
       // 2. VERSION-AWARE MATHEMATICAL SYSTEM BLOCKS
       // =========================================================================
       function getNodes(ver, circuits) {
-        const { isV11, isV12, isV20, isV30, isV31, isV32 } = vFlags(ver);
+        const { isV11, isV12, isV20, isV30, isV31, isV32, isV40 } = vFlags(ver);
         return {
           B0B_SLEEP: {
             x: 44, y: 56, w: 400, h: 122,
@@ -1353,17 +1386,25 @@
           B6: {
             x: 544, y: 56, w: 548, h: 122,
             accent: '#3b82f6', dashed: !isV30,
-            tag: isV32
-              ? 'BLOCK 6 · 5-HT DIFFERENTIAL ANTICIPATION [v3.2 · 50k–79k]'
-              : (isV31
-                ? 'BLOCK 6 · CORTEX → 60 Hz SPINAL HANDOFF [v3.1 · 36k–59k]'
-                : (isV30 ? 'BLOCK 6 · CORTICO-HIPPOCAMPAL CORTEX [v3.0 · 36k–59k]' : 'BLOCK 6 · OPTIONAL ASYNC CORTEX (INV-06)')),
-            title: isV32
-              ? 'Dual-Horizon V_fast/V_slow (19.4 s) · Q_fast + β_5HT·Q_slow → B1'
-              : (isV31
-                ? 'TD-MPC2 H=2 · Linear-Skip V · Smooth Alliesthesia → B1'
-                : (isV30 ? 'TD-MPC2 H=2 · Linear-Skip V · Twin Q · GCSL/HER (5.5 Hz)' : `B6 = None in MVP-Full v${ver} (Reserved Slot)`)),
-            lines: isV32 ? [
+            tag: isV40
+              ? 'BLOCK 6 · ANALOG LOCAL CORTEX [v4.0 · 0 BACKPROP · PCN/EqProp]'
+              : (isV32
+                ? 'BLOCK 6 · 5-HT DIFFERENTIAL ANTICIPATION [v3.2 · 50k–79k]'
+                : (isV31
+                  ? 'BLOCK 6 · CORTEX → 60 Hz SPINAL HANDOFF [v3.1 · 36k–59k]'
+                  : (isV30 ? 'BLOCK 6 · CORTICO-HIPPOCAMPAL CORTEX [v3.0 · 36k–59k]' : 'BLOCK 6 · OPTIONAL ASYNC CORTEX (INV-06)'))),
+            title: isV40
+              ? 'Zero-Backprop PCN (λ=.20, C_i) · KP · Local Homeo · EqProp → B1'
+              : (isV32
+                ? 'Dual-Horizon V_fast/V_slow (19.4 s) · Q_fast + β_5HT·Q_slow → B1'
+                : (isV31
+                  ? 'TD-MPC2 H=2 · Linear-Skip V · Smooth Alliesthesia → B1'
+                  : (isV30 ? 'TD-MPC2 H=2 · Linear-Skip V · Twin Q · GCSL/HER (5.5 Hz)' : `B6 = None in MVP-Full v${ver} (Reserved Slot)`))),
+            lines: isV40 ? [
+              'PCN F=½(‖e1‖²+λ‖e2‖²+λ²‖e3‖²) [C_i shunting] & ±β EqProp (0 err cells)',
+              'Kolen–Pollack 0-WT (B_fb ← (1-γ)B_fb+ΔW^T) + Local Homeo (0 Adam)',
+              'Coupled Actor–Critic Pin Current + Live Noise/4–8b (Py↔JS <5e-12)'
+            ] : (isV32 ? [
               'Fast H=8 TD(λ) + Slow Diff H=108 (19.4 s, r_cal-r̄) · Dwell τ={1.5,5,16}s',
               'Additive Q_eff = Q_fast + mat_s·min(2.4,3.0·p_5HT)·Q_slow + a=0 stillness',
               '19.4 s Matured SWR + 60 Hz B1 α_still + Golgi Ib (Py↔JS 6.97e-14)'
@@ -1378,11 +1419,11 @@
             ] : [
               'Currently unimplemented — Blocks 0–5 + THAL run 100% standalone',
               'Reserved hooks: NE wake-on-surprise, top-down Q_j bias, covert MPC',
-              'Activated in v3.0, v3.1 & v3.2 — switch Ver dropdown above to inspect!'
-            ])),
-            timescale: isV32 ? '5.5 Hz · 19.4 s Slow Horizon' : (isV30 ? '5.5 Hz (0.18 s) + NREM' : 'Optional / Unimplemented'),
+              'Activated in v3.0–v4.0 — switch Ver dropdown above to inspect!'
+            ]))),
+            timescale: isV40 ? '5.5 Hz · RC Relax (0 BP) + NREM' : (isV32 ? '5.5 Hz · 19.4 s Slow Horizon' : (isV30 ? '5.5 Hz (0.18 s) + NREM' : 'Optional / Unimplemented')),
             circuits: isV30 ? ['c8', 'c4', 'c7'] : ['c8', 'c4'],
-            pyLine: isV30 ? 'block6_cortex.py' : '#L14-L16',
+            pyLine: isV40 ? 'block6_analog_cortex.py' : (isV30 ? 'block6_cortex.py' : '#L14-L16'),
             desc: circuits[7].summary,
             eqs: circuits[7].eqs,
             params: circuits[7].params
@@ -1720,7 +1761,7 @@
       // 4. COMPLETE TICK EXECUTION SHEET & AUDIT (Steps 1 -> 8b -> 9)
       // =========================================================================
       function buildEquationSheet(ver) {
-        const { isV11, isV12, isV20, isV30, isV31, isV32 } = vFlags(ver);
+        const { isV11, isV12, isV20, isV30, isV31, isV32, isV40 } = vFlags(ver);
         const cards = [
           {
             step: 'Step 1 · Block 0B-1 (Immune & Effort Risk)',
@@ -1800,33 +1841,39 @@
               : 'All 4 global rails update at 60 Hz; verified breakthroughs (DA > 0.30) slowly shift g_S (+0.002) and W-dip d_W (+0.006).'
           },
           {
-            step: isV32
-              ? 'Step 8 · Block 6 Cortex (v3.2: Additive 5-HT Differential Anticipation)'
-              : (isV30
-                ? `Step 8 · Block 6 Cortex (5.5 Hz TD-MPC2 + Linear-Skip V · v${ver})`
-                : (isV20 ? 'Step 8 · Blocks 4 & 5 (U-Latch, IOR, SWR & B5_LTM)' : 'Step 8 · Blocks 4 & 5 (8.3 Hz Selection & Awake SWR)')),
-            color: isV30 ? '#3b82f6' : '#a855f7',
-            file: isV30 ? 'block6_cortex.py' : 'mvp_full.py',
-            ref: isV30 ? 'L540–720' : 'L1750–2480',
-            tex: isV32
-              ? 'Q_{\\text{eff}} = Q_{\\text{fast}} + \\beta_{5\\text{HT}}\\,Q_{\\text{slow}},\\;\\; \\beta_{5\\text{HT}} = \\text{mat}_s\\min(2.4, 3.0\\,p_{5\\text{HT}}),\\;\\; H_{\\text{slow}} = 108\\;(19.4\\text{ s})'
-              : (isV30
-                ? 'V(x)=w_{\\text{lin}}^\\top s_f + \\text{MLP}(x),\\; Q_{\\text{plan}}=(1-w_{\\text{mb}})\\min(Q_1,Q_2)+w_{\\text{mb}}(\\hat{r}_1+\\gamma\\hat{r}_2+\\gamma^2 V(\\hat{x}_2))+\\beta_e u_{\\text{epi}}'
-                : (isV20
-                  ? 'T_{\\text{dwell}}\\in[0.16,0.92]\\text{s},\\; \\tilde{Q}_j \\mathrel{+}= Q_{\\text{epi}}(j) - 0.60\\,\\text{IOR}_j,\\; \\text{Reconsol}(\\text{LTM}_{192})'
-                  : '\\Delta w_{D1,j} = \\eta\\,DA\\,e_j,\\quad w_{\\text{val},k} \\leftarrow w_{\\text{val},k}\\,e^{-\\Delta t|\\psi_k|/\\tau_{\\text{ext}}},\\quad \\text{SWR: } T_{n+1} = (0.91 + 0.05\\cdot 5\\text{HT})\\,T_n')),
-            note: isV32
-              ? 'Dual-horizon critics (fast H=8 + slow differential H=108 grounded on 2.5·c - r̄) trained after 19.4 s post-outcome maturation; additive β_5HT keeps Q_fast at 100% while valuing unseen delayed rewards.'
-              : (isV31
-                ? 'Warm-starts under B4/B1 until ≥40 updates & ≥5 wins, then leads at 5.5 Hz with smooth biological alliesthesia (0.65+2.15(1-sat), -0.12·pain) and broadcasts δ_ctx into B1.'
+            step: isV40
+              ? 'Step 8 · Block 6 Analog Cortex (v4.0: 0 Backprop PCN / Kolen–Pollack / EqProp)'
+              : (isV32
+                ? 'Step 8 · Block 6 Cortex (v3.2: Additive 5-HT Differential Anticipation)'
                 : (isV30
-                  ? 'Warm-starts under B4/B1 until ≥40 updates & ≥5 wins, then outputs continuous g_ctx ∈ [-0.92, 0.92]^P at 5.5 Hz via TD-MPC2 H=2, GCSL/HER Frontier Archive, and 600 s windfall linker.'
+                  ? `Step 8 · Block 6 Cortex (5.5 Hz TD-MPC2 + Linear-Skip V · v${ver})`
+                  : (isV20 ? 'Step 8 · Blocks 4 & 5 (U-Latch, IOR, SWR & B5_LTM)' : 'Step 8 · Blocks 4 & 5 (8.3 Hz Selection & Awake SWR)'))),
+            color: isV30 ? '#3b82f6' : '#a855f7',
+            file: isV40 ? 'block6_analog_cortex.py' : (isV30 ? 'block6_cortex.py' : 'mvp_full.py'),
+            ref: isV40 ? 'L404–580' : (isV30 ? 'L540–720' : 'L1750–2480'),
+            tex: isV40
+              ? '\\Delta z_\\ell = \\frac{\\eta}{C_\\ell}(-e_\\ell + \\lambda\\phi\'(z_\\ell)\\odot(e_{\\ell+1}B_{\\ell+1})),\\;\\; g_{W_\\ell} = -\\frac{1}{\\beta\\lambda^{3-\\ell}}r_{\\ell-1}^\\top e_\\ell\\;\\; (\\text{or } \\pm\\beta\\text{ EqProp})'
+              : (isV32
+                ? 'Q_{\\text{eff}} = Q_{\\text{fast}} + \\beta_{5\\text{HT}}\\,Q_{\\text{slow}},\\;\\; \\beta_{5\\text{HT}} = \\text{mat}_s\\min(2.4, 3.0\\,p_{5\\text{HT}}),\\;\\; H_{\\text{slow}} = 108\\;(19.4\\text{ s})'
+                : (isV30
+                  ? 'V(x)=w_{\\text{lin}}^\\top s_f + \\text{MLP}(x),\\; Q_{\\text{plan}}=(1-w_{\\text{mb}})\\min(Q_1,Q_2)+w_{\\text{mb}}(\\hat{r}_1+\\gamma\\hat{r}_2+\\gamma^2 V(\\hat{x}_2))+\\beta_e u_{\\text{epi}}'
                   : (isV20
-                    ? 'Linear O(P) modes (12/18/24/38); zero-IOR course-correct vs. pain / 6-tick STN IOR retry; SWR consolidates V, W_d1 & G_m and distills ≤ 4 waypoints into B5_LTM.'
-                    : (isV12 ? 'v1.2 caps ‖w_d2‖ ≤ 1.90, guards 2P cardinal anchors (0.26) & pairwise diversity (d_sep), and applies progress hysteresis.' : (isV11 ? 'v1.1 uses N≤32 cardinal+pairwise chords and τ_ext = 240 s.' : 'v1.0 uses N=max(12, 4P) Halton chords and τ_ext = 900 s.')))))
+                    ? 'T_{\\text{dwell}}\\in[0.16,0.92]\\text{s},\\; \\tilde{Q}_j \\mathrel{+}= Q_{\\text{epi}}(j) - 0.60\\,\\text{IOR}_j,\\; \\text{Reconsol}(\\text{LTM}_{192})'
+                    : '\\Delta w_{D1,j} = \\eta\\,DA\\,e_j,\\quad w_{\\text{val},k} \\leftarrow w_{\\text{val},k}\\,e^{-\\Delta t|\\psi_k|/\\tau_{\\text{ext}}},\\quad \\text{SWR: } T_{n+1} = (0.91 + 0.05\\cdot 5\\text{HT})\\,T_n'))),
+            note: isV40
+              ? 'Zero .backward() calls anywhere in Block 6! Trains V, Twin Q, coupled Actor, Dynamics Ensemble & GCSL via Friston Precision-Weighted PCN (local C_i shunting) or Centered ±β EqProp, with optional Kolen–Pollack 0-WT feedback, per-synapse homeostasis (0 Adam), and live memristor noise/4–8b quantization.'
+              : (isV32
+                ? 'Dual-horizon critics (fast H=8 + slow differential H=108 grounded on 2.5·c - r̄) trained after 19.4 s post-outcome maturation; additive β_5HT keeps Q_fast at 100% while valuing unseen delayed rewards.'
+                : (isV31
+                  ? 'Warm-starts under B4/B1 until ≥40 updates & ≥5 wins, then leads at 5.5 Hz with smooth biological alliesthesia (0.65+2.15(1-sat), -0.12·pain) and broadcasts δ_ctx into B1.'
+                  : (isV30
+                    ? 'Warm-starts under B4/B1 until ≥40 updates & ≥5 wins, then outputs continuous g_ctx ∈ [-0.92, 0.92]^P at 5.5 Hz via TD-MPC2 H=2, GCSL/HER Frontier Archive, and 600 s windfall linker.'
+                    : (isV20
+                      ? 'Linear O(P) modes (12/18/24/38); zero-IOR course-correct vs. pain / 6-tick STN IOR retry; SWR consolidates V, W_d1 & G_m and distills ≤ 4 waypoints into B5_LTM.'
+                      : (isV12 ? 'v1.2 caps ‖w_d2‖ ≤ 1.90, guards 2P cardinal anchors (0.26) & pairwise diversity (d_sep), and applies progress hysteresis.' : (isV11 ? 'v1.1 uses N≤32 cardinal+pairwise chords and τ_ext = 240 s.' : 'v1.0 uses N=max(12, 4P) Halton chords and τ_ext = 900 s.'))))))
           },
           ...(isV31 ? [{
-            step: isV32 ? 'Step 8b · Block 1a (v3.2 60 Hz Cortically-Gated B1 + Stillness Gate + Golgi Ib)' : 'Step 8b · Block 1a (v3.1 60 Hz Cortically-Gated B1 Spinal Reflex + Golgi Ib)',
+            step: isV32 ? 'Step 8b · Block 1a (v3.2 60 Hz Cortically-Gated B1 + Stillness Gate + Golgi Ib)' : 'Step 8b · Block 1a (v3.1/v4.0 60 Hz Cortically-Gated B1 Spinal Reflex + Golgi Ib)',
             color: '#10b981',
             ref: 'L1388–1498',
             tex: isV32
@@ -1854,7 +1901,9 @@
         const grid = document.getElementById('sheet-grid');
         grid.innerHTML = cards.map(c => {
           const srcFile = c.file || 'mvp_full.py';
-          const srcBase = srcFile === 'block6_cortex.py' ? REPO_B6_PY : REPO_PY;
+          const srcBase = srcFile === 'block6_analog_cortex.py'
+            ? REPO_B6_ANALOG_PY
+            : (srcFile === 'block6_cortex.py' ? REPO_B6_PY : REPO_PY);
           return `
           <div class="sheet-card">
             <h3>
@@ -1872,18 +1921,18 @@
 
         // Concrete dimensions list
         document.getElementById('dim-list').innerHTML = `
-          <li><strong>Demo 05 Precision Lab (<code>M=2, K=4, P=2</code>):</strong> <code>v2.0</code>: <code>d_z=44, N=12, d_ref=14</code> · <code>v3.1 B6</code>: <code>d_x=22, 36,396 params</code> · <strong><code>v3.2 B6</code></strong>: <code>d_x=26, 49,907 params</code>.</li>
-          <li><strong>Demos 03 &amp; 04.x Manipulation (<code>M=4, K=7, P=4</code>):</strong> <code>v2.0</code>: <code>d_z=85, N=24, d_ref=32</code> · <code>v3.1 B6</code>: <code>d_x=45, 46,799 params</code> · <strong><code>v3.2 B6</code></strong>: <code>d_x=49, 63,385 params</code>.</li>
-          <li><strong>Demo 06 3-Finger Rig (<code>M=7, K=14, P=7</code>):</strong> <code>v2.0</code>: <code>d_z=137, N=38, d_ref=46</code> · <code>v3.1 B6</code>: <code>d_x=69, 59,187 params</code> · <strong><code>v3.2 B6</code></strong>: <code>d_x=73, 79,044 params</code>.</li>
-          <li><strong>Python ↔ JS Parity (<code>Mulberry32 + Float64</code>):</strong> <code>v1.0–v2.0</code> <code>&lt; 10⁻¹¹</code> · <code>v3.0</code> <code>2.99×10⁻¹⁴</code> · <code>v3.1</code> <code>3.55×10⁻¹⁵</code> · <strong><code>v3.2</code> <code>6.97×10⁻¹⁴</code></strong> across active 7-DoF + NREM!</li>
+          <li><strong>Demo 05 Precision Lab (<code>M=2, K=4, P=2</code>):</strong> <code>v2.0</code>: <code>d_z=44, N=12, d_ref=14</code> · <code>v3.1 / v4.0 B6</code>: <code>d_x=22, 36,396 params</code> · <code>v3.2 B6</code>: <code>d_x=26, 49,907 params</code>.</li>
+          <li><strong>Demos 03, 04.x &amp; 08 Manipulation (<code>M=4, K=7, P=4</code>):</strong> <code>v2.0</code>: <code>d_z=85, N=24, d_ref=32</code> · <strong><code>v3.1 / v4.0 B6</code></strong>: <code>d_x=45, 46,799 params</code> (+ KP <code>B_fb</code>) · <code>v3.2 B6</code>: <code>d_x=49, 63,385 params</code>.</li>
+          <li><strong>Demo 06 3-Finger Rig (<code>M=7, K=14, P=7</code>):</strong> <code>v2.0</code>: <code>d_z=137, N=38, d_ref=46</code> · <code>v3.1 / v4.0 B6</code>: <code>d_x=69, 59,187 params</code> · <code>v3.2 B6</code>: <code>d_x=73, 79,044 params</code>.</li>
+          <li><strong>Python ↔ JS Parity (<code>Mulberry32 + Float64</code>):</strong> <code>v3.1</code> <code>3.55×10⁻¹⁵</code> · <code>v3.2</code> <code>6.97×10⁻¹⁴</code> · <strong><code>v4.0 Analog</code> <code>5.13×10⁻¹³</code> (<code>PCN</code>), <code>4.73×10⁻¹³</code> (<code>KP</code>), <code>4.58×10⁻¹²</code> (<code>Pure Analog</code>), <code>1.31×10⁻¹³</code> (<code>6-Bit Noisy</code>), <code>1.27×10⁻¹²</code> (<code>EqProp</code>), Ckpt <code>2.22×10⁻¹⁶</code></strong>!</li>
         `;
 
         // Honest audit list
         document.getElementById('audit-list').innerHTML = `
-          <li><strong>Un-Cheatable Unseen-Reward Patience (Solved in <code>v3.2</code>):</strong> Additive serotonin-gated differential anticipation (<code>Q_fast + β_5HT·Q_slow</code>, <code>19.4 s</code> post-outcome matured SWR, striatal dwell clock) passes up closer accessible <code>1×</code> snacks to wait on an empty neutral Wait Pad (<code>0%</code> chemotaxis falsification gate) when sated, while flipping to immediate foraging when hungry.</li>
-          <li><strong><code>Block 6</code> Multi-Step Wall &amp; Cortex-Over-Spine (<code>v3.0–v3.2</code>):</strong> Linear-skip <code>H=8 TD(λ) V</code> + 1-step twin <code>Q</code> + <code>TD-MPC2 H=2</code> + <code>60 Hz</code> cortically-gated <code>B1</code> MOSAIC + Golgi Ib broke uncoached Demo 04.2 (<code>6/6 G1→G5</code>) and 7-DoF Demo 06 (<code>6/6 D4 · 5/6 D5 · 2/6 D6</code>).</li>
-          <li><strong>Zero-Backprop Subcortical Chassis:</strong> All of <code>Blocks 0–5</code> (including <code>W_mot</code> RLS and the <code>60 Hz B1</code> spinal stabilizer) are <strong>100% local &amp; backprop-free</strong>; only the compact <code>50k–79k</code> <code>Block 6</code> MLPs use backprop today.</li>
-          <li><strong>Next Frontier (<code>#4</code> Path 2 — Analog-Compatible Local Learning):</strong> Replace backprop inside <code>Block 6</code> with Predictive Coding (<code>PCN</code>) or Equilibrium Propagation (<code>EqProp</code>) directly against our <code>v3.2</code> baseline!</li>
+          <li><strong>Path 2 Zero-Backprop Full Organism (<code>v4.0</code> · Live in Demo 08):</strong> <code>block6_analog_cortex.py/.js</code> replaces <strong>100% of digital backprop</strong> across the entire organism (Blocks 0–6) using Friston Precision-Weighted PCN (<code>λ=0.20</code>, local <code>C_{l,i}</code> shunting, finite-diff <code>cos=1.0000</code>), Kolen–Pollack 0-WT feedback, per-synapse homeostasis (0 Adam), Centered <code>±β</code> EqProp (<code>cos=0.9993</code>), and live silicon noise/quantization.</li>
+          <li><strong>Un-Cheatable Unseen-Reward Patience (<code>v3.2</code>):</strong> Additive serotonin-gated differential anticipation (<code>Q_fast + β_5HT·Q_slow</code>, <code>19.4 s</code> matured SWR, striatal dwell clock) solves Demo 04.4 Wait Pad (<code>0%</code> chemotaxis falsification gate) with sated-vs.-hungry switching.</li>
+          <li><strong><code>Block 6</code> Multi-Step Wall &amp; Cortex-Over-Spine (<code>v3.0–v4.0</code>):</strong> <code>5.5 Hz Block 6</code> over <code>60 Hz B1</code> MOSAIC + Golgi Ib broke uncoached Demo 04.2 (<code>6/6 G1→G5</code>) and 7-DoF Demo 06 (<code>6/6 D4 · 5/6 D5 · 2/6 D6</code>) while keeping <code>v3.0–v3.2</code> bit-identical.</li>
+          <li><strong>Candid Remaining Silicon Gap:</strong> While all synaptic weight updates across Blocks 0–6 in <code>v4.0</code> are now 100% local &amp; backprop-free, <code>Block 6</code> still samples minibatches from a digital 24k ring buffer (proxy for biological hippocampal CA3 replay/eligibility traces) — see Design Note 06.</li>
         `;
       }
 
@@ -1894,10 +1943,10 @@
         const qp = new URLSearchParams(window.location.search).get('ver');
         if (qp && VALID_VERS.includes(qp)) return qp;
         try {
-          const saved = localStorage.getItem('dexterity-arch-ver-v32');
+          const saved = localStorage.getItem('dexterity-arch-ver-v40');
           if (saved && VALID_VERS.includes(saved)) return saved;
         } catch (_) {}
-        return '3.2';
+        return '4.0';
       }
 
       const initParams = new URLSearchParams(window.location.search);
@@ -1915,7 +1964,7 @@
       if (selectedNodeId && !currentNodes[selectedNodeId]) selectedNodeId = null;
 
       function syncLinksAndUrl() {
-        try { localStorage.setItem('dexterity-arch-ver-v32', currentVer); } catch (_) {}
+        try { localStorage.setItem('dexterity-arch-ver-v40', currentVer); } catch (_) {}
         const qs = new URLSearchParams();
         qs.set('ver', currentVer);
         if (activeCircuits.size > 0) qs.set('c', [...activeCircuits].join(','));
@@ -2375,7 +2424,12 @@
         document.getElementById('insp-ver-tag').textContent = `v${currentVer}`;
         const pyEl = document.getElementById('insp-code-link');
         const jsEl = document.getElementById('insp-js-link');
-        if (pyLine === 'block6_cortex.py') {
+        if (pyLine === 'block6_analog_cortex.py') {
+          pyEl.href = REPO_B6_ANALOG_PY;
+          pyEl.textContent = 'View Analog B6 Python (block6_analog_cortex.py) →';
+          jsEl.href = REPO_B6_ANALOG_JS;
+          jsEl.textContent = 'JS Mirror (block6_analog_cortex.js) →';
+        } else if (pyLine === 'block6_cortex.py') {
           pyEl.href = REPO_B6_PY;
           pyEl.textContent = 'View Block 6 Python (block6_cortex.py) →';
           jsEl.href = REPO_B6_JS;
@@ -2429,16 +2483,22 @@
           return;
         }
 
-        const { isV12, isV20, isV30, isV31, isV32 } = vFlags(currentVer);
+        const { isV12, isV20, isV30, isV31, isV32, isV40 } = vFlags(currentVer);
         setInspector(
-          isV30 ? '#3b82f6' : '#06b6d4',
+          isV40 ? '#f59e0b' : (isV30 ? '#3b82f6' : '#06b6d4'),
           `Full-Organism Overview · ${VER_META[currentVer].short}`,
-          isV32 ? '60 Hz B1 Stillness · 5.5 Hz B6 (19.4 s) · NREM Renewal' : (isV31 ? '60 Hz B1 Spine · 5.5 Hz Block 6 · NREM Renewal' : (isV30 ? '60 Hz RLS · 5.5 Hz Block 6 · NREM Renewal' : (isV20 ? '60 Hz MOSAIC/RLS · 1–2 Hz Latch · Sleep Cycles' : '60 Hz Physics · 8.3 Hz Selection · Sleep Cycles'))),
+          isV40 ? '60 Hz B1 Spine · 5.5 Hz Zero-Backprop B6 (PCN/EqProp) · NREM' : (isV32 ? '60 Hz B1 Stillness · 5.5 Hz B6 (19.4 s) · NREM Renewal' : (isV31 ? '60 Hz B1 Spine · 5.5 Hz Block 6 · NREM Renewal' : (isV30 ? '60 Hz RLS · 5.5 Hz Block 6 · NREM Renewal' : (isV20 ? '60 Hz MOSAIC/RLS · 1–2 Hz Latch · Sleep Cycles' : '60 Hz Physics · 8.3 Hz Selection · Sleep Cycles')))),
           `MVPFullOrganism(M, K, P, version="${currentVer}") — Canonical Equations`,
-          isV30
-            ? 'Every formula on this map matches organism/python/mvp_full.py + block6_cortex.py and their parity-verified Float64 JS mirrors (< 10⁻¹² max diff across active ticks + NREM). Click any circuit pill or block to inspect its full KaTeX equations, constants, and source lines.'
-            : 'Every formula on this map matches organism/python/mvp_full.py and its parity-verified JS mirror organism/js/mvp_full.js (< 10⁻¹⁰ max diff). Click any circuit pill or block to inspect its full KaTeX equations, constants, and source lines.',
-          isV32 ? [
+          isV40
+            ? 'Every formula on this map matches organism/python/mvp_full.py + block6_analog_cortex.py and their parity-verified Float64 JS mirrors (1.31×10⁻¹³..4.58×10⁻¹² max diff, zero .backward() calls anywhere in Blocks 0–6). Click Block 6 or Circuit 8 to inspect the exact PCN, Kolen–Pollack, Local Homeostasis, and Centered EqProp equations.'
+            : (isV30
+              ? 'Every formula on this map matches organism/python/mvp_full.py + block6_cortex.py and their parity-verified Float64 JS mirrors (< 10⁻¹² max diff across active ticks + NREM). Click any circuit pill or block to inspect its full KaTeX equations, constants, and source lines.'
+              : 'Every formula on this map matches organism/python/mvp_full.py and its parity-verified JS mirror organism/js/mvp_full.js (< 10⁻¹⁰ max diff). Click any circuit pill or block to inspect its full KaTeX equations, constants, and source lines.'),
+          isV40 ? [
+            { lbl: 'Black-Box Step Mapping (INV-01 / INV-02 / INV-05)', tex: '\\text{obs}_t = (dt, s_t, p_t, a_t, \\text{pain}_t, \\text{dmg}_t, \\text{str}_t, \\phi_c) \\;\\longmapsto\\; u_t \\in [-1, 1]^M' },
+            { lbl: 'v4.0 Zero-Backprop Local Cortex (Friston Precision-Weighted PCN + Dendritic Shunting)', tex: '\\Delta z_\\ell = \\frac{\\eta}{1 + \\lambda\\sum_j W_{\\ell+1,ij}^2}\\big(-e_\\ell + \\lambda\\phi\'(z_\\ell)\\odot(e_{\\ell+1}B_{\\ell+1})\\big), \\qquad g_{W_\\ell} = -\\frac{1}{\\beta\\lambda^{3-\\ell}}r_{\\ell-1}^\\top e_\\ell', cls: 'v20-highlight' },
+            { lbl: 'v4.0 Zero Weight Transport (Kolen–Pollack) & Centered ±β EqProp Alternative', tex: 'B_\\ell^{\\text{fb}} \\leftarrow (1-\\gamma_{\\text{KP}})B_\\ell^{\\text{fb}} + \\Delta W_\\ell^\\top \\quad\\text{or}\\quad g_{W_\\ell}^{\\text{EqProp}} = -\\frac{\\lambda^{\\ell-1}}{2\\beta}\\big(s_{\\ell-1}^{+\\top}s_\\ell^+ - s_{\\ell-1}^{-\\top}s_\\ell^-\\big)', cls: 'v20-highlight' }
+          ] : (isV32 ? [
             { lbl: 'Black-Box Step Mapping (INV-01 / INV-02 / INV-05)', tex: '\\text{obs}_t = (dt, s_t, p_t, a_t, \\text{pain}_t, \\text{dmg}_t, \\text{str}_t, \\phi_c) \\;\\longmapsto\\; u_t \\in [-1, 1]^M' },
             { lbl: 'v3.2 Additive Serotonin-Gated Differential Anticipation (H_slow = 108 = 19.4 s)', tex: 'Q_{\\text{eff}}(x, a) = Q_{\\text{fast}}(x, a) + \\underbrace{\\text{mat}_s\\cdot\\min(2.40,\\; 3.00\\,p_{5\\text{HT}})}_{\\beta_{5\\text{HT}}\\text{ (0 hungry} \\to \\text{2.40 sated)}}\\,Q_{\\text{slow}}(x, a)', cls: 'v20-highlight' },
             { lbl: 'v3.2 Cortical Stillness Attenuation + Tikhonov Inverse Actuation', tex: 'g_{\\text{cmd}} = g_{\\text{ctx}} + \\min\\!\\Big(1,\\frac{\\|g_{\\text{ctx}}\\|}{0.20}\\Big)\\big[0.42\\tanh(G_{\\text{eff}}\\psi_{\\text{ref}}) + \\xi_{\\text{fast}}\\big],\\quad u_{\\text{goal}} = (W_{\\text{mot}}W_{\\text{mot}}^\\top + 0.07 I)^{-1} W_{\\text{mot}} g_{\\text{cmd}}' }
@@ -2458,16 +2518,16 @@
             { lbl: 'Black-Box Step Mapping', tex: '\\text{obs}_t = (dt, s_t, p_t, a_t, \\text{pain}_t, \\text{dmg}_t, \\text{str}_t, \\phi_c) \\;\\longmapsto\\; u_t \\in [-1, 1]^M' },
             { lbl: 'Closed-Loop Credit Hierarchy', tex: '\\underbrace{\\text{RLS } (W_{\\text{mot}}, W_{\\text{sens}})}_{60\\text{ Hz}} \\;\\to\\; \\underbrace{D_1/D_2 \\text{ 3-Factor } (\\tau_e=0.14\\text{s})}_{8.3\\text{ Hz}} \\;\\to\\; \\underbrace{\\text{SWR } (\\tau_{\\text{tag}}=24\\text{s})}_{\\text{breakthrough}} \\;\\to\\; \\underbrace{\\text{NREM SHY/C1q} + M_{\\text{gland}}}_{\\text{days}}' },
             { lbl: 'Actuation Realization (Zero-Oracle Setpoint Control)', tex: 'u_t = \\text{clip}\\!\\Big(\\big(c_{\\text{mot}}(W_{\\text{mot}}W_{\\text{mot}}^\\top + 0.07 I)^{-1} W_{\\text{mot}} g_{\\text{WTM}} + a_{\\text{cpg}} u_{\\text{cpg}}\\big) P_{\\text{cap}},\\; -1,\\; 1\\Big)' }
-          ]))),
+          ])))),
           [
             ['Active Version', VER_META[currentVer].short],
             ['Default dt', '1/60 s (60 Hz)'],
-            ['Control Rate', isV32 ? '60 Hz B1 Stillness + 5.5 Hz B6 (19.4 s)' : (isV31 ? '60 Hz B1 Spine + 5.5 Hz B6 Cortex' : (isV30 ? '60 Hz RLS + 5.5 Hz B6 Cortex' : (isV20 ? '60 Hz B1 / 1–2 Hz B4 latch' : '8.3 Hz B4 (Δt_sel=0.12 s)')))],
-            ['Block 6 (Cortex)', isV32 ? 'Active (50k–79k params · 5-HT H_slow)' : (isV31 ? 'Active (36k–59k params · Smooth Alliesthesia)' : (isV30 ? 'Active (36k–59k params · Paper 17)' : 'None (INV-06 standalone)'))],
-            ['Demo 06 (7,14,7)', isV32 ? 'd_x=73, 79,044 B6 params (5-HT + Stillness)' : (isV30 ? 'd_x=69, 59,187 B6 params (6/6 D4 · 5/6 D5 · 2/6 D6)' : (isV20 ? 'd_z=137, N=38, d_ref=46' : (isV12 ? 'd_z=51, N=32 (capped)' : 'd_z=51, N=32 / 28')))],
+            ['Control Rate', isV40 ? '60 Hz B1 Spine + 5.5 Hz Analog B6 (0 Backprop)' : (isV32 ? '60 Hz B1 Stillness + 5.5 Hz B6 (19.4 s)' : (isV31 ? '60 Hz B1 Spine + 5.5 Hz B6 Cortex' : (isV30 ? '60 Hz RLS + 5.5 Hz B6 Cortex' : (isV20 ? '60 Hz B1 / 1–2 Hz B4 latch' : '8.3 Hz B4 (Δt_sel=0.12 s)'))))],
+            ['Block 6 (Cortex)', isV40 ? 'Analog Local (36k–59k · PCN / KP / EqProp · 0 BP)' : (isV32 ? 'Active (50k–79k params · 5-HT H_slow)' : (isV31 ? 'Active (36k–59k params · Smooth Alliesthesia)' : (isV30 ? 'Active (36k–59k params · Paper 17)' : 'None (INV-06 standalone)')))],
+            ['Demo 08 / 04.2', isV40 ? 'd_x=45, 46,799 B6 params · 5 analog presets + live noise/bits' : (isV32 ? 'd_x=73, 79,044 B6 params (5-HT + Stillness)' : (isV30 ? 'd_x=69, 59,187 B6 params (6/6 D4 · 5/6 D5 · 2/6 D6)' : (isV20 ? 'd_z=137, N=38, d_ref=46' : (isV12 ? 'd_z=51, N=32 (capped)' : 'd_z=51, N=32 / 28'))))],
             ['Py ↔ JS Parity', VER_META[currentVer].parity]
           ],
-          isV30 ? 'block6_cortex.py' : '#L487-L592'
+          isV40 ? 'block6_analog_cortex.py' : (isV30 ? 'block6_cortex.py' : '#L487-L592')
         );
       }
 

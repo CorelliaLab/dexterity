@@ -297,11 +297,11 @@
         Every simulation marked <strong>MVP-Full Architecture</strong> runs our self-contained, embodiment-agnostic continual-learning organism strictly behind the zero-cheat <code>BlackBoxAgent</code> interface—worlds never see internal brain state, and the organism never sees world geometry, target locations, or appendage semantics.
       </p>
       <div class="demos-spec-bar">
-        <a class="btn btn-primary" href="./mujoco-quadruped/">New: Demo 07 (3D MuJoCo Quadruped) &rarr;</a>
-        <a class="btn" href="../architecture/?ver=3.2">System Diagram (v3.2)</a>
-        <a class="btn" href="../architecture/math.html?ver=3.2">Mathematical Diagram (&Sigma;)</a>
-        <a class="btn" href="../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32">Design Note 05 (v3.2)</a>
-        <a class="btn" href="../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3">Paper 17 (Block 6 v3.0)</a>
+        <a class="btn btn-primary" href="./analog-cortex/">New: Demo 08 (Analog Local Cortex · PCN/EqProp) &rarr;</a>
+        <a class="btn" href="./mujoco-quadruped/">Demo 07 (3D MuJoCo Quadruped)</a>
+        <a class="btn" href="../architecture/?ver=4.0">System Diagram (v4.0)</a>
+        <a class="btn" href="../architecture/math.html?ver=4.0">Mathematical Diagram (&Sigma;)</a>
+        <a class="btn" href="../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40">Design Note 06 (v4.0)</a>
         <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/organism/INTERFACE.md" target="_blank" rel="noopener">Black-Box Interface Spec</a>
       </div>
     </section>
@@ -347,7 +347,7 @@
     <section aria-labelledby="mvp-demos-heading">
       <div class="demo-section-head">
         <h2 id="mvp-demos-heading">MVP-Full Architecture Demos</h2>
-        <span class="demo-section-sub">Canonical Python core + bit-exact Float64 ES Module JS port (v1.0 → v3.2 Block 6, Parity &lt; 10⁻¹³) · Strict Black-Box Contract</span>
+        <span class="demo-section-sub">Canonical Python core + bit-exact Float64 ES Module JS port (v1.0 → v4.0 Analog Local Block 6, Parity &lt; 10⁻¹²) · Strict Black-Box Contract</span>
       </div>
 
       <div class="demo-grid">
@@ -527,6 +527,33 @@
             <a class="btn" href="./mujoco-quadruped/?fault=fl&amp;speed=10">Sever FL Live</a>
             <a class="btn" href="./mujoco-quadruped/?mode=birth&amp;speed=20">Watch Birth (20×)</a>
             <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/mujoco_quadruped/README.md" target="_blank" rel="noopener">World 07 Spec</a>
+          </div>
+        </article>
+
+        <article class="demo-card featured-mvp">
+          <div>
+            <div class="demo-badges">
+              <span class="badge-mvp">&#9679; Path 2 · MVP-Full v4.0 Analog Cortex (0 Backprop)</span>
+              <span class="badge-port">Port: 4 Actuators · 7 Sensors · 4 Proprio</span>
+              <span class="badge-port" style="color:#fbbf24;background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.40)">PCN · Kolen–Pollack · Centered EqProp</span>
+            </div>
+            <h3>Demo 08 — Path 2 Analog Local-Learning Cortex Observatory (PCN &amp; EqProp)</h3>
+            <p>
+              Brand-new zero-backprop <code>Block6AnalogCortex</code> (leaving <code>v3.0–v3.2</code> untouched) running live on the proven <strong>Demo 04.2 (No G4.5)</strong> 5-grade benchmark. Switch live between <strong>Friston Precision-Weighted PCN</strong> (local dendritic shunting capacitance <code>C_i</code>), <strong>Kolen–Pollack</strong> zero-weight-transport feedback, <strong>Pure Analog</strong> per-synapse homeostasis (zero Adam — <strong>6/6 G3 &amp; G4 L6+, 4/6 FULL G1→G5 grad, 120 1&times;1 relays, KP 1.000</strong>), <strong>6-Bit Noisy Memristor</strong>, <strong>Centered &plusmn;&beta; EqProp</strong> (zero error neurons), and <strong>Digital v3.1 Reference</strong> while inspecting real-time Free Energy relaxation, local-vs-exact cosine alignment, and <code>KP B &harr; W<sup>T</sup></code> wire alignment.
+            </p>
+            <div class="demo-meta">
+              <span>0 .backward() Calls (AST Audited)</span>
+              <span>·</span>
+              <span>Pure Analog: 4/6 G5 · 6/6 G4 L6+ · 120 1&times;1 Relays</span>
+              <span>·</span>
+              <span>Parity &lt; 5e-12 (5 Modes + Ckpt 2.2e-16)</span>
+            </div>
+          </div>
+          <div class="demo-actions">
+            <a class="btn btn-primary" href="./analog-cortex/">Launch Demo 08 &rarr;</a>
+            <a class="btn" href="./analog-cortex/?preset=4.0-analog">Pure Analog (0 BP/WT/Adam)</a>
+            <a class="btn" href="./analog-cortex/?preset=4.0-eqprop">Centered EqProp</a>
+            <a class="btn" href="../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40">Design Note 06</a>
           </div>
         </article>
 

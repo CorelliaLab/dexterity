@@ -9,6 +9,7 @@
 
 import { Mulberry32 } from './prng.js';
 import { Block6Cortex } from './block6_cortex.js';
+import { Block6AnalogCortex } from './block6_analog_cortex.js';
 
 function clamp(x, lo, hi) {
   if (!Number.isFinite(x)) return 0.0;
@@ -75,27 +76,36 @@ export class MVPFullOrganism {
         : String(version || '1.0');
     this.config = config;
     this.version = resolvedVersion;
+    this._is_v40 =
+      resolvedVersion === '4.0' ||
+      resolvedVersion === '4.0-pcn' ||
+      resolvedVersion === '4.0-kp' ||
+      resolvedVersion === '4.0-eqprop' ||
+      resolvedVersion === '4.0-analog';
     this._is_v32 = resolvedVersion === '3.2';
-    this._is_v31 = resolvedVersion === '3.1' || resolvedVersion === '3.2';
-    this._is_v30 = resolvedVersion === '3.0' || resolvedVersion === '3.1' || resolvedVersion === '3.2';
+    this._is_v31 = resolvedVersion === '3.1' || resolvedVersion === '3.2' || this._is_v40;
+    this._is_v30 = resolvedVersion === '3.0' || resolvedVersion === '3.1' || resolvedVersion === '3.2' || this._is_v40;
     this._is_v20 =
       resolvedVersion === '2.0' ||
       resolvedVersion === '3.0' ||
       resolvedVersion === '3.1' ||
-      resolvedVersion === '3.2';
+      resolvedVersion === '3.2' ||
+      this._is_v40;
     this._is_v12 =
       resolvedVersion === '1.2' ||
       resolvedVersion === '2.0' ||
       resolvedVersion === '3.0' ||
       resolvedVersion === '3.1' ||
-      resolvedVersion === '3.2';
+      resolvedVersion === '3.2' ||
+      this._is_v40;
     this._is_v11 =
       resolvedVersion === '1.1' ||
       resolvedVersion === '1.2' ||
       resolvedVersion === '2.0' ||
       resolvedVersion === '3.0' ||
       resolvedVersion === '3.1' ||
-      resolvedVersion === '3.2';
+      resolvedVersion === '3.2' ||
+      this._is_v40;
     this._rng = new Mulberry32(config.seed);
 
     this._m = config.num_actuators;
@@ -348,7 +358,25 @@ export class MVPFullOrganism {
     this._b6_g_eff = [];
     this._b6_e_g = [];
     this._last_stored_gain = 0.0;
-    if (this._is_v30) {
+    if (this._is_v40) {
+      const engine = resolvedVersion === '4.0-eqprop' ? 'eqprop' : 'pcn';
+      const fbMode =
+        resolvedVersion === '4.0-kp' || resolvedVersion === '4.0-analog' ? 'kolen_pollack' : 'symmetric';
+      const optMode = resolvedVersion === '4.0-analog' ? 'local_homeo' : 'adam';
+      this._b6 = new Block6AnalogCortex({
+        numSensors: this._k,
+        numProprio: this._p,
+        nModes: this._n_slots,
+        pairs: this._pairs,
+        seed: config.seed,
+        engine,
+        feedbackMode: fbMode,
+        optimizerMode: optMode,
+        relaxSteps: engine === 'eqprop' ? 6 : 8,
+      });
+      this._b6_g_eff = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
+      this._b6_e_g = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
+    } else if (this._is_v30) {
       this._b6 = new Block6Cortex({
         numSensors: this._k,
         numProprio: this._p,
@@ -362,6 +390,12 @@ export class MVPFullOrganism {
       this._b6_e_g = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
     }
     this._plasticity_frozen = false;
+  }
+
+  setAnalogConfig(cfg = {}) {
+    if (this._b6 !== null && typeof this._b6.setAnalogConfig === 'function') {
+      this._b6.setAnalogConfig(cfg);
+    }
   }
 
   setPlasticityFrozen(frozen) {

@@ -80,12 +80,13 @@ class MVPFullOrganism:
     def __init__(self, config: PortConfig, version: str = "1.0") -> None:
         self.config = config
         self.version: str = version
+        self._is_v40: bool = version in ("4.0", "4.0-pcn", "4.0-kp", "4.0-eqprop", "4.0-analog")
         self._is_v32: bool = version == "3.2"
-        self._is_v31: bool = version in ("3.1", "3.2")
-        self._is_v30: bool = version in ("3.0", "3.1", "3.2")
-        self._is_v20: bool = version in ("2.0", "3.0", "3.1", "3.2")
-        self._is_v12: bool = version in ("1.2", "2.0", "3.0", "3.1", "3.2")
-        self._is_v11: bool = version in ("1.1", "1.2", "2.0", "3.0", "3.1", "3.2")
+        self._is_v31: bool = version in ("3.1", "3.2") or self._is_v40
+        self._is_v30: bool = version in ("3.0", "3.1", "3.2") or self._is_v40
+        self._is_v20: bool = version in ("2.0", "3.0", "3.1", "3.2") or self._is_v40
+        self._is_v12: bool = version in ("1.2", "2.0", "3.0", "3.1", "3.2") or self._is_v40
+        self._is_v11: bool = version in ("1.1", "1.2", "2.0", "3.0", "3.1", "3.2") or self._is_v40
         self._rng = Mulberry32(config.seed)
 
         self._m = config.num_actuators
@@ -367,7 +368,26 @@ class MVPFullOrganism:
         self._b6_g_eff: List[List[float]] = []
         self._b6_e_g: List[List[float]] = []
         self._last_stored_gain: float = 0.0
-        if self._is_v30:
+        if self._is_v40:
+            from .block6_analog_cortex import Block6AnalogCortex
+
+            engine = "eqprop" if version == "4.0-eqprop" else "pcn"
+            fb_mode = "kolen_pollack" if version in ("4.0-kp", "4.0-analog") else "symmetric"
+            opt_mode = "local_homeo" if version == "4.0-analog" else "adam"
+            self._b6 = Block6AnalogCortex(
+                num_sensors=self._k,
+                num_proprio=self._p,
+                n_modes=self._n_slots,
+                pairs=self._pairs,
+                seed=config.seed,
+                engine=engine,
+                feedback_mode=fb_mode,
+                optimizer_mode=opt_mode,
+                relax_steps=6 if engine == "eqprop" else 8,
+            )
+            self._b6_g_eff = [[0.0] * self._d_ref for _ in range(self._p)]
+            self._b6_e_g = [[0.0] * self._d_ref for _ in range(self._p)]
+        elif self._is_v30:
             from .block6_cortex import Block6Cortex
 
             self._b6 = Block6Cortex(
@@ -382,6 +402,11 @@ class MVPFullOrganism:
             self._b6_g_eff = [[0.0] * self._d_ref for _ in range(self._p)]
             self._b6_e_g = [[0.0] * self._d_ref for _ in range(self._p)]
         self._plasticity_frozen: bool = False
+
+    def set_analog_config(self, **kwargs: Any) -> None:
+        """Update live analog-cortex physics parameters (v4.0 only; no-op on v1.0-v3.2)."""
+        if self._b6 is not None and hasattr(self._b6, "set_analog_config"):
+            self._b6.set_analog_config(**kwargs)
 
     def set_plasticity_frozen(self, frozen: bool) -> None:
         """Freeze or unfreeze all online synaptic/RLS plasticity for controlled A/B ablations."""

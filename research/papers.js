@@ -196,12 +196,12 @@ window.DexteritySite = (function () {
       mapCode: 'MAP',
       mapLabel: 'System Map',
       shortTitle: 'Conceptual Diagram',
-      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v3.2)',
+      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v4.0)',
       repoPath: 'architecture/index.html',
-      version: 'v3.2',
-      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v3.2), active Circuit 8 / Block 6 5-HT differential anticipation + 60 Hz B1 spine stillness gating, biological homolog inspector, and SVG export.',
-      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'Block 6', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32']
+      version: 'v4.0',
+      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v4.0), including Path 2 zero-backprop analog Block 6 (PCN / Kolen–Pollack / EqProp), v3.2 5-HT differential anticipation, 60 Hz B1 spine, biological homolog inspector, and SVG export.',
+      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'v4.0', 'Block 6', 'Analog', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32', 'design-note-06-analog-local-learning-cortex-v40']
     },
     {
       id: 'diagram-math',
@@ -210,12 +210,12 @@ window.DexteritySite = (function () {
       mapCode: 'Σ',
       mapLabel: 'Math Diagram',
       shortTitle: 'Mathematical Diagram',
-      title: 'Interactive Mathematical System Diagram (Exact mvp_full.py + block6_cortex.py Equations)',
+      title: 'Interactive Mathematical System Diagram (Exact mvp_full.py + block6_cortex.py + block6_analog_cortex.py)',
       repoPath: 'architecture/math.html',
-      version: 'v3.2',
-      summary: 'Implementation-exact KaTeX equations across v1.0–v3.2 (B0A–B5, THAL, Block 6 additive 5-HT differential anticipation H_slow/Q_slow, 19.4 s matured SWR, and 60 Hz cortically-gated B1 MOSAIC + stillness gate) synced with the conceptual diagram.',
-      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'Block 6', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32']
+      version: 'v4.0',
+      summary: 'Implementation-exact KaTeX equations across v1.0–v4.0 (B0A–B5, THAL, digital Block 6 v3.0–v3.2, and Path 2 zero-backprop v4.0 Friston precision-weighted PCN, local dendritic shunting capacitance, Kolen–Pollack 0-WT, and Centered ±β EqProp) synced with the conceptual diagram.',
+      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'v4.0', 'Block 6', 'Analog', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32', 'design-note-06-analog-local-learning-cortex-v40']
     },
     {
       id: 'demo-03',
@@ -305,6 +305,21 @@ window.DexteritySite = (function () {
       summary: 'Real 3D MuJoCo 4.1.0 WASM + Three.js 8-joint quadruped running unmodified MVP-Full v3.1 (blank-slate L0→L5 360° checkpoint, 87.9% healthy L4, 0 falls) with live mid-life Severed Leg, Weak Motor, Ice Floor (μ=0.16), Heavy Payload (+2.5 kg), and Plastic vs. Frozen policy comparison (2.1e-15 Py↔JS parity).',
       tags: ['Demo', 'v3.1', 'v3.2', 'v2.0', 'Block 6', 'MuJoCo', '3D', 'Quadruped', 'WASM', 'Continual Adaptation', 'Injury Recovery'],
       dependsOn: ['block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31']
+    },
+    {
+      id: 'demo-08',
+      kind: 'demo',
+      badge: 'Demo 08',
+      mapCode: 'D08',
+      mapLabel: 'Analog Cortex',
+      shortTitle: 'Demo 08 · Analog Cortex',
+      title: 'Demo 08 — Path 2 Analog Local-Learning Cortex Observatory (PCN & EqProp)',
+      repoPath: 'demos/analog-cortex/index.html',
+      version: 'v4.0',
+      ports: 'M=4, K=7, P=4',
+      summary: 'Live zero-backprop Block6AnalogCortex (v4.0, leaving v3.0–v3.2 untouched) on canonical Demo 04.2 (No G4.5): switch live between Friston Precision-Weighted PCN, Kolen–Pollack Zero Weight Transport, Pure Analog Per-Synapse Homeostasis (6-seed proof: 6/6 G3 & G4 L6+, 4/6 full G1→G5 grad, 120 1×1 relays, KP 1.000, cos 0.967), 6-Bit Noisy Memristor, Centered ±β EqProp, and v3.1 Backprop Reference while watching Free Energy relaxation, local-vs-exact cosine alignment, and KP B ↔ W^T wire alignment.',
+      tags: ['Demo', 'v4.0', 'Block 6', 'Analog', 'Predictive Coding', 'PCN', 'EqProp', 'Kolen-Pollack', 'Zero Backprop', 'Memristor'],
+      dependsOn: ['design-note-03-architectural-wall-block6-horizon', 'design-note-04-block6-branch-outcomes-v31', 'design-note-06-analog-local-learning-cortex-v40']
     }
   ];
 
@@ -1021,6 +1036,40 @@ window.DexteritySite = (function () {
         { title: '3. Engineering Forensics: Six Pathologies Diagnosed & Solved', slug: '3-engineering-forensics-six-pathologies-diagnosed-solved' },
         { title: '4. Six-Seed Apples-to-Apples Benchmark Ledger (Demo 04.4 G1 → G6, 32 Days)', slug: '4-six-seed-apples-to-apples-benchmark-ledger-demo-044-g1-g6-32-days' },
         { title: '5. Non-Regression, Parity Verification & Candid Open Frontiers', slug: '5-non-regression-parity-verification-candid-open-frontiers' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
+    },
+    {
+      num: 'N06',
+      kind: 'note',
+      badge: 'Design Note 06',
+      attribution: 'Path 2 Analog-Compatible Local Learning · MVP-Full v4.0 & Demo 08',
+      slug: 'design-note-06-analog-local-learning-cortex-v40',
+      file: 'ANALOG_LOCAL_LEARNING_CORTEX_V40.md',
+      repoPath: 'architecture/ANALOG_LOCAL_LEARNING_CORTEX_V40.md',
+      shortTitle: 'Note 06 · Analog v4.0',
+      pillar: 'Zero-Backprop Block 6 · Precision-Weighted PCN · Dendritic Shunting · Kolen–Pollack 0-WT · Local Homeostasis · Centered ±β EqProp',
+      arc: 'companions',
+      versions: ['v4.0'],
+      topics: ['Architecture', 'Motor Control', 'Memory & Replay', 'Manipulation', 'Forensics'],
+      demos: ['demo-08', 'demo-04', 'diagram-conceptual', 'diagram-math'],
+      dependsOn: ['design-note-03-architectural-wall-block6-horizon', 'design-note-04-block6-branch-outcomes-v31'],
+      orderLatest: 25,
+      mapLabel: 'Analog v4.0',
+      title: 'Design Note 06: Path 2 Analog-Compatible Local Learning (MVP-Full v4.0 & Demo 08) — Precision-Weighted Predictive Coding, Kolen–Pollack Feedback, and Centered Equilibrium Propagation',
+      summary: 'Replaces 100% of digital backpropagation inside Block 6 with a standalone analog-compatible local-learning cortex (block6_analog_cortex.py/.js, 0 .backward() calls, leaving v3.0–v3.2 bit-identical). Documents three real-time RL stability discoveries (Friston precision-weighted PCN + dendritic shunting C_i; impedance-tapered Centered ±β EqProp; Kolen–Pollack decay-vs-capacity & local_homeo floor calibration) and full 60-day benchmarks on canonical Demo 04.2 (No G4.5): 6-seed Pure Analog (4.0-analog — zero backprop, zero weight transport, zero Adam) scores 6/6 G3 & G4 L6+, 4/6 FULL G1→G5 graduation (d36–41), 120 1×1 relays (1.35× digital v3.0, 120× subcortical v2.0), kp=1.000 (6/6), and cos=0.967, alongside 5-rung ablations including 6-bit noisy memristors (G4 L6, 9 1×1 relays) and zero-error-cell EqProp (2/2 G3, G4 L4–L5).',
+      words: 4065,
+      readMin: 18,
+      tables: 3,
+      diagrams: 1,
+      highlights: ['Pure Analog (0 BP/WT/Adam): 4/6 G5 · 6/6 G4 L6+ · 120 1×1', 'KP B ↔ W^T = 1.000 (6/6) · cos = 0.967', 'PCN s101 GRAD(G5) d29 (90 1×1)', '6-Bit Noisy Memristor: 2/2 G3 · G4 L6 (9 1×1)', 'Zero-Error-Cell Centered ±β EqProp (2/2 G3)'],
+      sections: [
+        { title: 'Executive Summary', slug: 'executive-summary' },
+        { title: '1. System Architecture: Zero-Backprop Local Credit Assignment Across Blocks 0–6', slug: '1-system-architecture-zero-backprop-local-credit-assignment-across-blocks-0-6' },
+        { title: '2. Exact Mathematical Specification of Block6AnalogCortex (v4.0)', slug: '2-exact-mathematical-specification-of-block6analogcortex-v40' },
+        { title: '3. Engineering Forensics: Three Real-Time Stability Discoveries', slug: '3-engineering-forensics-three-real-time-stability-discoveries' },
+        { title: '4. Empirical Benchmarks on Canonical Demo 04.2 (No G4.5)', slug: '4-empirical-benchmarks-on-canonical-demo-042-no-g45' },
+        { title: '5. Candid Remaining Silicon Gaps (What Is Analog vs. Still Digital Proxy)', slug: '5-candid-remaining-silicon-gaps-what-is-analog-vs-still-digital-proxy' },
         { title: 'Primary References', slug: 'primary-references' }
       ]
     },

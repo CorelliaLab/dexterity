@@ -12,9 +12,10 @@
 - **Demo 05 — Primitive Precision & Motor Fluency Lab (`MVP-Full v3.2 / v3.1 / v3.0 / v2.0 / v1.2 / v1.1`, C1 Tightrope · C2 Circle · C3 Figure-8 · 4 Feedback Regimes):** https://corellialab.github.io/dexterity/demos/precision-lab/
 - **Demo 06 — 2D/2.5D 3-Finger Manipulator & Screw-Turning Lab (`MVP-Full v3.2 / v3.1 / v3.0 / v2.0 / v1.2 / v1.1`, 7-DoF Hand + `±55°` Wrist Stop · `D1–D6`):** https://corellialab.github.io/dexterity/demos/tri-finger-rig/
 - **Demo 07 — 3D MuJoCo 4.1.0 Quadruped Continual Locomotion & Injury-Adaptation Lab (`MVP-Full v3.1` + MuJoCo WASM + Three.js, Live Leg Sever / Ice Floor / Payload · Plastic vs. Frozen):** https://corellialab.github.io/dexterity/demos/mujoco-quadruped/
+- **Demo 08 — Path 2 Analog Local-Learning Cortex Observatory (`MVP-Full v4.0` Zero-Backprop PCN · Kolen–Pollack 0-WT · Pure Analog · 6-Bit Noisy Memristor · Centered EqProp on `Demo 04.2 No G4.5`):** https://corellialab.github.io/dexterity/demos/analog-cortex/
 - **Interactive 300-Day Behavioral & Skill Forensics Observatory (6 Tabs, `v1.1` Autopsy vs. `v1.2` Hygiene):** https://corellialab.github.io/dexterity/demos/forensics-observatory/
-- **Interactive System Diagram (`MVP-Full v1.0 → v3.2`):** https://corellialab.github.io/dexterity/architecture/ ([Mathematical Implementation Diagram](./architecture/math.html) · https://corellialab.github.io/dexterity/architecture/math.html)
-- **Research Table of Contents & Monograph Reader (17 Papers + 5 Design Notes):** https://corellialab.github.io/dexterity/research/
+- **Interactive System Diagram (`MVP-Full v1.0 → v4.0`):** https://corellialab.github.io/dexterity/architecture/ ([Mathematical Implementation Diagram](./architecture/math.html) · https://corellialab.github.io/dexterity/architecture/math.html)
+- **Research Table of Contents & Monograph Reader (17 Papers + 6 Design Notes):** https://corellialab.github.io/dexterity/research/
 - **Black-Box Organism ↔ World Interface Spec:** [`./organism/INTERFACE.md`](./organism/INTERFACE.md) ([JSON Schema](./organism/interface_schema.json))
 - **Coaching Curriculum Specification (Demos 01 → 04.4):** [`./CURRICULUM.md`](./CURRICULUM.md)
 - **External Consultation 01 (GPT-6.3 Astra — Caching Curriculum & Memory):** [`./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md`](./paper/Consultation_01_GPT63_Astra_Caching_Curriculum.md)
@@ -23,6 +24,7 @@
 - **Design Note 03 (Progress Audit, the Decorticate Wall & Block 6 Horizon):** [`./architecture/ARCHITECTURAL_WALL_AND_BLOCK6_HORIZON.md`](./architecture/ARCHITECTURAL_WALL_AND_BLOCK6_HORIZON.md)
 - **Design Note 04 (`v3.1` Sibling Branches — `60 Hz` `B1` Reflex Under `Block 6` vs. Caching Autopsy):** [`./architecture/BLOCK6_BRANCH_OUTCOMES_V31.md`](./architecture/BLOCK6_BRANCH_OUTCOMES_V31.md)
 - **Design Note 05 (`Demo 04.4` Convex Exponential Curve + Unseen-Reward Wait Pad & `MVP-Full v3.2` `5-HT` Anticipation):** [`./architecture/DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md`](./architecture/DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md)
+- **Design Note 06 (Path 2 Analog-Compatible Local Learning — `MVP-Full v4.0` PCN, Kolen–Pollack 0-WT, Local Homeostasis & Centered EqProp):** [`./architecture/ANALOG_LOCAL_LEARNING_CORTEX_V40.md`](./architecture/ANALOG_LOCAL_LEARNING_CORTEX_V40.md)
 - **Agent-Readable Architecture Spec (XML):** [`./architecture/full_organism_architecture.xml`](./architecture/full_organism_architecture.xml)
 - **Architecture Design Note (Operational Autopoiesis):** [`./architecture/README.md`](./architecture/README.md)
 
@@ -30,18 +32,18 @@
 
 ## Core Architecture: General `MVP-Full`
 
-[`MVP-Full`](./architecture/README.md) is an embodiment-agnostic, zero-oracle blueprint for a continually plastic living organism (**7 core blocks + 1 optional asynchronous cortex**, wired into **8 color-coded functional circuits**). Blocks `0–5` form a complete, standalone survival and continual-learning chassis; Block `6` (compact cortico-hippocampal world model & continuous planner in `v3.0–v3.2`, or external semantic advisor) is strictly optional and removable (`INV-06`).
+[`MVP-Full`](./architecture/README.md) is an embodiment-agnostic, zero-oracle blueprint for a continually plastic living organism (**7 core blocks + 1 optional asynchronous cortex**, wired into **8 color-coded functional circuits**). Blocks `0–5` form a complete, standalone survival and continual-learning chassis; Block `6` (compact cortico-hippocampal world model & continuous planner in `v3.0–v3.2`, standalone zero-backprop analog local-learning cortex in `v4.0`, or external semantic advisor) is strictly optional and removable (`INV-06`).
 
 | Circuit | Blocks | Timescale | Core Function |
 | :--- | :--- | :--- | :--- |
-| **1. Fast Sensorimotor & Efference-Copy** | `WORLD`, `B1_ACT`, `B1_SENS` | `60–500 Hz` (ms) | Co-attached `1..M` effectors & `1..K` sensors run autonomous CPG rhythms, subtract ambient baselines (`CheR/CheB`), learn local kinematics online via RLS efference copy, and (`v2.0` / `v3.1–v3.2`) execute `60 Hz` continuous MOSAIC gain fields $G_{\text{eff}}(\psi_{\text{ref}})$ + Golgi Ib pain-recoil stabilization (+ cortical stillness gating in `v3.2`) |
+| **1. Fast Sensorimotor & Efference-Copy** | `WORLD`, `B1_ACT`, `B1_SENS` | `60–500 Hz` (ms) | Co-attached `1..M` effectors & `1..K` sensors run autonomous CPG rhythms, subtract ambient baselines (`CheR/CheB`), learn local kinematics online via RLS efference copy, and (`v2.0` / `v3.1–v4.0`) execute `60 Hz` continuous MOSAIC gain fields $G_{\text{eff}}(\psi_{\text{ref}})$ + Golgi Ib pain-recoil stabilization (+ cortical stillness gating in `v3.2`) |
 | **2. Action Selection & 3-Factor Habit Loop** | `B1`, `THAL`, `B4`, `B2` | `1–15 Hz` (0.1–2 s) | Multi-scale working-memory traces (`v2.0`), sparse expansion into unlabeled skill modes (`#01..#N`), `D1/D2/STN` disinhibitory selection, U-shaped option latching + two-tier IOR retry (`v2.0`), `AC5` 3-factor eligibility traces, and zero-phase-lag $V(s_{\text{fast}})$ |
 | **3. Homeostatic Drive, Pain & Anti-Reward** | `WORLD`, `B1`, `B2`, `B3` | Continuous (s–min) | Endogenous survival stakes `D(h)`, dynamic drive arbitration, instant `CBF` recoil reflexes, and signed homeostatic TD error (`VTA` vs. `LHb → RMTg`) |
 | **4. 4-Rail Neuromodulatory Bus (Emotion)** | `B3` → all blocks | Continuous + slow meta-plasticity | Slowly plastic `S`, `Inv-U`, `U`, and `W` gain curves broadcasting global `DA`, `NE`, `ACh`, and `5-HT` scalars (`5-HT` directly gates `v3.2` `Block 6`'s long-horizon anticipation weight `β_5HT`) |
 | **5. Long-Horizon Credit & Awake Replay** | `B4 ↔ B5` | s–days (`B5_LTM`) + `50 ms` bursts | Cheap silent trajectory tagging decoupled from permanent writes; `50 ms` awake reverse `SWR` bursts; (`v2.0`) 192-episode cross-day `B5_LTM` cosine recall with Nader–Pedreira reconsolidation extinction |
 | **6. Endocrine, Digestive & Gland-Mass Memory** | `WORLD`, `B0A`, `B2`, `B3`, `B4`, `B1_ACT` | ms (Neuropods) → weeks → lifetime | Two-tier energy vault (`E_f`, `E_s`), anti-reward-hack physical absorption verification, non-synaptic gland masses (`M_stress`, `M_scarcity`), ultradian carriers, and rheostatic setpoints `h*` |
-| **7. Immune Faults, Cardiac Strain & Sleep** | `WORLD`, `B0B_IMM`, `B0B_SLEEP`, `B2`, `B4`, `B5` | Beat-to-beat → hours (NREM/REM) | Self-vs.-non-self fault safe-mode, effort-strain interoception, `Process S` plasticity debt, NREM `SHY` + interleaved `B5_LTM` consolidation (`v2.0`), microglial `C1q/C3` pruning, and (`v3.0–v3.2`) `24×` `Block 6` replay + Dohare–Sutton dormant-neuron recycling |
-| **8. Optional Async Cortex (Removable)** | `B6 ↔ THAL`, `B1_ACT`, `B0B` | `5.5 Hz` (`v3.0–v3.2`) + sleep | Opt-in `MVP-Full v3.0–v3.2` (`block6_cortex.py` & `block6_cortex.js`, `50k–79k` params in `v3.2`): linear-skip `TD(λ)` $V(x)$, 1-step twin $Q$, `8×` dynamics ensemble + `TD-MPC2` `H=2` lookahead, `Plan2Explore`, `GCSL/HER`, `600 s` windfall linker, (`v3.1`) smooth alliesthesia + `δ_ctx → B1`, and (`v3.2`) additive `5-HT` differential anticipation (`H_slow=108=19.4 s`, `Q_fast + β_5HT·Q_slow`, `19.4 s` matured SWR, striatal dwell clock) |
+| **7. Immune Faults, Cardiac Strain & Sleep** | `WORLD`, `B0B_IMM`, `B0B_SLEEP`, `B2`, `B4`, `B5` | Beat-to-beat → hours (NREM/REM) | Self-vs.-non-self fault safe-mode, effort-strain interoception, `Process S` plasticity debt, NREM `SHY` + interleaved `B5_LTM` consolidation (`v2.0`), microglial `C1q/C3` pruning, and (`v3.0–v4.0`) `24×` `Block 6` replay + Dohare–Sutton dormant-neuron recycling |
+| **8. Optional Async Cortex (Removable)** | `B6 ↔ THAL`, `B1_ACT`, `B0B` | `5.5 Hz` (`v3.0–v4.0`) + sleep | Opt-in `v3.0–v3.2` (`block6_cortex.py/.js`, digital ref) AND standalone Path 2 **`v4.0` (`block6_analog_cortex.py/.js`, ZERO `.backward()` calls!)**: Friston Precision-Weighted PCN (`λ=0.20`, local dendritic shunting `C_{l,i}`), Kolen–Pollack zero weight transport, per-synapse local homeostasis (zero Adam), Centered `±β` EqProp, coupled local Actor–Critic pin junction, and live memristor noise / `4–8` bit quantization |
 
 > **Current Status (`MVP-Full v3.2` & `Demo 04.4` Live on `main` & GitHub Pages — [Design Note 05](./architecture/DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md)):** Fixes two scientific flaws caught in `Demo 04.3`—replacing the inverted concave log curve with a **convex exponential curve** ($\beta = 2.2$) and replacing the scent-confounded Marshmallow Gate with an **un-cheatable Unseen-Reward Wait Pad** (`0` food inside before dwell, `18–28 s` compensatory empty ITIs, **`DumbChemotaxisAgent == 0/120 = 0.0%`**). **`MVP-Full v3.2`** (`version="3.2"`, Python ↔ JS parity **`6.97e-14`**, `0` leaks) extends `v3.1` with additive serotonin-gated differential anticipation (`Q_fast + β_5HT·Q_slow`, `19.4 s` Post-Outcome Matured SWR, 3-scale striatal dwell clock, cortical-stillness spinal gating), lifting 6-seed delayed gratification from **`10.0%` (`v3.1`, collapsing to `1/209 = 0.5%` on Days 27–32)** and **`12.5%` (`v2.0`)** to **`52.2%` per-seed mean (`134/271 = 49.4%`, `5/6 L3+`, `4/6 L4+` closer temptation, `s101 L5 8.0 s`, zero-shot `L6 12 s` Sated `4/20` vs. Hungry `0/11`)** while preserving `v3.1` (`6/6` `G1→G5` Demo 04.2 & `6/6 D4 · 5/6 D5 · 2/6 D6` Demo 06) bit-for-bit.
 
@@ -80,6 +82,7 @@ All papers are readable in-browser with KaTeX math and interactive Mermaid diagr
 | **Design Note 03** | [`ARCHITECTURAL_WALL_AND_BLOCK6_HORIZON.md`](./architecture/ARCHITECTURAL_WALL_AND_BLOCK6_HORIZON.md) | Progress audit (`Demos 01–06`), the "decerebrate cat" linear subcortical wall (`2+` unrewarded causal steps), RL's 4 genuine breakthroughs (`HER`, `DreamerV3`/`TD-MPC2`, `FB/SR`, `Go-Explore`) vs. 4 crutches, analog local learning (`Predictive Coding`/`EqProp`), and the `Block 6` grounding-glue horizon |
 | **Design Note 04** | [`BLOCK6_BRANCH_OUTCOMES_V31.md`](./architecture/BLOCK6_BRANCH_OUTCOMES_V31.md) | Sibling `v3.1` branch outcomes off `MVP-Full v3.0`: Branch 1 (`60 Hz` `B1` spinal reflex + Golgi Ib under `5.5 Hz` `Block 6` — **`6/6` `G1→G5` on Demo 04.2** & **`6/6` `D4`, `5/6` `D5 (360°)`, `2/6` `D1→D6` on 7-DoF Demo 06**) vs. Branch 2 (wireheading-proof `K×K` Delayed-Payoff Schema Bank & 4-part Demo 03 caching ecology autopsy) |
 | **Design Note 05** | [`DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md`](./architecture/DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md) | Fixes `v4.3`'s concave curriculum inversion & `G6` scent-stacking confound (`Demo 04.4` convex exponential `β=2.2` + un-cheatable Unseen-Reward Wait Pad, `DumbChemotaxisAgent == 0/120 = 0.0%`) + `MVP-Full v3.2` additive `5-HT` differential anticipation (`H_slow = 19.4 s`, matured SWR, striatal dwell clock, 6-seed `52.2%` vs. `10.0%` `v3.1` & frozen-weight Sated-vs.-Hungry probe) |
+| **Design Note 06** | [`ANALOG_LOCAL_LEARNING_CORTEX_V40.md`](./architecture/ANALOG_LOCAL_LEARNING_CORTEX_V40.md) | **Path 2 Analog-Compatible Local Learning (`MVP-Full v4.0` & `Demo 08`):** Standalone zero-backprop `Block6AnalogCortex` (`0 .backward()` calls, leaving `v3.0–v3.2` bit-identical) via Friston Precision-Weighted PCN + local dendritic shunting capacitance, Kolen–Pollack zero weight transport, per-synapse local homeostasis (zero Adam), Centered `±β` EqProp, live 6-bit noisy memristor stress tests, and Stage 1 / Stage 2 multi-seed benchmarks on `Demo 04.2 (No G4.5)` |
 | **Curriculum Spec** | [`CURRICULUM.md`](./CURRICULUM.md) | Implementation-exact world-side coaching specification across Demos `01 → 04.4` (convex exponential curve, Unseen Wait Pad `G6`, Option B stereo port, Experiments A–F, anti-CPP lessons) |
 
 ---
@@ -114,6 +117,10 @@ To prevent accidental oracle leaks in either direction—and allow independent b
    - **Real 3D Rigid-Body Physics (Python `mujoco==4.1.0` & Browser `@mujoco/mujoco@4.1.0` WASM + Three.js):** Shared 8-joint `quadruped.xml` MJCF (`PortConfig(M=4, K=10, P=4)`) combining mammalian `2.0 Hz` per-leg diagonal spinal half-center oscillators (PMTG) with unaligned raw MuJoCo hip polarities, full-360° stereo beacon antennas (`0.18` floor), cycle-averaged 4-foot load sensors, and lag-aligned quadrature muscle spindles (`0.615 rad`).
    - **Single-Lifetime Blank-Slate Mastery & Live Mid-Life Perturbations:** Starting blank-slate on pure sparse caloric beacon touch (`0.28`, zero dense shaping), unmodified `MVP-Full v3.1` graduates `L0 (0.85 m) → L5 (3.55 m, 360°)` in 6 simulated days (`0` falls, `87.9%` healthy `L4`). Visitors can inject **Severed Legs (`FL/FR/BL/BR = 0%`)**, **Weak Motor (`15%`)**, **Ice Floor (`μ = 0.16`)**, or **Heavy Payload (`+2.5 kg`)** mid-life and compare **Plasticity: ON** against the identical checkpoint with **Plasticity FROZEN** or an **Oracle-Compass Scripted Trot** (or watch **Blank-Slate Birth** live at `20×`).
 
+10. **Path 2 Analog Local-Learning Cortex Observatory (`Demo 08`, [Live Demo](https://corellialab.github.io/dexterity/demos/analog-cortex/) · [`organism/python/block6_analog_cortex.py`](./organism/python/block6_analog_cortex.py) · [Design Note 06](./architecture/ANALOG_LOCAL_LEARNING_CORTEX_V40.md)):**
+   - **Standalone Zero-Backprop `Block6AnalogCortex` (`version="4.0"`, `"4.0-kp"`, `"4.0-analog"`, `"4.0-eqprop"`):** Leaves `block6_cortex.py/.js` and `v1.0–v3.2` 100% untouched. Replaces all reverse-mode differentiation (`0 .backward()` calls, AST + JS audited) with **Friston Precision-Weighted Predictive Coding (`PCN`, $\lambda=0.20$, local dendritic shunting capacitance $C_{\ell,i}$)** or **Impedance-Tapered Centered $\pm\beta$ Equilibrium Propagation (`EqProp`, $\lambda=0.25$, zero error neurons)**, plus **Kolen–Pollack** zero-weight-transport feedback, **per-synapse local homeostasis** (`local_homeo`, zero Adam), coupled local Actor–Critic input-pin current injection, and live memristor write noise / `4–8` bit stochastic quantization sliders evaluated live on canonical `Demo 04.2 (No G4.5)`.
+   - **Headless Multi-Seed Proof (`Demo 04.2 No G4.5`, 60 Days, [Design Note 06 §4](./architecture/ANALOG_LOCAL_LEARNING_CORTEX_V40.md)):** Across all **6 seeds (`s101..s606`)**, strictest **Pure Analog (`4.0-analog` — zero backprop, zero weight transport, zero Adam)** achieves **`6/6` `G3` (`18.3 d`) & `G4 L6–GRAD`**, **`4/6` (`67%`) FULL `G1→G5` graduation (`d36–41`)**, **`404` deliveries (`120` `1×1` precision relays — `120×` subcortical `v2.0` and `1.35×` digital backprop `v3.0`)**, **`kp = 1.000` (`6/6`)**, and **`cos = 0.967`** (`0` starvations). On the paired 5-rung ladder (`s101, s606`), Stage 1a `4.0` PCN graduates `s101` on `d29` (`90` `1×1`), Stage 2a `4.0-kp` clears `2/2` `G4`, Stage 2c **`4.0-noisy6` (6-bit / 63-state noisy memristor)** clears `2/2` `G3` (`G4 L6`, `9` `1×1`, `kp = 1.000`), and Stage 1b **`4.0-eqprop` (zero error cells)** clears `2/2` `G3` (`G4 L4–L5`, `cos = 0.938`).
+
 ### Automated Verification Suites
 ```bash
 python3 tests/verify_parity.py            # Demo 01 Python <-> JS parity (< 1e-9 across P1 + SWR + P2 wait)
@@ -123,16 +130,18 @@ python3 tests/verify_demo04.py            # Demo 04.4..04.0: Convex G1, Unseen W
 python3 tests/verify_demo05.py            # Demo 05: C1/C2/C3, all 4 feedback regimes, v1.1 & v1.2 parity (< 1e-9)
 python3 tests/verify_v20.py               # MVP-Full v2.0: 4-pillar activity + Demo 05/04.3/7-DoF parity (< 1e-9)
 python3 tests/verify_v30_block6.py        # MVP-Full v3.0 / v3.1 / v3.2 (Block 6): gradients, INV-02/06/07 & Py<->JS parity (< 1e-13)
+python3 tests/verify_v40_analog.py        # MVP-Full v4.0 (Analog Local Block 6): 0-backprop AST, PCN/EqProp/KP math, NREM & 5-mode Py<->JS parity (< 1e-11)
 python3 tests/verify_demo06.py            # Demo 06: gait impossibility, LIMA zero-pain, D1/D4/D5/D6 parity (< 1e-9)
 python3 tests/verify_demo07.py            # Demo 07: MuJoCo 4.1.0 physics, ice slip, BR-sever W_mot adaptation & checkpoint Py<->JS parity (< 1e-14)
-python3 tests/verify_blackbox_leak.py     # Static + runtime anti-cheat audit (0 leaks across Worlds 01-07 & v1.0-v3.2)
+python3 tests/verify_blackbox_leak.py     # Static + runtime anti-cheat audit (0 leaks across Worlds 01-07 & v1.0-v4.0)
 python3 tests/bench_olfactory_2wheel.py   # 6-seed Demo 01 Parental Curriculum vs. Unstructured vs. Random A/B Exam
 python3 tests/bench_coached_caching.py    # 6-seed Paper 13 §5.1 4-arm ablation benchmark (Arms D, C, A, B)
 python3 tests/bench_manipulation_lab.py   # 6-seed Demo 04.3 vs 04.2/04.1/04.0 Return Journey & 2x Relay benchmark
+python3 tests/bench_v40_analog.py         # Multi-seed Path 2 Analog Cortex Stage 1 & Stage 2 benchmark on Demo 04.2 (No G4.5)
 ```
 
-- **Cross-Language Parity & Invariants:** Demo 01 (`verify_parity.py`) `2.27e-13`; Demo 02 (`verify_demo02.py`) `1.26e-10`; Demo 03 (`verify_demo03.py`) `1.56e-11`; Demo 04.4–04.0 (`verify_demo04.py`) `2.73e-12`; Demo 05 (`verify_demo05.py`) `1.32e-14`; `MVP-Full v2.0` (`verify_v20.py`) **`9.35e-12`**; Demo 06 7-DoF Rig (`verify_demo06.py`) **`2.90e-11`**; Demo 07 MuJoCo Quadruped Checkpoint (`verify_demo07.py`) **`2.11e-15` (Plastic) / `1.33e-15` (Frozen)**; **`MVP-Full v3.0 / v3.1 / v3.2` (`verify_v30_block6.py`)** float64 gradients `1.70e-10` / `1.99e-11` + active 7-DoF Python ↔ JS parity **`2.99e-14` (`v3.0`) / `3.55e-15` (`v3.1`) / `6.97e-14` (`v3.2`)**.
-- **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references across Worlds `01–07`, arbitrary `(M, K, P)` including `(4, 10, 4)` and `(7, 14, 7)` verified across `v1.0`, `v1.1`, `v1.2`, `v2.0`, `v3.0`, `v3.1`, and `v3.2`.
+- **Cross-Language Parity & Invariants:** Demo 01 (`verify_parity.py`) `2.27e-13`; Demo 02 (`verify_demo02.py`) `1.26e-10`; Demo 03 (`verify_demo03.py`) `1.56e-11`; Demo 04.4–04.0 (`verify_demo04.py`) `2.73e-12`; Demo 05 (`verify_demo05.py`) `1.32e-14`; `MVP-Full v2.0` (`verify_v20.py`) **`9.35e-12`**; Demo 06 7-DoF Rig (`verify_demo06.py`) **`2.90e-11`**; Demo 07 MuJoCo Quadruped Checkpoint (`verify_demo07.py`) **`2.11e-15` (Plastic) / `1.33e-15` (Frozen)**; `MVP-Full v3.0 / v3.1 / v3.2` (`verify_v30_block6.py`) active 7-DoF Python ↔ JS parity **`2.99e-14` / `3.55e-15` / `6.97e-14`**; **`MVP-Full v4.0 Analog` (`verify_v40_analog.py`)** `0` `.backward()` calls, PCN `1.0000` / EqProp `0.9993` finite-diff alignment, and 5-mode active + NREM Python ↔ JS parity **`< 5e-12`** (`4.0=5.13e-13, 4.0-kp=4.73e-13, 4.0-analog=4.58e-12, noisy6=1.31e-13, eqprop=1.27e-12`; checkpoint round-trip **`2.22e-16`**).
+- **Anti-Cheat Audit (`tests/verify_blackbox_leak.py`):** `0` world references in `organism/`, `0` organism internal references across Worlds `01–07`, arbitrary `(M, K, P)` including `(4, 10, 4)` and `(7, 14, 7)` verified across `v1.0`, `v1.1`, `v1.2`, `v2.0`, `v3.0`, `v3.1`, `v3.2`, and `v4.0` (`4.0`, `4.0-kp`, `4.0-analog`, `4.0-eqprop`).
 - **6-Seed Blind A/B Benchmark (`300 s` training → `120 s` unseen Full-Arena Exam, seeds `101..606`) & Multi-Day P1→P2 Graduation:**
   - **MVP-Full + Parental Logarithmic Curriculum:** **`6/6`** seeds climb to `C5–C7` in `300 s` (`56.7%` recent training path efficiency), scoring **`10.50`** mean Full-Arena Exam captures @ **`60.0%`** efficiency (up to `83.1%`, **62×** unlearned Random control `0.17` @ `3.8%`). In continuous multi-day runs, organisms seamlessly transition from Program 1 into Program 2 and **graduate all 10 temporal scarcity classes through 3.0-day droughts** (e.g., Seed `202` graduates Day `108` @ `60%` recent eff, `103` sleep cycles; Seed `505` graduates Day `147` @ `56%` recent eff, `124` sleep cycles).
   - **MVP-Full + Unstructured Blank-Slate:** `25.8%` recent training efficiency, `8.33` mean Exam captures @ `41.0%` efficiency (`2/6` seeds fail completely at `0%` exam captures).
@@ -194,11 +203,11 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 
 ```text
 ├── CURRICULUM.md                         # Master Coaching Curriculum Specification (exact math + Demos 01 -> 04.4)
-├── organism/                             # Self-contained Black-Box MVP-Full Model (v1.0–v3.2, ZERO world code)
+├── organism/                             # Self-contained Black-Box MVP-Full Model (v1.0–v4.0, ZERO world code)
 │   ├── INTERFACE.md                      # Black-Box World <-> Organism Contract for blind agents
 │   ├── interface_schema.json             # Machine-readable JSON Schema (PortConfig, Observation, Action)
-│   ├── python/                           # Canonical Python core (mvp_full.py, block6_cortex.py, interface.py, prng.py)
-│   └── js/                               # Exact 1-to-1 ES Module JS port for v1.0–v3.2 (parity < 1e-13)
+│   ├── python/                           # Canonical Python core (mvp_full.py, block6_cortex.py, block6_analog_cortex.py, interface.py, prng.py)
+│   └── js/                               # Exact 1-to-1 ES Module JS port for v1.0–v4.0 (parity < 1.3e-12)
 ├── worlds/
 │   ├── olfactory_2wheel/                 # Blind Test-Bench World 01 (Python + JS mirror + README)
 │   ├── foraging_cache/                   # Blind Test-Bench World 02: Grab/Drop/Eat + 2x2 Cache + 0.5d Decay
@@ -208,7 +217,7 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   ├── tri_finger_rig/                   # Blind Test-Bench World 06: Demo 06 7-DoF 3-Finger Manipulator & Screw-Turning Rig (D1-D6)
 │   └── mujoco_quadruped/                 # Blind Test-Bench World 07: Demo 07 3D MuJoCo 4.1.0 Bio-Quadruped (Python + WASM JS + checkpoints)
 ├── demos/
-│   ├── index.html                        # Demos Hub tab (7 MVP-Full Architecture Demos + Forensics Observatory + Legacy)
+│   ├── index.html                        # Demos Hub tab (8 MVP-Full Architecture Demos + Forensics Observatory + Legacy)
 │   ├── olfactory-2wheel/index.html       # Live 60 FPS Demo 01 UI + toggleable Read-Only Observer
 │   ├── foraging-cache/index.html         # Live 60 FPS Demo 02 UI (Grab/Drop/Eat, 2x2 Cache, 0.5d Decay)
 │   ├── coached-caching/index.html        # Live 60 FPS Demo 03 UI (Paper 13 Coaching, 4-Arm Ablation, Seasons)
@@ -216,19 +225,21 @@ Archived earlier 2-agent cooperative manipulation prototype featuring a shared H
 │   ├── precision-lab/index.html          # Live 60 FPS Demo 05 UI (C1/C2/C3, 4 Ethical Regimes, v3.1-v1.1, 2D Drift Map)
 │   ├── tri-finger-rig/index.html         # Live 60 FPS Demo 06 UI (2D/2.5D 3-Finger Rig + Cutaway Screw, D1-D6, v3.1-v1.1)
 │   ├── mujoco-quadruped/index.html       # Live 3D Demo 07 UI (MuJoCo 4.1.0 WASM + Three.js, Live Leg Sever / Ice / Payload, Plastic vs. Frozen)
+│   ├── analog-cortex/index.html          # Live Demo 08 UI (Path 2 v4.0 Analog Cortex Observatory: PCN / KP / Pure Analog / 6-Bit Noise / EqProp)
 │   └── forensics-observatory/index.html  # Interactive 6-Tab 300-Day Behavioral & Skill Forensics Observatory (Paper 14)
-├── tests/                                # verify_parity.py, verify_demo02..07.py, verify_v20.py, verify_v30_block6.py, verify_blackbox_leak.py, bench_*
+├── tests/                                # verify_parity.py, verify_demo02..07.py, verify_v20..v40_analog.py, verify_blackbox_leak.py, bench_*
 ├── architecture/
-│   ├── index.html                        # Interactive 8-circuit MVP-Full diagram (v3.2..v1.0 + Conceptual/Math toggle)
-│   ├── math.html                         # Interactive Mathematical System Diagram (exact mvp_full.py equations, v3.2..v1.0)
+│   ├── index.html                        # Interactive 8-circuit MVP-Full diagram (v4.0..v1.0 + Conceptual/Math toggle)
+│   ├── math.html                         # Interactive Mathematical System Diagram (exact mvp_full/block6/analog equations, v4.0..v1.0)
 │   ├── FUTURE_MEMORY_NOTES.md            # Design Note 01: Memory & credit-horizon roadmap (v2.0 operationalized -> SR Maps)
 │   ├── EMERGENT_HANDEDNESS_NOTES.md      # Design Note 02: Emergent motor handedness, rail subsidy & bilateral plasticity (v2.0)
 │   ├── ARCHITECTURAL_WALL_AND_BLOCK6_HORIZON.md # Design Note 03: Progress audit, decorticate wall, RL survey & Block 6 glue
 │   ├── BLOCK6_BRANCH_OUTCOMES_V31.md     # Design Note 04: Sibling v3.1 branch outcomes (60 Hz B1 under B6 vs. caching autopsy)
 │   ├── DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md # Design Note 05: Convex exponential curve, unseen Wait Pad & v3.2 5-HT anticipation
+│   ├── ANALOG_LOCAL_LEARNING_CORTEX_V40.md # Design Note 06: Path 2 Analog Local-Learning Cortex (v4.0 PCN / KP / Local Homeo / EqProp)
 │   ├── full_organism_architecture.xml    # Canonical machine-readable XML spec for AI agents
 │   └── README.md                         # Standalone Operational Autopoiesis design note
-├── research/                             # GitHub Pages Research Workbench, Evolution Map & Reader (17 papers, consultations & 5 notes)
+├── research/                             # GitHub Pages Research Workbench, Evolution Map & Reader (17 papers, consultations & 6 notes)
 ├── paper/                                # 17 source Markdown monographs + external consultations (Consultation 01)
 ├── overview/                             # Dedicated watch page with Short Overview (2m 40s) <-> Full Deep Dive (10m 30s) switcher
 ├── media/                                # Narrated walkthrough videos (dexterity_short.mp4, dexterity_overview.mp4, .vtt, posters)
