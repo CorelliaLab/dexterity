@@ -80,13 +80,16 @@ class MVPFullOrganism:
     def __init__(self, config: PortConfig, version: str = "1.0") -> None:
         self.config = config
         self.version: str = version
+        self._is_v41: bool = version in ("4.1", "4.1-analog", "4.1-rls", "4.1-sym")
+        self._use_nlms_b1: bool = version in ("4.1", "4.1-analog", "4.1-sym")
+        self._use_rc_actuation: bool = self._is_v41
         self._is_v40: bool = version in ("4.0", "4.0-pcn", "4.0-kp", "4.0-eqprop", "4.0-analog")
         self._is_v32: bool = version == "3.2"
-        self._is_v31: bool = version in ("3.1", "3.2") or self._is_v40
-        self._is_v30: bool = version in ("3.0", "3.1", "3.2") or self._is_v40
-        self._is_v20: bool = version in ("2.0", "3.0", "3.1", "3.2") or self._is_v40
-        self._is_v12: bool = version in ("1.2", "2.0", "3.0", "3.1", "3.2") or self._is_v40
-        self._is_v11: bool = version in ("1.1", "1.2", "2.0", "3.0", "3.1", "3.2") or self._is_v40
+        self._is_v31: bool = version in ("3.1", "3.2") or self._is_v40 or self._is_v41
+        self._is_v30: bool = version in ("3.0", "3.1", "3.2") or self._is_v40 or self._is_v41
+        self._is_v20: bool = version in ("2.0", "3.0", "3.1", "3.2") or self._is_v40 or self._is_v41
+        self._is_v12: bool = version in ("1.2", "2.0", "3.0", "3.1", "3.2") or self._is_v40 or self._is_v41
+        self._is_v11: bool = version in ("1.1", "1.2", "2.0", "3.0", "3.1", "3.2") or self._is_v40 or self._is_v41
         self._rng = Mulberry32(config.seed)
 
         self._m = config.num_actuators
@@ -167,6 +170,7 @@ class MVPFullOrganism:
         ]
         self._u_prev: List[float] = [0.0] * self._m
         self._u_ema: List[float] = [0.0] * self._m
+        self._u_rc: List[float] = [0.0] * self._m
 
         # B1_ACT online RLS forward model: proprio ≈ W_mot^T * u_prev (M x P)
         self._w_mot: List[List[float]] = [
@@ -368,7 +372,23 @@ class MVPFullOrganism:
         self._b6_g_eff: List[List[float]] = []
         self._b6_e_g: List[List[float]] = []
         self._last_stored_gain: float = 0.0
-        if self._is_v40:
+        if self._is_v41:
+            from .block6_streaming_cortex import Block6StreamingAnalogCortex
+
+            fb_mode = "symmetric" if version == "4.1-sym" else "kolen_pollack"
+            self._b6 = Block6StreamingAnalogCortex(
+                num_sensors=self._k,
+                num_proprio=self._p,
+                n_modes=self._n_slots,
+                pairs=self._pairs,
+                seed=config.seed,
+                feedback_mode=fb_mode,
+                optimizer_mode="local_homeo",
+                relax_steps=8,
+            )
+            self._b6_g_eff = [[0.0] * self._d_ref for _ in range(self._p)]
+            self._b6_e_g = [[0.0] * self._d_ref for _ in range(self._p)]
+        elif self._is_v40:
             from .block6_analog_cortex import Block6AnalogCortex
 
             engine = "eqprop" if version == "4.0-eqprop" else "pcn"
@@ -808,6 +828,13 @@ class MVPFullOrganism:
                 "mean_g_norm": mean_g_norm,
                 "active_g_norm": active_g_norm,
                 "ou_sigma": self._last_ou_sigma,
+                "actuation_solver": "analog_rc_loop" if self._use_rc_actuation else "tikhonov_solve",
+                "forward_model_rule": "local_nlms" if self._use_nlms_b1 else "rls_cov",
+                "hil_io": {
+                    "in_analog": self._k + self._p + 4,
+                    "out_analog": self._m,
+                    "rate_hz": int(round(1.0 / max(1e-4, self.config.dt))),
+                },
             },
             "b2": {
                 "drive": self._drive_now,
@@ -1283,6 +1310,37 @@ class MVPFullOrganism:
 
         return math.sqrt(err_sq / float(out_dim))
 
+    def _nlms_update(
+        self,
+        w_mat: List[List[float]],
+        x_in: List[float],
+        y_obs: List[float],
+        lr: float,
+        eps: float = 0.25,
+    ) -> float:
+        """Strictly local Normalized LMS (Widrow-Hoff) forward-model update (zero covariance matrix P)."""
+        m = len(x_in)
+        out_dim = len(y_obs)
+        err_sq = 0.0
+        err = [0.0] * out_dim
+        for o in range(out_dim):
+            pred = 0.0
+            for i in range(m):
+                pred += w_mat[i][o] * x_in[i]
+            e = y_obs[o] - pred
+            err[o] = e
+            err_sq += e * e
+
+        x_pow = eps
+        for i in range(m):
+            x_pow += x_in[i] * x_in[i]
+        step = lr / x_pow
+        for i in range(m):
+            gx = step * x_in[i]
+            for o in range(out_dim):
+                w_mat[i][o] = _clamp(w_mat[i][o] + gx * err[o], -4.0, 4.0)
+        return math.sqrt(err_sq / float(out_dim))
+
     def _step_b1_sensorimotor_update(
         self, dt: float, sensors: List[float], proprio: List[float], pain: float = 0.0
     ) -> None:
@@ -1335,6 +1393,25 @@ class MVPFullOrganism:
                     e = delta_s[o] - pred
                     err_s += e * e
                 self._e_s = math.sqrt(err_s / float(self._k))
+            elif self._use_nlms_b1:
+                # Local 2-tick sustained-surprise-gated analog NLMS (zero M x M covariance matrix P!)
+                err_sq = 0.0
+                for o in range(self._p):
+                    pred = 0.0
+                    for i in range(self._m):
+                        pred += self._w_mot[i][o] * self._u_prev[i]
+                    e = proprio[o] - pred
+                    err_sq += e * e
+                e_m_pre = math.sqrt(err_sq / float(self._p))
+                sustained_err = (e_m_pre >= 0.40) and (self._e_m >= 0.36)
+                if self._mot_conf <= 0.95:
+                    lr_mot = 0.028
+                elif sustained_err:
+                    lr_mot = 0.018
+                else:
+                    lr_mot = 0.002
+                self._e_m = self._nlms_update(self._w_mot, self._u_prev, proprio, lr=lr_mot)
+                self._e_s = self._nlms_update(self._w_sens, self._u_prev, delta_s, lr=0.025)
             elif self._is_v11 and self._mot_conf > 0.95:
                 saved_w = [row[:] for row in self._w_mot]
                 saved_p = [row[:] for row in self._p_mot]
@@ -2716,20 +2793,45 @@ class MVPFullOrganism:
 
         g_target = self._wtm_target
         rho = 0.07
-        a_mat = [[0.0] * self._m for _ in range(self._m)]
-        rhs = [0.0] * self._m
-        for i in range(self._m):
-            for j in range(self._m):
-                s = rho if i == j else 0.0
+        if self._use_rc_actuation:
+            # Analog negative-feedback RC relaxation loop solving (W_mot W_mot^T + rho I) u = W_mot g_target
+            # Strictly local per-actuator shunting conductance c_i = rho + ||W_mot[i,:]||^2 (ZERO matrix inversion!)
+            u_rc = self._u_rc
+            g_hat = [0.0] * self._p
+            for i in range(self._m):
+                ui = u_rc[i]
+                row = self._w_mot[i]
                 for p in range(self._p):
-                    s += self._w_mot[i][p] * self._w_mot[j][p]
-                a_mat[i][j] = s
-            r = 0.0
-            for p in range(self._p):
-                r += self._w_mot[i][p] * g_target[p]
-            rhs[i] = r
+                    g_hat[p] += row[p] * ui
+            for _ in range(8):
+                for i in range(self._m):
+                    row = self._w_mot[i]
+                    c_i = rho
+                    curr = -rho * u_rc[i]
+                    for p in range(self._p):
+                        w_ip = row[p]
+                        c_i += w_ip * w_ip
+                        curr += w_ip * (g_target[p] - g_hat[p])
+                    du = 0.72 * curr / c_i
+                    u_rc[i] += du
+                    for p in range(self._p):
+                        g_hat[p] += row[p] * du
+            u_goal = u_rc[:]
+        else:
+            a_mat = [[0.0] * self._m for _ in range(self._m)]
+            rhs = [0.0] * self._m
+            for i in range(self._m):
+                for j in range(self._m):
+                    s = rho if i == j else 0.0
+                    for p in range(self._p):
+                        s += self._w_mot[i][p] * self._w_mot[j][p]
+                    a_mat[i][j] = s
+                r = 0.0
+                for p in range(self._p):
+                    r += self._w_mot[i][p] * g_target[p]
+                rhs[i] = r
 
-        u_goal = _solve_linear(a_mat, rhs)
+            u_goal = _solve_linear(a_mat, rhs)
 
         # CPG exploration quiets smoothly as both motor model and policy confidence mature
         cpg_amp = (
@@ -2805,6 +2907,7 @@ class MVPFullOrganism:
                 "cpg_phase": [float(v) for v in self._cpg_phase],
                 "u_prev": [float(v) for v in self._u_prev],
                 "u_ema": [float(v) for v in self._u_ema],
+                "u_rc": [float(v) for v in self._u_rc],
                 "w_mot": [[float(v) for v in row] for row in self._w_mot],
                 "p_mot": [[float(v) for v in row] for row in self._p_mot],
                 "e_m": float(self._e_m),
@@ -2919,6 +3022,11 @@ class MVPFullOrganism:
         self._cpg_phase = [float(v) for v in b1["cpg_phase"]]
         self._u_prev = [0.0] * self._m if reset_episode_clock else [float(v) for v in b1["u_prev"]]
         self._u_ema = [0.0] * self._m if reset_episode_clock else [float(v) for v in b1["u_ema"]]
+        self._u_rc = (
+            [0.0] * self._m
+            if (reset_episode_clock or "u_rc" not in b1)
+            else [float(v) for v in b1["u_rc"]]
+        )
         self._w_mot = [[float(v) for v in row] for row in b1["w_mot"]]
         self._p_mot = [[float(v) for v in row] for row in b1["p_mot"]]
         self._e_m = float(b1["e_m"])

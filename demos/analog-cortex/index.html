@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demo 08: Analog Local-Learning Cortex Observatory (MVP-Full v4.0 · PCN &amp; EqProp) — V. Simmons with Gemini | CorelliaLab</title>
-  <meta name="description" content="Live Path 2 analog-compatible local-learning observatory running zero-backprop Precision-Weighted Predictive Coding (PCN), Kolen-Pollack zero-weight-transport feedback, Centered Equilibrium Propagation (EqProp), per-synapse local homeostasis, and live memristor noise/quantization on Demo 04.2 (No G4.5)." />
+  <title>Demo 08: Analog Local-Learning &amp; Zero-RAM Streaming Cortex Observatory (MVP-Full v4.1 / v4.0) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Live Path 2 analog-compatible local-learning observatory running MVP-Full v4.1 Zero-RAM Streaming (batch=1 PCN, Tag-and-Capture, CA3 Sequence Engrams, local NLMS, 8-substep RC actuation) alongside v4.0 PCN/EqProp and digital v3.1 on Demo 04.2 (No G4.5)." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%23f59e0b'%3ED8%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -538,7 +538,7 @@
       <nav class="nav-links" aria-label="Primary navigation">
         <a class="nav-link" href="../../overview/">Overview</a>
         <a class="nav-link" href="../../research/">Research TOC</a>
-        <a class="nav-link" href="../../architecture/?ver=4.0">System Diagram</a>
+        <a class="nav-link" href="../../architecture/?ver=4.1">System Diagram</a>
         <a class="nav-link active" href="../">Demos</a>
         <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
         <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
@@ -550,13 +550,13 @@
     <section class="sim-header">
       <div>
         <div class="sim-badges">
-          <span class="badge-analog">&#9679; Path 2 · MVP-Full v4.0 Analog Cortex (Zero Backprop)</span>
-          <span class="badge-mvp">PCN · Kolen-Pollack · Centered EqProp</span>
+          <span class="badge-analog">&#9679; Path 2 · MVP-Full v4.1 Zero-RAM Streaming &amp; v4.0 Analog Cortex</span>
+          <span class="badge-mvp">0 BP · 0 RAM Replay · batch=1 · CA3 Dreams · PCN / EqProp</span>
           <span class="badge-contract">Demo 04.2 (No G4.5) · Port M=4 · K=7 · P=4</span>
         </div>
-        <h1>Demo 08 — Analog Local-Learning Cortex Observatory (PCN &amp; EqProp)</h1>
+        <h1>Demo 08 — Analog Local-Learning &amp; Zero-RAM Streaming Cortex Observatory</h1>
         <p class="sim-sub">
-          Brand-new zero-backprop <code>Block6AnalogCortex</code> (<code>organism/js/block6_analog_cortex.js</code>, leaving <code>v3.0–v3.2</code> untouched) evaluated live on the proven <strong>Demo 04.2 (No G4.5)</strong> 5-grade benchmark. Switch live between <strong>Precision-Weighted Predictive Coding (PCN)</strong>, <strong>Kolen–Pollack Zero Weight Transport</strong>, <strong>Pure Per-Synapse Local Homeostasis</strong>, <strong>Centered Equilibrium Propagation (EqProp)</strong>, and <strong>Digital Backprop (v3.1)</strong>, or inject live memristor write noise and 4–8 bit conductance quantization while watching Free Energy relaxation and local-vs-backprop cosine alignment unfold in real time.
+          Zero-backprop <strong><code>v4.1</code> Zero-RAM Streaming Cortex</strong> (<code>block6_streaming_cortex.js</code>: <code>batch=1</code> Tag-and-Capture PCN crossbars + CA3 Sequence Engrams + Generative Dreaming + 8-substep RC actuation + local NLMS) alongside <strong><code>v4.0</code></strong> (<code>block6_analog_cortex.js</code>: PCN, Kolen–Pollack, Pure Analog, Centered EqProp) and <strong>Digital Backprop (<code>v3.1</code>)</strong> on <strong>Demo 04.2 (No G4.5)</strong>. Switch live or inject memristor write noise and 4–8 bit conductance quantization while watching Free Energy relaxation and local-vs-exact cosine alignment in real time.
         </p>
       </div>
 
@@ -618,15 +618,17 @@
         <div class="silicon-deck">
           <div class="deck-head">
             <span><strong>Analog Cortex Engine &amp; Live Silicon Non-Idealities</strong> (strictly internal to Block 6 — zero world leaks!)</span>
-            <span id="siliconSummary">v4.0 · PCN Symmetric · Adam · T=8 · Float64</span>
+            <span id="siliconSummary">v4.1 · Zero-RAM Streaming · b=1 · CA3 · NLMS+RC · Float64</span>
           </div>
 
           <div class="preset-row" role="group" aria-label="Cortex presets">
-            <button type="button" class="preset-btn active" data-preset="4.0">1. PCN Crossbar (v4.0)</button>
-            <button type="button" class="preset-btn" data-preset="4.0-kp">2. PCN + Kolen-Pollack (0 WT)</button>
-            <button type="button" class="preset-btn" data-preset="4.0-analog">3. Pure Analog (0 BP/WT/Adam)</button>
-            <button type="button" class="preset-btn" data-preset="4.0-noisy6">4. 6-Bit Noisy Memristor</button>
-            <button type="button" class="preset-btn" data-preset="4.0-eqprop">5. Centered EqProp (0 Err Cells)</button>
+            <button type="button" class="preset-btn active" data-preset="4.1">1. v4.1 Zero-RAM Streaming (0 RAM · b=1)</button>
+            <button type="button" class="preset-btn" data-preset="4.1-noisy6">2. v4.1 6-Bit Noisy Memristor (0 RAM)</button>
+            <button type="button" class="preset-btn" data-preset="4.0-analog">3. v4.0 Pure Analog (24k RAM · 0 BP/WT/Adam)</button>
+            <button type="button" class="preset-btn" data-preset="4.0">4. v4.0 PCN Crossbar</button>
+            <button type="button" class="preset-btn" data-preset="4.0-kp">5. v4.0 PCN + KP (0 WT)</button>
+            <button type="button" class="preset-btn" data-preset="4.0-noisy6">6. v4.0 6-Bit Noisy</button>
+            <button type="button" class="preset-btn" data-preset="4.0-eqprop">7. v4.0 Centered EqProp</button>
             <button type="button" class="preset-btn ref" data-preset="3.1">Digital Backprop Ref (v3.1)</button>
           </div>
 
@@ -767,7 +769,7 @@
               <div class="metric-cell"><span class="metric-lbl">&delta;_ctx TD</span><span class="metric-val" id="mTd">+0.00</span></div>
               <div class="metric-cell"><span class="metric-lbl">WM Loss</span><span class="metric-val" id="mWm">0.50</span></div>
               <div class="metric-cell"><span class="metric-lbl">Epistemic</span><span class="metric-val" id="mEpi">0.00</span></div>
-              <div class="metric-cell"><span class="metric-lbl">Replay</span><span class="metric-val" id="mBuf">0</span></div>
+              <div class="metric-cell"><span class="metric-lbl" id="mBufLbl">CA3 / Eng</span><span class="metric-val" id="mBuf">0</span></div>
               <div class="metric-cell"><span class="metric-lbl">DS Recyc</span><span class="metric-val" id="mRec">0</span></div>
               <div class="metric-cell"><span class="metric-lbl">B1 ‖G‖</span><span class="metric-val" id="mSpine">0.00</span></div>
             </div>
@@ -806,22 +808,22 @@
       </aside>
     </section>
 
-    <section class="bench-strip" aria-label="Path 2 local learning explanation">
+    <section class="bench-strip" aria-label="Path 2 and v4.1 Zero-RAM local learning explanation">
       <div class="bench-item">
-        <h4>1. Friston Precision-Weighted PCN (Zero Backprop)</h4>
-        <p>Minimizes hierarchical Free Energy <code>F = 0.5(&Vert;e1&Vert;&sup2; + &lambda;&Vert;e2&Vert;&sup2; + &lambda;&sup2;&Vert;e3&Vert;&sup2;)</code> with strictly local dendritic shunting <code>C_i = 1 + &lambda;&Sigma;W&sup2;</code>. Headless <code>4.0</code> graduated <code>s101</code> on <strong>Day 29</strong> (<code>90</code> <code>1&times;1</code> relays — 6d faster than digital <code>v3.1</code>).</p>
+        <h4>1. v4.1 Zero-RAM Streaming Cortex (PCB / HIL Ready)</h4>
+        <p>Closes every remaining digital proxy from <code>v4.0</code>: strictly <code>batch=1</code> 1D PCN crossbars + <strong>Synaptic Tag-and-Capture</strong>, <code>232</code>-state CA3 hippocampus (<code>24</code> delay + <code>12&times;12</code> FIFO engrams + <code>64</code> place, <code>~130 KB</code>), NREM-only CA3 dreams, serial WTA lookahead, <code>8</code>-substep analog RC loop (<code>2.79&times;10⁻¹²</code>), and local NLMS. Matches digital <code>v3.1</code> on 3D Quadruped (<strong><code>L5</code> Day 6, <code>91%</code></strong>, <code>0</code> falls; <code>34%</code> vs <code>4.4%</code> Sever FL) and reaches <strong><code>G4 L4</code></strong> (<code>g/d = 6.9</code>, <code>kp = 1.000</code>, <code>cos = 0.999</code>, <code>Es = 0.93–0.99</code>) on Demo 04.2 with zero 24k RAM replay.</p>
       </div>
       <div class="bench-item">
-        <h4>2. Pure Analog: 0 BP, 0 WT, 0 Adam (6-Seed Proof)</h4>
-        <p>Kolen–Pollack aligns random <code>B &ne; W^T</code> to <strong>1.000 on 6/6 seeds</strong> while <code>local_homeo</code> eliminates Adam. On <code>Demo 04.2 (No G4.5)</code>, <code>4.0-analog</code> scored <strong>6/6 G3 &amp; G4 L6+, 4/6 FULL GRAD(G5)</strong>, <strong>120 1&times;1 relays</strong> (<code>1.35&times;</code> digital <code>v3.0</code>, <code>120&times;</code> subcortical <code>v2.0</code>), <code>cos = 0.967</code>.</p>
+        <h4>2. v4.0 Pure Analog (6-Seed Proof · 0 BP, 0 WT, 0 Adam)</h4>
+        <p>With the <code>24k</code> replay buffer retained, Kolen–Pollack aligns random <code>B &ne; W^T</code> to <strong>1.000 on 6/6 seeds</strong> while <code>local_homeo</code> eliminates Adam. On <code>Demo 04.2 (No G4.5)</code>, <code>4.0-analog</code> scored <strong>6/6 G3 &amp; G4 L6+, 4/6 FULL GRAD(G5)</strong>, <strong>120 1&times;1 relays</strong> (<code>1.35&times;</code> digital <code>v3.0</code>, <code>120&times;</code> subcortical <code>v2.0</code>), <code>cos = 0.967</code>.</p>
       </div>
       <div class="bench-item">
-        <h4>3. Centered Equilibrium Propagation (EqProp)</h4>
-        <p>Replaces error neurons entirely with an impedance-tapered passive Hopfield circuit: measures free <code>s&deg;</code> and nudged <code>s&plusmn;&beta;</code> voltages for Contrastive Hebbian updates. Cleared <code>G3</code> on <code>2/2</code> (<code>G4 L4–L5</code>, <code>cos = 0.938</code>) with zero error cells.</p>
+        <h4>3. Live 6-Bit Noisy Memristor Proof (v4.1 &amp; v4.0)</h4>
+        <p>Under cycle-to-cycle write noise (<code>&sigma;=0.012</code>) and <strong>6-bit (63-state)</strong> stochastic conductance quantization atop Zero-RAM Pure Analog, <code>4.1-noisy6</code> graduated blank-slate 3D MuJoCo Quadruped all the way to <strong><code>L5 (3.55 m, 360&deg;)</code> at <code>80%</code></strong> (<code>118</code> captures, <code>0</code> falls, <code>kp = 0.987</code>, <code>cos = 0.983</code>), while <code>4.0-noisy6</code> cleared <code>2/2 G3</code> (<code>G4 L6</code>, <code>9</code> <code>1&times;1</code> relays).</p>
       </div>
       <div class="bench-item">
-        <h4>4. Live 6-Bit Noisy Memristor Stress Test</h4>
-        <p>Even with cycle-to-cycle write noise (<code>&sigma;=0.012</code>) and <strong>6-bit (63-state)</strong> stochastic quantization atop Pure Analog, <code>4.0-noisy6</code> held <code>kp = 1.000</code>, <code>cos = 0.964</code>, cleared <code>2/2</code> <code>G3</code>, and executed <strong>9 1&times;1 relays</strong> (<code>G4 L6</code>) with zero collapse.</p>
+        <h4>4. Centered Equilibrium Propagation (Zero Error Cells)</h4>
+        <p><code>4.0-eqprop</code> replaces error neurons entirely with an impedance-tapered passive Hopfield circuit: measures free <code>s&deg;</code> and nudged <code>s&plusmn;&beta;</code> voltages for Contrastive Hebbian updates. Cleared <code>G3</code> on <code>2/2</code> (<code>G4 L4–L5</code>, <code>cos = 0.938</code>) with zero dedicated error neurons.</p>
       </div>
     </section>
   </main>
@@ -853,15 +855,17 @@
     const selBits = document.getElementById('selBits');
 
     const PRESET_MAP = {
+      '4.1':        { org: '4.1',        engine: 'pcn',    fb: 'kolen_pollack', opt: 'local_homeo', relax: 8, noise: 0.0,   bits: 0 },
+      '4.1-noisy6': { org: '4.1',        engine: 'pcn',    fb: 'kolen_pollack', opt: 'local_homeo', relax: 8, noise: 0.012, bits: 6 },
+      '4.0-analog': { org: '4.0-analog', engine: 'pcn',    fb: 'kolen_pollack', opt: 'local_homeo', relax: 8, noise: 0.0,   bits: 0 },
       '4.0':        { org: '4.0',        engine: 'pcn',    fb: 'symmetric',     opt: 'adam',        relax: 8, noise: 0.0,   bits: 0 },
       '4.0-kp':     { org: '4.0-kp',     engine: 'pcn',    fb: 'kolen_pollack', opt: 'adam',        relax: 8, noise: 0.0,   bits: 0 },
-      '4.0-analog': { org: '4.0-analog', engine: 'pcn',    fb: 'kolen_pollack', opt: 'local_homeo', relax: 8, noise: 0.0,   bits: 0 },
       '4.0-noisy6': { org: '4.0-analog', engine: 'pcn',    fb: 'kolen_pollack', opt: 'local_homeo', relax: 8, noise: 0.012, bits: 6 },
       '4.0-eqprop': { org: '4.0-eqprop', engine: 'eqprop', fb: 'symmetric',     opt: 'adam',        relax: 6, noise: 0.0,   bits: 0 },
       '3.1':        { org: '3.1',        engine: 'pcn',    fb: 'symmetric',     opt: 'adam',        relax: 8, noise: 0.0,   bits: 0 },
     };
 
-    const initPreset = PRESET_MAP[params.get('preset') || params.get('org')] ? (params.get('preset') || params.get('org')) : '4.0';
+    const initPreset = PRESET_MAP[params.get('preset') || params.get('org')] ? (params.get('preset') || params.get('org')) : '4.1';
     let currentPreset = initPreset;
     let speedMult = Math.max(1, Math.min(20, Number(params.get('speed')) || 4));
     let paused = false;
@@ -875,7 +879,7 @@
     }
 
     function applyControlValuesFromPreset(presetKey) {
-      const p = PRESET_MAP[presetKey] || PRESET_MAP['4.0'];
+      const p = PRESET_MAP[presetKey] || PRESET_MAP['4.1'];
       selEngine.value = p.engine;
       selFeedback.value = p.fb;
       selOpt.value = p.opt;
@@ -887,6 +891,7 @@
 
     function syncSiliconLabels() {
       const isDigital = currentPreset === '3.1';
+      const isV41 = currentPreset.startsWith('4.1');
       document.querySelectorAll('.preset-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.preset === currentPreset);
       });
@@ -897,6 +902,14 @@
       ctrlWrap.style.opacity = isDigital ? '0.42' : '1.0';
       ctrlWrap.style.pointerEvents = isDigital ? 'none' : 'auto';
 
+      // v4.1 strictly enforces 1D PCN and zero Adam
+      const eqOpt = selEngine.querySelector('option[value="eqprop"]');
+      const adamOpt = selOpt.querySelector('option[value="adam"]');
+      if (eqOpt) eqOpt.disabled = isV41;
+      if (adamOpt) adamOpt.disabled = isV41;
+      if (isV41 && selEngine.value !== 'pcn') selEngine.value = 'pcn';
+      if (isV41 && selOpt.value === 'adam') selOpt.value = 'local_homeo';
+
       const eng = selEngine.value;
       const fb = selFeedback.value;
       const opt = selOpt.value;
@@ -904,7 +917,7 @@
       const noise = Number(rngNoise.value);
       const bits = Number(selBits.value);
 
-      document.getElementById('lblEngine').textContent = eng === 'eqprop' ? 'EqProp' : 'PCN';
+      document.getElementById('lblEngine').textContent = isV41 ? '1D PCN (b=1)' : (eng === 'eqprop' ? 'EqProp' : 'PCN');
       document.getElementById('lblFeedback').textContent = fb === 'kolen_pollack' ? 'Kolen-Pollack (0 WT)' : 'W^T Crossbar';
       document.getElementById('lblOpt').textContent = opt === 'adam' ? 'AdamW' : (opt === 'local_homeo' ? 'Local Homeo' : 'Local SGD');
       document.getElementById('lblRelax').textContent = `${relax} steps`;
@@ -913,37 +926,60 @@
 
       if (isDigital) {
         document.getElementById('siliconSummary').textContent = 'v3.1 Digital Backprop Reference (Untouched Block6Cortex)';
+      } else if (isV41) {
+        const bTxt = bits === 0 ? 'Float64' : `${bits}-bit`;
+        const nTxt = noise > 0 ? ` · σ=${noise.toFixed(3)}` : '';
+        document.getElementById('siliconSummary').textContent =
+          `v4.1 Zero-RAM (b=1 · 0 RAM · CA3 · NLMS+RC) · ${fb === 'kolen_pollack' ? '0-WT KP' : 'W^T'} · ${opt} · T=${relax} · ${bTxt}${nTxt}`;
       } else {
         const bTxt = bits === 0 ? 'Float64' : `${bits}-bit`;
         const nTxt = noise > 0 ? ` · σ=${noise.toFixed(3)}` : '';
         document.getElementById('siliconSummary').textContent =
-          `v4.0 · ${eng.toUpperCase()} · ${fb === 'kolen_pollack' ? '0-WT KP' : 'W^T'} · ${opt} · T=${relax} · ${bTxt}${nTxt}`;
+          `v4.0 (24k RAM) · ${eng.toUpperCase()} · ${fb === 'kolen_pollack' ? '0-WT KP' : 'W^T'} · ${opt} · T=${relax} · ${bTxt}${nTxt}`;
       }
     }
 
     function pushLiveAnalogConfig() {
       if (!organism || currentPreset === '3.1') return;
-      organism.setAnalogConfig({
-        engine: selEngine.value,
-        feedback_mode: selFeedback.value,
-        optimizer_mode: selOpt.value,
-        relax_steps: Number(rngRelax.value),
-        conductance_noise: Number(rngNoise.value),
-        bit_precision: Number(selBits.value),
-      });
+      const isV41 = currentPreset.startsWith('4.1');
+      if (isV41) {
+        organism.setAnalogConfig({
+          feedback_mode: selFeedback.value,
+          optimizer_mode: selOpt.value === 'adam' ? 'local_homeo' : selOpt.value,
+          relax_steps: Number(rngRelax.value),
+          conductance_noise: Number(rngNoise.value),
+          bit_precision: Number(selBits.value),
+        });
+      } else {
+        organism.setAnalogConfig({
+          engine: selEngine.value,
+          feedback_mode: selFeedback.value,
+          optimizer_mode: selOpt.value,
+          relax_steps: Number(rngRelax.value),
+          conductance_noise: Number(rngNoise.value),
+          bit_precision: Number(selBits.value),
+        });
+      }
       syncSiliconLabels();
     }
 
     function createSimulation() {
       const seed = Number(seedSelect.value) || 101;
-      const p = PRESET_MAP[currentPreset] || PRESET_MAP['4.0'];
+      const p = PRESET_MAP[currentPreset] || PRESET_MAP['4.1'];
       world = new ManipulationLabWorld(createManipulationLabConfig({ seed, lab_version: '4.2' }));
       organism = new MVPFullOrganism(
         createPortConfig({ num_actuators: 4, num_sensors: 7, num_proprio: 4, dt: 1.0 / 60.0, seed }),
         p.org
       );
       if (p.org !== '3.1') {
-        organism.setAnalogConfig({
+        const isV41 = currentPreset.startsWith('4.1');
+        organism.setAnalogConfig(isV41 ? {
+          feedback_mode: selFeedback.value,
+          optimizer_mode: selOpt.value === 'adam' ? 'local_homeo' : selOpt.value,
+          relax_steps: Number(rngRelax.value),
+          conductance_noise: Number(rngNoise.value),
+          bit_precision: Number(selBits.value),
+        } : {
           engine: selEngine.value,
           feedback_mode: selFeedback.value,
           optimizer_mode: selOpt.value,
@@ -1165,8 +1201,10 @@
         feCtx.font = '10px "JetBrains Mono", monospace';
         feCtx.fillText(
           currentPreset === '3.1'
-            ? 'Digital Backprop (v3.1) active — switch to v4.0 to observe RC relaxation'
-            : 'Warming up replay buffer (64 macro steps)…',
+            ? 'Digital Backprop (v3.1) active — switch to v4.1/v4.0 to observe RC relaxation'
+            : (currentPreset.startsWith('4.1')
+              ? 'Warming up v4.1 streaming delay line (0 RAM replay)…'
+              : 'Warming up replay buffer (64 macro steps)…'),
           10,
           h * 0.54
         );
@@ -1264,12 +1302,18 @@
       }
 
       // Observatory Header
+      const isStreaming = !!b6.streaming_v41;
       const obsBadge = document.getElementById('obsBadge');
       if (isDigital) {
         obsBadge.textContent = b6.active ? 'v3.1 BACKPROP ACTIVE' : 'v3.1 WARMUP';
         obsBadge.style.color = '#38bdf8';
         document.getElementById('obsBpCount').textContent = `${b6.total_updates || 0} (Digital Ref)`;
         document.getElementById('obsBpCount').style.color = '#38bdf8';
+      } else if (isStreaming) {
+        obsBadge.textContent = b6.active ? 'v4.1 ZERO-RAM ACTIVE · b=1' : 'v4.1 ZERO-RAM WARMUP (B4)';
+        obsBadge.style.color = b6.active ? '#34d399' : '#fbbf24';
+        document.getElementById('obsBpCount').textContent = `0 (0 RAM · ${b6.ca3_dreams_total || 0} dreams)`;
+        document.getElementById('obsBpCount').style.color = '#34d399';
       } else {
         obsBadge.textContent = b6.active
           ? `${(b6.engine || 'pcn').toUpperCase()} ACTIVE · LOCAL`
@@ -1286,7 +1330,9 @@
       document.getElementById('feTitle').textContent =
         !isDigital && b6.engine === 'eqprop'
           ? 'EqProp Voltage Residual ||Δs(t)||² · Passive Settling'
-          : 'Variational Free Energy F(t) · RC Relaxation Trace';
+          : (isStreaming
+            ? 'Variational Free Energy F(t) · 1D (batch=1) RC Relaxation'
+            : 'Variational Free Energy F(t) · RC Relaxation Trace');
       drawFreeEnergyChart(trace, b6.engine || 'pcn');
       if (trace.length >= 2) {
         const f0 = trace[0];
@@ -1320,13 +1366,19 @@
       document.getElementById('valKp').textContent = kpVal.toFixed(3);
 
       // Block 6 Metrics
+      document.getElementById('obsB6Sub').textContent = isStreaming
+        ? '5.5 Hz Stream (b=1) + 60 Hz B1 NLMS/RC'
+        : '5.5 Hz Cortex + 60 Hz B1';
       document.getElementById('mUpd').textContent = String(b6.total_updates || 0);
       document.getElementById('mV').textContent = (b6.last_v_est || 0).toFixed(2);
       const td = b6.last_td_error || 0;
       document.getElementById('mTd').textContent = `${td >= 0 ? '+' : ''}${td.toFixed(2)}`;
       document.getElementById('mWm').textContent = (b6.last_wm_loss || 0).toFixed(3);
       document.getElementById('mEpi').textContent = (b6.last_epistemic || 0).toFixed(3);
-      document.getElementById('mBuf').textContent = String(b6.buf_size || 0);
+      document.getElementById('mBufLbl').textContent = isStreaming ? 'CA3 / Eng' : 'Replay';
+      document.getElementById('mBuf').textContent = isStreaming
+        ? `${b6.ca3_count || 0}/${b6.eng_count || 0}`
+        : String(b6.buf_size || 0);
       document.getElementById('mRec').textContent = String(b6.recycled_units || 0);
       document.getElementById('mSpine').textContent = (sn.b1.b6_reflex_norm || 0).toFixed(2);
 

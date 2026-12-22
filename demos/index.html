@@ -297,11 +297,11 @@
         Every simulation marked <strong>MVP-Full Architecture</strong> runs our self-contained, embodiment-agnostic continual-learning organism strictly behind the zero-cheat <code>BlackBoxAgent</code> interface—worlds never see internal brain state, and the organism never sees world geometry, target locations, or appendage semantics.
       </p>
       <div class="demos-spec-bar">
-        <a class="btn btn-primary" href="./analog-cortex/">New: Demo 08 (Analog Local Cortex · PCN/EqProp) &rarr;</a>
-        <a class="btn" href="./mujoco-quadruped/">Demo 07 (3D MuJoCo Quadruped)</a>
-        <a class="btn" href="../architecture/?ver=4.0">System Diagram (v4.0)</a>
-        <a class="btn" href="../architecture/math.html?ver=4.0">Mathematical Diagram (&Sigma;)</a>
-        <a class="btn" href="../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40">Design Note 06 (v4.0)</a>
+        <a class="btn btn-primary" href="./mujoco-quadruped/">New: Demo 07 (v4.1 Zero-RAM Analog 3D Quadruped · HIL) &rarr;</a>
+        <a class="btn" href="./analog-cortex/">Demo 08 (v4.1 / v4.0 Analog Cortex Observatory)</a>
+        <a class="btn" href="../architecture/?ver=4.1">System Diagram (v4.1)</a>
+        <a class="btn" href="../architecture/math.html?ver=4.1">Mathematical Diagram (&Sigma;)</a>
+        <a class="btn" href="../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41">Design Note 07 (v4.1)</a>
         <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/organism/INTERFACE.md" target="_blank" rel="noopener">Black-Box Interface Spec</a>
       </div>
     </section>
@@ -347,7 +347,7 @@
     <section aria-labelledby="mvp-demos-heading">
       <div class="demo-section-head">
         <h2 id="mvp-demos-heading">MVP-Full Architecture Demos</h2>
-        <span class="demo-section-sub">Canonical Python core + bit-exact Float64 ES Module JS port (v1.0 → v4.0 Analog Local Block 6, Parity &lt; 10⁻¹²) · Strict Black-Box Contract</span>
+        <span class="demo-section-sub">Canonical Python core + bit-exact Float64 ES Module JS port (v1.0 → v4.1 Zero-RAM Pure Analog, Parity &lt; 10⁻¹³) · Strict Black-Box Contract</span>
       </div>
 
       <div class="demo-grid">
@@ -506,54 +506,54 @@
         <article class="demo-card featured-mvp">
           <div>
             <div class="demo-badges">
-              <span class="badge-mvp">&#9679; MVP-Full v3.1 · MuJoCo 4.1.0 WASM + Three.js 3D</span>
-              <span class="badge-port">Port: 4 Actuators · 10 Sensors · 4 Proprio</span>
-              <span class="badge-port" style="color:#38bdf8;background:rgba(56,189,248,0.14);border-color:rgba(56,189,248,0.40)">Live 3D Injury &amp; Ice Lab · Parity 2.1e-15</span>
+              <span class="badge-mvp">&#9679; MVP-Full v4.1 Zero-RAM Analog &amp; v3.1 · MuJoCo 4.1.0 WASM</span>
+              <span class="badge-port">HIL Wire: 18 Analog In &rarr; 4 Analog Out @ 60 Hz</span>
+              <span class="badge-port" style="color:#38bdf8;background:rgba(56,189,248,0.14);border-color:rgba(56,189,248,0.40)">v4.1 L5 Day 6 (91%) · 6-Bit Noisy L5 (80%)</span>
             </div>
-            <h3>Demo 07 — 3D MuJoCo Quadruped Continual Locomotion &amp; Injury-Adaptation Lab</h3>
+            <h3>Demo 07 — 3D MuJoCo Quadruped Continual Locomotion &amp; HIL Injury-Adaptation Lab</h3>
             <p>
-              Real 3D rigid-body <strong>MuJoCo 4.1.0</strong> physics running live in browser WebAssembly + Three.js behind the exact unmodified <code>MVP-Full v3.1</code> organism (zero oracle coordinates, zero dense shaping, zero pre-aligned hip signs). Loads a genuine blank-slate Python-trained checkpoint (<code>L0 → L5 3.55 m 360°</code>, <code>87.9%</code> healthy <code>L4</code>, <code>0</code> falls) and lets you inject live mid-life <strong>Severed Legs (FL/FR/BL/BR)</strong>, <strong>Weak Motor (15%)</strong>, <strong>Ice Floor (&mu;=0.16)</strong>, or <strong>Heavy Payload (+2.5 kg)</strong>—comparing <strong>Plasticity ON</strong> vs. <strong>FROZEN Policy</strong> (on Severed FL, Plastic sustains <code>45.3%</code> as <code>W_mot[FL]</code> drops <code>0.69→0</code> while Frozen collapses to <code>0%</code> on Days 4–6 and Oracle-Compass Scripted Trot scores <code>0/45</code>) or watching <strong>Blank-Slate Birth</strong> train live from <code>t=0</code>.
+              Real 3D rigid-body <strong>MuJoCo 4.1.0</strong> physics running live in browser WebAssembly + Three.js behind unmodified <strong><code>MVP-Full v4.1</code> Zero-RAM Pure Analog</strong> (default: 0 backprop, 0 24k RAM replay, <code>batch=1</code> PCN Tag-and-Capture, 232-state CA3 hippocampus, 8-substep RC actuation loop, local NLMS — matching digital <code>v3.1</code>'s Day-6 <code>L0&rarr;L5</code> graduation with <code>0</code> falls, and graduating even <strong>6-bit noisy memristors</strong> to <code>L5 80%</code>!). Loads genuine Python-trained checkpoints (<code>v4.1</code> &amp; <code>v3.1</code>, parity <code>7.77e-16</code>) for live mid-life <strong>Severed Legs</strong> (<code>Sever FL</code>: <code>v4.1</code> Plastic <code>34.0%</code> / <code>36.0%</code> late as NLMS snaps <code>W_mot[FL] 0.81&rarr;0.02</code> vs. Frozen collapse to <code>4.4%</code> / <code>0%</code>), <strong>Weak Motor (15%)</strong>, <strong>Ice Floor</strong> (<code>+12.9%</code> Plastic gain), and <strong>Heavy Payload (+2.5 kg)</strong>.
             </p>
             <div class="demo-meta">
               <span>Zero-Oracle Audited (M=4, K=10, P=4)</span>
               <span>·</span>
-              <span>Live 4×4 W_mot RLS Heatmap</span>
+              <span>Live NLMS W_mot &amp; CA3/HIL Observer</span>
               <span>·</span>
-              <span>Plastic vs. Frozen vs. Blank-Slate Birth</span>
+              <span>v4.1 Pure Analog · 6-Bit Noisy · v3.1</span>
             </div>
           </div>
           <div class="demo-actions">
             <a class="btn btn-primary" href="./mujoco-quadruped/">Launch Demo 07 (3D) &rarr;</a>
             <a class="btn" href="./mujoco-quadruped/?fault=fl&amp;speed=10">Sever FL Live</a>
             <a class="btn" href="./mujoco-quadruped/?mode=birth&amp;speed=20">Watch Birth (20×)</a>
-            <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/worlds/mujoco_quadruped/README.md" target="_blank" rel="noopener">World 07 Spec</a>
+            <a class="btn" href="../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41">Design Note 07</a>
           </div>
         </article>
 
         <article class="demo-card featured-mvp">
           <div>
             <div class="demo-badges">
-              <span class="badge-mvp">&#9679; Path 2 · MVP-Full v4.0 Analog Cortex (0 Backprop)</span>
+              <span class="badge-mvp">&#9679; MVP-Full v4.1 Zero-RAM Streaming &amp; v4.0 Path 2 Analog</span>
               <span class="badge-port">Port: 4 Actuators · 7 Sensors · 4 Proprio</span>
-              <span class="badge-port" style="color:#fbbf24;background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.40)">PCN · Kolen–Pollack · Centered EqProp</span>
+              <span class="badge-port" style="color:#fbbf24;background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.40)">0 BP · 0 WT · 0 Adam · 0 RAM Replay · b=1</span>
             </div>
-            <h3>Demo 08 — Path 2 Analog Local-Learning Cortex Observatory (PCN &amp; EqProp)</h3>
+            <h3>Demo 08 — Analog Local-Learning &amp; Zero-RAM Streaming Cortex Observatory</h3>
             <p>
-              Brand-new zero-backprop <code>Block6AnalogCortex</code> (leaving <code>v3.0–v3.2</code> untouched) running live on the proven <strong>Demo 04.2 (No G4.5)</strong> 5-grade benchmark. Switch live between <strong>Friston Precision-Weighted PCN</strong> (local dendritic shunting capacitance <code>C_i</code>), <strong>Kolen–Pollack</strong> zero-weight-transport feedback, <strong>Pure Analog</strong> per-synapse homeostasis (zero Adam — <strong>6/6 G3 &amp; G4 L6+, 4/6 FULL G1→G5 grad, 120 1&times;1 relays, KP 1.000</strong>), <strong>6-Bit Noisy Memristor</strong>, <strong>Centered &plusmn;&beta; EqProp</strong> (zero error neurons), and <strong>Digital v3.1 Reference</strong> while inspecting real-time Free Energy relaxation, local-vs-exact cosine alignment, and <code>KP B &harr; W<sup>T</sup></code> wire alignment.
+              Compare our brand-new <strong><code>MVP-Full v4.1</code> Zero-RAM Pure-Analog Streaming Cortex</strong> (default: strictly <code>batch=1</code> 1D PCN + Tag-and-Capture + <code>232</code>-state CA3 hippocampus + NREM-only dreaming + local NLMS + RC actuation loop — reaching <code>G4 L4</code> with <code>g/d = 6.9</code>, <code>kp = 1.000</code>, <code>cos = 0.999</code>, <code>Es = 0.93–0.99</code> on <code>Demo 04.2 No G4.5</code> without a 24k replay buffer) side-by-side against <strong><code>v4.0</code> Pure Analog</strong> (<strong>6/6 G3 &amp; G4 L6+, 4/6 FULL G5, 120 1&times;1 relays</strong>), <strong>6-Bit Noisy Memristor</strong>, <strong>Centered &plusmn;&beta; EqProp</strong>, and <strong>Digital v3.1 Reference</strong>.
             </p>
             <div class="demo-meta">
-              <span>0 .backward() Calls (AST Audited)</span>
+              <span>0 .backward() · 0 _solve_linear · 0 24k RAM</span>
               <span>·</span>
-              <span>Pure Analog: 4/6 G5 · 6/6 G4 L6+ · 120 1&times;1 Relays</span>
+              <span>Live Free-Energy, CA3 &amp; KP Align Charts</span>
               <span>·</span>
-              <span>Parity &lt; 5e-12 (5 Modes + Ckpt 2.2e-16)</span>
+              <span>v4.1 Parity 3.29e-14 · Ckpt 2.22e-16</span>
             </div>
           </div>
           <div class="demo-actions">
             <a class="btn btn-primary" href="./analog-cortex/">Launch Demo 08 &rarr;</a>
-            <a class="btn" href="./analog-cortex/?preset=4.0-analog">Pure Analog (0 BP/WT/Adam)</a>
-            <a class="btn" href="./analog-cortex/?preset=4.0-eqprop">Centered EqProp</a>
-            <a class="btn" href="../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40">Design Note 06</a>
+            <a class="btn" href="./analog-cortex/?preset=4.1">v4.1 Zero-RAM Streaming</a>
+            <a class="btn" href="./analog-cortex/?preset=4.0-analog">v4.0 Pure Analog</a>
+            <a class="btn" href="../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41">Design Note 07</a>
           </div>
         </article>
 

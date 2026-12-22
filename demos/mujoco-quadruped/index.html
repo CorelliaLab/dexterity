@@ -656,25 +656,29 @@
     <section class="sim-header">
       <div>
         <div class="sim-badges">
-          <span class="badge-mvp">&#9679; MVP-Full v3.1 (Unmodified Block 6 + 60 Hz B1)</span>
+          <span class="badge-mvp">&#9679; MVP-Full v4.1 (Zero-RAM Pure Analog) &amp; v3.1</span>
           <span class="badge-mujoco">MuJoCo 4.1.0 WASM · Three.js 3D</span>
-          <span class="badge-contract">Port: M=4 · K=10 · P=4 (Zero-Oracle)</span>
+          <span class="badge-contract">HIL Wire: 18-in / 4-out @ 60 Hz (M=4 · K=10 · P=4)</span>
         </div>
         <h1>Demo 07 — 3D MuJoCo Quadruped Continual Locomotion &amp; Injury-Adaptation Lab</h1>
         <p class="sim-sub">
-          Real 3D rigid-body MuJoCo 4.1.0 physics running live in WebAssembly. The unmodified <code>MVP-Full</code> organism receives only 10 anonymous onboard sensors and 4 muscle-spindle proprioceptors (zero oracle coordinates, zero dense shaping, zero pre-aligned leg polarities). Inject a <strong>broken leg</strong>, <strong>weak motor</strong>, <strong>ice floor</strong>, or <strong>heavy payload</strong> mid-life and compare <strong>Continual Plasticity ON</strong> against the exact same checkpoint with <strong>Plasticity FROZEN</strong> or an <strong>Oracle-Compass Scripted Trot</strong> reference.
+          Real 3D rigid-body MuJoCo 4.1.0 physics running live in WebAssembly. The unmodified <code>MVP-Full</code> organism receives only 10 anonymous onboard sensors and 4 muscle-spindle proprioceptors (zero oracle coordinates, zero dense shaping, zero pre-aligned leg polarities). Switch between the <strong>Zero-RAM Pure-Analog Streaming Brain (<code>v4.1</code> — 0 backprop, 0 24k RAM replay, <code>batch=1</code>, local NLMS + analog RC loop, HIL-ready 18-in / 4-out @ 60 Hz)</strong> and the digital <code>v3.1</code> checkpoint, inject a <strong>broken leg</strong>, <strong>weak motor</strong>, <strong>ice floor</strong>, or <strong>heavy payload</strong> mid-life, and compare <strong>Plasticity ON</strong> vs. <strong>FROZEN</strong>.
         </p>
       </div>
 
       <div class="sim-controls">
         <select id="modeSelect" class="ctrl-select" aria-label="Agent mode">
-          <option value="trained">Trained Checkpoint (v3.1 · Ready to Perturb)</option>
+          <option value="trained-v41">Trained v4.1 (Zero-RAM Pure Analog · HIL Ready)</option>
+          <option value="trained">Trained v3.1 (Digital Backprop Reference)</option>
           <option value="birth">Blank-Slate Birth (Train Live from t=0)</option>
           <option value="scripted">Oracle-Compass Scripted Trot (Reference)</option>
         </select>
 
         <select id="orgVerSelect" class="ctrl-select" aria-label="Organism version" title="Applies in Blank-Slate Birth mode">
-          <option value="3.1">Org: v3.1 (Block 6 + 60Hz B1)</option>
+          <option value="4.1">Org: v4.1 (Zero-RAM Pure Analog · NLMS+RC)</option>
+          <option value="4.1-rls">Org: v4.1-rls (Zero-RAM + 4×4 RLS + RC)</option>
+          <option value="4.1-noisy6">Org: v4.1 6-Bit Noisy Memristor</option>
+          <option value="3.1">Org: v3.1 (Digital Block 6 + 60Hz B1)</option>
           <option value="3.2">Org: v3.2 (+5-HT Anticipation)</option>
           <option value="2.0">Org: v2.0 (Subcortical Only)</option>
         </select>
@@ -783,7 +787,7 @@
             <span id="obsModeBadge" style="font-family:var(--font-mono);font-size:0.71rem;color:#34d399;font-weight:700;">B6 ACTIVE · PLASTIC</span>
           </div>
           <div class="telemetry-strip">
-            <span>Boundary: <strong>BlackBoxAgent (0 leaks)</strong></span>
+            <span>Boundary: <strong id="obsBoundary">BlackBoxAgent (0 leaks)</strong></span>
             <span>Params: <strong id="obsParams">—</strong></span>
           </div>
         </div>
@@ -801,7 +805,7 @@
           <!-- B1_ACT 4x4 W_mot Jacobian + Motor Surprise -->
           <div class="obs-card">
             <div class="obs-card-head">
-              <span>Block 1 · Online Motor Jacobian W<sub>mot</sub> (4&times;4 RLS)</span>
+              <span id="obsB1Title">Block 1 · Online Motor Jacobian W<sub>mot</sub> (4&times;4 Local NLMS · RC Loop)</span>
               <span class="obs-card-sub">e<sub>m</sub> = <strong id="obsEm" style="color:var(--text);">0.000</strong></span>
             </div>
             <div class="wmot-wrap">
@@ -834,7 +838,7 @@
           <!-- Block 6 Cortico-Hippocampal World Model -->
           <div class="obs-card">
             <div class="obs-card-head">
-              <span>Block 6 · Continual Cortex &amp; TD-MPC2 Planner</span>
+              <span id="obsB6Title">Block 6 · Continual Cortex &amp; Serial WTA Planner</span>
               <span class="obs-card-sub" id="obsB6Sub">5.5 Hz Cortex + 60 Hz B1</span>
             </div>
             <div class="metric-grid">
@@ -859,7 +863,7 @@
                 <span class="metric-val" id="obsTd">+0.00</span>
               </div>
               <div class="metric-cell">
-                <span class="metric-lbl">Replay</span>
+                <span class="metric-lbl" id="obsBufLbl">Replay</span>
                 <span class="metric-val" id="obsBuf">0</span>
               </div>
             </div>
@@ -901,19 +905,19 @@
     <section class="bench-strip" aria-label="Experimental protocol summary">
       <div class="bench-item">
         <h4>1. Zero-Oracle Embodiment Agnosticism</h4>
-        <p>Exact same <code>MVP-Full v3.1</code> code used in 2-wheel foraging (Demo 01–04) and 3-finger screw turning (Demo 06), instantiated with <code>PortConfig(M=4, K=10, P=4)</code>. Raw MuJoCo hip signs are never pre-aligned.</p>
+        <p>Exact same <code>MVP-Full v4.1</code> / <code>v3.1</code> code used in 2-wheel foraging (Demo 01–04) and 3-finger screw turning (Demo 06), instantiated with <code>PortConfig(M=4, K=10, P=4)</code>. Raw MuJoCo hip signs are never pre-aligned.</p>
       </div>
       <div class="bench-item">
-        <h4>2. Genuine Blank-Slate Checkpoint</h4>
-        <p>The default checkpoint was trained from zero in Python <code>mujoco 4.1.0</code> on pure sparse beacon captures (no dense shaping, no gait library), graduating <code>L0 → L5 (3.55 m, 360°)</code> with 0 falls.</p>
+        <h4>2. Zero-RAM Pure Analog &amp; HIL Ready</h4>
+        <p>Default <code>v4.1</code> eliminates 24k RAM replay, batching, Gaussian elimination, and backprop: <code>batch=1</code> PCN crossbars + CA3 Sequence Engrams + 8-substep RC actuation + local NLMS over an <code>18-in / 4-out @ 60 Hz</code> PC&harr;PCB HIL wire.</p>
       </div>
       <div class="bench-item">
         <h4>3. Live Plastic vs. Frozen A/B Test</h4>
-        <p>Click <strong>Sever BR Leg</strong> or <strong>Ice Floor</strong>, switch to <code>10&times;</code> or <code>20&times;</code> speed, and watch <code>W_mot[BR,BR]</code> recalibrate and the sparkline recover under <strong>Plasticity: ON</strong> vs. <strong>FROZEN Policy</strong>.</p>
+        <p>Click <strong>Sever BR Leg</strong> or <strong>Ice Floor</strong>, switch to <code>10&times;</code> or <code>20&times;</code> speed, and watch <code>W_mot[BR,BR]</code> recalibrate via local NLMS (<code>v4.1</code>) or RLS (<code>v3.1</code>) under <strong>Plasticity: ON</strong> vs. <strong>FROZEN Policy</strong>.</p>
       </div>
       <div class="bench-item">
         <h4>4. Watch Birth-to-Mastery Live</h4>
-        <p>Select <strong>Blank-Slate Birth</strong> and set speed to <code>20&times;</code> to watch a newborn 3D quadruped self-calibrate <code>W_mot</code> in seconds and graduate <code>L0 → L5</code> right in your browser.</p>
+        <p>Select <strong>Blank-Slate Birth</strong> (with <code>v4.1</code>, <code>v4.1 6-Bit Noisy</code>, or <code>v3.1</code>) at <code>20&times;</code> speed to watch a newborn 3D quadruped self-calibrate <code>W_mot</code> in seconds and graduate <code>L0 → L5</code> right in your browser.</p>
       </div>
     </section>
   </main>
@@ -965,10 +969,10 @@
     }
 
     // Parse URL overrides
-    if (['trained', 'birth', 'scripted'].includes(params.get('mode'))) {
+    if (['trained-v41', 'trained', 'birth', 'scripted'].includes(params.get('mode'))) {
       modeSelect.value = params.get('mode');
     }
-    if (['3.1', '3.2', '2.0'].includes(params.get('org'))) {
+    if (['4.1', '4.1-rls', '4.1-noisy6', '3.1', '3.2', '2.0'].includes(params.get('org'))) {
       orgVerSelect.value = params.get('org');
     }
     if (modeSelect.value === 'birth' && !params.has('lesson')) {
@@ -984,6 +988,7 @@
     let mujoco = null;
     let xmlText = null;
     let trainedCkpt = null;
+    let trainedCkptV41 = null;
     let world = null;
     let org = null;
     let agent = null;
@@ -1474,6 +1479,8 @@
       const modeLbl =
         simMode === 'scripted'
           ? 'Oracle-Compass Scripted Trot (Reference)'
+          : simMode === 'trained-v41'
+          ? `Trained v4.1 (0-RAM Analog) · ${plasticityFrozen ? 'FROZEN Policy' : 'Plasticity ON'}`
           : simMode === 'trained'
           ? `Trained v3.1 · ${plasticityFrozen ? 'FROZEN Policy' : 'Plasticity ON'}`
           : `Blank-Slate v${orgVerSelect.value} · ${plasticityFrozen ? 'FROZEN' : 'Training Live'}`;
@@ -1510,6 +1517,16 @@
       if (simMode === 'scripted') {
         org = null;
         agent = null;
+      } else if (simMode === 'trained-v41') {
+        org = new MVPFullOrganism(
+          { num_actuators: 4, num_sensors: 10, num_proprio: 4, dt: 1 / 60, seed: 101 },
+          '4.1'
+        );
+        if (trainedCkptV41) {
+          org.loadCheckpoint(trainedCkptV41, true);
+        }
+        org.setPlasticityFrozen(plasticityFrozen);
+        agent = new BlackBoxAgent(org);
       } else if (simMode === 'trained') {
         org = new MVPFullOrganism(
           { num_actuators: 4, num_sensors: 10, num_proprio: 4, dt: 1 / 60, seed: 101 },
@@ -1521,10 +1538,15 @@
         org.setPlasticityFrozen(plasticityFrozen);
         agent = new BlackBoxAgent(org);
       } else {
+        const verSel = orgVerSelect.value;
+        const ver = verSel === '4.1-noisy6' ? '4.1' : verSel;
         org = new MVPFullOrganism(
           { num_actuators: 4, num_sensors: 10, num_proprio: 4, dt: 1 / 60, seed: 101 },
-          orgVerSelect.value
+          ver
         );
+        if (verSel === '4.1-noisy6') {
+          org.setAnalogConfig({ conductance_noise: 0.012, bit_precision: 6 });
+        }
         org.setPlasticityFrozen(plasticityFrozen);
         agent = new BlackBoxAgent(org);
       }
@@ -1579,14 +1601,24 @@
 
       const sn = org.inspect();
       const b6 = sn.b6 || null;
+      const isV41 = Boolean(b6 && b6.streaming_v41);
       const obsBadge = document.getElementById('obsModeBadge');
       if (sn.plasticity_frozen) {
-        obsBadge.textContent = b6 && b6.active ? 'B6 ACTIVE · FROZEN' : `v${sn.version} · FROZEN`;
+        obsBadge.textContent = b6 && b6.active ? (isV41 ? 'v4.1 0-RAM · FROZEN' : 'B6 ACTIVE · FROZEN') : `v${sn.version} · FROZEN`;
         obsBadge.style.color = '#fbbf24';
       } else {
-        obsBadge.textContent = b6 && b6.active ? 'B6 ACTIVE · PLASTIC' : `v${sn.version} · WARMING UP`;
+        obsBadge.textContent = b6 && b6.active ? (isV41 ? 'v4.1 0-RAM · PLASTIC' : 'B6 ACTIVE · PLASTIC') : `v${sn.version} · WARMING UP`;
         obsBadge.style.color = '#34d399';
       }
+      document.getElementById('obsBoundary').textContent = isV41
+        ? `HIL 18-in/4-out @ ${sn.b1.hil_io ? sn.b1.hil_io.rate_hz : 60} Hz (0 RAM)`
+        : 'BlackBoxAgent (0 leaks)';
+      document.getElementById('obsB1Title').innerHTML =
+        sn.b1.forward_model_rule === 'local_nlms'
+          ? 'Block 1 · Motor Jacobian W<sub>mot</sub> (4&times;4 Local NLMS · RC Loop)'
+          : (sn.b1.actuation_solver === 'analog_rc_loop'
+            ? 'Block 1 · Motor Jacobian W<sub>mot</sub> (4&times;4 RLS · RC Loop)'
+            : 'Block 1 · Online Motor Jacobian W<sub>mot</sub> (4&times;4 RLS)');
       document.getElementById('obsParams').textContent = b6 ? b6.param_count.toLocaleString() : 'Subcortical';
       const em = sn.b1.e_m;
       const emEl = document.getElementById('obsEm');
@@ -1610,18 +1642,33 @@
       }
 
       if (b6) {
+        document.getElementById('obsB6Title').textContent = isV41
+          ? 'Block 6 · Pure-Analog Streaming (0 BP · 0 RAM · b=1)'
+          : 'Block 6 · Continual Cortex & TD-MPC2 Planner';
+        document.getElementById('obsB6Sub').textContent = isV41
+          ? `KP ${(b6.kp_fb_align ?? 1).toFixed(2)} · cos ${(b6.cos_align_mean ?? 1).toFixed(2)} · ${b6.hw_footprint ? b6.hw_footprint.total_hippo_states : 232} st`
+          : '5.5 Hz Cortex + 60 Hz B1';
         document.getElementById('obsUpd').textContent = String(b6.total_updates);
         document.getElementById('obsV').textContent = b6.last_v_est.toFixed(2);
         document.getElementById('obsEpi').textContent = b6.last_epistemic.toFixed(3);
         document.getElementById('obsWm').textContent = b6.last_wm_loss.toFixed(3);
         document.getElementById('obsTd').textContent = `${b6.last_td_error >= 0 ? '+' : ''}${b6.last_td_error.toFixed(2)}`;
-        document.getElementById('obsBuf').textContent = String(b6.buf_size);
+        if (isV41) {
+          document.getElementById('obsBufLbl').textContent = 'Eng / Drm';
+          document.getElementById('obsBuf').textContent = `${b6.engram_count}/${b6.ca3_dreams_total}`;
+        } else {
+          document.getElementById('obsBufLbl').textContent = 'Replay';
+          document.getElementById('obsBuf').textContent = String(b6.buf_size);
+        }
       } else {
+        document.getElementById('obsB6Title').textContent = 'Block 6 · Unplugged (Subcortical Only)';
+        document.getElementById('obsB6Sub').textContent = 'Blocks 0–5 + THAL';
         document.getElementById('obsUpd').textContent = '—';
         document.getElementById('obsV').textContent = sn.b2.v_now.toFixed(2);
         document.getElementById('obsEpi').textContent = '—';
         document.getElementById('obsWm').textContent = '—';
         document.getElementById('obsTd').textContent = `${sn.b2.delta_td >= 0 ? '+' : ''}${sn.b2.delta_td.toFixed(2)}`;
+        document.getElementById('obsBufLbl').textContent = 'LTM';
         document.getElementById('obsBuf').textContent = String(sn.b5.ltm_len);
       }
 
@@ -1793,20 +1840,37 @@
     async function boot() {
       try {
         loaderTextEl.textContent = 'Initializing MuJoCo 4.1.0 WebAssembly physics engine…';
-        const [mj, xmlResp, ckptResp] = await Promise.all([
+        const [mj, xmlResp, ckptV41Resp, ckptResp] = await Promise.all([
           loadMujoco(),
-          fetch('../../worlds/mujoco_quadruped/quadruped.xml?v=20261214-1'),
-          fetch('../../worlds/mujoco_quadruped/checkpoints/trained_v31_s101.json?v=20261214-1'),
+          fetch('../../worlds/mujoco_quadruped/quadruped.xml?v=20261221-1'),
+          fetch('../../worlds/mujoco_quadruped/checkpoints/trained_v41_s101.json?v=20261221-1').catch(() => ({ ok: false })),
+          fetch('../../worlds/mujoco_quadruped/checkpoints/trained_v31_s101.json?v=20261214-1').catch(() => ({ ok: false })),
         ]);
         mujoco = mj;
         if (!xmlResp.ok) throw new Error(`Failed to fetch quadruped.xml (HTTP ${xmlResp.status})`);
         xmlText = await xmlResp.text();
-        if (ckptResp.ok) {
+        if (ckptV41Resp && ckptV41Resp.ok) {
+          trainedCkptV41 = await ckptV41Resp.json();
+        }
+        if (ckptResp && ckptResp.ok) {
           trainedCkpt = await ckptResp.json();
-        } else {
-          console.warn('Trained checkpoint not available; falling back to Blank-Slate Birth');
-          modeSelect.value = 'birth';
-          lessonSelect.value = 'auto';
+        }
+        if (!trainedCkptV41 && modeSelect.value === 'trained-v41') {
+          if (trainedCkpt) {
+            modeSelect.value = 'trained';
+          } else {
+            console.warn('Trained checkpoints not available; falling back to Blank-Slate Birth');
+            modeSelect.value = 'birth';
+            lessonSelect.value = 'auto';
+          }
+        } else if (!trainedCkpt && modeSelect.value === 'trained') {
+          if (trainedCkptV41) {
+            modeSelect.value = 'trained-v41';
+          } else {
+            console.warn('Trained checkpoint not available; falling back to Blank-Slate Birth');
+            modeSelect.value = 'birth';
+            lessonSelect.value = 'auto';
+          }
         }
 
         createSimulation();

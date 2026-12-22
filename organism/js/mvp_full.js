@@ -10,6 +10,7 @@
 import { Mulberry32 } from './prng.js';
 import { Block6Cortex } from './block6_cortex.js';
 import { Block6AnalogCortex } from './block6_analog_cortex.js';
+import { Block6StreamingAnalogCortex } from './block6_streaming_cortex.js';
 
 function clamp(x, lo, hi) {
   if (!Number.isFinite(x)) return 0.0;
@@ -76,6 +77,16 @@ export class MVPFullOrganism {
         : String(version || '1.0');
     this.config = config;
     this.version = resolvedVersion;
+    this._is_v41 =
+      resolvedVersion === '4.1' ||
+      resolvedVersion === '4.1-analog' ||
+      resolvedVersion === '4.1-rls' ||
+      resolvedVersion === '4.1-sym';
+    this._use_nlms_b1 =
+      resolvedVersion === '4.1' ||
+      resolvedVersion === '4.1-analog' ||
+      resolvedVersion === '4.1-sym';
+    this._use_rc_actuation = this._is_v41;
     this._is_v40 =
       resolvedVersion === '4.0' ||
       resolvedVersion === '4.0-pcn' ||
@@ -83,21 +94,23 @@ export class MVPFullOrganism {
       resolvedVersion === '4.0-eqprop' ||
       resolvedVersion === '4.0-analog';
     this._is_v32 = resolvedVersion === '3.2';
-    this._is_v31 = resolvedVersion === '3.1' || resolvedVersion === '3.2' || this._is_v40;
-    this._is_v30 = resolvedVersion === '3.0' || resolvedVersion === '3.1' || resolvedVersion === '3.2' || this._is_v40;
+    this._is_v31 = resolvedVersion === '3.1' || resolvedVersion === '3.2' || this._is_v40 || this._is_v41;
+    this._is_v30 = resolvedVersion === '3.0' || resolvedVersion === '3.1' || resolvedVersion === '3.2' || this._is_v40 || this._is_v41;
     this._is_v20 =
       resolvedVersion === '2.0' ||
       resolvedVersion === '3.0' ||
       resolvedVersion === '3.1' ||
       resolvedVersion === '3.2' ||
-      this._is_v40;
+      this._is_v40 ||
+      this._is_v41;
     this._is_v12 =
       resolvedVersion === '1.2' ||
       resolvedVersion === '2.0' ||
       resolvedVersion === '3.0' ||
       resolvedVersion === '3.1' ||
       resolvedVersion === '3.2' ||
-      this._is_v40;
+      this._is_v40 ||
+      this._is_v41;
     this._is_v11 =
       resolvedVersion === '1.1' ||
       resolvedVersion === '1.2' ||
@@ -105,7 +118,8 @@ export class MVPFullOrganism {
       resolvedVersion === '3.0' ||
       resolvedVersion === '3.1' ||
       resolvedVersion === '3.2' ||
-      this._is_v40;
+      this._is_v40 ||
+      this._is_v41;
     this._rng = new Mulberry32(config.seed);
 
     this._m = config.num_actuators;
@@ -180,6 +194,7 @@ export class MVPFullOrganism {
     }
     this._u_prev = new Array(this._m).fill(0.0);
     this._u_ema = new Array(this._m).fill(0.0);
+    this._u_rc = new Array(this._m).fill(0.0);
 
     this._w_mot = Array.from({ length: this._m }, () => new Array(this._p).fill(0.0));
     this._p_mot = Array.from({ length: this._m }, (_, i) =>
@@ -358,7 +373,21 @@ export class MVPFullOrganism {
     this._b6_g_eff = [];
     this._b6_e_g = [];
     this._last_stored_gain = 0.0;
-    if (this._is_v40) {
+    if (this._is_v41) {
+      const fbMode = resolvedVersion === '4.1-sym' ? 'symmetric' : 'kolen_pollack';
+      this._b6 = new Block6StreamingAnalogCortex({
+        numSensors: this._k,
+        numProprio: this._p,
+        nModes: this._n_slots,
+        pairs: this._pairs,
+        seed: config.seed,
+        feedbackMode: fbMode,
+        optimizerMode: 'local_homeo',
+        relaxSteps: 8,
+      });
+      this._b6_g_eff = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
+      this._b6_e_g = Array.from({ length: this._p }, () => new Array(this._d_ref).fill(0.0));
+    } else if (this._is_v40) {
       const engine = resolvedVersion === '4.0-eqprop' ? 'eqprop' : 'pcn';
       const fbMode =
         resolvedVersion === '4.0-kp' || resolvedVersion === '4.0-analog' ? 'kolen_pollack' : 'symmetric';
@@ -810,6 +839,13 @@ export class MVPFullOrganism {
         mean_g_norm: meanGNorm,
         active_g_norm: activeGNorm,
         ou_sigma: this._last_ou_sigma,
+        actuation_solver: this._use_rc_actuation ? 'analog_rc_loop' : 'tikhonov_solve',
+        forward_model_rule: this._use_nlms_b1 ? 'local_nlms' : 'rls_cov',
+        hil_io: {
+          in_analog: this._k + this._p + 4,
+          out_analog: this._m,
+          rate_hz: Math.round(1.0 / Math.max(1e-4, this.config.dt)),
+        },
       },
       b2: {
         drive: this._drive_now,
@@ -1329,6 +1365,31 @@ export class MVPFullOrganism {
     return Math.sqrt(errSq / outDim);
   }
 
+  _nlmsUpdate(wMat, xIn, yObs, lr, eps = 0.25) {
+    const m = xIn.length;
+    const outDim = yObs.length;
+    let errSq = 0.0;
+    const err = new Array(outDim).fill(0.0);
+    for (let o = 0; o < outDim; o++) {
+      let pred = 0.0;
+      for (let i = 0; i < m; i++) pred += wMat[i][o] * xIn[i];
+      const e = yObs[o] - pred;
+      err[o] = e;
+      errSq += e * e;
+    }
+
+    let xPow = eps;
+    for (let i = 0; i < m; i++) xPow += xIn[i] * xIn[i];
+    const step = lr / xPow;
+    for (let i = 0; i < m; i++) {
+      const gx = step * xIn[i];
+      for (let o = 0; o < outDim; o++) {
+        wMat[i][o] = clamp(wMat[i][o] + gx * err[o], -4.0, 4.0);
+      }
+    }
+    return Math.sqrt(errSq / outDim);
+  }
+
   _stepB1SensorimotorUpdate(dt, sensors, proprio, pain = 0.0) {
     if (!this._s_initialized) {
       this._s_fast = sensors.slice();
@@ -1382,6 +1443,19 @@ export class MVPFullOrganism {
           errS += e * e;
         }
         this._e_s = Math.sqrt(errS / this._k);
+      } else if (this._use_nlms_b1) {
+        let errSq = 0.0;
+        for (let o = 0; o < this._p; o++) {
+          let pred = 0.0;
+          for (let i = 0; i < this._m; i++) pred += this._w_mot[i][o] * this._u_prev[i];
+          const e = proprio[o] - pred;
+          errSq += e * e;
+        }
+        const eMPre = Math.sqrt(errSq / this._p);
+        const sustainedErr = eMPre >= 0.40 && this._e_m >= 0.36;
+        const lrMot = this._mot_conf <= 0.95 ? 0.028 : (sustainedErr ? 0.018 : 0.002);
+        this._e_m = this._nlmsUpdate(this._w_mot, this._u_prev, proprio, lrMot);
+        this._e_s = this._nlmsUpdate(this._w_sens, this._u_prev, deltaS, 0.025);
       } else if (this._is_v11 && this._mot_conf > 0.95) {
         const savedW = this._w_mot.map((row) => row.slice());
         const savedP = this._p_mot.map((row) => row.slice());
@@ -2822,20 +2896,47 @@ export class MVPFullOrganism {
 
     const gTarget = this._wtm_target;
     const rho = 0.07;
-    const aMat = Array.from({ length: this._m }, () => new Array(this._m).fill(0.0));
-    const rhs = new Array(this._m).fill(0.0);
-    for (let i = 0; i < this._m; i++) {
-      for (let j = 0; j < this._m; j++) {
-        let s = i === j ? rho : 0.0;
-        for (let p = 0; p < this._p; p++) s += this._w_mot[i][p] * this._w_mot[j][p];
-        aMat[i][j] = s;
+    let uGoal;
+    if (this._use_rc_actuation) {
+      const uRc = this._u_rc;
+      const gHat = new Array(this._p).fill(0.0);
+      for (let i = 0; i < this._m; i++) {
+        const ui = uRc[i];
+        const row = this._w_mot[i];
+        for (let p = 0; p < this._p; p++) gHat[p] += row[p] * ui;
       }
-      let r = 0.0;
-      for (let p = 0; p < this._p; p++) r += this._w_mot[i][p] * gTarget[p];
-      rhs[i] = r;
-    }
+      for (let step = 0; step < 8; step++) {
+        for (let i = 0; i < this._m; i++) {
+          const row = this._w_mot[i];
+          let cI = rho;
+          let curr = -rho * uRc[i];
+          for (let p = 0; p < this._p; p++) {
+            const wIp = row[p];
+            cI += wIp * wIp;
+            curr += wIp * (gTarget[p] - gHat[p]);
+          }
+          const du = (0.72 * curr) / cI;
+          uRc[i] += du;
+          for (let p = 0; p < this._p; p++) gHat[p] += row[p] * du;
+        }
+      }
+      uGoal = uRc.slice();
+    } else {
+      const aMat = Array.from({ length: this._m }, () => new Array(this._m).fill(0.0));
+      const rhs = new Array(this._m).fill(0.0);
+      for (let i = 0; i < this._m; i++) {
+        for (let j = 0; j < this._m; j++) {
+          let s = i === j ? rho : 0.0;
+          for (let p = 0; p < this._p; p++) s += this._w_mot[i][p] * this._w_mot[j][p];
+          aMat[i][j] = s;
+        }
+        let r = 0.0;
+        for (let p = 0; p < this._p; p++) r += this._w_mot[i][p] * gTarget[p];
+        rhs[i] = r;
+      }
 
-    const uGoal = solveLinear(aMat, rhs);
+      uGoal = solveLinear(aMat, rhs);
+    }
     const cpgAmp = this._plasticity_frozen
       ? 0.0
       : (1.0 - 0.96 * this._mot_conf) * 0.85 + (0.20 - 0.17 * this._policy_conf) * this._ne;
@@ -2900,6 +3001,7 @@ export class MVPFullOrganism {
         cpg_phase: this._cpg_phase.slice(),
         u_prev: this._u_prev.slice(),
         u_ema: this._u_ema.slice(),
+        u_rc: this._u_rc.slice(),
         w_mot: this._w_mot.map((row) => row.slice()),
         p_mot: this._p_mot.map((row) => row.slice()),
         e_m: this._e_m,
@@ -3011,6 +3113,7 @@ export class MVPFullOrganism {
     this._cpg_phase = b1.cpg_phase.map(Number);
     this._u_prev = resetEpisodeClock ? new Array(this._m).fill(0.0) : b1.u_prev.map(Number);
     this._u_ema = resetEpisodeClock ? new Array(this._m).fill(0.0) : b1.u_ema.map(Number);
+    this._u_rc = resetEpisodeClock || !b1.u_rc ? new Array(this._m).fill(0.0) : b1.u_rc.map(Number);
     this._w_mot = b1.w_mot.map((row) => row.map(Number));
     this._p_mot = b1.p_mot.map((row) => row.map(Number));
     this._e_m = Number(b1.e_m);

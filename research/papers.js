@@ -77,25 +77,39 @@ window.DexteritySite = (function () {
     {
       id: 'empirical',
       num: 'IV',
-      label: 'Coaching, Forensics & v2.0–v3.0',
-      shortLabel: 'Empirical & v3.0 (13–17)',
-      range: 'Papers 13–17',
+      label: 'Empirical, Analog & Android Roadmap (v1.1–v4.1)',
+      shortLabel: 'Empirical & Android (13–20)',
+      range: 'Papers 13–20',
       color: '#10b981',
-      desc: 'World-side LIMA coaching (v1.1), 300-day motor hygiene (v1.2), continuous MOSAIC + LTM (v2.0), chunking audit, and Block 6 cortex (v3.0).'
+      desc: 'World-side LIMA coaching (v1.1), 300-day motor hygiene (v1.2), continuous MOSAIC + LTM (v2.0), chunking audit, Block 6 cortex (v3.0), and the Android & Skill-Manifold Trilogy (Papers 18–20).'
     },
     {
       id: 'companions',
       num: 'V',
       label: 'Design Notes, Consultations & Specs',
-      shortLabel: 'Notes & Specs (7)',
-      range: 'C01 · N01–N05 · S01',
+      shortLabel: 'Notes & Specs (9)',
+      range: 'C01 · N01–N07 · S01',
       color: '#14b8a6',
-      desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, branch & v3.2 outcome audits, and implementation-exact specs.'
+      desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, v3.1–v4.1 analog & HIL design notes, and implementation-exact specs.'
     }
   ];
 
   // Curated one-click guided reading paths
   const READING_TRACKS = [
+    {
+      id: 'analog-android',
+      title: 'Zero-RAM Pure-Analog (v4.1) & The Android Trilogy (Papers 18–20)',
+      desc: 'Follow the full leap from the Decorticate Wall through zero-backprop PCN/EqProp (v4.0) and zero-RAM CA3 streaming & PCB/HIL readiness (v4.1) to SMDP humanoid skill manifolds, the autopoietic middle, and an asynchronous LLM neocortex.',
+      slugs: [
+        'design-note-03-architectural-wall-block6-horizon',
+        'block6-cortico-hippocampal-cortex-v3',
+        'design-note-06-analog-local-learning-cortex-v40',
+        'design-note-07-streaming-analog-ca3-hil-v41',
+        'navigating-learned-skill-manifolds-smdp-primitives',
+        'the-missing-autopoietic-middle-humanoid-control',
+        'asynchronous-llm-neocortex-android-architecture'
+      ]
+    },
     {
       id: 'fast-v2',
       title: 'Fast Track to MVP-Full v3.0–v3.2 (Block 6 & 5-HT Patience)',
@@ -196,12 +210,12 @@ window.DexteritySite = (function () {
       mapCode: 'MAP',
       mapLabel: 'System Map',
       shortTitle: 'Conceptual Diagram',
-      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v4.0)',
+      title: 'Full-Organism Conceptual System Diagram (8 Circuits · v1.0–v4.1)',
       repoPath: 'architecture/index.html',
-      version: 'v4.0',
-      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v4.0), including Path 2 zero-backprop analog Block 6 (PCN / Kolen–Pollack / EqProp), v3.2 5-HT differential anticipation, 60 Hz B1 spine, biological homolog inspector, and SVG export.',
-      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'v4.0', 'Block 6', 'Analog', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32', 'design-note-06-analog-local-learning-cortex-v40']
+      version: 'v4.1',
+      summary: 'Interactive color-coded 8-circuit architectural map with version switcher (v1.0–v4.1), including Zero-RAM Pure-Analog Streaming v4.1 (232-state CA3, batch=1 1D PCN + Tag-and-Capture, local NLMS, 8-substep RC actuation & 18-in/4-out HIL wire), v4.0 PCN/EqProp, v3.2 5-HT anticipation, 60 Hz B1 spine, biological homolog inspector, and SVG export.',
+      tags: ['Architecture', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'v4.0', 'v4.1', 'Block 6', 'Analog', 'HIL', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32', 'design-note-06-analog-local-learning-cortex-v40', 'design-note-07-streaming-analog-ca3-hil-v41']
     },
     {
       id: 'diagram-math',
@@ -210,12 +224,12 @@ window.DexteritySite = (function () {
       mapCode: 'Σ',
       mapLabel: 'Math Diagram',
       shortTitle: 'Mathematical Diagram',
-      title: 'Interactive Mathematical System Diagram (Exact mvp_full.py + block6_cortex.py + block6_analog_cortex.py)',
+      title: 'Interactive Mathematical System Diagram (Exact mvp_full.py + block6_cortex.py + block6_analog_cortex.py + block6_streaming_cortex.py)',
       repoPath: 'architecture/math.html',
-      version: 'v4.0',
-      summary: 'Implementation-exact KaTeX equations across v1.0–v4.0 (B0A–B5, THAL, digital Block 6 v3.0–v3.2, and Path 2 zero-backprop v4.0 Friston precision-weighted PCN, local dendritic shunting capacitance, Kolen–Pollack 0-WT, and Centered ±β EqProp) synced with the conceptual diagram.',
-      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'v4.0', 'Block 6', 'Analog', 'Diagram'],
-      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32', 'design-note-06-analog-local-learning-cortex-v40']
+      version: 'v4.1',
+      summary: 'Implementation-exact KaTeX equations across v1.0–v4.1 (B0A–B5, THAL, digital Block 6 v3.0–v3.2, Path 2 v4.0 PCN/EqProp, and Zero-RAM Pure-Analog Streaming v4.1: batch=1 1D PCN, Frey–Morris Synaptic Tag-and-Capture, 232-state CA3, serial WTA, 8-substep RC actuation, and calibrated local NLMS) synced with the conceptual diagram.',
+      tags: ['Architecture', 'Math', 'v1.0', 'v1.1', 'v1.2', 'v2.0', 'v3.0', 'v3.1', 'v3.2', 'v4.0', 'v4.1', 'Block 6', 'Analog', 'HIL', 'Diagram'],
+      dependsOn: ['immune-autonomic-sleep-mvp', 'continuous-reflexes-mode-latching-long-range-memory-v2', 'block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-05-demo044-exponential-unseen-g6-v32', 'design-note-06-analog-local-learning-cortex-v40', 'design-note-07-streaming-analog-ca3-hil-v41']
     },
     {
       id: 'demo-03',
@@ -298,13 +312,13 @@ window.DexteritySite = (function () {
       mapCode: 'D07',
       mapLabel: '3D MuJoCo Quad',
       shortTitle: 'Demo 07 · 3D MuJoCo Quadruped',
-      title: 'Demo 07 — 3D MuJoCo Quadruped Continual Locomotion & Injury-Adaptation Lab',
+      title: 'Demo 07 — 3D MuJoCo Quadruped Continual Locomotion & Zero-RAM Analog HIL Lab',
       repoPath: 'demos/mujoco-quadruped/index.html',
-      version: 'v3.1',
+      version: 'v4.1',
       ports: 'M=4, K=10, P=4',
-      summary: 'Real 3D MuJoCo 4.1.0 WASM + Three.js 8-joint quadruped running unmodified MVP-Full v3.1 (blank-slate L0→L5 360° checkpoint, 87.9% healthy L4, 0 falls) with live mid-life Severed Leg, Weak Motor, Ice Floor (μ=0.16), Heavy Payload (+2.5 kg), and Plastic vs. Frozen policy comparison (2.1e-15 Py↔JS parity).',
-      tags: ['Demo', 'v3.1', 'v3.2', 'v2.0', 'Block 6', 'MuJoCo', '3D', 'Quadruped', 'WASM', 'Continual Adaptation', 'Injury Recovery'],
-      dependsOn: ['block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31']
+      summary: 'Real 3D MuJoCo 4.1.0 WASM + Three.js 8-joint quadruped defaulting to MVP-Full v4.1 Zero-RAM Pure-Analog Streaming Brain (blank-slate L0→L5 Day 6, 91% peak, 0 falls; 6-bit noisy memristor L5 Day 16 80%; Sever FL 34.0%/36.0% late vs. 4.4%/0.0% Frozen collapse; Ice +12.9%; 5.41e-14 Py↔JS parity; live 18-in/4-out @ 60 Hz HIL wire & CA3 inspector) alongside v3.1 digital reference.',
+      tags: ['Demo', 'v4.1', 'v3.1', 'v3.2', 'v2.0', 'Block 6', 'Analog', 'Zero-RAM', 'HIL', 'MuJoCo', '3D', 'Quadruped', 'WASM', 'Continual Adaptation', 'Injury Recovery'],
+      dependsOn: ['block6-cortico-hippocampal-cortex-v3', 'design-note-04-block6-branch-outcomes-v31', 'design-note-07-streaming-analog-ca3-hil-v41']
     },
     {
       id: 'demo-08',
@@ -313,13 +327,13 @@ window.DexteritySite = (function () {
       mapCode: 'D08',
       mapLabel: 'Analog Cortex',
       shortTitle: 'Demo 08 · Analog Cortex',
-      title: 'Demo 08 — Path 2 Analog Local-Learning Cortex Observatory (PCN & EqProp)',
+      title: 'Demo 08 — Path 2 Analog Local-Learning & Zero-RAM Streaming Cortex Observatory (v4.1 & v4.0)',
       repoPath: 'demos/analog-cortex/index.html',
-      version: 'v4.0',
+      version: 'v4.1',
       ports: 'M=4, K=7, P=4',
-      summary: 'Live zero-backprop Block6AnalogCortex (v4.0, leaving v3.0–v3.2 untouched) on canonical Demo 04.2 (No G4.5): switch live between Friston Precision-Weighted PCN, Kolen–Pollack Zero Weight Transport, Pure Analog Per-Synapse Homeostasis (6-seed proof: 6/6 G3 & G4 L6+, 4/6 full G1→G5 grad, 120 1×1 relays, KP 1.000, cos 0.967), 6-Bit Noisy Memristor, Centered ±β EqProp, and v3.1 Backprop Reference while watching Free Energy relaxation, local-vs-exact cosine alignment, and KP B ↔ W^T wire alignment.',
-      tags: ['Demo', 'v4.0', 'Block 6', 'Analog', 'Predictive Coding', 'PCN', 'EqProp', 'Kolen-Pollack', 'Zero Backprop', 'Memristor'],
-      dependsOn: ['design-note-03-architectural-wall-block6-horizon', 'design-note-04-block6-branch-outcomes-v31', 'design-note-06-analog-local-learning-cortex-v40']
+      summary: 'Live zero-backprop Observatory on canonical Demo 04.2 (No G4.5) uniting MVP-Full v4.1 Zero-RAM Pure-Analog Streaming (batch=1 1D PCN, Frey–Morris Synaptic Tag-and-Capture, 232-state CA3 engram/place memory, serial WTA, local NLMS, 8-substep RC loop & HIL wire telemetry) with v4.0 Path 2 PCN / Kolen–Pollack 0-WT / Pure Analog (4/6 G5, 120 1×1 relays) / 6-Bit Noisy Memristor / Centered ±β EqProp and v3.1 digital backprop reference.',
+      tags: ['Demo', 'v4.1', 'v4.0', 'Block 6', 'Analog', 'Zero-RAM', 'CA3', 'HIL', 'Predictive Coding', 'PCN', 'EqProp', 'Kolen-Pollack', 'Zero Backprop', 'Memristor'],
+      dependsOn: ['design-note-03-architectural-wall-block6-horizon', 'design-note-04-block6-branch-outcomes-v31', 'design-note-06-analog-local-learning-cortex-v40', 'design-note-07-streaming-analog-ca3-hil-v41']
     }
   ];
 
@@ -834,6 +848,101 @@ window.DexteritySite = (function () {
         { title: 'Part 5 — Synthesis & Two Parallel Research Branches Ahead', slug: 'part-5-synthesis-two-parallel-research-branches-ahead' },
         { title: 'Primary References', slug: 'primary-references' }
       ]
+    },
+    {
+      num: '18',
+      slug: 'navigating-learned-skill-manifolds-smdp-primitives',
+      file: 'Navigating_Learned_Skill_Manifolds_SMDP_Primitives.md',
+      shortTitle: '18 · Skill Manifolds (SMDP)',
+      pillar: 'RL/LBM Movement Primitives · Unitree G1 Skill Manifolds · Variable-Duration SMDP · Intra-Option Safety Interruption',
+      arc: 'empirical',
+      versions: ['v4.1'],
+      topics: ['Architecture', 'Motor Control', 'Memory & Replay', 'Manipulation'],
+      demos: ['demo-07', 'diagram-conceptual'],
+      dependsOn: ['design-note-07-streaming-analog-ca3-hil-v41', 'hierarchical-skill-chunking-audit-red-team'],
+      orderLatest: 27,
+      mapLabel: 'Skill Manifolds',
+      title: 'Navigating Learned Humanoid Skill Manifolds: Semi-MDP Control, Variable-Duration Feedback Loops, and Intra-Option Safety Interruption over RL & LBM Movement Primitives',
+      summary: 'Opens the Android & Skill-Manifold Trilogy (Papers 18–20) by asking what happens when MVP-Full v4.1 stops emitting raw actuator torques and instead navigates pretrained RL whole-body humanoid skill manifolds (BFM-Zero, ULTRA, SONIC/GRAIL, FAST, BeyondMimic, LeVERB on Unitree G1) and visuomotor LBM/VLA action chunkers (TRI LBM 1.0, π0.7 RTC). Formalizes the resulting longer, stochastically variable feedback loop (τ ∈ [0.15, 4.0] s) as a continuous-latent Semi-MDP (SMDP) with variable-duration γ^τ discounting and continuous-time eligibility traces; compares hyperspherical steering vs. discrete options vs. residual delta blending; derives a three-tier intra-option safety and balance-preserving pain interruption protocol; maps the lift onto MVP-Full v4.1 while preserving INV-01..07; and red-teams six failure modes including the Frozen Primitive Ceiling.',
+      words: 6594,
+      readMin: 29,
+      tables: 3,
+      diagrams: 1,
+      highlights: ['Unitree G1 RL & LBM Taxonomy', 'Continuous-Latent SMDP (γ^τ)', '3-Tier Intra-Option Balance Abort', 'MVP-Full v4.1 INV-01..07 Mapping', '6-Point Adversarial Red-Team'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: 'Part 1 — From Raw Motor Chords to Learned Skill Manifolds: Survey of 2024–2026 Humanoid & LBM Primitives', slug: 'part-1-from-raw-motor-chords-to-learned-skill-manifolds-survey-of-20242026-humanoid-lbm-primitives' },
+        { title: 'Part 2 — The Longer-Feedback-Loop Problem: Formalizing Skill-Manifold Navigation as a Continuous-Latent Semi-MDP (`SMDP`)', slug: 'part-2-the-longer-feedback-loop-problem-formalizing-skill-manifold-navigation-as-a-continuous-latent-semi-mdp-smdp' },
+        { title: 'Part 3 — Geometry of the Skill Manifold $\\mathcal{M}_{\\text{skill}}$: Steering Coordinates $z_t$ vs. Discrete Options vs. Residual Blending', slug: 'part-3-geometry-of-the-skill-manifold-mathcalmtextskill-steering-coordinates-zt-vs-discrete-options-vs-residual-blending' },
+        { title: 'Part 4 — Intra-Option Safety, Nociception & Early Interruption: Solving the "Committed Primitive" Trap', slug: 'part-4-intra-option-safety-nociception-early-interruption-solving-the-committed-primitive-trap' },
+        { title: 'Part 5 — Exact Structural Mapping onto `MVP-Full v4.1` (Preserving `INV-01..07`)', slug: 'part-5-exact-structural-mapping-onto-mvp-full-v41-preserving-inv-0107' },
+        { title: 'Part 6 — Adversarial Red-Team: Six Failure Modes of Skill-Manifold SMDP Navigation', slug: 'part-6-adversarial-red-team-six-failure-modes-of-skill-manifold-smdp-navigation' },
+        { title: 'Part 7 — Synthesis & Bridge to Paper 19', slug: 'part-7-synthesis-bridge-to-paper-19' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
+    },
+    {
+      num: '19',
+      slug: 'the-missing-autopoietic-middle-humanoid-control',
+      file: 'The_Missing_Autopoietic_Middle_Humanoid_Control.md',
+      shortTitle: '19 · Autopoietic Middle',
+      pillar: 'Two-Tier S2/S1 Humanoid Audit · 7-Criterion Autopoiesis Matrix · MVP-Full v4.1 HIL Proof · Midbrain Homology',
+      arc: 'empirical',
+      versions: ['v4.1'],
+      topics: ['Architecture', 'Motor Control', 'Forensics', 'Memory & Replay'],
+      demos: ['demo-07', 'demo-08', 'diagram-conceptual'],
+      dependsOn: ['navigating-learned-skill-manifolds-smdp-primitives', 'curiosity-planning-alife-vs-ai', 'design-note-07-streaming-analog-ca3-hil-v41'],
+      orderLatest: 28,
+      mapLabel: 'Autopoietic Mid',
+      title: 'The Missing Autopoietic Middle: Why Two-Tier System 1 / System 2 Humanoid Stacks Fail Continual Embodied Adaptation — and How `MVP-Full v4.1` Fills the Gap',
+      summary: 'Audits seven leading 2025–2026 two-tier System 2 / System 1 humanoid stacks (Helix, GR00T N1/N1.7, Hi Robot / π0.5–π0.7, TRI LBM 1.0, LeVERB, FAST / BFM-Zero) across seven operational criteria of autopoietic continual agency—scoring 0/7 to 1/7 vs. 7/7 for MVP-Full v4.1. Diagnoses five recurring field failure modes of allopoietic two-tier stacks (silent actuator wear, the retry loop of death, blind thermal/battery self-destruction, same-day anterograde amnesia, and compute-coupled fragility); explains why biological evolution seated a continually plastic subcortical–limbic–hippocampal middle between neocortex and spine; cites verified MVP-Full v4.1 empirical proof (~366 KB, Day-6 L5 quadruped, 6-bit noisy memristor L5, live Sever FL & Ice recovery); and specifies the exact wiring of MVP-Full v4.1 as the Autopoietic Middle of a humanoid robot.',
+      words: 3715,
+      readMin: 17,
+      tables: 1,
+      diagrams: 1,
+      highlights: ['7-Stack Autopoietic Audit (0/7 vs 7/7)', '5 Allopoietic Field Failure Modes', 'Evolutionary Midbrain Homology', 'MVP-Full v4.1 (~366 KB) HIL Proof', 'Humanoid Autopoietic Middle Wiring'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: 'Part 1 — Auditing the 2025–2026 Two-Tier Humanoid Consensus', slug: 'part-1-auditing-the-20252026-two-tier-humanoid-consensus' },
+        { title: 'Part 2 — Five Structural Failure Modes of Allopoietic Two-Tier Humanoids', slug: 'part-2-five-structural-failure-modes-of-allopoietic-two-tier-humanoids' },
+        { title: 'Part 3 — Biological Homology: Why Evolution Never Bolted a Neocortex Directly onto Spinal Reflexes', slug: 'part-3-biological-homology-why-evolution-never-bolted-a-neocortex-directly-onto-spinal-reflexes' },
+        { title: 'Part 4 — Empirical Proof from `MVP-Full v4.1`: A Zero-RAM, Pure-Analog, HIL-Ready Autopoietic Middle', slug: 'part-4-empirical-proof-from-mvp-full-v41-a-zero-ram-pure-analog-hil-ready-autopoietic-middle' },
+        { title: 'Part 5 — Wiring `MVP-Full v4.1` as the Autopoietic Middle of a Humanoid Robot', slug: 'part-5-wiring-mvp-full-v41-as-the-autopoietic-middle-of-a-humanoid-robot' },
+        { title: 'Part 6 — Candid Scope Limits & Bridge to Paper 20', slug: 'part-6-candid-scope-limits-bridge-to-paper-20' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
+    },
+    {
+      num: '20',
+      slug: 'asynchronous-llm-neocortex-android-architecture',
+      file: 'Asynchronous_LLM_Neocortex_Android_Architecture.md',
+      shortTitle: '20 · LLM Neocortex Android',
+      pillar: 'Three-Tier Android Topology · Bounded Advisory Channels · INV-06 Graceful Degradation · 4-Band Corrigibility · Unitree G1 Roadmap',
+      arc: 'empirical',
+      versions: ['v4.1'],
+      topics: ['Architecture', 'Motor Control', 'Memory & Replay', 'Curriculum & LIMA'],
+      demos: ['demo-07', 'diagram-conceptual', 'diagram-math'],
+      dependsOn: ['the-missing-autopoietic-middle-humanoid-control', 'triad-system-architecture-prompt', 'design-note-07-streaming-analog-ca3-hil-v41'],
+      orderLatest: 29,
+      mapLabel: 'Android Tier 3',
+      title: 'The Asynchronous LLM Neocortex: A Three-Tier Android Architecture Uniting Frontier Semantics, the `MVP-Full v4.1` Autopoietic Middle, and Pretrained Humanoid Skill Manifolds',
+      summary: 'Completes the Android & Skill-Manifold Trilogy by designing a complete three-tier android architecture uniting a strictly removable (INV-06) 0.1–2 Hz frontier LLM/VLM Neocortex, the 5.5–60 Hz MVP-Full v4.1 Zero-RAM Pure-Analog Autopoietic Middle (~366 KB PCB/HIL-ready), and 50–200 Hz pretrained RL/LBM humanoid skill manifolds. Specifies four bounded downward advisory channels (goal embedding, Ng–Harada–Russell capped potential shaping, soft skill-manifold prior bias α_neo ≤ 0.45, and 5-HT tempo modulation) plus upward interoceptive/fault telemetry; proves INV-06 graceful degradation under 0.5–5 s lag, cloud severance, and unsafe hallucinations; resolves Paper 12\'s Self-Preservation Paradox via a Four-Band Viability & Corrigibility Arbiter; explains emergent "android" physical and social smoothness; and defines a falsifiable 4-stage Unitree G1 MuJoCo validation roadmap (G1-Bench 01→04).',
+      words: 4338,
+      readMin: 19,
+      tables: 4,
+      diagrams: 1,
+      highlights: ['3-Tier Android Topology (0.1–200 Hz)', '4 Bounded Advisory Channels', 'INV-06 Graceful Degradation', '4-Band Viability & Corrigibility Lattice', 'Unitree G1 MuJoCo Roadmap (G1-Bench 01→04)'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: 'Part 1 — The Complete Three-Tier Android Topology (`0.1–2 Hz` ↔ `5.5–60 Hz` ↔ `50–200 Hz`)', slug: 'part-1-the-complete-three-tier-android-topology-012-hz-5560-hz-50200-hz' },
+        { title: 'Part 2 — Bounded Semantic-to-Skill-Manifold Grounding: How the Neocortex Guides Without Micromanaging', slug: 'part-2-bounded-semantic-to-skill-manifold-grounding-how-the-neocortex-guides-without-micromanaging' },
+        { title: 'Part 3 — Operationalizing `INV-06`: Strict Removability & Graceful Degradation', slug: 'part-3-operationalizing-inv-06-strict-removability-graceful-degradation' },
+        { title: 'Part 4 — Solving Paper 12\'s Self-Preservation Paradox: The Four-Band Arbitration & Corrigibility Lattice', slug: 'part-4-solving-paper-12s-self-preservation-paradox-the-four-band-arbitration-corrigibility-lattice' },
+        { title: 'Part 5 — Why Three Tiers Suddenly Produce "Android" Smoothness', slug: 'part-5-why-three-tiers-suddenly-produce-android-smoothness' },
+        { title: 'Part 6 — Falsifiable Unitree G1 MuJoCo Validation Roadmap (`G1-Bench 01 → 04`)', slug: 'part-6-falsifiable-unitree-g1-mujoco-validation-roadmap-g1-bench-01-04' },
+        { title: 'Part 7 — Conclusion: From Blind Survival Chassis to Embodied Android', slug: 'part-7-conclusion-from-blind-survival-chassis-to-embodied-android' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
     }
   ];
 
@@ -1074,6 +1183,40 @@ window.DexteritySite = (function () {
       ]
     },
     {
+      num: 'N07',
+      kind: 'note',
+      badge: 'Design Note 07',
+      attribution: 'Zero-RAM Pure-Analog Streaming Brain & HIL Wire Contract · MVP-Full v4.1 (Demos 07 & 08)',
+      slug: 'design-note-07-streaming-analog-ca3-hil-v41',
+      file: 'STREAMING_ANALOG_CA3_HIL_V41.md',
+      repoPath: 'architecture/STREAMING_ANALOG_CA3_HIL_V41.md',
+      shortTitle: 'Note 07 · Zero-RAM v4.1',
+      pillar: 'Zero-RAM Streaming CA3 (232 States · 130 KB) · batch=1 1D PCN + Tag-and-Capture · Serial WTA · Local NLMS · 8-Substep RC Actuation · 18-in/4-out HIL',
+      arc: 'companions',
+      versions: ['v4.1'],
+      topics: ['Architecture', 'Motor Control', 'Memory & Replay', 'Manipulation', 'Forensics'],
+      demos: ['demo-07', 'demo-08', 'diagram-conceptual', 'diagram-math'],
+      dependsOn: ['design-note-06-analog-local-learning-cortex-v40'],
+      orderLatest: 26,
+      mapLabel: 'Zero-RAM v4.1',
+      title: 'Design Note 07: Closing Every Remaining Digital Proxy (`MVP-Full v4.1`) — Zero-RAM-Replay Pure-Analog Streaming Cortex, Hippocampal CA3 Engrams, Local NLMS, Analog RC Actuation, and the PC ↔ PCB HIL Wire Contract',
+      summary: 'Closes 100% of Design Note 06 §5\'s remaining digital proxies in standalone Block6StreamingAnalogCortex (block6_streaming_cortex.py/.js, leaving v1.0–v4.0 bit-identical): zero 24k RAM replay (232-state CA3 circuit = 130.2 KB), strictly batch=1 1D PCN (cos=0.99999) + Frey–Morris Synaptic Tag-and-Capture, NREM-only epistemic CA3 dreaming, serial WTA lookahead, 8-substep Gauss–Seidel analog RC actuation (2.79e-12 vs exact inverse), calibrated local NLMS (0 M×M P matrix), and a frozen 18-in/4-out @ 60 Hz PC ↔ PCB HIL wire contract. Documents seven streaming-analog engineering discoveries and full verified benchmarks: on 3D MuJoCo 4.1.0 Quadruped (Demo 07), zero-RAM 4.1 ties digital v3.1\'s Day-6 L5 (3.55 m, 360°) graduation (91% peak, 0 falls), 6-bit noisy memristor 4.1-noisy6 graduates to L5 (Day 16, 80%, 118 caps, 0 falls), and 6-fault mid-life A/B survives Severed FL at 34.0%/36.0% late vs. 4.4%/0.0% Frozen collapse (7.7×, W_mot[FL] 0.81→0.02) and beats Frozen +12.9% on Ice (μ=0.16); Py↔JS parity 3.29e-14 (Demo 07 5.41e-14), 0 leaks.',
+      words: 5450,
+      readMin: 24,
+      tables: 6,
+      diagrams: 1,
+      highlights: ['0 RAM Replay · 232 CA3 States (130 KB)', 'Demo 07 L5 Day 6 (91% · 0 Falls)', '6-Bit Noisy Memristor: L5 Day 16 (80%)', 'Sever FL: 34%/36% vs 4.4%/0% Frozen', '18-in / 4-out @ 60 Hz HIL Wire Contract'],
+      sections: [
+        { title: 'Executive Summary', slug: 'executive-summary' },
+        { title: '1. Closing Every Remaining Digital Proxy from Design Note 06 §5', slug: '1-closing-every-remaining-digital-proxy-from-design-note-06-5' },
+        { title: '2. Exact Mathematical & Circuit Specification (`MVP-Full v4.1`)', slug: '2-exact-mathematical-circuit-specification-mvp-full-v41' },
+        { title: '3. Engineering Forensics: Seven Real-Time Streaming & Analog Discoveries', slug: '3-engineering-forensics-seven-real-time-streaming-analog-discoveries' },
+        { title: '4. Complete Verified Empirical Benchmarks', slug: '4-complete-verified-empirical-benchmarks' },
+        { title: '5. PC ↔ PCB Hardware-in-the-Loop (HIL) Wire Contract & Memory Budget', slug: '5-pc-pcb-hardware-in-the-loop-hil-wire-contract-memory-budget' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
+    },
+    {
       num: 'S01',
       kind: 'spec',
       badge: 'Curriculum Spec',
@@ -1222,7 +1365,7 @@ window.DexteritySite = (function () {
     if (empArc && empiricalDocs.length) {
       const firstNum = empiricalDocs[0].num;
       const lastNum = empiricalDocs[empiricalDocs.length - 1].num;
-      empArc.shortLabel = `Coaching & v2.0 (${firstNum}–${lastNum})`;
+      empArc.shortLabel = `Empirical & Android (${firstNum}–${lastNum})`;
       empArc.range = `Papers ${firstNum}–${lastNum}`;
     }
     const compArc = ARCS.find(a => a.id === 'companions');
@@ -1411,8 +1554,8 @@ window.DexteritySite = (function () {
         group: 'Interactive Maps & Labs',
         badge: 'System Map',
         badgeCls: 'badge-demo',
-        title: 'Conceptual & Mathematical Full-Organism Diagrams (v1.0–v2.0)',
-        sub: '8 color-coded circuits + exact mvp_full.py equations',
+        title: 'Conceptual & Mathematical Full-Organism Diagrams (v1.0–v4.1)',
+        sub: '8 color-coded circuits + exact mvp_full, analog & zero-RAM streaming equations',
         href: resolveSiteUrl('architecture/index.html')
       }
     ];
@@ -1502,7 +1645,7 @@ window.DexteritySite = (function () {
         id: 'corpus-map',
         badge: 'Corpus Map',
         title: 'Visual Corpus Evolution & Dependency Map',
-        summary: 'Interactive 3-lane lineage subway map connecting Papers 01–15, Design Notes 01–02, Consultation 01, and Demos 01–06.',
+        summary: `Interactive 3-lane lineage subway map connecting Papers 01–${PAPERS[PAPERS.length - 1].num}, Design Notes 01–07, Consultation 01, and Demos 01–08.`,
         tags: ['map', 'lineage', 'graph', 'evolution', 'subway', 'timeline', 'navigation'],
         repoPath: 'research/?view=map'
       };

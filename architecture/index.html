@@ -64,6 +64,11 @@
       background: rgba(59, 130, 246, 0.15);
       color: #60a5fa;
     }
+    .ver-pill[data-ver="4.1"] {
+      border-color: rgba(16, 185, 129, 0.65);
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+    }
     .ver-pill[data-ver="4.0"] {
       border-color: rgba(245, 158, 11, 0.58);
       background: rgba(245, 158, 11, 0.16);
@@ -666,7 +671,7 @@
       <div>
         <div class="arch-title-row">
           <h1>Full-Organism Continual Learning Architecture (General MVP-Full)</h1>
-          <span id="ver-pill" class="ver-pill" data-ver="3.2">MVP-Full v3.2 · Current</span>
+          <span id="ver-pill" class="ver-pill" data-ver="4.1">MVP-Full v4.1 · Zero-RAM Analog</span>
           <span class="meta-chip">8 Circuits · 7 Core Blocks + Optional Block 6 Cortex · ms → Lifetime</span>
         </div>
         <p class="arch-sub">
@@ -676,14 +681,15 @@
 
       <div class="arch-toolbar">
         <div class="mode-toggle" role="group" aria-label="Diagram view mode">
-          <a id="mode-conceptual" class="mode-tab active" href="./?ver=4.0" aria-current="page">Conceptual</a>
-          <a id="mode-math" class="mode-tab" href="./math.html?ver=4.0" title="Switch to exact implemented mathematical equations (preserves version &amp; selection)">Mathematics (&Sigma;)</a>
+          <a id="mode-conceptual" class="mode-tab active" href="./?ver=4.1" aria-current="page">Conceptual</a>
+          <a id="mode-math" class="mode-tab" href="./math.html?ver=4.1" title="Switch to exact implemented mathematical equations (preserves version &amp; selection)">Mathematics (&Sigma;)</a>
         </div>
 
         <label class="ver-select-wrap" aria-label="Architecture version">
           <span class="ver-select-lbl">Ver</span>
           <select id="ver-select" class="ver-select">
-            <option value="4.0" selected>v4.0 (Path 2 · Analog Local PCN/EqProp)</option>
+            <option value="4.1" selected>v4.1 (Zero-RAM Pure Analog · CA3 + NLMS/RC · HIL)</option>
+            <option value="4.0">v4.0 (Path 2 · Analog Local PCN/EqProp)</option>
             <option value="3.2">v3.2 (5-HT Anticipation · Demo 04.4)</option>
             <option value="3.1">v3.1 (B6 + 60 Hz B1 Spine)</option>
             <option value="3.0">v3.0 (Block 6 Cortex · Paper 17)</option>
@@ -721,7 +727,7 @@
     <!-- Interactive SVG Canvas -->
     <section class="canvas-card" aria-label="Full-organism circuit diagram">
       <div class="canvas-bar">
-        <span id="active-banner" class="canvas-banner">Viewing all 8 coupled circuits (MVP-Full v3.2 · Current)</span>
+        <span id="active-banner" class="canvas-banner">Viewing all 8 coupled circuits (MVP-Full v4.1 · Zero-RAM Pure Analog)</span>
         <span class="canvas-hint">Top = Slow / Async / Maintenance · Bottom = 60–500 Hz Embodied Environment</span>
       </div>
       <div id="svg-wrapper" class="diagram-scroll">
@@ -735,7 +741,7 @@
         <div class="insp-meta">
           <span class="insp-badge">
             <span id="insp-dot" class="insp-dot" style="background:#3b82f6"></span>
-            <span id="insp-tag">Full-Organism Overview (v3.2)</span>
+            <span id="insp-tag">Full-Organism Overview (v4.1)</span>
           </span>
           <span id="insp-timescale" class="insp-timescale">1 ms → Lifetime</span>
         </div>
@@ -743,7 +749,7 @@
           Complete Living Active-Learning Architecture (7 Core Blocks + Optional Cortex)
         </h2>
         <p id="insp-desc" class="insp-desc"></p>
-        <a id="insp-paper" class="insp-paper-link" href="../research/">Explore all 17 research papers in the Table of Contents &rarr;</a>
+        <a id="insp-paper" class="insp-paper-link" href="../research/">Explore all 20 research papers in the Table of Contents &rarr;</a>
       </div>
 
       <div class="insp-cols">
@@ -778,17 +784,17 @@
           <section class="arch-essay-card" aria-labelledby="essay-achieved">
             <h3 id="essay-achieved">
               <span class="pill-dot" style="background:#10b981"></span>
-              What MVP-Full Already Achieves (Through v3.2)
+              What MVP-Full Already Achieves (Through v4.1)
             </h3>
             <ol class="arch-essay-list">
               <li>
                 <strong>Endogenous Normativity &amp; 5-HT Patience (<code>B0A</code> + <code>B2</code> + <code>B3</code>):</strong> Value is not hand-labeled by an operator. "Good" and "bad" arise directly from keeping internal viability variables (fast fuel <code>E_f</code>, slow reserves <code>E_s</code>, pain, and physical integrity) inside survival bounds—and in <code>v3.2</code>, endogenous dorsal-raphe <strong>5-HT serotonin</strong> scales a matured differential anticipatory critic (<code>H_slow</code>) so the organism voluntarily foregoes an accessible immediate snack for an unseen larger reward when sated, yet flips to immediate foraging when hungry.
               </li>
               <li>
-                <strong>Hierarchical Cortex-Over-Spine Control (<code>B6</code> + <code>B1</code> + <code>B0B_IMM</code>):</strong> In <code>v3.1/v3.2</code>, a compact <code>5.5 Hz</code> cortico-hippocampal world model (<code>Block 6</code>, removable per <code>INV-06</code>) issues continuous intentional setpoints atop a <code>60 Hz</code> cortically-gated <code>B1</code> MOSAIC spinal stabilizer + Golgi Ib pain-limiting reflex (smoothly attenuated during deliberate stillness in <code>v3.2</code>), achieving <code>6/6</code> full <code>G1→G5</code> graduation on uncoached Demo 04.2 and <code>6/6 D4 · 5/6 D5 (360°) · 2/6 full D1→D6</code> on the 7-DoF 3-Finger Rig.
+                <strong>Zero-RAM Pure-Analog Streaming Brain (<code>v4.0 → v4.1</code>, <code>B6</code> + <code>B1</code>):</strong> <code>v4.1</code> eliminates every remaining digital proxy—zero backprop, zero weight transport (Kolen–Pollack), zero Adam (<code>local_homeo</code>), zero <code>24k</code> RAM replay (<code>232</code>-state CA3 + <code>batch=1</code> 1D PCN Tag-and-Capture), serial WTA planning, <code>8</code>-substep RC actuation, and calibrated local NLMS over an <code>18-in / 4-out @ 60 Hz</code> HIL wire—matching digital <code>v3.1</code> Day-6 <code>L5</code> graduation on 3D MuJoCo quadruped locomotion and surviving live leg amputation and 6-bit noisy memristors.
               </li>
               <li>
-                <strong>Lifelong Plasticity Renewal (<code>B0B_SLEEP</code> + <code>B5</code>):</strong> Multi-scale working memory, cross-day episodic recall, post-outcome matured <code>SWR</code> (<code>19.4 s</code> horizon), NREM <code>SHY</code> shrinkage, microglial pruning, and Dohare–Sutton dormant-neuron recycling actively repair the learning substrate across multi-day stacked curricula.
+                <strong>Lifelong Plasticity Renewal (<code>B0B_SLEEP</code> + <code>B5/CA3</code>):</strong> Multi-scale working memory, cross-day episodic recall, CA3 sequence engrams, NREM epistemic dreaming, asymmetric <code>SHY</code> shrinkage, microglial pruning, and Dohare–Sutton dormant-neuron recycling actively repair the learning substrate across multi-day continual lifetimes.
               </li>
             </ol>
           </section>
@@ -796,17 +802,17 @@
           <section class="arch-essay-card" aria-labelledby="essay-ceilings">
             <h3 id="essay-ceilings">
               <span class="pill-dot" style="background:#f59e0b"></span>
-              Three Remaining Frontiers Toward Hardware-Ready Open-Ended Growth
+              Three Remaining Frontiers Toward Hardware-Ready Embodied Androids
             </h3>
             <ol class="arch-essay-list">
               <li>
-                <strong>Local Analog-Compatible Cortical Learning (Path 2):</strong> While <code>Blocks 0–5</code> (including <code>W_mot</code> RLS and the <code>60 Hz B1</code> MOSAIC + Golgi Ib reflex) are already 100% local and backprop-free, replacing backprop inside the compact <code>Block 6</code> MLPs with Predictive Coding or Equilibrium Propagation is the bridge to analog/neuromorphic silicon.
+                <strong>Bench-Top PC ↔ PCB Hardware-in-the-Loop Execution:</strong> Moving the verified <code>~366 KB</code> (<code>~187 KB</code> @ 6-bit) <code>MVP-Full v4.1</code> streaming core onto a physical analog/mixed-signal board speaking the frozen <code>18-in / 4-out @ 60 Hz</code> wire to live MuJoCo physics.
               </li>
               <li>
-                <strong>True Seasonal Ecological Caching:</strong> Design Note 04 showed that delayed-payoff schema memory works causally (<code>2/2 vs 0/2</code>), but spontaneous wild hoarding requires ecologically realistic cache physics and Winters that genuinely exceed internal <code>B0A</code> adipose hibernation reserves.
+                <strong>Navigating Pretrained Humanoid Skill Manifolds (Papers 18–19):</strong> Lifting <code>MVP-Full v4.1</code> from raw joint chords onto continuous RL/LBM whole-body movement primitives (Unitree G1 skill manifolds) via variable-duration Semi-MDP control and intra-option balance interruption as the missing Autopoietic Middle.
               </li>
               <li>
-                <strong>Real vs. Simulated Stakes:</strong> In software it is easy to roleplay autopoiesis with a scalar variable named <code>energy</code>. On a real physical machine, <code>B0A</code> power/thermal budgets and <code>B0B_IMM</code> actuator strain must remain hard-coupled to actual physical vulnerability.
+                <strong>Asynchronous Frontier LLM Neocortex &amp; Real Stakes (Paper 20):</strong> Seating a strictly removable (<code>INV-06</code>) <code>0.1–2 Hz</code> semantic LLM/VLM neocortex atop <code>MVP-Full v4.1</code> with a Four-Band Viability &amp; Corrigibility Arbiter hard-coupled to physical battery, thermal, and mechanical vulnerability.
               </li>
             </ol>
           </section>
@@ -814,12 +820,12 @@
 
         <footer class="arch-essay-footer">
           <p>
-            <strong>In short:</strong> <code>MVP-Full v3.2</code> pairs a removable <code>5.5 Hz</code> cortico-hippocampal planner (<code>Block 6</code> with serotonin-modulated matured differential anticipation <code>H_slow</code>) atop a <code>100%</code> local <code>60 Hz</code> spinal-brainstem-endocrine survival chassis—solving uncoached multi-step relays and un-cheatable unseen-reward delayed gratification.
+            <strong>In short:</strong> <code>MVP-Full v4.1</code> closes every remaining digital proxy into a <code>~366 KB</code> zero-RAM, pure-analog streaming brain ready for an <code>18-in / 4-out @ 60 Hz</code> PC ↔ PCB HIL wire—and sets the foundation for the three-tier Android architecture in Papers 18–20.
           </p>
           <div class="arch-essay-links">
-            <a href="../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32">Read Design Note 05 (Demo 04.4 &amp; v3.2) &rarr;</a>
-            <a href="../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31">Read Design Note 04 (v3.1 Branches) &rarr;</a>
-            <a href="../research/">All 17 Research Papers &rarr;</a>
+            <a href="../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41">Read Design Note 07 (v4.1 Zero-RAM &amp; HIL) &rarr;</a>
+            <a href="../research/reader.html?paper=asynchronous-llm-neocortex-android-architecture">Read Paper 20 (Android Architecture) &rarr;</a>
+            <a href="../research/">All 20 Research Papers &rarr;</a>
           </div>
         </footer>
       </div>
@@ -833,8 +839,15 @@
 
       window.DexteritySite.initTheme();
 
-      const VALID_VERS = ['4.0', '3.2', '3.1', '3.0', '2.0', '1.2', '1.1', '1.0'];
+      const VALID_VERS = ['4.1', '4.0', '3.2', '3.1', '3.0', '2.0', '1.2', '1.1', '1.0'];
       const VER_META = {
+        '4.1': {
+          pill: 'MVP-Full v4.1 · Zero-RAM Analog',
+          short: 'v4.1 (Zero-RAM Pure Analog)',
+          stripHtml: '<strong>v4.1 (Design Note 07 · Live in Demos 07 &amp; 08 · PCB/HIL Ready):</strong> Closes every remaining digital proxy from <code>v4.0</code> (leaving <code>v1.0–v4.0</code> untouched): replaces the <code>24k</code> RAM replay buffer &amp; minibatches with a strictly <code>batch = 1</code> <strong>Tag-and-Capture</strong> 1D PCN cortex, a <code>24</code>-stage causal delay line, <code>12&times;12</code> <strong>CA3 Sequence Engrams</strong>, a <code>64</code>-slot <strong>CA3 Place/Dream Bank</strong> (<code>232</code> total hippo states, <code>~130 KB</code>), serial WTA lookahead, <code>8</code>-substep analog <strong>RC actuation loop</strong> (zero Gaussian elimination, <code>2.79&times;10⁻¹²</code>), and strictly local <strong>NLMS</strong> (zero <code>M&times;M</code> covariance <code>P</code>) over an <code>18-in / 4-out @ 60 Hz</code> PC&harr;PCB HIL wire.',
+          paperUrl: '../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41',
+          paperLabel: 'Read Design Note 07 (Zero-RAM Pure Analog v4.1 & HIL Wire) →'
+        },
         '4.0': {
           pill: 'MVP-Full v4.0 · Analog Local',
           short: 'v4.0 (Path 2 Analog)',
@@ -906,23 +919,28 @@
         const isV31 = vNum(ver) >= 3.1;
         const isV32 = ver === '3.2';
         const isV40 = ver === '4.0';
+        const isV41 = ver === '4.1';
 
         return [
           {
             id: 'c1',
             num: '1',
-            name: isV31
-              ? '60 Hz Cortically-Gated MOSAIC Spinal Reflex + Golgi Ib'
-              : (isV20 ? 'Continuous MOSAIC Reflexes & Efference-Copy' : 'Fast Sensorimotor & Efference-Copy'),
-            short: isV31 ? '1. 60 Hz MOSAIC + Golgi Ib' : (isV20 ? '1. Sensorimotor / MOSAIC' : '1. Sensorimotor / Cerebellar'),
+            name: isV41
+              ? '60 Hz Pure-Analog Spine: MOSAIC + Golgi Ib + Local NLMS & RC Loop'
+              : (isV31
+                ? '60 Hz Cortically-Gated MOSAIC Spinal Reflex + Golgi Ib'
+                : (isV20 ? 'Continuous MOSAIC Reflexes & Efference-Copy' : 'Fast Sensorimotor & Efference-Copy')),
+            short: isV41 ? '1. 60 Hz NLMS + RC Loop' : (isV31 ? '1. 60 Hz MOSAIC + Golgi Ib' : (isV20 ? '1. Sensorimotor / MOSAIC' : '1. Sensorimotor / Cerebellar')),
             color: '#06b6d4',
-            timescale: isV31 ? '60 Hz G_eff + Golgi Ib' : (isV20 ? '60 Hz MOSAIC + RLS' : '60–500 Hz (ms)'),
+            timescale: isV41 ? '60 Hz NLMS + 8-Substep RC' : (isV31 ? '60 Hz G_eff + Golgi Ib' : (isV20 ? '60 Hz MOSAIC + RLS' : '60–500 Hz (ms)')),
             nodes: ['WORLD', 'B1_ACT', 'B1_SENS', 'B1_FRAME'],
-            paperUrl: isV31
-              ? '../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31#part-1-branch-1-2-60-hz-cortically-gated-b1-spinal-reflex-underneath-55-hz-block-6'
-              : (isV20
-                ? '../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2#part-3-exact-mathematical-specification-of-mvp-full-v20'
-                : '../research/reader.html?paper=systems-biology-atlas#part-3-systems-biology-platform-10-tiers-of-living-agency'),
+            paperUrl: isV41
+              ? '../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41'
+              : (isV31
+                ? '../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31#part-1-branch-1-2-60-hz-cortically-gated-b1-spinal-reflex-underneath-55-hz-block-6'
+                : (isV20
+                  ? '../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2#part-3-exact-mathematical-specification-of-mvp-full-v20'
+                  : '../research/reader.html?paper=systems-biology-atlas#part-3-systems-biology-platform-10-tiers-of-living-agency')),
             paperLabel: isV31
               ? 'Read Design Note 04 (Part 1: 60 Hz Cortically-Gated B1 Spinal Reflex + Golgi Ib)'
               : (isV20
@@ -1108,63 +1126,77 @@
           {
             id: 'c8',
             num: '8',
-            name: isV40
-              ? 'Block 6 Analog Local-Learning Cortex (Zero Backprop · PCN / EqProp) → 60 Hz Spine'
-              : (isV31
-                ? 'Block 6 Cortex (5.5 Hz) → 60 Hz Spinal Handoff'
-                : (isV30 ? 'Block 6 Cortico-Hippocampal World Model & Planner' : 'Optional Async Cortex & Covert Simulation')),
-            short: isV40 ? '8. Analog B6 (0 BP)' : (isV31 ? '8. Block 6 → 60 Hz Spine' : (isV30 ? '8. Block 6 Cortex (v3.0)' : '8. Async Cortex & Thalamus (Opt.)')),
+            name: isV41
+              ? 'Block 6 Zero-RAM Streaming Analog Cortex (batch=1 PCN · CA3 Engrams & Dreams)'
+              : (isV40
+                ? 'Block 6 Analog Local-Learning Cortex (Zero Backprop · PCN / EqProp) → 60 Hz Spine'
+                : (isV31
+                  ? 'Block 6 Cortex (5.5 Hz) → 60 Hz Spinal Handoff'
+                  : (isV30 ? 'Block 6 Cortico-Hippocampal World Model & Planner' : 'Optional Async Cortex & Covert Simulation'))),
+            short: isV41 ? '8. v4.1 Zero-RAM B6' : (isV40 ? '8. Analog B6 (0 BP)' : (isV31 ? '8. Block 6 → 60 Hz Spine' : (isV30 ? '8. Block 6 Cortex (v3.0)' : '8. Async Cortex & Thalamus (Opt.)'))),
             color: '#3b82f6',
-            timescale: isV40 ? '5.5 Hz · RC Relax (0 BP)' : (isV30 ? '5.5 Hz (0.18 s) · Active' : '0.2–2 Hz Async (INV-06)'),
+            timescale: isV41 ? '5.5 Hz · b=1 Stream + CA3' : (isV40 ? '5.5 Hz · RC Relax (0 BP)' : (isV30 ? '5.5 Hz (0.18 s) · Active' : '0.2–2 Hz Async (INV-06)')),
             nodes: isV30 ? ['B6', 'THAL', 'B4', 'B5', 'B1_ACT', 'B1_FRAME', 'B0B_SLEEP'] : ['B6', 'THAL', 'B4', 'B5'],
-            paperUrl: isV40
-              ? '../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40'
-              : (isV32
-                ? '../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32'
-                : (isV31
-                  ? '../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31'
+            paperUrl: isV41
+              ? '../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41'
+              : (isV40
+                ? '../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40'
+                : (isV32
+                  ? '../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32'
+                  : (isV31
+                    ? '../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31'
+                    : (isV30
+                      ? '../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3'
+                      : '../research/reader.html?paper=beyond-frozen-world-models#5-architecture-the-4-timescale-nested-homeostatic-predictive-graph')))),
+            paperLabel: isV41
+              ? 'Read Design Note 07 (Zero-RAM Pure Analog v4.1 & PC↔PCB HIL Wire)'
+              : (isV40
+                ? 'Read Design Note 06 (Path 2 Analog Local-Learning Cortex v4.0 & Demo 08)'
+                : (isV32
+                  ? 'Read Design Note 05 (MVP-Full v3.2: 5-HT Differential Anticipation & Demo 04.4)'
+                  : (isV31
+                    ? 'Read Design Note 04 (MVP-Full v3.1: Block 6 + 60 Hz B1 Breakthrough)'
+                    : (isV30
+                      ? 'Read Paper 17 (MVP-Full v3.0: Block 6 Cortico-Hippocampal Cortex)'
+                      : 'Read Beyond Frozen World Models (Section 5: Nested Predictive Graph)')))),
+            summary: isV41
+              ? 'Standalone Zero-RAM-Replay pure-analog streaming Block 6 cortex (block6_streaming_cortex.py/.js, leaving v1.0–v4.0 untouched): eliminates the 24,000-slot RAM replay buffer, batching, backprop, weight transport, Adam, and matrix inversion completely. Runs strictly single-vector (batch=1) Friston Precision-Weighted PCN crossbars with Biological Synaptic Tag-and-Capture, a 24-stage causal delay line, 12×12 circular-FIFO CA3 Sequence Engrams, a 64-slot CA3 Place/Dream Bank (232 total hippocampal states, ~130 KB), epistemic-gated CA3 generative dreaming, and serial WTA covert rollouts over a 60 Hz local NLMS + 8-substep RC actuation spine.'
+              : (isV40
+                ? 'Standalone zero-backprop analog-compatible Block 6 cortex (block6_analog_cortex.py/.js, leaving v3.0–v3.2 untouched) atop the 60 Hz B1 spinal stabilizer: replaces all digital reverse-mode differentiation with Friston Precision-Weighted Predictive Coding (PCN + local dendritic shunting capacitance C_i), Kolen–Pollack zero-weight-transport local feedback, local per-synapse homeostasis (zero Adam), Centered ±β Equilibrium Propagation (EqProp), and a coupled local Actor–Critic current junction.'
+                : (isV32
+                  ? 'Active removable cortico-hippocampal planner (47k–78k params, INV-06) extending v3.1 with a 5-HT serotonin-modulated matured differential anticipatory critic (H_slow, Q_slow, 19.4 s post-outcome SWR, striatal dwell clock τ ∈ {1.5, 5, 16} s, additive Q_fast + β_5HT·Q_slow) and cortical-stillness spinal gating—enabling calm waiting for unseen future rewards when sated and immediate foraging when hungry.'
+                  : (isV31
+                    ? 'Active removable cortico-hippocampal planner (36k–59k params, INV-06) with smooth biological alliesthesia (0.65 + 2.15(1-sat)): linear-skip H=8 TD(λ) V(x), exact 1-step twin Q, 8× dynamics ensemble + TD-MPC2 H=2 + Plan2Explore, GCSL/HER Frontier Archive, and 600 s windfall linker—issuing 5.5 Hz intentional setpoints g_ctx and TD error δ_ctx directly onto B1’s 60 Hz cortically-gated MOSAIC spinal stabilizer.'
+                    : (isV30
+                      ? 'Opt-in removable cortico-hippocampal world model & continuous planner (36k–59k params, INV-06) atop frozen Blocks 0–5: THAL Weber–Fechner contrast, linear-skip H=8 TD(λ) V(x), 1-step twin Q1/Q2, 8× dynamics ensemble + TD-MPC2 H=2 lookahead + Plan2Explore curiosity, correlated OU sweep arcs, GCSL/HER over a 64-slot Frontier Archive, and a 600 s state-swap windfall linker.'
+                      : 'Optional slow semantic & generative layer (e.g., Neocortex, relational Successor Map, or frozen VLM / JEPA / LBM prior). Remains B6 = None across MVP-Full v1.0–v2.0 so Blocks 0–5 + THAL run 100% standalone; shown dashed as the explicit hook for future bidirectional planning & covert simulation.')))),
+            bio: isV41
+              ? '1D Canonical Predictive-Coding Microcircuit + Frey–Morris Synaptic Tag-and-Capture + Hippocampal CA3 Place/Sequence Attractor Bank + Epistemic Generative SWR Dreaming + Kolen–Pollack Local Reciprocal Wiring + Corticospinal M1 → B1 NLMS/RC Spine.'
+              : (isV40
+                ? 'Canonical Cortical Microcircuit (Bastos/Friston Predictive Coding: superficial error cells & deep state cells, local dendritic shunting capacitance), Local Reciprocal Hebbian Feedback (Kolen–Pollack), Contrastive Energy Relaxation (Scellier & Bengio EqProp), Corticospinal M1 → B1 Projection.'
+                : (isV32
+                  ? 'Prefrontal-Hippocampal World Model (OFC/dlPFC/CA1-CA3) + Dorsal Raphe 5-HT Patience Modulation (Miyazaki 2018; Doya 2002) + Striatal Dwell Time Cells + Post-Outcome Matured SWR + Corticospinal Projection (M1 → B1).'
                   : (isV30
-                    ? '../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3'
-                    : '../research/reader.html?paper=beyond-frozen-world-models#5-architecture-the-4-timescale-nested-homeostatic-predictive-graph'))),
-            paperLabel: isV40
-              ? 'Read Design Note 06 (Path 2 Analog Local-Learning Cortex v4.0 & Demo 08)'
-              : (isV32
-                ? 'Read Design Note 05 (MVP-Full v3.2: 5-HT Differential Anticipation & Demo 04.4)'
-                : (isV31
-                  ? 'Read Design Note 04 (MVP-Full v3.1: Block 6 + 60 Hz B1 Breakthrough)'
+                    ? 'Prefrontal-Hippocampal World Model (OFC/dlPFC/CA1-CA3), Corticospinal Projection to Spinal Interneurons (M1 → B1), Caloric Sharp-Wave Ripple Consolidation, Alliesthesia (Cabanac).'
+                    : 'Prefrontal (dlPFC/OFC/ACC), Parietal, Anterior Insula, Higher-Order Thalamus (MD/Pulvinar/POm) + GABAergic TRN & Zona Incerta (Sherman & Guillery; Buzsáki inside-out covert action).'))),
+            tech: isV41
+              ? '0 RAM Replay · batch=1 1D PCN + Tag-and-Capture · 24-Stage Causal Delay Line · 12×12 FIFO CA3 Sequence Engrams · 64-Slot CA3 Place/Dream Bank (232 states, ~130 KB) · Serial WTA Lookahead · Kolen–Pollack 0-WT · local_homeo · Live 4–8b Memristor Noise.'
+              : (isV40
+                ? 'Zero-Backprop Precision-Weighted PCN (λ=0.20, C_i shunting), Kolen–Pollack Zero Weight Transport (B_fb Hebbian alignment), Per-Synapse Local Homeostasis (Zero Adam), Centered ±β EqProp, Coupled Actor–Critic Input-Pin Current Junction, Live Memristor Noise & 4–8 Bit Quantization.'
+                : (isV32
+                  ? 'Linear-Skip V_fast + 5-HT Differential H_slow/Q_slow (19.4 s Matured SWR, Striatal Dwell τ∈{1.5,5,16}s, Additive Q_fast+β_5HT·Q_slow), TD-MPC2 H=2 + Zero-Effort Stillness Proposal, Plan2Explore, GCSL/HER, NREM Dohare–Sutton Recycling.'
                   : (isV30
-                    ? 'Read Paper 17 (MVP-Full v3.0: Block 6 Cortico-Hippocampal Cortex)'
-                    : 'Read Beyond Frozen World Models (Section 5: Nested Predictive Graph)'))),
-            summary: isV40
-              ? 'Standalone zero-backprop analog-compatible Block 6 cortex (block6_analog_cortex.py/.js, leaving v3.0–v3.2 untouched) atop the 60 Hz B1 spinal stabilizer: replaces all digital reverse-mode differentiation with Friston Precision-Weighted Predictive Coding (PCN + local dendritic shunting capacitance C_i), Kolen–Pollack zero-weight-transport local feedback, local per-synapse homeostasis (zero Adam), Centered ±β Equilibrium Propagation (EqProp), and a coupled local Actor–Critic current junction.'
-              : (isV32
-                ? 'Active removable cortico-hippocampal planner (47k–78k params, INV-06) extending v3.1 with a 5-HT serotonin-modulated matured differential anticipatory critic (H_slow, Q_slow, 19.4 s post-outcome SWR, striatal dwell clock τ ∈ {1.5, 5, 16} s, additive Q_fast + β_5HT·Q_slow) and cortical-stillness spinal gating—enabling calm waiting for unseen future rewards when sated and immediate foraging when hungry.'
-                : (isV31
-                  ? 'Active removable cortico-hippocampal planner (36k–59k params, INV-06) with smooth biological alliesthesia (0.65 + 2.15(1-sat)): linear-skip H=8 TD(λ) V(x), exact 1-step twin Q, 8× dynamics ensemble + TD-MPC2 H=2 + Plan2Explore, GCSL/HER Frontier Archive, and 600 s windfall linker—issuing 5.5 Hz intentional setpoints g_ctx and TD error δ_ctx directly onto B1’s 60 Hz cortically-gated MOSAIC spinal stabilizer.'
+                    ? 'Linear-Skip H=8 TD(λ) V(x), 1-Step Twin SAC Q, 8× Dynamics Ensemble + TD-MPC2 H=2, Plan2Explore Curiosity, GCSL/HER Frontier Archive, 600 s State-Swap Windfall Linker, NREM Dohare–Sutton Recycling.'
+                    : 'Predictive Coding, JEPA/PMAX Latent Front-Ends, Thousand Brains Reference Frames, Bidirectional Forward+Reverse Rollouts / Successor Representations, Async VLM/LBM Biasing.'))),
+            why: isV41
+              ? 'Closes the final digital proxies between software simulation and an actual analog/mixed-signal brain PCB: zero 24k RAM replay, zero batching, zero matrix solves, and an explicit 18-in / 4-out @ 60 Hz PC↔PCB HIL wire contract.'
+              : (isV40
+                ? 'Eliminates the final digital backpropagation dependency in the entire organism (Blocks 0–6 = 100% local physical learning rules), opening a direct path to neuromorphic/analog memristor crossbar hardware without sacrificing multi-step planning.'
+                : (isV32
+                  ? 'Unifies uncoached multi-step manipulation (Demo 04.2 & 7-DoF Demo 06) with un-cheatable unseen-reward delayed gratification (Demo 04.4 G6, 0% chemotaxis falsification gate) grounded purely in physical Neuropod calories and endogenous 5-HT satiety.'
                   : (isV30
-                    ? 'Opt-in removable cortico-hippocampal world model & continuous planner (36k–59k params, INV-06) atop frozen Blocks 0–5: THAL Weber–Fechner contrast, linear-skip H=8 TD(λ) V(x), 1-step twin Q1/Q2, 8× dynamics ensemble + TD-MPC2 H=2 lookahead + Plan2Explore curiosity, correlated OU sweep arcs, GCSL/HER over a 64-slot Frontier Archive, and a 600 s state-swap windfall linker.'
-                    : 'Optional slow semantic & generative layer (e.g., Neocortex, relational Successor Map, or frozen VLM / JEPA / LBM prior). Remains B6 = None across MVP-Full v1.0–v2.0 so Blocks 0–5 + THAL run 100% standalone; shown dashed as the explicit hook for future bidirectional planning & covert simulation.'))),
-            bio: isV40
-              ? 'Canonical Cortical Microcircuit (Bastos/Friston Predictive Coding: superficial error cells & deep state cells, local dendritic shunting capacitance), Local Reciprocal Hebbian Feedback (Kolen–Pollack), Contrastive Energy Relaxation (Scellier & Bengio EqProp), Corticospinal M1 → B1 Projection.'
-              : (isV32
-                ? 'Prefrontal-Hippocampal World Model (OFC/dlPFC/CA1-CA3) + Dorsal Raphe 5-HT Patience Modulation (Miyazaki 2018; Doya 2002) + Striatal Dwell Time Cells + Post-Outcome Matured SWR + Corticospinal Projection (M1 → B1).'
-                : (isV30
-                  ? 'Prefrontal-Hippocampal World Model (OFC/dlPFC/CA1-CA3), Corticospinal Projection to Spinal Interneurons (M1 → B1), Caloric Sharp-Wave Ripple Consolidation, Alliesthesia (Cabanac).'
-                  : 'Prefrontal (dlPFC/OFC/ACC), Parietal, Anterior Insula, Higher-Order Thalamus (MD/Pulvinar/POm) + GABAergic TRN & Zona Incerta (Sherman & Guillery; Buzsáki inside-out covert action).')),
-            tech: isV40
-              ? 'Zero-Backprop Precision-Weighted PCN (λ=0.20, C_i shunting), Kolen–Pollack Zero Weight Transport (B_fb Hebbian alignment), Per-Synapse Local Homeostasis (Zero Adam), Centered ±β EqProp, Coupled Actor–Critic Input-Pin Current Junction, Live Memristor Noise & 4–8 Bit Quantization.'
-              : (isV32
-                ? 'Linear-Skip V_fast + 5-HT Differential H_slow/Q_slow (19.4 s Matured SWR, Striatal Dwell τ∈{1.5,5,16}s, Additive Q_fast+β_5HT·Q_slow), TD-MPC2 H=2 + Zero-Effort Stillness Proposal, Plan2Explore, GCSL/HER, NREM Dohare–Sutton Recycling.'
-                : (isV30
-                  ? 'Linear-Skip H=8 TD(λ) V(x), 1-Step Twin SAC Q, 8× Dynamics Ensemble + TD-MPC2 H=2, Plan2Explore Curiosity, GCSL/HER Frontier Archive, 600 s State-Swap Windfall Linker, NREM Dohare–Sutton Recycling.'
-                  : 'Predictive Coding, JEPA/PMAX Latent Front-Ends, Thousand Brains Reference Frames, Bidirectional Forward+Reverse Rollouts / Successor Representations, Async VLM/LBM Biasing.')),
-            why: isV40
-              ? 'Eliminates the final digital backpropagation dependency in the entire organism (Blocks 0–6 = 100% local physical learning rules), opening a direct path to neuromorphic/analog memristor crossbar hardware without sacrificing multi-step planning.'
-              : (isV32
-                ? 'Unifies uncoached multi-step manipulation (Demo 04.2 & 7-DoF Demo 06) with un-cheatable unseen-reward delayed gratification (Demo 04.4 G6, 0% chemotaxis falsification gate) grounded purely in physical Neuropod calories and endogenous 5-HT satiety.'
-                : (isV30
-                  ? 'Shatters the uncoached 2+ unrewarded-step "decerebrate cat" wall across both wheeled manipulation (6/6 G1→G5 on Demo 04.2 No G4.5) and 7-DoF dexterous screw-turning (6/6 D4, 5/6 D5, 2/6 full D6 in v3.1) while keeping Blocks 0–5 100% removable and backprop-free.'
-                  : 'Puts high-latency foundation models and deliberative planners in the exact slot compatible with frozen weights—enhancing long-horizon foresight without ever bottlenecking fast physical survival.'))
+                    ? 'Shatters the uncoached 2+ unrewarded-step "decerebrate cat" wall across both wheeled manipulation (6/6 G1→G5 on Demo 04.2 No G4.5) and 7-DoF dexterous screw-turning (6/6 D4, 5/6 D5, 2/6 full D6 in v3.1) while keeping Blocks 0–5 100% removable and backprop-free.'
+                    : 'Puts high-latency foundation models and deliberative planners in the exact slot compatible with frozen weights—enhancing long-horizon foresight without ever bottlenecking fast physical survival.')))
           }
         ];
       }
@@ -1180,6 +1212,7 @@
         const isV31 = vNum(ver) >= 3.1;
         const isV32 = ver === '3.2';
         const isV40 = ver === '4.0';
+        const isV41 = ver === '4.1';
 
         return {
           B0B_SLEEP: {
@@ -1188,8 +1221,12 @@
             tag: isV30
               ? `BLOCK 0B-2 · SLEEP & UNIT RECYCLING [v${ver}]`
               : (isV20 ? 'BLOCK 0B-2 · OFFLINE RENEWAL [v2.0 INTERLEAVED]' : (isV12 ? 'BLOCK 0B-2 · OFFLINE RENEWAL [v1.2 HYGIENE]' : 'BLOCK 0B-2 · OFFLINE RENEWAL')),
-            title: isV30 ? 'Sleep Flip-Flop, SHY & Dohare–Sutton Renewal' : 'Sleep Flip-Flop, SHY & Microglial Pruning',
-            lines: isV30 ? [
+            title: isV41 ? 'Sleep Flip-Flop, CA3 NREM Dreams & DS Renewal' : (isV30 ? 'Sleep Flip-Flop, SHY & Dohare–Sutton Renewal' : 'Sleep Flip-Flop, SHY & Microglial Pruning'),
+            lines: isV41 ? [
+              'Process S×C → Motor Atonia + 16× Zero-RAM CA3 Engram/Dream NREM',
+              'Block 6 SHY (×0.9985) + Dohare–Sutton Dormant-Unit Recycling',
+              'Subcortical Interleaved B5_LTM + Asym. SHY + C1q Pruning + REM'
+            ] : (isV30 ? [
               'Process S×C → Motor Atonia + 24× Block 6 NREM Consolidation',
               'Block 6 SHY (×0.9985) + Dohare–Sutton Dormant-Unit Recycling',
               'Subcortical Interleaved B5_LTM + Asym. SHY + C1q Pruning + REM'
@@ -1205,45 +1242,59 @@
               'Adenosine Debt (Process S) × Circadian (Process C)',
               'NREM: SWR Replay + Symmetric SHY Downscaling + C1q Pruning',
               'REM: High ACh, Zero NE/5-HT, Motor Atonia Recombination'
-            ])),
+            ]))),
             timescale: 'Hours / 150 s Day Cycle',
             circuits: ['c7'],
-            paperUrl: isV30
-              ? '../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3#part-2-architecture-exact-mathematical-specification-of-block-6'
-              : (isV20
-                ? '../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2#part-3-exact-mathematical-specification-of-mvp-full-v20'
-                : (isV12 ? '../research/reader.html?paper=behavioral-forensics-negative-feedback-motor-hygiene#part-6-engineering-track-c-demo-05-precisionlabworld-and-mvp-full-v12-motor-plasticity-hygiene' : '../research/reader.html?paper=immune-autonomic-sleep-mvp#part-2-macro-scale-system-maps-canonical-maintenance-loops')),
-            paperLabel: isV30
-              ? 'Read Paper 17: NREM Block 6 Consolidation & Dohare–Sutton Recycling'
-              : (isV20
-                ? 'Read Paper 15: Interleaved NREM B5_LTM Consolidation'
-                : (isV12 ? 'Read Paper 14: Asymmetric SHY & Chronic Microglial Pruning' : 'Read Paper 05: Sleep Flip-Flop, SHY & Microglial Pruning')),
+            paperUrl: isV41
+              ? '../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41'
+              : (isV30
+                ? '../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3#part-2-architecture-exact-mathematical-specification-of-block-6'
+                : (isV20
+                  ? '../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2#part-3-exact-mathematical-specification-of-mvp-full-v20'
+                  : (isV12 ? '../research/reader.html?paper=behavioral-forensics-negative-feedback-motor-hygiene#part-6-engineering-track-c-demo-05-precisionlabworld-and-mvp-full-v12-motor-plasticity-hygiene' : '../research/reader.html?paper=immune-autonomic-sleep-mvp#part-2-macro-scale-system-maps-canonical-maintenance-loops'))),
+            paperLabel: isV41
+              ? 'Read Design Note 07: Zero-RAM CA3 NREM Dreaming & Consolidation'
+              : (isV30
+                ? 'Read Paper 17: NREM Block 6 Consolidation & Dohare–Sutton Recycling'
+                : (isV20
+                  ? 'Read Paper 15: Interleaved NREM B5_LTM Consolidation'
+                  : (isV12 ? 'Read Paper 14: Asymmetric SHY & Chronic Microglial Pruning' : 'Read Paper 05: Sleep Flip-Flop, SHY & Microglial Pruning'))),
             bio: 'SCN, VLPO/MnPO ↔ Orexin/MA flip-flop, Astrocytes (Adenosine + AQP4 Glymphatics), Microglia (C1q/C3), Interleaved CLS NREM (McClelland), Pontine REM generator.',
-            tech: isV30
-              ? '24× Offline Cortical Replay, Dohare–Sutton Dormant-Unit Recycling, Interleaved B5_LTM NREM, Asymmetric SHY (D1/D2/G_m/B6), Recent-Use C1q Recycling.'
-              : (isV20
-                ? 'Hysteretic Online/Offline Latch, Interleaved B5_LTM NREM Consolidation, Asymmetric SHY (D1/D2/G_m), Recent-Use Utility Recycling, REM G_m Blending.'
-                : 'Hysteretic Online/Offline Latch, Periodic Multiplicative Weight Renormalization (SHY), Continual-Backprop Utility Slot Recycling, Offline CLS Distillation.'),
+            tech: isV41
+              ? '16× Zero-RAM CA3 Engram/Dream NREM Consolidation (batch=1 Tag-and-Capture), Dohare–Sutton Dormant-Unit Recycling, Interleaved B5_LTM NREM, Asymmetric SHY (D1/D2/G_m/B6), C1q Pruning.'
+              : (isV30
+                ? '24× Offline Cortical Replay, Dohare–Sutton Dormant-Unit Recycling, Interleaved B5_LTM NREM, Asymmetric SHY (D1/D2/G_m/B6), Recent-Use C1q Recycling.'
+                : (isV20
+                  ? 'Hysteretic Online/Offline Latch, Interleaved B5_LTM NREM Consolidation, Asymmetric SHY (D1/D2/G_m), Recent-Use Utility Recycling, REM G_m Blending.'
+                  : 'Hysteretic Online/Offline Latch, Periodic Multiplicative Weight Renormalization (SHY), Continual-Backprop Utility Slot Recycling, Offline CLS Distillation.')),
             why: 'Solves lifelong Loss of Plasticity and catastrophic forgetting across stacked curricula without ever blocking waking closed-loop reflexes.'
           },
           B6: {
             x: 544, y: 56, w: 548, h: 122,
             accent: '#3b82f6', dashed: !isV30,
-            tag: isV40
-              ? 'BLOCK 6 · ANALOG LOCAL CORTEX [v4.0 · 0 BACKPROP · PCN/EqProp]'
-              : (isV32
-                ? 'BLOCK 6 · 5-HT ANTICIPATORY CORTEX [v3.2 ACTIVE · 50k–79k]'
-                : (isV31
-                  ? 'BLOCK 6 · CORTICO-HIPPOCAMPAL CORTEX [v3.1 ACTIVE · 36k–59k]'
-                  : (isV30 ? 'BLOCK 6 · CORTICO-HIPPOCAMPAL CORTEX [v3.0 ACTIVE · 36k–59k]' : 'BLOCK 6 · OPTIONAL ASYNC CORTEX (INV-06 · B6 = NONE)'))),
-            title: isV40
-              ? 'Zero-Backprop PCN + Kolen–Pollack + Centered EqProp → 60 Hz B1'
-              : (isV32
-                ? '5.5 Hz TD-MPC2 + 5-HT Matured H_slow + Dwell Clock → 60 Hz B1'
-                : (isV31
-                  ? '5.5 Hz TD-MPC2 + GCSL/HER + Smooth Alliesthesia → 60 Hz B1'
-                  : (isV30 ? '5.5 Hz World Model, TD-MPC2 H=2, Linear-Skip V & GCSL/HER' : 'Semantic Advisor & Covert Simulator (VLM / JEPA / SR)'))),
-            lines: isV40 ? [
+            tag: isV41
+              ? 'BLOCK 6 · ZERO-RAM STREAMING CORTEX [v4.1 · b=1 · CA3 · 0 BP]'
+              : (isV40
+                ? 'BLOCK 6 · ANALOG LOCAL CORTEX [v4.0 · 0 BACKPROP · PCN/EqProp]'
+                : (isV32
+                  ? 'BLOCK 6 · 5-HT ANTICIPATORY CORTEX [v3.2 ACTIVE · 50k–79k]'
+                  : (isV31
+                    ? 'BLOCK 6 · CORTICO-HIPPOCAMPAL CORTEX [v3.1 ACTIVE · 36k–59k]'
+                    : (isV30 ? 'BLOCK 6 · CORTICO-HIPPOCAMPAL CORTEX [v3.0 ACTIVE · 36k–59k]' : 'BLOCK 6 · OPTIONAL ASYNC CORTEX (INV-06 · B6 = NONE)')))),
+            title: isV41
+              ? 'batch=1 Tag-and-Capture PCN + CA3 Engrams/Dreams → 60 Hz NLMS/RC'
+              : (isV40
+                ? 'Zero-Backprop PCN + Kolen–Pollack + Centered EqProp → 60 Hz B1'
+                : (isV32
+                  ? '5.5 Hz TD-MPC2 + 5-HT Matured H_slow + Dwell Clock → 60 Hz B1'
+                  : (isV31
+                    ? '5.5 Hz TD-MPC2 + GCSL/HER + Smooth Alliesthesia → 60 Hz B1'
+                    : (isV30 ? '5.5 Hz World Model, TD-MPC2 H=2, Linear-Skip V & GCSL/HER' : 'Semantic Advisor & Covert Simulator (VLM / JEPA / SR)')))),
+            lines: isV41 ? [
+              '0 RAM Replay · batch=1 1D PCN + Tag-and-Capture + Kolen–Pollack + local_homeo',
+              '24-Stage Delay Line + 12×12 FIFO CA3 Engrams + 64-Slot CA3 Place/Dream Bank',
+              'Serial WTA H=2 Covert Rollout + Live 4–8b Memristor Noise → 60 Hz B1 NLMS/RC'
+            ] : (isV40 ? [
               'Friston Precision-Weighted PCN (λ=0.20, local C_i shunting) & Centered ±β EqProp',
               'Kolen–Pollack Zero Weight Transport + Local Per-Synapse Homeostasis (0 Adam)',
               'Coupled Local Actor–Critic Pin Current + Live Memristor Noise / 4–8b Quantization'
@@ -1262,49 +1313,59 @@
             ] : [
               'Dormant in routine control · Wakes on sustained NE surprise (unplugged in v1.0–v2.0)',
               'Top-down goal bias & motor-gated covert counterfactual rollouts',
-              'Activated in v3.0–v4.0 (removable per INV-06 — switch Ver dropdown above!)'
-            ]))),
-            timescale: isV40 ? '5.5 Hz · RC Relax (0 BP) + NREM' : (isV30 ? '5.5 Hz (0.18 s) + NREM' : '0.2–2 Hz Async (Optional)'),
+              'Activated in v3.0–v4.1 (removable per INV-06 — switch Ver dropdown above!)'
+            ])))),
+            timescale: isV41 ? '5.5 Hz · b=1 Stream + CA3' : (isV40 ? '5.5 Hz · RC Relax (0 BP) + NREM' : (isV30 ? '5.5 Hz (0.18 s) + NREM' : '0.2–2 Hz Async (Optional)')),
             circuits: isV30 ? ['c8', 'c4', 'c7'] : ['c8', 'c4'],
-            paperUrl: isV40
-              ? '../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40'
-              : (isV32
-                ? '../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32'
-                : (isV31
-                  ? '../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31'
+            paperUrl: isV41
+              ? '../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41'
+              : (isV40
+                ? '../research/reader.html?paper=design-note-06-analog-local-learning-cortex-v40'
+                : (isV32
+                  ? '../research/reader.html?paper=design-note-05-demo044-exponential-unseen-g6-v32'
+                  : (isV31
+                    ? '../research/reader.html?paper=design-note-04-block6-branch-outcomes-v31'
+                    : (isV30
+                      ? '../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3'
+                      : '../research/reader.html?paper=beyond-frozen-world-models#5-architecture-the-4-timescale-nested-homeostatic-predictive-graph')))),
+            paperLabel: isV41
+              ? 'Read Design Note 07: Zero-RAM Pure Analog v4.1 & PC↔PCB HIL Wire'
+              : (isV40
+                ? 'Read Design Note 06: Path 2 Analog Local-Learning Cortex (v4.0 & Demo 08)'
+                : (isV32
+                  ? 'Read Design Note 05: Demo 04.4 & MVP-Full v3.2 5-HT Anticipation'
+                  : (isV31
+                    ? 'Read Design Note 04: v3.1 Hierarchical Block 6 + 60 Hz B1 Breakthrough'
+                    : (isV30
+                      ? 'Read Paper 17: Block 6 Cortico-Hippocampal World Model (MVP-Full v3.0)'
+                      : 'Read Paper 01: Placing Frozen Foundation Models in the Async Cortex Slot')))),
+            bio: isV41
+              ? '1D Predictive-Coding Microcircuit + Frey–Morris Synaptic Tag-and-Capture + Hippocampal CA3 Place/Sequence Attractors + NREM Generative SWR Dreaming + Kolen–Pollack Local Reciprocal Wiring.'
+              : (isV40
+                ? 'Canonical Predictive-Coding Cortical Microcircuit (value & error populations, dendritic shunting capacitance), Kolen–Pollack local reciprocal wiring, passive EqProp energy relaxation, and corticospinal M1 → B1 handoff.'
+                : (isV32
+                  ? 'Prefrontal-Hippocampal World Model (dlPFC/OFC/CA1-CA3) + Dorsal Raphe 5-HT Patience Gain + Striatal Time-Cell Dwell Traces projecting atop spinal circuits (Blocks 0–5).'
                   : (isV30
-                    ? '../research/reader.html?paper=block6-cortico-hippocampal-cortex-v3'
-                    : '../research/reader.html?paper=beyond-frozen-world-models#5-architecture-the-4-timescale-nested-homeostatic-predictive-graph'))),
-            paperLabel: isV40
-              ? 'Read Design Note 06: Path 2 Analog Local-Learning Cortex (v4.0 & Demo 08)'
-              : (isV32
-                ? 'Read Design Note 05: Demo 04.4 & MVP-Full v3.2 5-HT Anticipation'
-                : (isV31
-                  ? 'Read Design Note 04: v3.1 Hierarchical Block 6 + 60 Hz B1 Breakthrough'
+                    ? 'Prefrontal-Hippocampal World Model (dlPFC/OFC/CA1-CA3) projecting corticospinal intentional setpoints atop brainstem/spinal circuits (Blocks 0–5).'
+                    : 'Neocortex (dlPFC, OFC, ACC, PPC, Anterior Insula, V1/A1/S1) running slow statistical compression and inside-out covert action simulation.'))),
+            tech: isV41
+              ? 'Strictly batch=1 1D Precision PCN (λ=0.20, C_i), Synaptic Tag-and-Capture (12 serial passes → 1 commit), Zero 24k RAM Replay (24-stage causal delay + 12×12 FIFO CA3 Engrams + 64-slot CA3 Place Bank = 232 states, ~130 KB), NREM-Only CA3 Dreaming (update_actor=False), Serial batch=1 WTA Planner, Kolen–Pollack 0-WT, Local Homeostasis (0 Adam), Memristor Noise & 6-Bit Quantization.'
+              : (isV40
+                ? 'Friston Precision-Weighted PCN (λ=0.20, C_i shunting), Kolen–Pollack Zero Weight Transport, Per-Synapse Local Homeostasis (0 Adam), Centered ±β EqProp, Coupled Actor–Critic Input-Pin Current, Memristor Noise & 4–8b Quantization.'
+                : (isV32
+                  ? 'Linear-Skip V_fast + Matured Differential H_slow/Q_slow (19.4 s Post-Outcome SWR), Additive Q_fast + β_5HT·Q_slow, TD-MPC2 H=2 + Zero-Effort Stillness Proposal, Plan2Explore, GCSL/HER, NREM Dohare–Sutton.'
                   : (isV30
-                    ? 'Read Paper 17: Block 6 Cortico-Hippocampal World Model (MVP-Full v3.0)'
-                    : 'Read Paper 01: Placing Frozen Foundation Models in the Async Cortex Slot'))),
-            bio: isV40
-              ? 'Canonical Predictive-Coding Cortical Microcircuit (value & error populations, dendritic shunting capacitance), Kolen–Pollack local reciprocal wiring, passive EqProp energy relaxation, and corticospinal M1 → B1 handoff.'
-              : (isV32
-                ? 'Prefrontal-Hippocampal World Model (dlPFC/OFC/CA1-CA3) + Dorsal Raphe 5-HT Patience Gain + Striatal Time-Cell Dwell Traces projecting atop spinal circuits (Blocks 0–5).'
-                : (isV30
-                  ? 'Prefrontal-Hippocampal World Model (dlPFC/OFC/CA1-CA3) projecting corticospinal intentional setpoints atop brainstem/spinal circuits (Blocks 0–5).'
-                  : 'Neocortex (dlPFC, OFC, ACC, PPC, Anterior Insula, V1/A1/S1) running slow statistical compression and inside-out covert action simulation.')),
-            tech: isV40
-              ? 'Friston Precision-Weighted PCN (λ=0.20, C_i shunting), Kolen–Pollack Zero Weight Transport, Per-Synapse Local Homeostasis (0 Adam), Centered ±β EqProp, Coupled Actor–Critic Input-Pin Current, Memristor Noise & 4–8b Quantization.'
-              : (isV32
-                ? 'Linear-Skip V_fast + Matured Differential H_slow/Q_slow (19.4 s Post-Outcome SWR), Additive Q_fast + β_5HT·Q_slow, TD-MPC2 H=2 + Zero-Effort Stillness Proposal, Plan2Explore, GCSL/HER, NREM Dohare–Sutton.'
-                : (isV30
-                  ? 'Linear-Skip H=8 TD(λ) V(x), 1-Step Twin Q, 8× Dynamics Ensemble + TD-MPC2 H=2, Plan2Explore, Correlated OU Sweeps, GCSL/HER Frontier Archive, 600 s Windfall Linker.'
-                  : 'Predictive Coding, JEPA/PMAX Noise-Filtering Latents, Thousand Brains Reference Frames, Bidirectional Forward+Reverse MPC, Async VLM/LBM Priors.')),
-            why: isV40
-              ? 'Removes 100% of digital backpropagation from the entire organism (Blocks 0–6), demonstrating hardware-faithful local credit assignment (PCN & EqProp) with live silicon noise and finite bit-precision controls.'
-              : (isV32
-                ? 'Unites uncoached multi-step relays (Demo 04.2 & 7-DoF Demo 06) with genuine un-cheatable unseen-reward delayed gratification (Demo 04.4 G6) driven purely by endogenous satiety/5-HT and physical caloric yield.'
-                : (isV30
-                  ? 'Breaks the uncoached multi-step manipulation wall (Demo 04.2 No G4.5 & 7-DoF Demo 06 D1→D6) using strictly anonymous sensors and grounded caloric stakes (INV-01..07).'
-                  : 'Exploits web-scale semantics and prospective lookahead without letting 1–5 Hz latency jeopardize sub-16 ms closed-loop physical survival.'))
+                    ? 'Linear-Skip H=8 TD(λ) V(x), 1-Step Twin Q, 8× Dynamics Ensemble + TD-MPC2 H=2, Plan2Explore, Correlated OU Sweeps, GCSL/HER Frontier Archive, 600 s Windfall Linker.'
+                    : 'Predictive Coding, JEPA/PMAX Noise-Filtering Latents, Thousand Brains Reference Frames, Bidirectional Forward+Reverse MPC, Async VLM/LBM Priors.'))),
+            why: isV41
+              ? 'Closes every remaining digital proxy from v4.0 (0 .backward(), 0 24k RAM replay, 0 minibatches, 0 matrix inversion, 0 M×M covariance P), making the entire Blocks 0–6 brain PCB/HIL-realizable over a minimal 18-in / 4-out @ 60 Hz analog wire.'
+              : (isV40
+                ? 'Removes 100% of digital backpropagation from the entire organism (Blocks 0–6), demonstrating hardware-faithful local credit assignment (PCN & EqProp) with live silicon noise and finite bit-precision controls.'
+                : (isV32
+                  ? 'Unites uncoached multi-step relays (Demo 04.2 & 7-DoF Demo 06) with genuine un-cheatable unseen-reward delayed gratification (Demo 04.4 G6) driven purely by endogenous satiety/5-HT and physical caloric yield.'
+                  : (isV30
+                    ? 'Breaks the uncoached multi-step manipulation wall (Demo 04.2 No G4.5 & 7-DoF Demo 06 D1→D6) using strictly anonymous sensors and grounded caloric stakes (INV-01..07).'
+                    : 'Exploits web-scale semantics and prospective lookahead without letting 1–5 Hz latency jeopardize sub-16 ms closed-loop physical survival.')))
           },
           B5: {
             x: 1214, y: 56, w: 400, h: 122,
@@ -1496,13 +1557,21 @@
           B1_ACT: {
             x: 204, y: 864, w: 604, h: 118,
             accent: '#06b6d4', dashed: false,
-            tag: isV20
-              ? 'BLOCK 1a · CONTINUOUS MOSAIC REFLEX & RLS [v2.0]'
-              : (isV11 ? 'BLOCK 1a · GENERAL ACTUATION [v1.1+ RLS GUARD]' : 'BLOCK 1a · GENERAL ACTUATION (1..M EFFECTORS)'),
-            title: isV20
-              ? 'Per-Mode 60 Hz MOSAIC G_m(ψ) + OU Learning + RLS W_mot'
-              : 'Distributed Actuation & Motor Forward Calibration',
-            lines: isV20 ? [
+            tag: isV41
+              ? 'BLOCK 1a · LOCAL NLMS + 8-SUBSTEP RC ACTUATION [v4.1]'
+              : (isV20
+                ? 'BLOCK 1a · CONTINUOUS MOSAIC REFLEX & RLS [v2.0]'
+                : (isV11 ? 'BLOCK 1a · GENERAL ACTUATION [v1.1+ RLS GUARD]' : 'BLOCK 1a · GENERAL ACTUATION (1..M EFFECTORS)')),
+            title: isV41
+              ? '60 Hz MOSAIC G_eff + Local NLMS W_mot + Analog RC Loop (0 Solve)'
+              : (isV20
+                ? 'Per-Mode 60 Hz MOSAIC G_m(ψ) + OU Learning + RLS W_mot'
+                : 'Distributed Actuation & Motor Forward Calibration'),
+            lines: isV41 ? [
+              '60 Hz Cortically-Gated MOSAIC G_eff + Golgi Ib Pain Reflex (-0.22·pain)',
+              'Strictly Local NLMS W_mot (0 M×M P matrix, 2-tick sustained-surprise guard)',
+              '8-Substep Warm-Started Analog RC Actuation Loop (0 Gaussian elim., 2.8e-12)'
+            ] : (isV20 ? [
               '60 Hz Per-Mode MOSAIC Reflex G_m(ψ_ref) + Score-Normalized OU Tremor',
               'Online RLS Efference-Copy W_mot (98/2 Windup Guard) + Tikhonov Inverse',
               'Endogenous CPG oscillators quiet smoothly as body & policy mature'
@@ -1514,15 +1583,19 @@
               'Endogenous CPG oscillators + morphology-coupled effector modules (1..M)',
               'Local online efference-copy forward models (zero-oracle self-calibration)',
               'Tracks latent sensory setpoints g_i · Emits motor prediction error e_m'
-            ]),
+            ])),
             timescale: '60 Hz Closed-Loop Control',
             circuits: ['c1', 'c2', 'c3', 'c4', 'c6'],
-            paperUrl: isV20
-              ? '../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2#part-3-exact-mathematical-specification-of-mvp-full-v20'
-              : '../research/reader.html?paper=systems-biology-atlas#part-3-systems-biology-platform-10-tiers-of-living-agency',
-            paperLabel: isV20
-              ? 'Read Paper 15: Per-Mode B1 MOSAIC Reflex Gain Fields'
-              : 'Read Paper 02: Co-Attached Effectors & Cerebellar Calibration',
+            paperUrl: isV41
+              ? '../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41'
+              : (isV20
+                ? '../research/reader.html?paper=continuous-reflexes-mode-latching-long-range-memory-v2#part-3-exact-mathematical-specification-of-mvp-full-v20'
+                : '../research/reader.html?paper=systems-biology-atlas#part-3-systems-biology-platform-10-tiers-of-living-agency'),
+            paperLabel: isV41
+              ? 'Read Design Note 07: Analog RC Actuation Loop & Local NLMS (v4.1)'
+              : (isV20
+                ? 'Read Paper 15: Per-Mode B1 MOSAIC Reflex Gain Fields'
+                : 'Read Paper 02: Co-Attached Effectors & Cerebellar Calibration'),
             bio: isV20
               ? 'Cerebellar MOSAIC Gain Modules (Wolpert & Kawato), Spinal Synergies (Bizzi), Adaptive Motor Variability (Dhawale & Ölveczky), Efference Copy.'
               : 'Spinal CPGs, Cerebellar microzones (motor forward models), Octopus distributed brachial ganglia, Starfish radial co-attachment.',
@@ -1657,10 +1730,10 @@
         const qp = new URLSearchParams(window.location.search).get('ver');
         if (qp && VALID_VERS.includes(qp)) return qp;
         try {
-          const saved = localStorage.getItem('dexterity-arch-ver-v40');
+          const saved = localStorage.getItem('dexterity-arch-ver-v41');
           if (saved && VALID_VERS.includes(saved)) return saved;
         } catch (_) {}
-        return '4.0';
+        return '4.1';
       }
 
       const initParams = new URLSearchParams(window.location.search);
@@ -1678,7 +1751,7 @@
       if (selectedNodeId && !NODES[selectedNodeId]) selectedNodeId = null;
 
       function syncLinksAndUrl() {
-        try { localStorage.setItem('dexterity-arch-ver-v40', currentVer); } catch (_) {}
+        try { localStorage.setItem('dexterity-arch-ver-v41', currentVer); } catch (_) {}
         const qs = new URLSearchParams();
         qs.set('ver', currentVer);
         if (activeCircuits.size > 0) qs.set('c', [...activeCircuits].join(','));
@@ -1938,17 +2011,19 @@
         fTxt.setAttribute('fill', '#06b6d4');
         fTxt.setAttribute('font-size', '12');
         fTxt.setAttribute('font-weight', '700');
-        fTxt.textContent = currentVer === '4.0'
-          ? 'BLOCK 1 · 60 Hz CORTICALLY-GATED MOSAIC SPINE + GOLGI Ib UNDER ZERO-BACKPROP B6 (v4.0)'
-          : (currentVer === '3.2'
-            ? 'BLOCK 1 · 60 Hz CORTICALLY-GATED MOSAIC SPINE + STILLNESS ATTENUATION + GOLGI Ib (v3.2)'
-            : (currentVer === '3.1'
-              ? 'BLOCK 1 · 60 Hz CORTICALLY-GATED MOSAIC SPINAL REFLEX + GOLGI Ib (MVP-FULL v3.1)'
-              : (currentVer === '3.0'
-                ? 'BLOCK 1 · 60 Hz RLS ACTUATION + SENSING UNDER 5.5 Hz BLOCK 6 CORTEX (MVP-FULL v3.0)'
-                : (currentVer === '2.0'
-                  ? 'BLOCK 1 · CO-ATTACHED CONTINUOUS MOSAIC REFLEX & SENSING LAYER (60 Hz · MVP-FULL v2.0)'
-                  : `BLOCK 1 · GENERAL CO-ATTACHED ACTUATION & SENSING LAYER (60–500 Hz · MVP-FULL v${currentVer})`))));
+        fTxt.textContent = currentVer === '4.1'
+          ? 'BLOCK 1 · 60 Hz PURE-ANALOG SPINE: LOCAL NLMS + 8-SUBSTEP RC LOOP + MOSAIC UNDER ZERO-RAM B6 (v4.1)'
+          : (currentVer === '4.0'
+            ? 'BLOCK 1 · 60 Hz CORTICALLY-GATED MOSAIC SPINE + GOLGI Ib UNDER ZERO-BACKPROP B6 (v4.0)'
+            : (currentVer === '3.2'
+              ? 'BLOCK 1 · 60 Hz CORTICALLY-GATED MOSAIC SPINE + STILLNESS ATTENUATION + GOLGI Ib (v3.2)'
+              : (currentVer === '3.1'
+                ? 'BLOCK 1 · 60 Hz CORTICALLY-GATED MOSAIC SPINAL REFLEX + GOLGI Ib (MVP-FULL v3.1)'
+                : (currentVer === '3.0'
+                  ? 'BLOCK 1 · 60 Hz RLS ACTUATION + SENSING UNDER 5.5 Hz BLOCK 6 CORTEX (MVP-FULL v3.0)'
+                  : (currentVer === '2.0'
+                    ? 'BLOCK 1 · CO-ATTACHED CONTINUOUS MOSAIC REFLEX & SENSING LAYER (60 Hz · MVP-FULL v2.0)'
+                    : `BLOCK 1 · GENERAL CO-ATTACHED ACTUATION & SENSING LAYER (60–500 Hz · MVP-FULL v${currentVer})`)))));
         b1Badge.appendChild(fTxt);
         nodeGroup.appendChild(b1Badge);
 
@@ -2170,58 +2245,67 @@
         }
 
         const paperCount = window.DexteritySite.PAPERS.length;
+        const isV41 = currentVer === '4.1';
         const isV40 = currentVer === '4.0';
         const isV32 = currentVer === '3.2';
         const isV31 = currentVer === '3.1';
-        const isV30 = currentVer === '3.0' || isV31 || isV32 || isV40;
+        const isV30 = currentVer === '3.0' || isV31 || isV32 || isV40 || isV41;
         const isV20 = currentVer === '2.0';
         setInspector(
-          isV40 ? '#f59e0b' : (isV30 ? '#3b82f6' : '#06b6d4'),
+          isV41 ? '#10b981' : (isV40 ? '#f59e0b' : (isV30 ? '#3b82f6' : '#06b6d4')),
           `Full-Organism Overview · ${VER_META[currentVer].short}`,
           '1 ms → Lifetime',
           `Complete Living Active-Learning Architecture (MVP-Full v${currentVer})`,
-          isV40
-            ? 'MVP-Full v4.0 (Path 2 — Analog-Compatible Local Learning) replaces 100% of digital backpropagation inside Block 6 with a standalone local-relaxation cortex (block6_analog_cortex.py/.js, leaving v3.0–v3.2 untouched): Friston Precision-Weighted Predictive Coding (PCN + local dendritic shunting capacitance C_i), Kolen–Pollack zero-weight-transport local feedback, per-synapse local homeostasis (zero Adam), Centered ±β Equilibrium Propagation (EqProp), and a coupled Actor–Critic current junction atop the 60 Hz backprop-free B1 spinal stabilizer.'
-            : (isV32
-              ? 'MVP-Full v3.2 extends v3.1 with a 5-HT Serotonin-Modulated Matured Differential Anticipatory Critic (H_slow, Q_slow, 19.4 s post-outcome SWR, striatal dwell clock τ ∈ {1.5, 5, 16} s, additive Q_fast + β_5HT·Q_slow, and cortical-stillness spinal gating) — solving un-cheatable unseen-reward delayed gratification (Demo 04.4 G6, 0% chemotaxis falsification gate) with endogenous sated-vs.-hungry switching while preserving v3.1 mastery on Demo 04.2 and 7-DoF Demo 06.'
-              : (isV31
-                ? 'MVP-Full v3.1 unites a 5.5 Hz embodied Block 6 Cortex (Linear-Skip TD(λ) V, Twin Q, TD-MPC2 H=2, Plan2Explore, GCSL/HER Frontier Archive, 600 s Windfall SWR & smooth biological alliesthesia) directly OVER a 100% local, backprop-free 60 Hz Cortically-Gated B1 MOSAIC Spinal Reflex + Golgi Ib pain-recoil stabilizer — solving 6/6 Demo 04.2 (No G4.5) and 6/6 D4 · 5/6 D5 360° · 2/6 full D1→D6 on 7-DoF Demo 06.'
-                : (isV30
-                  ? 'MVP-Full v3.0 activates Block 6 Cortex (Circuit 8) atop the standalone Blocks 0–5 chassis: Linear-Skip H=8 TD(λ) V, 1-step Twin Q, TD-MPC2 H=2 planner, Plan2Explore curiosity, GCSL/HER Frontier Archive, 600 s Windfall SWR linker, and NREM Dohare–Sutton neuron recycling — breaking Demo 04.2 (No G4.5) from 0/6 to 4/6 G4.'
-                  : (isV20
-                    ? 'MVP-Full v2.0 separates 60 Hz continuous per-mode B1 MOSAIC reflexes from 1–2 Hz event-segmented B4 option latching, multi-scale THAL working memory, and cross-day 192-episode B5_LTM reconsolidation memory—scaling linearly from 2-wheel bots to a 7-DoF 3-finger manipulator rig.'
-                    : 'Every arrow color identifies one functional biological-control circuit. Select any circuit pill above to isolate its closed loop (Shift+Click to overlay multiple circuits), click any block to inspect its anatomy and control rules, or use the Version dropdown to trace MVP-Full from v1.0 to v4.0.')))),
-          isV40
-            ? 'Canonical Predictive-Coding Cortex (value/error cells + local dendritic shunting capacitance), Kolen–Pollack local reciprocal wiring, Passive EqProp Hopfield energy relaxation, Corticospinal-Gated 60 Hz B1 MOSAIC + Golgi Ib, Basal Ganglia Warm-Start, Hypothalamus, Smooth Alliesthesia, Endocrine Axes, Microglia & NREM Renewal.'
-            : (isV32
-              ? 'Neocortex / Prefrontal Planning (Block 6) + Dorsal Raphe 5-HT Patience Modulation + Striatal Dwell Time Cells + Post-Outcome Matured SWR, Corticospinal-Gated Cerebellar MOSAIC + Golgi Ib (60 Hz B1), Basal Ganglia Warm-Start, Hypothalamus, Smooth Alliesthesia, Endocrine Axes, Microglia & NREM Renewal.'
-              : (isV31
-                ? 'Neocortex / Prefrontal Planning (Block 6), Corticospinal-Gated Cerebellar MOSAIC Synergies + Golgi Ib Tendon Reflex (60 Hz B1), Basal Ganglia Warm-Start & Dopamine RPE, Hippocampal 600 s Windfall SWR, Hypothalamus, Smooth Alliesthesia, Endocrine Axes, Microglia & NREM Synaptic Renewal.'
-                : (isV30
-                  ? 'Neocortex / Prefrontal Planning (Block 6), Basal Ganglia Warm-Start, Hippocampal 600 s Windfall SWR, Hypothalamus, Endocrine Axes, Microglia & NREM Dohare–Sutton Neuron Recycling.'
-                  : (isV20
-                    ? 'Cerebellar MOSAIC Synergies, Prefrontal-Striatal Working Memory, Basal Ganglia Option Gating + IOR, Hippocampal Episodic Reconsolidation, Hypothalamus, Endocrine Axes, Microglia & Interleaved NREM Sleep.'
-                    : 'Spinal CPGs, Cerebellum, Basal Ganglia, Hypothalamus, Brainstem Amines, Hippocampus, Endocrine Axes, Gut Neuropods, Microglia & Sleep Switch.')))),
-          isV40
-            ? 'Zero-Backprop Block 6 (Precision-Weighted PCN λ=0.20 + C_i shunting, Kolen–Pollack 0-WT, Per-Synapse Local Homeostasis 0-Adam, Centered ±β EqProp, Coupled Actor–Critic Pin Current, Live Memristor Noise/Quantization) + 60 Hz Local B1 MOSAIC + Golgi Ib. Python ↔ JS Parity 1.31e-13..4.58e-12.'
-            : (isV32
-              ? '5.5 Hz Block 6 (50k–79k params: V_fast + 5-HT Differential H_slow/Q_slow, 19.4 s Matured SWR, Additive Q_fast+β_5HT·Q_slow, TD-MPC2 H=2 + Stillness Proposal, Plan2Explore, GCSL/HER) + 60 Hz Backprop-Free B1 MOSAIC G_eff (attenuated in stillness) + Golgi Ib. Bit-exact Python ↔ JS (6.97e-14).'
-              : (isV31
-                ? '5.5 Hz Block 6 (36k–59k params: Linear-Skip TD(λ), Twin Q, TD-MPC2 H=2, Plan2Explore, GCSL/HER, Smooth Alliesthesia) + 60 Hz Backprop-Free B1 MOSAIC G_eff (top-3 cosine blend + Golgi Ib) + 600 s Windfall Linker + NREM Dohare–Sutton Recycling. Bit-exact Python ↔ JS (3.55e-15).'
-                : (isV30
-                  ? '5.5 Hz Block 6 (Linear-Skip TD(λ), Twin Q, TD-MPC2 H=2, Plan2Explore, GCSL/HER, 600 s Windfall Linker, NREM Dohare–Sutton) + Standalone Blocks 0–5 Subcortical Chassis (INV-06). Bit-exact Python ↔ JS (2.99e-14).'
-                  : (isV20
-                    ? 'Per-Mode 60 Hz MOSAIC G_m + OU 3-Factor Learning, Linear O(P) Mode Bank, 2s/10s/Recency THAL Traces, Zero-Phase-Lag V, U-Shaped Option Latch + Two-Tier IOR, 192-Ep B5_LTM + Reconsolidation + Interleaved NREM.'
-                    : 'Co-Attached Efference-Copy RLS, Sparse Disinhibitory 3-Factor RL, Anti-Drift Gating, Silent-Tag Awake Replay, Gland-Mass Compensation, SHY & Slot Pruning.')))),
-          isV40
-            ? 'Proves the entire full-organism loop (Blocks 0–6) can train via strictly local physical voltage relaxation and two-factor Hebbian plasticity—zero .backward(), zero weight transport, zero global Adam—ready for analog crossbar silicon.'
-            : (isV32
-              ? 'Separates immediate homeostatic urgency (V_fast) from matured long-horizon differential caloric yield (H_slow) gated by endogenous serotonin (5-HT), so genuine patience emerges only when metabolically safe—without breaking fast survival or uncoached relays.'
-              : (isV31
-                ? 'Demonstrates why biological motor control is hierarchical: fast local 60 Hz spinal reflexes keep continuous physical contact stable between slow 5.5 Hz cortical planning ticks, while Blocks 0–5 remain 100% viable standalone (INV-06).'
-                : 'Separates interfering learning timescales (fast physics/reflexes, habits/options, one-shot cross-day episodes, slow ecological priors) while keeping Blocks 0–5 100% viable without Block 6 (INV-06).')),
+          isV41
+            ? 'MVP-Full v4.1 (Zero-RAM Pure Analog Streaming Brain · PCB/HIL Ready) closes every remaining digital proxy from v4.0 (leaving v1.0–v4.0 untouched): replaces the 24,000-slot RAM replay buffer, batching, Gaussian elimination, and M×M RLS covariance with strictly batch=1 1D PCN crossbars + Biological Synaptic Tag-and-Capture, a 24-stage causal delay line, 12×12 FIFO CA3 Sequence Engrams, a 64-slot CA3 Place/Dream Bank (232 hippo states, ~130 KB), serial WTA lookahead, 8-substep analog RC actuation (2.79e-12), and local NLMS over an 18-in / 4-out @ 60 Hz PC↔PCB HIL wire.'
+            : (isV40
+              ? 'MVP-Full v4.0 (Path 2 — Analog-Compatible Local Learning) replaces 100% of digital backpropagation inside Block 6 with a standalone local-relaxation cortex (block6_analog_cortex.py/.js, leaving v3.0–v3.2 untouched): Friston Precision-Weighted Predictive Coding (PCN + local dendritic shunting capacitance C_i), Kolen–Pollack zero-weight-transport local feedback, per-synapse local homeostasis (zero Adam), Centered ±β Equilibrium Propagation (EqProp), and a coupled Actor–Critic current junction atop the 60 Hz backprop-free B1 spinal stabilizer.'
+              : (isV32
+                ? 'MVP-Full v3.2 extends v3.1 with a 5-HT Serotonin-Modulated Matured Differential Anticipatory Critic (H_slow, Q_slow, 19.4 s post-outcome SWR, striatal dwell clock τ ∈ {1.5, 5, 16} s, additive Q_fast + β_5HT·Q_slow, and cortical-stillness spinal gating) — solving un-cheatable unseen-reward delayed gratification (Demo 04.4 G6, 0% chemotaxis falsification gate) with endogenous sated-vs.-hungry switching while preserving v3.1 mastery on Demo 04.2 and 7-DoF Demo 06.'
+                : (isV31
+                  ? 'MVP-Full v3.1 unites a 5.5 Hz embodied Block 6 Cortex (Linear-Skip TD(λ) V, Twin Q, TD-MPC2 H=2, Plan2Explore, GCSL/HER Frontier Archive, 600 s Windfall SWR & smooth biological alliesthesia) directly OVER a 100% local, backprop-free 60 Hz Cortically-Gated B1 MOSAIC Spinal Reflex + Golgi Ib pain-recoil stabilizer — solving 6/6 Demo 04.2 (No G4.5) and 6/6 D4 · 5/6 D5 360° · 2/6 full D1→D6 on 7-DoF Demo 06.'
+                  : (isV30
+                    ? 'MVP-Full v3.0 activates Block 6 Cortex (Circuit 8) atop the standalone Blocks 0–5 chassis: Linear-Skip H=8 TD(λ) V, 1-step Twin Q, TD-MPC2 H=2 planner, Plan2Explore curiosity, GCSL/HER Frontier Archive, 600 s Windfall SWR linker, and NREM Dohare–Sutton neuron recycling — breaking Demo 04.2 (No G4.5) from 0/6 to 4/6 G4.'
+                    : (isV20
+                      ? 'MVP-Full v2.0 separates 60 Hz continuous per-mode B1 MOSAIC reflexes from 1–2 Hz event-segmented B4 option latching, multi-scale THAL working memory, and cross-day 192-episode B5_LTM reconsolidation memory—scaling linearly from 2-wheel bots to a 7-DoF 3-finger manipulator rig.'
+                      : 'Every arrow color identifies one functional biological-control circuit. Select any circuit pill above to isolate its closed loop (Shift+Click to overlay multiple circuits), click any block to inspect its anatomy and control rules, or use the Version dropdown to trace MVP-Full from v1.0 to v4.1.'))))),
+          isV41
+            ? '1D Predictive-Coding Cortex + Frey–Morris Synaptic Tag-and-Capture + Hippocampal CA3 Place/Sequence Attractors + Generative SWR Dreaming + Kolen–Pollack Local Reciprocal Wiring + 60 Hz Local NLMS / Analog RC Spine + Endocrine/Immune/NREM Renewal.'
+            : (isV40
+              ? 'Canonical Predictive-Coding Cortex (value/error cells + local dendritic shunting capacitance), Kolen–Pollack local reciprocal wiring, Passive EqProp Hopfield energy relaxation, Corticospinal-Gated 60 Hz B1 MOSAIC + Golgi Ib, Basal Ganglia Warm-Start, Hypothalamus, Smooth Alliesthesia, Endocrine Axes, Microglia & NREM Renewal.'
+              : (isV32
+                ? 'Neocortex / Prefrontal Planning (Block 6) + Dorsal Raphe 5-HT Patience Modulation + Striatal Dwell Time Cells + Post-Outcome Matured SWR, Corticospinal-Gated Cerebellar MOSAIC + Golgi Ib (60 Hz B1), Basal Ganglia Warm-Start, Hypothalamus, Smooth Alliesthesia, Endocrine Axes, Microglia & NREM Renewal.'
+                : (isV31
+                  ? 'Neocortex / Prefrontal Planning (Block 6), Corticospinal-Gated Cerebellar MOSAIC Synergies + Golgi Ib Tendon Reflex (60 Hz B1), Basal Ganglia Warm-Start & Dopamine RPE, Hippocampal 600 s Windfall SWR, Hypothalamus, Smooth Alliesthesia, Endocrine Axes, Microglia & NREM Synaptic Renewal.'
+                  : (isV30
+                    ? 'Neocortex / Prefrontal Planning (Block 6), Basal Ganglia Warm-Start, Hippocampal 600 s Windfall SWR, Hypothalamus, Endocrine Axes, Microglia & NREM Dohare–Sutton Neuron Recycling.'
+                    : (isV20
+                      ? 'Cerebellar MOSAIC Synergies, Prefrontal-Striatal Working Memory, Basal Ganglia Option Gating + IOR, Hippocampal Episodic Reconsolidation, Hypothalamus, Endocrine Axes, Microglia & Interleaved NREM Sleep.'
+                      : 'Spinal CPGs, Cerebellum, Basal Ganglia, Hypothalamus, Brainstem Amines, Hippocampus, Endocrine Axes, Gut Neuropods, Microglia & Sleep Switch.'))))),
+          isV41
+            ? '0 BP · 0 WT · 0 Adam · 0 RAM Replay · batch=1 Tag-and-Capture PCN · 24-Stage Delay Line + 12×12 FIFO CA3 Engrams + 64-Slot CA3 Place/Dream Bank (232 states, ~130 KB) · Serial WTA Lookahead · 8-Substep RC Actuation + Local NLMS · Py↔JS Parity 5.1e-14..4.5e-13.'
+            : (isV40
+              ? 'Zero-Backprop Block 6 (Precision-Weighted PCN λ=0.20 + C_i shunting, Kolen–Pollack 0-WT, Per-Synapse Local Homeostasis 0-Adam, Centered ±β EqProp, Coupled Actor–Critic Pin Current, Live Memristor Noise/Quantization) + 60 Hz Local B1 MOSAIC + Golgi Ib. Python ↔ JS Parity 1.31e-13..4.58e-12.'
+              : (isV32
+                ? '5.5 Hz Block 6 (50k–79k params: V_fast + 5-HT Differential H_slow/Q_slow, 19.4 s Matured SWR, Additive Q_fast+β_5HT·Q_slow, TD-MPC2 H=2 + Stillness Proposal, Plan2Explore, GCSL/HER) + 60 Hz Backprop-Free B1 MOSAIC G_eff (attenuated in stillness) + Golgi Ib. Bit-exact Python ↔ JS (6.97e-14).'
+                : (isV31
+                  ? '5.5 Hz Block 6 (36k–59k params: Linear-Skip TD(λ), Twin Q, TD-MPC2 H=2, Plan2Explore, GCSL/HER, Smooth Alliesthesia) + 60 Hz Backprop-Free B1 MOSAIC G_eff (top-3 cosine blend + Golgi Ib) + 600 s Windfall Linker + NREM Dohare–Sutton Recycling. Bit-exact Python ↔ JS (3.55e-15).'
+                  : (isV30
+                    ? '5.5 Hz Block 6 (Linear-Skip TD(λ), Twin Q, TD-MPC2 H=2, Plan2Explore, GCSL/HER, 600 s Windfall Linker, NREM Dohare–Sutton) + Standalone Blocks 0–5 Subcortical Chassis (INV-06). Bit-exact Python ↔ JS (2.99e-14).'
+                    : (isV20
+                      ? 'Per-Mode 60 Hz MOSAIC G_m + OU 3-Factor Learning, Linear O(P) Mode Bank, 2s/10s/Recency THAL Traces, Zero-Phase-Lag V, U-Shaped Option Latch + Two-Tier IOR, 192-Ep B5_LTM + Reconsolidation + Interleaved NREM.'
+                      : 'Co-Attached Efference-Copy RLS, Sparse Disinhibitory 3-Factor RL, Anti-Drift Gating, Silent-Tag Awake Replay, Gland-Mass Compensation, SHY & Slot Pruning.'))))),
+          isV41
+            ? 'Closes every remaining digital proxy from v4.0 so the entire continual-learning brain fits inside fixed-size local analog/mixed-signal circuits ready for PC↔PCB Hardware-in-the-Loop control (18-in / 4-out @ 60 Hz).'
+            : (isV40
+              ? 'Proves the entire full-organism loop (Blocks 0–6) can train via strictly local physical voltage relaxation and two-factor Hebbian plasticity—zero .backward(), zero weight transport, zero global Adam—ready for analog crossbar silicon.'
+              : (isV32
+                ? 'Separates immediate homeostatic urgency (V_fast) from matured long-horizon differential caloric yield (H_slow) gated by endogenous serotonin (5-HT), so genuine patience emerges only when metabolically safe—without breaking fast survival or uncoached relays.'
+                : (isV31
+                  ? 'Demonstrates why biological motor control is hierarchical: fast local 60 Hz spinal reflexes keep continuous physical contact stable between slow 5.5 Hz cortical planning ticks, while Blocks 0–5 remain 100% viable standalone (INV-06).'
+                  : 'Separates interfering learning timescales (fast physics/reflexes, habits/options, one-shot cross-day episodes, slow ecological priors) while keeping Blocks 0–5 100% viable without Block 6 (INV-06).'))),
           VER_META[currentVer].paperUrl,
-          isV40 ? 'Read Design Note 06: Path 2 Analog Cortex v4.0 & Demo 08' : (isV32 ? 'Read Design Note 05: Demo 04.4 & v3.2 5-HT Anticipation' : (isV31 ? 'Read Design Note 04: v3.1 Cortex-Over-Spine Outcomes' : (isV30 ? 'Read Paper 17: Block 6 Cortex v3.0' : (isV20 ? 'Read Paper 15: MVP-Full v2.0 & Demo 06' : `Open the ${paperCount}-Paper Research Table of Contents`))))
+          isV41 ? 'Read Design Note 07: Zero-RAM Pure Analog v4.1 & HIL Wire' : (isV40 ? 'Read Design Note 06: Path 2 Analog Cortex v4.0 & Demo 08' : (isV32 ? 'Read Design Note 05: Demo 04.4 & v3.2 5-HT Anticipation' : (isV31 ? 'Read Design Note 04: v3.1 Cortex-Over-Spine Outcomes' : (isV30 ? 'Read Paper 17: Block 6 Cortex v3.0' : (isV20 ? 'Read Paper 15: MVP-Full v2.0 & Demo 06' : `Open the ${paperCount}-Paper Research Table of Contents`)))))
         );
       }
 
