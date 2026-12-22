@@ -2,7 +2,7 @@
 
 - **Interactive Color-Coded Diagram:** https://corellialab.github.io/dexterity/architecture/ ([Math Diagram](./math.html))
 - **Machine-Readable Architecture Spec (XML for AI Agents):** [`./full_organism_architecture.xml`](./full_organism_architecture.xml)
-- **Research Corpus & Monograph Reader (20 Papers + 7 Design Notes):** https://corellialab.github.io/dexterity/research/
+- **Research Corpus & Monograph Reader (21 Papers + 8 Design Notes):** https://corellialab.github.io/dexterity/research/
 
 ---
 
@@ -47,6 +47,7 @@ Building toward that gap in machines does not require wet chemistry or biologica
 - [`DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md`](./DEMO044_EXPONENTIAL_UNSEEN_DELAYED_GRATIFICATION_V32.md) — Design Note 05: Scientific audit & fix of `v4.3`'s concave curriculum inversion and `G6` scent-stacking confound (`Demo 04.4` convex exponential curve `β=2.2` + un-cheatable Unseen-Reward Wait Pad with `0%` chemotaxis falsification gate) + `MVP-Full v3.2` additive serotonin-gated differential anticipation (`H_slow`, `19.4 s` matured SWR, striatal dwell clock, 6-seed head-to-head ledger & frozen-weight sated-vs.-hungry probe).
 - [`ANALOG_LOCAL_LEARNING_CORTEX_V40.md`](./ANALOG_LOCAL_LEARNING_CORTEX_V40.md) — Design Note 06: Path 2 Analog-Compatible Local Learning (`MVP-Full v4.0` & `Demo 08`) — Friston Precision-Weighted PCN with dendritic shunting capacitance, Kolen–Pollack zero weight transport, per-synapse homeostasis (zero Adam), Centered `±β` EqProp, Stage 1 vs. Stage 2 benchmarks on `Demo 04.2 (No G4.5)`, and live silicon noise/quantization resilience.
 - [`STREAMING_ANALOG_CA3_HIL_V41.md`](./STREAMING_ANALOG_CA3_HIL_V41.md) — Design Note 07: Closing Every Remaining Digital Proxy (`MVP-Full v4.1` & `Demos 07–08`) — Zero-RAM-Replay Pure-Analog Streaming Cortex (`batch = 1` 1D PCN + Frey–Morris Tag-and-Capture + `232`-state CA3 engrams/place bank + NREM epistemic dreaming + serial WTA + `8`-substep RC actuation + calibrated local NLMS) and the `18-in / 4-out @ 60 Hz` PC ↔ PCB HIL wire contract.
+- [`SYMBIOTIC_TELEOP_EMPIRICAL_ARCH_A.md`](./SYMBIOTIC_TELEOP_EMPIRICAL_ARCH_A.md) — Design Note 08: Symbiotic Two-Robot Teleoperation (Architecture A · Paper 21 · Demo 09) — 126-run 3D MuJoCo empirical evaluation across `Symb-Bench 01–04` (`82.5%` / `90.0%` inverted-rein discrimination, coupled-oscillator phase diagram, nonlinear `+24.9 pp` high-delay gain, dock-time synchronized sleep `3.2×` over awake playbook editing, trauma forensics, and Architecture B branch gate).
 - [`README.md`](./README.md) — This agent- and human-readable design note.
 
 ### Deep-Dive Reading
@@ -60,4 +61,5 @@ Building toward that gap in machines does not require wet chemistry or biologica
 - **Paper 18:** [Navigating Learned Humanoid Skill Manifolds — Semi-MDP Control, Variable-Duration Feedback Loops & Intra-Option Safety Interruption](../paper/Navigating_Learned_Skill_Manifolds_SMDP_Primitives.md)
 - **Paper 19:** [The Missing Autopoietic Middle — Why Two-Tier Humanoid Stacks Fail Continual Embodied Adaptation & How `MVP-Full v4.1` Fills the Gap](../paper/The_Missing_Autopoietic_Middle_Humanoid_Control.md)
 - **Paper 20:** [The Asynchronous LLM Neocortex — A Three-Tier Android Architecture Uniting Frontier Semantics, `MVP-Full v4.1`, and Pretrained Skill Manifolds](../paper/Asynchronous_LLM_Neocortex_Android_Architecture.md)
-- **Full Research Table of Contents (20 Papers + 7 Design Notes):** [`../research/`](../research/)
+- **Paper 21:** [Symbiotic Two-Robot Teleoperation — Narrow-Waist Structural Coupling, Co-Adaptive Middleware, and Operator-Agnostic Control Over an Autopoietic Chassis](../paper/Symbiotic_Two_Robot_Teleop_Narrow_Waist_CoAdaptation.md)
+- **Full Research Table of Contents (21 Papers + 8 Design Notes):** [`../research/`](../research/)

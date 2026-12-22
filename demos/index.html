@@ -297,11 +297,11 @@
         Every simulation marked <strong>MVP-Full Architecture</strong> runs our self-contained, embodiment-agnostic continual-learning organism strictly behind the zero-cheat <code>BlackBoxAgent</code> interface—worlds never see internal brain state, and the organism never sees world geometry, target locations, or appendage semantics.
       </p>
       <div class="demos-spec-bar">
-        <a class="btn btn-primary" href="./mujoco-quadruped/">New: Demo 07 (v4.1 Zero-RAM Analog 3D Quadruped · HIL) &rarr;</a>
-        <a class="btn" href="./analog-cortex/">Demo 08 (v4.1 / v4.0 Analog Cortex Observatory)</a>
+        <a class="btn btn-primary" href="./symbiotic-teleop/">New: Demo 09 (Symbiotic Two-Robot Teleop · Paper 21) &rarr;</a>
+        <a class="btn" href="./mujoco-quadruped/">Demo 07 (v4.1 Zero-RAM 3D Quadruped · HIL)</a>
+        <a class="btn" href="./analog-cortex/">Demo 08 (v4.1 / v4.0 Analog Cortex)</a>
         <a class="btn" href="../architecture/?ver=4.1">System Diagram (v4.1)</a>
-        <a class="btn" href="../architecture/math.html?ver=4.1">Mathematical Diagram (&Sigma;)</a>
-        <a class="btn" href="../research/reader.html?paper=design-note-07-streaming-analog-ca3-hil-v41">Design Note 07 (v4.1)</a>
+        <a class="btn" href="../research/reader.html?paper=symbiotic-two-robot-teleop-narrow-waist-coadaptation">Paper 21 (Symbiotic Teleop)</a>
         <a class="btn" href="https://github.com/CorelliaLab/dexterity/blob/main/organism/INTERFACE.md" target="_blank" rel="noopener">Black-Box Interface Spec</a>
       </div>
     </section>
@@ -343,10 +343,47 @@
       </div>
     </section>
 
+    <!-- Symbiotic Two-Robot Teleoperation Branch (Paper 21+) -->
+    <section aria-labelledby="symbiotic-demos-heading">
+      <div class="demo-section-head">
+        <h2 id="symbiotic-demos-heading">Symbiotic Two-Robot Teleoperation Branch (Paper 21+)</h2>
+        <span class="demo-section-sub">Separate experimental branch coupling operator-agnostic pilots (Human &cong; LLM &cong; Sim) via a narrow-waist middleware onto unmodified <code>MVP-Full v4.1</code> · Demos 01–08 below remain bit-identical</span>
+      </div>
+
+      <div class="demo-grid">
+        <article class="demo-card featured-mvp" style="border-color:rgba(168,85,247,0.45);">
+          <div>
+            <div class="demo-badges">
+              <span class="badge-mvp" style="background:rgba(168,85,247,0.16);color:#d8b4fe;border-color:rgba(168,85,247,0.48);">&#9679; Paper 21 · Architecture A (Pure Sensory-Port Reins)</span>
+              <span class="badge-port">Waist: 2-Knob Gamepad &harr; Goggles · Chassis: M=4, K=14, P=4</span>
+              <span class="badge-port" style="color:#34d399;background:rgba(16,185,129,0.14);border-color:rgba(16,185,129,0.40)">0 Core Edits · 0.000 Target Leak · MuJoCo 4.1.0 WASM</span>
+            </div>
+            <h3>Demo 09 — Symbiotic Two-Robot Teleoperation &amp; Coupled-Oscillator Lab (Testbed A)</h3>
+            <p>
+              Standalone 3D MuJoCo 4.1.0 implementation of <strong>Paper 21 Architecture A ("Reins as Touch Sensors")</strong>. Two physically identical beacons (Emerald Edible Target vs. Crimson Decoy) emit strictly symmetric scent on <code>s[0..1]</code> (<strong>0.000 target-identity leak</strong>)—neither robot can solve the task alone. Hot-swap riders mid-stride between <strong>Human (WASD / Virtual Stick + FPV Goggles)</strong>, <strong>Adaptive Coupled Pilot-Sim</strong> (&eta;<sub>P</sub> &times; Latency L sweeps), <strong>1 Hz Async Pilot-LLM (L0/L1/L2 Playbook)</strong>, and <strong>No Rider (INV-06 Unplug)</strong> while injecting live <code>FL</code> leg severing, Ice Floor, or Payload.
+            </p>
+            <div class="demo-meta">
+              <span>Zero-Oracle Audited (worlds/symbiotic_quadruped)</span>
+              <span>·</span>
+              <span>Human &cong; LLM &cong; Sim Same Port</span>
+              <span>·</span>
+              <span>Py&harr;JS Parity 3.33e-16</span>
+            </div>
+          </div>
+          <div class="demo-actions">
+            <a class="btn btn-primary" href="./symbiotic-teleop/">Launch Demo 09 (3D) &rarr;</a>
+            <a class="btn" href="./symbiotic-teleop/?pilot=human">Ride as Human (WASD)</a>
+            <a class="btn" href="./symbiotic-teleop/?pilot=llm-l2">Watch 1 Hz Pilot-LLM (L2)</a>
+            <a class="btn" href="../research/reader.html?paper=symbiotic-two-robot-teleop-narrow-waist-coadaptation">Paper 21</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <!-- MVP-Full Architecture Demos -->
     <section aria-labelledby="mvp-demos-heading">
       <div class="demo-section-head">
-        <h2 id="mvp-demos-heading">MVP-Full Architecture Demos</h2>
+        <h2 id="mvp-demos-heading">MVP-Full Architecture Demos (Core Lineage · Demos 01–08)</h2>
         <span class="demo-section-sub">Canonical Python core + bit-exact Float64 ES Module JS port (v1.0 → v4.1 Zero-RAM Pure Analog, Parity &lt; 10⁻¹³) · Strict Black-Box Contract</span>
       </div>
 

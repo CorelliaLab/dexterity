@@ -84,18 +84,38 @@ window.DexteritySite = (function () {
       desc: 'World-side LIMA coaching (v1.1), 300-day motor hygiene (v1.2), continuous MOSAIC + LTM (v2.0), chunking audit, Block 6 cortex (v3.0), and the Android & Skill-Manifold Trilogy (Papers 18–20).'
     },
     {
-      id: 'companions',
+      id: 'symbiotic',
       num: 'V',
+      label: 'Symbiotic Two-Robot Teleoperation (Paper 21+)',
+      shortLabel: 'Symbiotic Teleop (21)',
+      range: 'Paper 21',
+      color: '#a855f7',
+      desc: 'Operator-agnostic (Human ≅ LLM) narrow-waist teleoperation, co-adaptive middleware, and pure sensory-port structural coupling over an autopoietic MVP-Full v4.1 chassis (Testbed A Quadruped → Stage 2 Dexterity).'
+    },
+    {
+      id: 'companions',
+      num: 'VI',
       label: 'Design Notes, Consultations & Specs',
-      shortLabel: 'Notes & Specs (9)',
-      range: 'C01 · N01–N07 · S01',
+      shortLabel: 'Notes & Specs (10)',
+      range: 'C01 · N01–N08 · S01',
       color: '#14b8a6',
-      desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, v3.1–v4.1 analog & HIL design notes, and implementation-exact specs.'
+      desc: 'External reviews, prospective architecture playbooks, emergent phenomenon forensics, v3.1–v4.1 analog & HIL design notes, symbiotic empirical audits, and implementation-exact specs.'
     }
   ];
 
   // Curated one-click guided reading paths
   const READING_TRACKS = [
+    {
+      id: 'symbiotic-teleop',
+      title: 'Symbiotic Two-Robot Teleoperation Branch (Paper 21+, Design Note 08 & Demo 09)',
+      desc: 'Follow the separate operator-agnostic (Human ≅ LLM) narrow-waist teleoperation branch: bow-tie architectural protection, Architecture A sensory-port reins over unmodified MVP-Full v4.1, 126-run coupled-oscillator & synchronized-sleep results, and the branch gate into Architecture B & fine manipulation.',
+      slugs: [
+        'design-note-07-streaming-analog-ca3-hil-v41',
+        'asynchronous-llm-neocortex-android-architecture',
+        'symbiotic-two-robot-teleop-narrow-waist-coadaptation',
+        'design-note-08-symbiotic-teleop-empirical-arch-a'
+      ]
+    },
     {
       id: 'analog-android',
       title: 'Zero-RAM Pure-Analog (v4.1) & The Android Trilogy (Papers 18–20)',
@@ -334,6 +354,21 @@ window.DexteritySite = (function () {
       summary: 'Live zero-backprop Observatory on canonical Demo 04.2 (No G4.5) uniting MVP-Full v4.1 Zero-RAM Pure-Analog Streaming (batch=1 1D PCN, Frey–Morris Synaptic Tag-and-Capture, 232-state CA3 engram/place memory, serial WTA, local NLMS, 8-substep RC loop & HIL wire telemetry) with v4.0 Path 2 PCN / Kolen–Pollack 0-WT / Pure Analog (4/6 G5, 120 1×1 relays) / 6-Bit Noisy Memristor / Centered ±β EqProp and v3.1 digital backprop reference.',
       tags: ['Demo', 'v4.1', 'v4.0', 'Block 6', 'Analog', 'Zero-RAM', 'CA3', 'HIL', 'Predictive Coding', 'PCN', 'EqProp', 'Kolen-Pollack', 'Zero Backprop', 'Memristor'],
       dependsOn: ['design-note-03-architectural-wall-block6-horizon', 'design-note-04-block6-branch-outcomes-v31', 'design-note-06-analog-local-learning-cortex-v40', 'design-note-07-streaming-analog-ca3-hil-v41']
+    },
+    {
+      id: 'demo-09',
+      kind: 'demo',
+      badge: 'Demo 09',
+      mapCode: 'D09',
+      mapLabel: 'Symb Teleop',
+      shortTitle: 'Demo 09 · Symbiotic Teleop',
+      title: 'Demo 09 — Symbiotic Two-Robot Teleoperation & Coupled-Oscillator Lab (Paper 21 · Arch A)',
+      repoPath: 'demos/symbiotic-teleop/index.html',
+      version: 'v4.1',
+      ports: 'Waist: 2-Knob Gamepad ↔ Goggles · Chassis: M=4, K=14, P=4',
+      summary: 'Standalone 3D MuJoCo 4.1.0 WASM + Three.js implementation of Paper 21 Architecture A (Pure Sensory-Port Structural Coupling — Reins as Touch Sensors) over unmodified MVP-Full v4.1. Features identical-scent Active vs. Decoy beacons (0.000 target-identity leak), live hot-swap between Human WASD/Stick, Adaptive Coupled Pilot-Sim, 1 Hz Async Pilot-LLM (L0/L1/L2 Playbook), and No-Rider INV-06 Unplug, FPV Goggles camera, and mid-life physical trauma.',
+      tags: ['Demo', 'Paper 21', 'Symbiotic Teleop', 'Narrow Waist', 'Architecture A', 'v4.1', 'MuJoCo', '3D', 'Coupled Oscillators', 'Human-LLM Equivalence', 'FPV Goggles'],
+      dependsOn: ['symbiotic-two-robot-teleop-narrow-waist-coadaptation', 'design-note-07-streaming-analog-ca3-hil-v41']
     }
   ];
 
@@ -943,6 +978,39 @@ window.DexteritySite = (function () {
         { title: 'Part 7 — Conclusion: From Blind Survival Chassis to Embodied Android', slug: 'part-7-conclusion-from-blind-survival-chassis-to-embodied-android' },
         { title: 'Primary References', slug: 'primary-references' }
       ]
+    },
+    {
+      num: '21',
+      slug: 'symbiotic-two-robot-teleop-narrow-waist-coadaptation',
+      file: 'Symbiotic_Two_Robot_Teleop_Narrow_Waist_CoAdaptation.md',
+      shortTitle: '21 · Symbiotic Teleop',
+      pillar: 'Two-Robot Symbiosis · Narrow-Waist Bow-Tie Protection · Sensory-Port Reins (Arch A) · Coupled-Oscillator Co-Adaptation · Demo 09 → Dexterity',
+      arc: 'symbiotic',
+      versions: ['v4.1'],
+      topics: ['Symbiotic Teleop', 'Architecture', 'Motor Control', 'Curriculum & LIMA', 'Manipulation'],
+      demos: ['demo-09', 'demo-07', 'demo-06', 'diagram-conceptual'],
+      dependsOn: ['asynchronous-llm-neocortex-android-architecture', 'design-note-07-streaming-analog-ca3-hil-v41', 'continuous-reflexes-mode-latching-long-range-memory-v2'],
+      orderLatest: 30,
+      mapLabel: 'Symbiotic Teleop',
+      title: 'Symbiotic Two-Robot Teleoperation: Narrow-Waist Structural Coupling, Co-Adaptive Middleware, and Operator-Agnostic Control Over an Autopoietic Chassis',
+      summary: 'Reframes LLM robotics from native motor control to operator-agnostic teleoperation: treats humans and frozen LLMs/VLMs as interchangeable pilots wearing the same heavily constrained "FPV goggles + gamepad" narrow waist over an autopoietic continual-learning chassis (MVP-Full v4.1). Synthesizes five literatures (Doyle–Csete bow-tie constraints that deconstrain, Goyal–Bengio Shared Global Workspace, Maturana–Varela structural coupling, Flemisch H-Metaphor & Hu et al. 2026 L2C fading coaching, Kelso HDC & Madduri et al. 2026 NMI two-learner co-adaptation, and Guo et al. 2026 RoboDawn closed-loop VLM teleop); specifies Architecture A (Primary: pure sensory-port structural coupling extending Demo 07 K=10→14 with zero edits to MVP-Full v4.1) while formally notating Architecture B (Follow-Up Variant: H-Metaphor action/manifold blending) behind an empirical gate; defines the five-stage Symb-Bench 01→05 protocol on Testbed A (Demo 07 3D MuJoCo Quadruped) plus a 6-point red-team; and charts Stage 2 transfer back to fine manipulation (Demo 06 7-DoF 3-Finger Rig — returning to the project namesake dexterity).',
+      words: 8001,
+      readMin: 36,
+      tables: 5,
+      diagrams: 1,
+      highlights: ['Human ≅ LLM Teleop Equivalence', 'Bow-Tie Narrow-Waist Protection', 'Arch A: Reins as Touch Sensors (0 Core Edits)', 'Arch B Notated: H-Metaphor Blending', 'Symb-Bench 01→05 (Demo 07 → Demo 06)'],
+      sections: [
+        { title: 'Abstract', slug: 'abstract' },
+        { title: 'Part 1 — The Core Reframing: From Native Control to Two-Robot Symbiotic Teleoperation', slug: 'part-1-the-core-reframing-from-native-control-to-two-robot-symbiotic-teleoperation' },
+        { title: 'Part 2 — Cross-Disciplinary Literature Survey & Exact Research Gap', slug: 'part-2-cross-disciplinary-literature-survey-exact-research-gap' },
+        { title: 'Part 3 — Formal System Architecture: The Narrow-Waist Symbiotic Stack', slug: 'part-3-formal-system-architecture-the-narrow-waist-symbiotic-stack' },
+        { title: 'Part 4 — Middleware Architectures: Architecture A (Primary) & Architecture B (Notated Follow-Up Branch)', slug: 'part-4-middleware-architectures-architecture-a-primary-architecture-b-notated-follow-up-branch' },
+        { title: 'Part 5 — Primary Experimental Testbed (`Testbed A`): `Demo 07` 3D MuJoCo 4.1.0 Bio-Quadruped', slug: 'part-5-primary-experimental-testbed-testbed-a-demo-07-3d-mujoco-410-bio-quadruped' },
+        { title: 'Part 6 — Adversarial Red-Team: Six Failure Modes to Watch For Experimentally', slug: 'part-6-adversarial-red-team-six-failure-modes-to-watch-for-experimentally' },
+        { title: 'Part 7 — Stage 2 Horizon: Returning to `dexterity` (Fine Manipulation)', slug: 'part-7-stage-2-horizon-returning-to-dexterity-fine-manipulation' },
+        { title: 'Part 8 — Summary & Implementation Readiness Checklist', slug: 'part-8-summary-implementation-readiness-checklist' },
+        { title: 'Primary References', slug: 'primary-references' }
+      ]
     }
   ];
 
@@ -1217,6 +1285,42 @@ window.DexteritySite = (function () {
       ]
     },
     {
+      num: 'N08',
+      kind: 'note',
+      badge: 'Design Note 08',
+      attribution: 'Empirical Evaluation & Branch-Gate Forensics · Paper 21 Architecture A (126 MuJoCo 3D Runs · Demo 09)',
+      slug: 'design-note-08-symbiotic-teleop-empirical-arch-a',
+      file: 'SYMBIOTIC_TELEOP_EMPIRICAL_ARCH_A.md',
+      repoPath: 'architecture/SYMBIOTIC_TELEOP_EMPIRICAL_ARCH_A.md',
+      shortTitle: 'Note 08 · Arch A (126 Runs)',
+      pillar: '126-Run Arch-A Proof · Inverted Reins (90% Disc) · Coupled-Oscillator Phase Diagram · Sleep-Synced LLM (3.2×) · Arch B Gate',
+      arc: 'companions',
+      versions: ['v4.1'],
+      topics: ['Symbiotic Teleop', 'Architecture', 'Motor Control', 'Forensics'],
+      demos: ['demo-09', 'demo-07'],
+      sourceDemos: ['demo-09'],
+      dependsOn: ['symbiotic-two-robot-teleop-narrow-waist-coadaptation'],
+      orderLatest: 31,
+      mapLabel: 'Arch A 126-Run',
+      title: 'Design Note 08: Symbiotic Two-Robot Teleoperation (Architecture A) — 126-Run Empirical Evaluation, Coupled-Oscillator Forensics & Architecture B Branch Gate',
+      summary: 'Complete 126-run MuJoCo 4.1.0 multi-seed evaluation of Paper 21 Architecture A ("Reins as Touch Sensors" over unmodified MVP-Full v4.1, 0 falls across all 126 runs, 0 leaks, 4.66e-15 checkpoint Py↔JS parity). Proves blank-slate structural coupling (82.5% ambiguous & 90.0% inverted-rein discrimination vs 52.4% no-rider chance, 0.000e+00 swap proof); maps the coupled-oscillator η_P × L inverted-U boundary (η_P=0.12: 0/12 collapses; nonlinear middleware beats raw monotonically +2.8 → +7.1 → +24.9 pp at L=1.50 s); uncovers why awake LLM_L2_continuous collapsed (11.5%, false polarity flips) while dock-time LLM_L2_sleep_sync won (36.5% late_wr = 3.2×, 66.1% disc, 0/3 collapses, 0/3 INV-06 unplug falls); and documents mid-life trauma forensics (S1_coadapt 40.4% best embodiment-agnostic arm vs S3 3/9 total collapses, alongside symmetric-load drift-chasing and S4_flat_trot yaw-jerk ceiling triggering Paper 21 §8.2 escalation into Architecture B).',
+      words: 4033,
+      readMin: 18,
+      tables: 6,
+      diagrams: 1,
+      highlights: ['82.5% / 90.0% Inverted-Rein Disc', 'Nonlinear +24.9 pp at L=1.50 s', 'Sleep-Synced LLM: 3.2× & 66.1% Disc', '0/126 Falls & 0/3 INV-06 Unplug', 'Triggers Arch B Branch Gate'],
+      sections: [
+        { title: '1. Executive Summary & Scientific Verdict', slug: '1-executive-summary-scientific-verdict' },
+        { title: '2. Verification & Invariant Audit Ledger', slug: '2-verification-invariant-audit-ledger' },
+        { title: '3. Symb-Bench 01: Pure Structural Coupling ("Can a Blind Horse Learn the Reins?")', slug: '3-symb-bench-01-pure-structural-coupling-can-a-blind-horse-learn-the-reins' },
+        { title: '4. Symb-Bench 02: Coupled-Oscillator Rate ($\\eta_P$) × Latency ($L$) Phase Diagram', slug: '4-symb-bench-02-coupled-oscillator-rate-etap-latency-l-phase-diagram' },
+        { title: '5. Symb-Bench 03: Mid-Life Physical Trauma Under Active Symbiotic Teleop', slug: '5-symb-bench-03-mid-life-physical-trauma-under-active-symbiotic-teleop' },
+        { title: '6. Symb-Bench 04: Asynchronous `Pilot-LLM` (`1.0 Hz / 0.85 s`), Synchronized Sleep & `INV-06`', slug: '6-symb-bench-04-asynchronous-pilot-llm-10-hz-085-s-synchronized-sleep-inv-06' },
+        { title: '7. `Symb-Bench 05` Branch-Gate Verdict: Architecture A vs Architecture B (`H-Metaphor`)', slug: '7-symb-bench-05-branch-gate-verdict-architecture-a-vs-architecture-b-h-metaphor' },
+        { title: '8. Reproduction Commands', slug: '8-reproduction-commands' }
+      ]
+    },
+    {
       num: 'S01',
       kind: 'spec',
       badge: 'Curriculum Spec',
@@ -1367,6 +1471,14 @@ window.DexteritySite = (function () {
       const lastNum = empiricalDocs[empiricalDocs.length - 1].num;
       empArc.shortLabel = `Empirical & Android (${firstNum}–${lastNum})`;
       empArc.range = `Papers ${firstNum}–${lastNum}`;
+    }
+    const symbDocs = PAPERS.filter(p => p.arc === 'symbiotic');
+    const symbArc = ARCS.find(a => a.id === 'symbiotic');
+    if (symbArc && symbDocs.length) {
+      const firstNum = symbDocs[0].num;
+      const lastNum = symbDocs[symbDocs.length - 1].num;
+      symbArc.shortLabel = firstNum === lastNum ? `Symbiotic Teleop (${firstNum})` : `Symbiotic Teleop (${firstNum}–${lastNum})`;
+      symbArc.range = firstNum === lastNum ? `Paper ${firstNum}` : `Papers ${firstNum}–${lastNum}`;
     }
     const compArc = ARCS.find(a => a.id === 'companions');
     if (compArc) {
@@ -1645,7 +1757,7 @@ window.DexteritySite = (function () {
         id: 'corpus-map',
         badge: 'Corpus Map',
         title: 'Visual Corpus Evolution & Dependency Map',
-        summary: `Interactive 3-lane lineage subway map connecting Papers 01–${PAPERS[PAPERS.length - 1].num}, Design Notes 01–07, Consultation 01, and Demos 01–08.`,
+        summary: `Interactive 3-lane lineage subway map connecting Papers 01–${PAPERS[PAPERS.length - 1].num}, Design Notes 01–08, Consultation 01, and Demos 01–09.`,
         tags: ['map', 'lineage', 'graph', 'evolution', 'subway', 'timeline', 'navigation'],
         repoPath: 'research/?view=map'
       };

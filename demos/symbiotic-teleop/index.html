@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 09: Symbiotic Two-Robot Teleoperation Lab (Paper 21 · Arch A) — V. Simmons with Gemini | CorelliaLab</title>
+  <meta name="description" content="Live 60 FPS 3D MuJoCo 4.1.0 WebAssembly lab implementing Paper 21 Architecture A (Pure Sensory-Port Structural Coupling — Reins as Touch Sensors) over unmodified MVP-Full v4.1. Hot-swap between Human WASD/Gamepad, Adaptive Coupled-Oscillator Pilot-Sim, Asynchronous 1 Hz Pilot-LLM (L0/L1/L2 Playbook), and No-Rider INV-06 Unplug mid-stride." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111726'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='15' font-weight='700' fill='%2310b981'%3ED9%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../research/site.css?v=20261214-1" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    .sim-page {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 18px 20px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sim-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .badge-p21 {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.44);
+    }
+
+    .badge-waist {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.44);
+    }
+
+    .badge-arch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      background: rgba(245, 158, 11, 0.13);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.40);
+    }
+
+    .sim-header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.24rem, 2.2vw, 1.56rem);
+      letter-spacing: -0.02em;
+    }
+
+    .sim-sub {
+      margin: 0;
+      max-width: 880px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.52;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .ctrl-select {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .speed-group {
+      display: inline-flex;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .speed-group button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 6px 9px;
+      cursor: pointer;
+      border-right: 1px solid var(--border);
+    }
+
+    .speed-group button:last-child { border-right: none; }
+    .speed-group button.active {
+      background: var(--accent);
+      color: #08101c;
+    }
+
+    .plastic-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+    }
+
+    .plastic-toggle.frozen {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(370px, 0.90fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-bar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .panel-bar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-bar-title {
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-strip strong { color: var(--text); }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 400px;
+      background: #080d1a;
+      overflow: hidden;
+    }
+
+    #viewport3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+    }
+
+    .vp-loader {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 13, 26, 0.90);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 20;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      transition: opacity 0.25s ease;
+    }
+
+    .vp-loader.hidden { opacity: 0; pointer-events: none; }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid rgba(56, 189, 248, 0.22);
+      border-top-color: #10b981;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .vp-overlay-tl {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .vp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(9, 15, 29, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      backdrop-filter: blur(6px);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .vp-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .vp-pill.warn { border-color: rgba(244, 63, 94, 0.65); color: #fda4af; }
+    .vp-pill.warn .dot { background: #f43f5e; box-shadow: 0 0 8px #f43f5e; }
+    .vp-pill.cue { border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc; }
+    .vp-pill.cue .dot { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+
+    .vp-overlay-tr {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 5px;
+      z-index: 6;
+    }
+
+    .cam-btn {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.30);
+      background: rgba(9, 15, 29, 0.80);
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    .cam-btn.active {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
+
+    .vp-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(9, 15, 29, 0.76);
+      border: 1px solid rgba(148, 163, 184, 0.20);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .deck-box {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .deck-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .deck-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pilot-btn, .fault-btn {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .pilot-btn.active {
+      border-color: rgba(16, 185, 129, 0.75);
+      background: rgba(16, 185, 129, 0.20);
+      color: #6ee7b7;
+    }
+
+    .pilot-btn.unplug.active {
+      border-color: rgba(245, 158, 11, 0.75);
+      background: rgba(245, 158, 11, 0.20);
+      color: #fcd34d;
+    }
+
+    .fault-btn.active-danger {
+      border-color: rgba(244, 63, 94, 0.75);
+      background: rgba(244, 63, 94, 0.20);
+      color: #fda4af;
+    }
+
+    .fault-btn.active-warn {
+      border-color: rgba(245, 158, 11, 0.75);
+      background: rgba(245, 158, 11, 0.20);
+      color: #fcd34d;
+    }
+
+    .fault-btn.restore {
+      border-color: rgba(16, 185, 129, 0.50);
+      color: #34d399;
+    }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .slider-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .slider-item strong { color: var(--text); }
+    .slider-item input[type="range"] { width: 100%; accent-color: #10b981; }
+
+    .observer-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .obs-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .obs-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .obs-card-sub {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 0.68rem;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .metric-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-lbl {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 0.80rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gamepad-row {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #stickCanvas {
+      width: 96px;
+      height: 96px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 40px;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #38bdf8;
+      transition: width 0.08s linear;
+    }
+
+    .wmot-wrap {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .wmot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 34px);
+      gap: 3px;
+    }
+
+    .wmot-cell {
+      height: 24px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      font-weight: 700;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .prompt-box {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      line-height: 1.45;
+      color: #93c5fd;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      word-break: break-word;
+    }
+
+    #sparkCanvas {
+      width: 100%;
+      height: 104px;
+      display: block;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .bench-strip {
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .bench-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bench-item h4 {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent);
+    }
+
+    .bench-item p {
+      margin: 0;
+      font-size: 0.79rem;
+      line-height: 1.46;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="../../research/">
+        <span class="brand-mark">Dx</span>
+        <span>V. Simmons with Gemini</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">CorelliaLab · Demo 09 (Paper 21)</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="../../overview/">Overview</a>
+        <a class="nav-link" href="../../research/">Research TOC</a>
+        <a class="nav-link" href="../../research/reader.html?paper=symbiotic-two-robot-teleop-narrow-waist-coadaptation">Paper 21</a>
+        <a class="nav-link" href="../../research/reader.html?paper=design-note-08-symbiotic-teleop-empirical-arch-a">Note 08</a>
+        <a class="nav-link active" href="../">Demos</a>
+        <a class="nav-link" href="https://github.com/CorelliaLab/dexterity" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="nav-btn" type="button">Light Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="sim-page">
+    <section class="sim-header">
+      <div>
+        <div class="sim-badges">
+          <span class="badge-p21">&#9679; Paper 21 · Symbiotic Two-Robot Teleoperation (Arch A)</span>
+          <span class="badge-waist">Narrow Waist: 2-Knob Gamepad &harr; Goggles HUD</span>
+          <span class="badge-arch">Zero Edits to MVP-Full v4.1 (M=4 · K=14 · P=4)</span>
+        </div>
+        <h1>Demo 09 — Symbiotic Two-Robot Teleoperation &amp; Coupled-Oscillator Lab</h1>
+        <p class="sim-sub">
+          Two physically identical beacons spawn in real 3D MuJoCo 4.1.0 physics: an <strong>Emerald Edible Target</strong> and a <strong>Crimson Decoy</strong>. The autopoietic horse (unmodified <code>MVP-Full v4.1</code>) smells both identically (<strong>0.000 target-identity leak</strong>) and feels only <strong>4 anonymous rein touch sensors <code>s[10..13]</code></strong> from the Symbiotic Middleware. Hot-swap riders mid-stride—<strong>Human (WASD / Virtual Stick)</strong>, <strong>Adaptive Coupled Pilot-Sim</strong>, <strong>1 Hz Async Pilot-LLM (L0 / L1 / L2 Sleep-Sync / L2 Awake)</strong>, or <strong>No Rider (INV-06 Unplug)</strong>—and inject live leg severing, ice, or payload.
+        </p>
+      </div>
+
+      <div class="sim-controls">
+        <select id="chassisSelect" class="ctrl-select" aria-label="Chassis mode">
+          <option value="trained-v41">Chassis: Trained v4.1 Arch-A (Pure Analog)</option>
+          <option value="birth-v41">Chassis: Blank-Slate Birth (v4.1 Learn Reins Live)</option>
+          <option value="flat-trot">Chassis: Flat-Output Scripted Trot (Allopoietic Ref)</option>
+        </select>
+
+        <select id="stageSelect" class="ctrl-select" aria-label="Symbiotic stage">
+          <option value="auto">Stage: Auto (S0 → S4)</option>
+          <option value="0">Lock S0 (1-Beacon Acclimation)</option>
+          <option value="1">Lock S1 (2-Beacon 1.45 m)</option>
+          <option value="2">Lock S2 (2-Beacon 1.90 m)</option>
+          <option value="3" selected>Lock S3 (360° Semantic Arena · 2.35 m)</option>
+          <option value="4">Lock S4 (Long-Range 360° · 2.90 m)</option>
+        </select>
+
+        <button id="plasticToggle" class="plastic-toggle" type="button">
+          &#9679; Horse Plasticity: ON
+        </button>
+
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button type="button" data-speed="1" class="active">1&times;</button>
+          <button type="button" data-speed="4">4&times;</button>
+          <button type="button" data-speed="10">10&times;</button>
+          <button type="button" data-speed="20">20&times;</button>
+        </div>
+
+        <button id="pauseBtn" class="btn" type="button">Pause</button>
+        <button id="resetBtn" class="btn" type="button">Reset</button>
+      </div>
+    </section>
+
+    <section class="sim-grid">
+      <!-- Left: 3D Arena + Interchangeable Pilot Deck + Mid-Life Trauma Deck -->
+      <div class="panel">
+        <div class="panel-bar">
+          <div class="panel-bar-row">
+            <span class="panel-bar-title">
+              3D MuJoCo 4.1.0 Symbiotic Arena
+              <span id="stageBadge" style="font-family:var(--font-mono);font-size:0.71rem;color:#34d399;font-weight:600;">S3 · 360° Semantic Arena</span>
+            </span>
+            <span id="dayReadout" style="font-family:var(--font-mono);font-size:0.73rem;color:var(--muted);">Day 0.00 · 0.0 s</span>
+          </div>
+          <div class="telemetry-strip">
+            <span>Active Caps: <strong id="telCap" style="color:#34d399;">0</strong></span>
+            <span>Decoy Hits: <strong id="telDec" style="color:#fb7185;">0</strong></span>
+            <span>Discrim: <strong id="telDisc">—</strong></span>
+            <span>Sync &rho;: <strong id="telSync">+0.00</strong></span>
+            <span>Falls: <strong id="telFalls">0</strong></span>
+            <span>FPS: <strong id="telFps">60</strong></span>
+          </div>
+        </div>
+
+        <div class="viewport-wrap">
+          <div id="vpLoader" class="vp-loader">
+            <div class="spinner"></div>
+            <div id="vpLoaderText">Loading MuJoCo 4.1.0 WASM &amp; Architecture A checkpoint…</div>
+          </div>
+          <canvas id="viewport3d"></canvas>
+
+          <div class="vp-overlay-tl">
+            <div id="statusPill" class="vp-pill">
+              <span class="dot"></span>
+              <span id="statusPillText">Pilot: Sim (Adaptive) · Horse: v4.1 Plastic ON</span>
+            </div>
+            <div id="cuePill" class="vp-pill cue">
+              <span class="dot"></span>
+              <span id="cuePillText">HUD CUE: ALIGNED · &lambda;=0.65</span>
+            </div>
+            <div id="faultPill" class="vp-pill warn" style="display:none;">
+              <span class="dot"></span>
+              <span id="faultPillText">FAULT ACTIVE</span>
+            </div>
+          </div>
+
+          <div class="vp-overlay-tr">
+            <button type="button" class="cam-btn active" data-cam="follow">Chase</button>
+            <button type="button" class="cam-btn" data-cam="fpv">FPV Goggles</button>
+            <button type="button" class="cam-btn" data-cam="orbit">Free Orbit</button>
+            <button type="button" class="cam-btn" data-cam="top">Top-Down</button>
+          </div>
+
+          <div class="vp-hint" id="vpHint">Green = Active Edible Target · Red = Identical-Scent Decoy · Drag to orbit</div>
+        </div>
+
+        <!-- Plane 1: Interchangeable Pilot Hot-Swap Deck -->
+        <div class="deck-box">
+          <div class="deck-head">
+            <span><strong>Plane 1 · Interchangeable Narrow-Waist Riders</strong> (hot-swap live without resetting the horse!)</span>
+            <span id="pilotMetaReadout">Query: 4.0 Hz · Lag: 0.15 s</span>
+          </div>
+          <div class="deck-row">
+            <button type="button" class="pilot-btn active" data-pilot="sim">Pilot-Sim (Coupled Learner)</button>
+            <button type="button" class="pilot-btn" data-pilot="llm-l2-sleep">Pilot-LLM (L2 Sleep-Sync)</button>
+            <button type="button" class="pilot-btn" data-pilot="llm-l2">Pilot-LLM (L2 Awake)</button>
+            <button type="button" class="pilot-btn" data-pilot="llm-l1">Pilot-LLM (L1 HUD)</button>
+            <button type="button" class="pilot-btn" data-pilot="llm-l0">Pilot-LLM (L0 Static)</button>
+            <button type="button" class="pilot-btn" data-pilot="human">Pilot-Human (WASD / Stick)</button>
+            <button type="button" class="pilot-btn unplug" data-pilot="none">No Rider (INV-06 Unplug)</button>
+          </div>
+
+          <div class="slider-grid">
+            <label class="slider-item">
+              <span>Pilot Learn Rate &eta;<sub>P</sub>: <strong id="valEtaP">0.10</strong></span>
+              <input id="sliderEtaP" type="range" min="0" max="0.40" step="0.02" value="0.10" />
+            </label>
+            <label class="slider-item">
+              <span>Async Latency L: <strong id="valLat">0.20 s</strong></span>
+              <input id="sliderLat" type="range" min="0" max="1.60" step="0.05" value="0.20" />
+            </label>
+            <label class="slider-item">
+              <span>Coupling Kernel: <strong id="valCoup">Nonlinear &lambda;(t)</strong></span>
+              <select id="couplingSelect" class="ctrl-select" style="padding:3px 6px;font-size:0.68rem;">
+                <option value="nonlinear">Nonlinear Hysteretic &lambda;(t)</option>
+                <option value="raw">Raw Linear Pass-Through</option>
+              </select>
+            </label>
+            <label class="slider-item">
+              <span>Rein Polarity Stress: <strong id="valPol">Normal (+1)</strong></span>
+              <button id="btnFlipPol" class="fault-btn" type="button" style="padding:3px 6px;font-size:0.68rem;">Invert Pilot Reins</button>
+            </label>
+          </div>
+        </div>
+
+        <!-- Plane 4: Live Mid-Life Physical Trauma Deck -->
+        <div class="deck-box">
+          <div class="deck-head">
+            <span><strong>Plane 4 · Mid-Life Physical Faults</strong> (zero oracle fault flags — horse adapts via NLMS, rider sees foot load)</span>
+            <span id="activeFaultSummary">Nominal (4/4 legs · &mu;=1.05 · +0.0 kg)</span>
+          </div>
+          <div class="deck-row">
+            <button type="button" class="fault-btn" id="btnBreakFL">Sever FL Leg (0%)</button>
+            <button type="button" class="fault-btn" id="btnBreakBR">Sever BR Leg (0%)</button>
+            <button type="button" class="fault-btn" id="btnIce">Ice Floor (&mu;=0.16)</button>
+            <button type="button" class="fault-btn" id="btnPayload">Heavy Payload (+2.5 kg)</button>
+            <button type="button" class="fault-btn restore" id="btnRestore">Restore All</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Narrow-Waist Middleware & Read-Only Horse Observer -->
+      <aside class="panel">
+        <div class="panel-bar">
+          <div class="panel-bar-row">
+            <span class="panel-bar-title">Narrow-Waist Middleware &amp; Brain Observer</span>
+            <span id="obsModeBadge" style="font-family:var(--font-mono);font-size:0.70rem;color:#34d399;font-weight:700;">ARCH A · ZERO CORE EDITS</span>
+          </div>
+          <div class="telemetry-strip">
+            <span>Antennas: <strong>Symmetric (0 leak)</strong></span>
+            <span>Reins: <strong>s[10..13] Anonymous</strong></span>
+          </div>
+        </div>
+
+        <div class="observer-body">
+          <!-- Narrow-Waist 2-Knob Gamepad + Anonymous Rein Sensors -->
+          <div class="obs-card">
+            <div class="obs-card-head">
+              <span>Narrow Waist · 2-Knob Gamepad &rarr; Reins s[10..13]</span>
+              <span class="obs-card-sub" id="stickHint">Drag stick in Human mode</span>
+            </div>
+            <div class="gamepad-row">
+              <canvas id="stickCanvas" width="96" height="96"></canvas>
+              <div class="bar-list">
+                <div class="bar-row">
+                  <span>s[10] L-Rein</span>
+                  <div class="bar-track"><div class="bar-fill" id="reinBar0" style="width:0%;background:#38bdf8;"></div></div>
+                  <span id="reinVal0">0.00</span>
+                </div>
+                <div class="bar-row">
+                  <span>s[11] R-Rein</span>
+                  <div class="bar-track"><div class="bar-fill" id="reinBar1" style="width:0%;background:#f472b6;"></div></div>
+                  <span id="reinVal1">0.00</span>
+                </div>
+                <div class="bar-row">
+                  <span>s[12] Urge</span>
+                  <div class="bar-track"><div class="bar-fill" id="reinBar2" style="width:0%;background:#10b981;"></div></div>
+                  <span id="reinVal2">0.00</span>
+                </div>
+                <div class="bar-row">
+                  <span>s[13] Calm</span>
+                  <div class="bar-track"><div class="bar-fill" id="reinBar3" style="width:0%;background:#f59e0b;"></div></div>
+                  <span id="reinVal3">0.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coupled-Oscillator Dyad Metrics -->
+          <div class="obs-card">
+            <div class="obs-card-head">
+              <span>Coupled-Oscillator Synchronization &amp; Smoothness</span>
+              <span class="obs-card-sub" id="pilotStateSub">k_s=+1.05 · b=+0.00</span>
+            </div>
+            <div class="metric-grid">
+              <div class="metric-cell">
+                <span class="metric-lbl">Sync &rho;</span>
+                <span class="metric-val" id="mSync">+0.00</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">Phase Lag</span>
+                <span class="metric-val" id="mLag">0.00 s</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">Authority &lambda;</span>
+                <span class="metric-val" id="mLam">0.65</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">Yaw Jerk</span>
+                <span class="metric-val" id="mJerk">0.0</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">Chatter</span>
+                <span class="metric-val" id="mChat">0.00 Hz</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-lbl">Playbook Rev</span>
+                <span class="metric-val" id="mRev">0</span>
+              </div>
+            </div>
+            <canvas id="sparkCanvas" width="440" height="104"></canvas>
+          </div>
+
+          <!-- Live Goggles Prompt & Episodic Playbook -->
+          <div class="obs-card">
+            <div class="obs-card-head">
+              <span>FPV Goggles HUD Packet &amp; Episodic Playbook</span>
+              <span class="obs-card-sub">~110 tokens @ 0.5–4 Hz</span>
+            </div>
+            <div class="prompt-box" id="promptBox">Waiting for pilot query…</div>
+          </div>
+
+          <!-- Block 1 NLMS W_mot + Foot Loads (Read-Only Horse Observer) -->
+          <div class="obs-card">
+            <div class="obs-card-head">
+              <span>Autopoietic Horse · Block 1 Local NLMS W<sub>mot</sub> (4&times;4)</span>
+              <span class="obs-card-sub">e<sub>m</sub>=<strong id="obsEm">0.000</strong> · E<sub>s</sub>=<strong id="obsEs">0.80</strong></span>
+            </div>
+            <div class="wmot-wrap">
+              <div class="wmot-grid" id="wmotGrid"></div>
+              <div class="bar-list">
+                <div class="bar-row"><span>FL Load</span><div class="bar-track"><div class="bar-fill" id="flBar0" style="width:50%;background:#10b981;"></div></div><span id="flVal0">0.50</span></div>
+                <div class="bar-row"><span>FR Load</span><div class="bar-track"><div class="bar-fill" id="flBar1" style="width:50%;background:#10b981;"></div></div><span id="flVal1">0.50</span></div>
+                <div class="bar-row"><span>BL Load</span><div class="bar-track"><div class="bar-fill" id="flBar2" style="width:50%;background:#10b981;"></div></div><span id="flVal2">0.50</span></div>
+                <div class="bar-row"><span>BR Load</span><div class="bar-track"><div class="bar-fill" id="flBar3" style="width:50%;background:#10b981;"></div></div><span id="flVal3">0.50</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="bench-strip">
+      <div class="bench-item">
+        <h4>1. Zero-Leak Semantic Interdependence</h4>
+        <p>Swapping the Emerald Active Target and Crimson Decoy produces bit-identical onboard sensors (<code>max_diff = 0.000e+00</code>). Neither robot can solve <code>S1–S4</code> alone—true two-robot symbiosis.</p>
+      </div>
+      <div class="bench-item">
+        <h4>2. Architecture A: Reins as Touch Sensors</h4>
+        <p>Zero lines changed inside <code>organism/</code>. The 2-knob gamepad enters <code>MVP-Full v4.1</code> strictly as 4 anonymous bilateral sensory channels <code>s[10..13]</code>, preserving full operational closure.</p>
+      </div>
+      <div class="bench-item">
+        <h4>3. Human &cong; LLM Hot-Swap</h4>
+        <p>Click <strong>Pilot-Human</strong> (use <code>W/A/S/D</code> or Arrows, or drag the stick pad) then switch to <strong>Pilot-LLM (1 Hz L2 Playbook)</strong> or <strong>No Rider (INV-06 Unplug)</strong> live mid-stride without resetting weights.</p>
+      </div>
+      <div class="bench-item">
+        <h4>4. Live Two-Sided Trauma Recovery</h4>
+        <p>Sever <code>FL</code> or toggle <code>Ice Floor</code> mid-run and compare <strong>Autopoietic v4.1</strong> (NLMS + CA3 recalibrates gait while the rider adapts trim) against the <strong>Flat-Output Scripted Trot</strong> baseline.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../research/papers.js?v=20261222-1"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import loadMujoco from 'https://cdn.jsdelivr.net/npm/@mujoco/mujoco@4.1.0/mujoco.js';
+    import { BlackBoxAgent } from '../../organism/js/interface.js';
+    import { MVPFullOrganism } from '../../organism/js/mvp_full.js';
+    import {
+      STAGES,
+      LEG_NAMES,
+      NOMINAL_FRICTION,
+      SymbioticQuadrupedWorld,
+      NoRiderPilot,
+      HumanGamepadPilot,
+      ParametricSimPilot,
+      AsyncPlaybookLLMPilot,
+    } from '../../worlds/symbiotic_quadruped/js/world.js';
+
+    const params = new URLSearchParams(window.location.search);
+
+    const loaderEl = document.getElementById('vpLoader');
+    const loaderTextEl = document.getElementById('vpLoaderText');
+    const canvas3d = document.getElementById('viewport3d');
+    const chassisSelect = document.getElementById('chassisSelect');
+    const stageSelect = document.getElementById('stageSelect');
+    const plasticToggle = document.getElementById('plasticToggle');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const sliderEtaP = document.getElementById('sliderEtaP');
+    const sliderLat = document.getElementById('sliderLat');
+    const couplingSelect = document.getElementById('couplingSelect');
+    const btnFlipPol = document.getElementById('btnFlipPol');
+    const sparkCanvas = document.getElementById('sparkCanvas');
+    const sparkCtx = sparkCanvas.getContext('2d');
+    const stickCanvas = document.getElementById('stickCanvas');
+    const stickCtx = stickCanvas.getContext('2d');
+    const wmotGrid = document.getElementById('wmotGrid');
+
+    const wmotCells = [];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const div = document.createElement('div');
+        div.className = 'wmot-cell';
+        div.textContent = '0.00';
+        wmotGrid.appendChild(div);
+        wmotCells.push(div);
+      }
+    }
+
+    let speedMult = Math.max(1, Math.min(20, Number(params.get('speed')) || 1));
+    let paused = false;
+    let plasticityFrozen = false;
+    let camMode = 'follow';
+    let pilotMode = params.get('pilot') || 'sim';
+    let invertedPolarity = false;
+
+    let mujoco = null;
+    let xmlText = null;
+    let trainedCkpt = null;
+    let world = null;
+    let org = null;
+    let agent = null;
+    let pilot = null;
+    let humanPilot = new HumanGamepadPilot();
+
+    // Keyboard & virtual stick state for Human Pilot
+    const keysDown = new Set();
+    let stickDragging = false;
+    let stickSteer = 0.0;
+    let stickPace = 0.0;
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+        if (pilotMode === 'human') e.preventDefault();
+        keysDown.add(e.code);
+      }
+    });
+    window.addEventListener('keyup', (e) => keysDown.delete(e.code));
+
+    function updateStickFromPointer(e) {
+      const rect = stickCanvas.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+      // Left drag = +uSteer (CCW), Up drag = +uPace (forward)
+      stickSteer = Math.max(-1, Math.min(1, -nx));
+      stickPace = Math.max(-1, Math.min(1, ny));
+    }
+    stickCanvas.addEventListener('pointerdown', (e) => {
+      stickDragging = true;
+      stickCanvas.setPointerCapture(e.pointerId);
+      if (pilotMode !== 'human') selectPilot('human');
+      updateStickFromPointer(e);
+    });
+    stickCanvas.addEventListener('pointermove', (e) => {
+      if (stickDragging) updateStickFromPointer(e);
+    });
+    stickCanvas.addEventListener('pointerup', () => {
+      stickDragging = false;
+      stickSteer = 0.0;
+      stickPace = 0.0;
+    });
+
+    function syncHumanInput() {
+      if (pilotMode !== 'human') return;
+      if (stickDragging) {
+        humanPilot.setInput(stickSteer, stickPace);
+        return;
+      }
+      let st = 0.0;
+      let pc = 0.0;
+      if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) st += 0.9;
+      if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) st -= 0.9;
+      if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) pc += 0.9;
+      if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) pc -= 0.7;
+      humanPilot.setInput(st, pc);
+    }
+
+    // ------------------------------------------------------------------
+    // Three.js 3D Scene Setup
+    // ------------------------------------------------------------------
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090f1d);
+    scene.fog = new THREE.FogExp2(0x090f1d, 0.042);
+
+    const camera = new THREE.PerspectiveCamera(46, 16 / 10, 0.05, 80);
+    camera.position.set(-2.3, 1.85, 2.4);
+
+    const controls = new OrbitControls(camera, canvas3d);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 0.85;
+    controls.maxDistance = 14.0;
+    controls.target.set(0, 0.28, 0);
+
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.95));
+    const sunLight = new THREE.DirectionalLight(0xf8fafc, 1.85);
+    sunLight.position.set(5.5, 9.5, 4.5);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.left = -7;
+    sunLight.shadow.camera.right = 7;
+    sunLight.shadow.camera.top = 7;
+    sunLight.shadow.camera.bottom = -7;
+    scene.add(sunLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.50);
+    rimLight.position.set(-5, 3.5, -5);
+    scene.add(rimLight);
+
+    const mujocoRoot = new THREE.Group();
+    mujocoRoot.rotation.x = -Math.PI / 2;
+    scene.add(mujocoRoot);
+
+    function createGridTexture(isIce) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = isIce ? '#0c2742' : '#0f172a';
+      g.fillRect(0, 0, 512, 512);
+      g.fillStyle = isIce ? '#113558' : '#131f34';
+      g.fillRect(0, 0, 256, 256);
+      g.fillRect(256, 256, 256, 256);
+      g.strokeStyle = isIce ? 'rgba(125,211,252,0.34)' : 'rgba(148,163,184,0.16)';
+      g.lineWidth = 3;
+      g.strokeRect(1.5, 1.5, 509, 509);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(16, 16);
+      return tex;
+    }
+
+    const nominalFloorTex = createGridTexture(false);
+    const iceFloorTex = createGridTexture(true);
+    const floorMat = new THREE.MeshStandardMaterial({ map: nominalFloorTex, roughness: 0.78, metalness: 0.10 });
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(32, 32), floorMat);
+    floorMesh.receiveShadow = true;
+    mujocoRoot.add(floorMesh);
+
+    const borderPts = [
+      new THREE.Vector3(-5.0, -5.0, 0.01), new THREE.Vector3(5.0, -5.0, 0.01),
+      new THREE.Vector3(5.0, 5.0, 0.01), new THREE.Vector3(-5.0, 5.0, 0.01),
+      new THREE.Vector3(-5.0, -5.0, 0.01),
+    ];
+    mujocoRoot.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(borderPts),
+      new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.65 })
+    ));
+
+    function makeBeaconMesh(hexColor, hexEmissive) {
+      const grp = new THREE.Group();
+      const orb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16, 1),
+        new THREE.MeshStandardMaterial({ color: hexColor, emissive: hexEmissive, emissiveIntensity: 1.4, roughness: 0.2 })
+      );
+      orb.position.set(0, 0, 0.34);
+      grp.add(orb);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.43, 0.49, 48),
+        new THREE.MeshBasicMaterial({ color: hexEmissive, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+      );
+      ring.position.set(0, 0, 0.015);
+      grp.add(ring);
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.13, 1.35, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+      );
+      beam.rotation.x = Math.PI / 2;
+      beam.position.set(0, 0, 0.70);
+      grp.add(beam);
+      const light = new THREE.PointLight(hexEmissive, 1.6, 3.0);
+      light.position.set(0, 0, 0.45);
+      grp.add(light);
+      mujocoRoot.add(grp);
+      return { grp, orb };
+    }
+
+    const activeBeaconVis = makeBeaconMesh(0x34d399, 0x10b981);
+    const decoyBeaconVis = makeBeaconMesh(0xfb7185, 0xe11d48);
+
+    const MAX_TRAIL = 220;
+    const trailPosAttr = new THREE.BufferAttribute(new Float32Array(MAX_TRAIL * 3), 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', trailPosAttr);
+    trailGeo.setDrawRange(0, 0);
+    mujocoRoot.add(new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })));
+
+    let geomMeshes = [];
+    let payloadMesh = null;
+    const tmpMat4 = new THREE.Matrix4();
+    const tmpQuat = new THREE.Quaternion();
+    const prevFollowTarget = new THREE.Vector3(0, 0.28, 0);
+
+    function rebuildRobotMeshes() {
+      for (const rec of geomMeshes) {
+        mujocoRoot.remove(rec.mesh);
+        rec.mesh.geometry.dispose();
+        rec.mesh.material.dispose();
+      }
+      geomMeshes = [];
+      payloadMesh = null;
+      const model = world.model;
+      for (let g = 1; g < model.ngeom; g++) {
+        const gType = model.geom_type[g];
+        const sx = model.geom_size[3 * g];
+        const sy = model.geom_size[3 * g + 1];
+        const sz = model.geom_size[3 * g + 2];
+        const baseColor = new THREE.Color(model.geom_rgba[4 * g], model.geom_rgba[4 * g + 1], model.geom_rgba[4 * g + 2]);
+        let geo;
+        const scale = new THREE.Vector3(1, 1, 1);
+        if (gType === 2) geo = new THREE.SphereGeometry(sx, 20, 16);
+        else if (gType === 3) { geo = new THREE.CapsuleGeometry(sx, Math.max(0.001, 2 * sy), 10, 18); geo.rotateX(Math.PI / 2); }
+        else if (gType === 4) { geo = new THREE.SphereGeometry(1, 24, 18); scale.set(sx, sy, sz); }
+        else if (gType === 5) { geo = new THREE.CylinderGeometry(sx, sx, 2 * sy, 18); geo.rotateX(Math.PI / 2); }
+        else geo = new THREE.BoxGeometry(2 * sx, 2 * sy, 2 * sz);
+
+        const isVisor = g === 2;
+        const legIdx = g >= 4 ? Math.floor((g - 4) / 3) : -1;
+        const isFoot = legIdx >= 0 && (g - 4) % 3 === 2;
+        const mat = new THREE.MeshStandardMaterial({
+          color: baseColor,
+          roughness: isVisor ? 0.15 : 0.42,
+          metalness: isVisor ? 0.1 : 0.35,
+          emissive: isVisor ? new THREE.Color(0x38bdf8) : new THREE.Color(0x000000),
+          emissiveIntensity: isVisor ? 1.15 : 0.0,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.scale.copy(scale);
+        mesh.castShadow = !isVisor;
+        mesh.receiveShadow = true;
+        if (g === 1) {
+          payloadMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 0.18, 0.09),
+            new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.35, metalness: 0.6 })
+          );
+          payloadMesh.position.set(0, 0, 1.35);
+          payloadMesh.scale.set(1 / sx, 1 / sy, 1 / sz);
+          payloadMesh.visible = false;
+          mesh.add(payloadMesh);
+        }
+        mujocoRoot.add(mesh);
+        geomMeshes.push({ g, mesh, baseColor, legIdx, isFoot });
+      }
+    }
+
+    function buildPilotInstance(mode) {
+      const eta = Number(sliderEtaP.value);
+      const sign = invertedPolarity ? -1.0 : 1.0;
+      if (mode === 'human') return humanPilot;
+      if (mode === 'none') return new NoRiderPilot();
+      if (mode === 'llm-l0') return new AsyncPlaybookLLMPilot({ tier: 'L0', seed: 101, initPolarityError: invertedPolarity, initOversteer: 1.45 });
+      if (mode === 'llm-l1') return new AsyncPlaybookLLMPilot({ tier: 'L1', seed: 101, initPolarityError: invertedPolarity, initOversteer: 1.45 });
+      if (mode === 'llm-l2-sleep') return new AsyncPlaybookLLMPilot({ tier: 'L2', sleepSyncOnly: true, seed: 101, initPolarityError: invertedPolarity, initOversteer: 1.45 });
+      if (mode === 'llm-l2') return new AsyncPlaybookLLMPilot({ tier: 'L2', sleepSyncOnly: false, seed: 101, initPolarityError: invertedPolarity, initOversteer: 1.45 });
+      return new ParametricSimPilot({ seed: 101, initSteerGain: 1.05 * sign, etaPilot: eta });
+    }
+
+    function applyMiddlewareSettings() {
+      if (!world) return;
+      const isLLM = pilotMode.startsWith('llm-');
+      const lat = Number(sliderLat.value);
+      world.middleware.config.latencyS = lat;
+      world.middleware.config.pilotPeriodS = isLLM ? Math.max(0.85, lat) : Math.max(0.20, lat * 0.6);
+      world.middleware.config.couplingMode = couplingSelect.value;
+      world.middleware.config.coachingEnabled = pilotMode !== 'llm-l0';
+      document.getElementById('valEtaP').textContent = Number(sliderEtaP.value).toFixed(2);
+      document.getElementById('valLat').textContent = `${lat.toFixed(2)} s`;
+      document.getElementById('valCoup').textContent = couplingSelect.value === 'nonlinear' ? 'Nonlinear λ(t)' : 'Raw Linear';
+      document.getElementById('valPol').textContent = invertedPolarity ? 'Inverted (-1)' : 'Normal (+1)';
+      const hz = (1.0 / world.middleware.config.pilotPeriodS).toFixed(1);
+      document.getElementById('pilotMetaReadout').textContent =
+        pilotMode === 'human' ? `Human Live · Lag: ${lat.toFixed(2)} s` : `Query: ${hz} Hz · Lag: ${lat.toFixed(2)} s`;
+    }
+
+    function selectPilot(mode) {
+      pilotMode = mode;
+      if (mode.startsWith('llm-') && Number(sliderLat.value) < 0.65) {
+        sliderLat.value = '0.80';
+      } else if (mode === 'human') {
+        sliderLat.value = '0.05';
+      }
+      pilot = buildPilotInstance(mode);
+      applyMiddlewareSettings();
+      document.querySelectorAll('.pilot-btn').forEach((b) => b.classList.toggle('active', b.dataset.pilot === mode));
+      document.getElementById('vpHint').textContent =
+        mode === 'human'
+          ? 'HUMAN CONTROL ACTIVE: Use W/A/S/D or Arrow keys (or drag stick pad) · Green = Target · Red = Decoy'
+          : 'Green = Active Edible Target · Red = Identical-Scent Decoy · Drag to orbit';
+    }
+
+    function createSimulation() {
+      if (!mujoco || !xmlText) return;
+      if (world) world.dispose();
+      const stageVal = stageSelect.value;
+      const startStage = stageVal === 'auto' ? 0 : Number(stageVal);
+      const lockStage = stageVal !== 'auto';
+      world = new SymbioticQuadrupedWorld(mujoco, xmlText, {
+        seed: 101,
+        startStage,
+        lockStage,
+        antennaMode: 'ambiguous',
+        middleware: { couplingMode: couplingSelect.value, latencyS: Number(sliderLat.value) },
+      });
+
+      const chassisMode = chassisSelect.value;
+      if (chassisMode === 'flat-trot') {
+        org = null;
+        agent = null;
+      } else {
+        org = new MVPFullOrganism({ num_actuators: 4, num_sensors: 14, num_proprio: 4, dt: 1 / 60, seed: 101 }, '4.1');
+        if (chassisMode === 'trained-v41' && trainedCkpt) {
+          org.loadCheckpoint(trainedCkpt, true);
+        }
+        org.setPlasticityFrozen(plasticityFrozen);
+        agent = new BlackBoxAgent(org);
+      }
+
+      pilot = buildPilotInstance(pilotMode);
+      applyMiddlewareSettings();
+      rebuildRobotMeshes();
+      syncControlsUI();
+    }
+
+    function resizeRenderer() {
+      const rect = canvas3d.parentElement.getBoundingClientRect();
+      const w = Math.max(300, Math.floor(rect.width));
+      const h = Math.max(240, Math.floor(rect.height));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resizeRenderer);
+    resizeRenderer();
+
+    function syncSceneFromPhysics(animTimeSec) {
+      if (!world) return;
+      const xpos = world.data.geom_xpos;
+      const xmat = world.data.geom_xmat;
+      const touch = world.data.sensordata;
+      const gains = world.legGains;
+
+      for (const rec of geomMeshes) {
+        const g = rec.g;
+        rec.mesh.position.set(xpos[3 * g], xpos[3 * g + 1], xpos[3 * g + 2]);
+        const m = 9 * g;
+        tmpMat4.set(
+          xmat[m], xmat[m + 1], xmat[m + 2], 0,
+          xmat[m + 3], xmat[m + 4], xmat[m + 5], 0,
+          xmat[m + 6], xmat[m + 7], xmat[m + 8], 0,
+          0, 0, 0, 1
+        );
+        tmpQuat.setFromRotationMatrix(tmpMat4);
+        rec.mesh.quaternion.copy(tmpQuat);
+
+        if (rec.legIdx >= 0) {
+          const lg = gains[rec.legIdx];
+          if (lg <= 0.01) {
+            rec.mesh.material.color.setHex(0xf43f5e);
+            rec.mesh.material.emissive.setHex(0xe11d48);
+            rec.mesh.material.emissiveIntensity = 0.4 + 0.5 * Math.sin(animTimeSec * 7.0);
+          } else if (rec.isFoot) {
+            const fNorm = Math.min(1.0, touch[rec.legIdx] / 18.0);
+            rec.mesh.material.color.copy(rec.baseColor).lerp(new THREE.Color(0x10b981), fNorm);
+            rec.mesh.material.emissive.setHex(0x10b981);
+            rec.mesh.material.emissiveIntensity = fNorm * 1.1;
+          } else {
+            rec.mesh.material.color.copy(rec.baseColor);
+            rec.mesh.material.emissive.setHex(0x000000);
+            rec.mesh.material.emissiveIntensity = 0.0;
+          }
+        }
+      }
+
+      if (payloadMesh) payloadMesh.visible = world.payloadKg > 0.05;
+      const isIce = world.floorFriction < 0.45;
+      if (isIce && floorMat.map !== iceFloorTex) { floorMat.map = iceFloorTex; floorMat.roughness = 0.14; floorMat.needsUpdate = true; }
+      else if (!isIce && floorMat.map !== nominalFloorTex) { floorMat.map = nominalFloorTex; floorMat.roughness = 0.78; floorMat.needsUpdate = true; }
+
+      activeBeaconVis.grp.position.set(world.activeX, world.activeY, 0);
+      activeBeaconVis.orb.rotation.z = animTimeSec * 2.2;
+      activeBeaconVis.orb.position.z = 0.34 + 0.05 * Math.sin(animTimeSec * 3.0);
+
+      decoyBeaconVis.grp.visible = world.hasDecoy;
+      if (world.hasDecoy) {
+        decoyBeaconVis.grp.position.set(world.decoyX, world.decoyY, 0);
+        decoyBeaconVis.orb.rotation.z = -animTimeSec * 1.8;
+        decoyBeaconVis.orb.position.z = 0.34 + 0.05 * Math.cos(animTimeSec * 2.6);
+      }
+
+      const trail = world.trail;
+      const arr = trailPosAttr.array;
+      for (let i = 0; i < trail.length; i++) {
+        arr[3 * i] = trail[i][0];
+        arr[3 * i + 1] = trail[i][1];
+        arr[3 * i + 2] = 0.04;
+      }
+      trailPosAttr.needsUpdate = true;
+      trailGeo.setDrawRange(0, trail.length);
+
+      // Camera modes (MuJoCo Z-up -> Three Y-up: threeX=mx, threeY=mz, threeZ=-my)
+      const px = world.data.qpos[0];
+      const py = world.data.qpos[1];
+      const pz = world.data.qpos[2];
+      const { yaw } = world._publicState();
+      const targetThree = new THREE.Vector3(px, Math.max(0.25, pz + 0.06), -py);
+
+      if (camMode === 'fpv') {
+        // Rider's FPV Goggles perched right behind the horse's head looking forward!
+        const eyeX = px - 0.18 * Math.cos(yaw);
+        const eyeY = py - 0.18 * Math.sin(yaw);
+        const lookX = px + 2.5 * Math.cos(yaw);
+        const lookY = py + 2.5 * Math.sin(yaw);
+        camera.position.lerp(new THREE.Vector3(eyeX, Math.max(0.55, pz + 0.34), -eyeY), 0.25);
+        camera.lookAt(new THREE.Vector3(lookX, 0.30, -lookY));
+      } else if (camMode === 'top') {
+        camera.position.lerp(new THREE.Vector3(px, 7.6, -py + 0.01), 0.12);
+        controls.target.lerp(targetThree, 0.2);
+        controls.update();
+      } else if (camMode === 'follow') {
+        const delta = targetThree.clone().sub(prevFollowTarget);
+        camera.position.add(delta);
+        controls.target.copy(targetThree);
+        controls.update();
+      } else {
+        controls.update();
+      }
+      prevFollowTarget.copy(targetThree);
+    }
+
+    function drawGamepadStick(uSteer, uPace) {
+      const ctx = stickCtx;
+      const w = stickCanvas.width;
+      const h = stickCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 36, 0, Math.PI * 2);
+      ctx.moveTo(w / 2, 8); ctx.lineTo(w / 2, h - 8);
+      ctx.moveTo(8, h / 2); ctx.lineTo(w - 8, h / 2);
+      ctx.stroke();
+
+      const sx = w / 2 - uSteer * 34;
+      const sy = h / 2 - uPace * 34;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w / 2, h / 2);
+      ctx.lineTo(sx, sy);
+      ctx.stroke();
+
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSparkline() {
+      if (!world) return;
+      const ctx = sparkCtx;
+      const w = sparkCanvas.width;
+      const h = sparkCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const hist = world.history;
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.5); ctx.lineTo(w, h * 0.5);
+      ctx.stroke();
+
+      if (hist.length < 2) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px JetBrains Mono, monospace';
+        ctx.fillText('Accumulating 30 s telemetry buckets (try 4x–20x speed)…', 12, h * 0.5 + 4);
+        return;
+      }
+
+      const drawSeries = (getter, color, minV, maxV) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = (i / (hist.length - 1)) * (w - 12) + 6;
+          const norm = Math.max(0, Math.min(1, (getter(hist[i]) - minV) / (maxV - minV)));
+          const y = h - 10 - norm * (h - 20);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      };
+      drawSeries((d) => d.disc, '#10b981', 0, 1);
+      drawSeries((d) => d.syncCorr, '#38bdf8', -1, 1);
+      drawSeries((d) => d.lambdaAuth, '#f59e0b', 0, 1);
+    }
+
+    function syncControlsUI() {
+      plasticToggle.classList.toggle('frozen', plasticityFrozen);
+      plasticToggle.textContent = plasticityFrozen ? '● Horse Plasticity: FROZEN' : '● Horse Plasticity: ON';
+      document.querySelectorAll('.speed-group button').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.speed) === speedMult);
+      });
+      if (!world) return;
+      document.getElementById('btnBreakFL').classList.toggle('active-danger', world.legGains[0] <= 0.01);
+      document.getElementById('btnBreakBR').classList.toggle('active-danger', world.legGains[3] <= 0.01);
+      document.getElementById('btnIce').classList.toggle('active-warn', world.floorFriction < 0.45);
+      document.getElementById('btnPayload').classList.toggle('active-warn', world.payloadKg > 0.5);
+      const healthy = world.legGains.filter((g) => g > 0.5).length;
+      document.getElementById('activeFaultSummary').textContent =
+        `${healthy}/4 legs · μ=${world.floorFriction.toFixed(2)} · +${world.payloadKg.toFixed(1)} kg`;
+      const hasFault = healthy < 4 || world.floorFriction < 0.45 || world.payloadKg > 0.5;
+      document.getElementById('faultPill').style.display = hasFault ? 'inline-flex' : 'none';
+      document.getElementById('faultPillText').textContent = `FAULT: ${healthy}/4 legs · μ=${world.floorFriction.toFixed(2)} · +${world.payloadKg.toFixed(1)}kg`;
+    }
+
+    function updateHUD(fps) {
+      if (!world) return;
+      const tel = world.getTelemetry();
+      document.getElementById('stageBadge').textContent = tel.stageLabel;
+      document.getElementById('dayReadout').textContent = `Day ${tel.day.toFixed(2)} · ${tel.time.toFixed(1)} s`;
+      document.getElementById('telCap').textContent = String(tel.captures);
+      document.getElementById('telDec').textContent = String(tel.decoyHits);
+      const choices = tel.captures + tel.decoyHits;
+      document.getElementById('telDisc').textContent = choices > 0 ? `${(tel.discrimination * 100).toFixed(0)}%` : '—';
+      document.getElementById('telSync').textContent = `${tel.syncCorr >= 0 ? '+' : ''}${tel.syncCorr.toFixed(2)}`;
+      document.getElementById('telFalls').textContent = String(tel.falls);
+      document.getElementById('telFps').textContent = String(Math.round(fps));
+
+      const chassisLbl = chassisSelect.value === 'flat-trot' ? 'Flat Trot' : (plasticityFrozen ? 'v4.1 FROZEN' : 'v4.1 Plastic');
+      document.getElementById('statusPillText').textContent = `Pilot: ${pilotMode.toUpperCase()} · Horse: ${chassisLbl}`;
+      document.getElementById('cuePillText').textContent = `HUD CUE: ${tel.coachingCue} · λ=${tel.lambdaAuth.toFixed(2)}`;
+
+      drawGamepadStick(tel.uMedSteer, tel.uMedPace);
+      for (let i = 0; i < 4; i++) {
+        const rv = tel.reinSensors[i];
+        document.getElementById(`reinBar${i}`).style.width = `${Math.round(rv * 100)}%`;
+        document.getElementById(`reinVal${i}`).textContent = rv.toFixed(2);
+        const fv = tel.footLoad[i];
+        document.getElementById(`flBar${i}`).style.width = `${Math.round(fv * 100)}%`;
+        document.getElementById(`flVal${i}`).textContent = fv.toFixed(2);
+      }
+
+      document.getElementById('mSync').textContent = `${tel.syncCorr >= 0 ? '+' : ''}${tel.syncCorr.toFixed(2)}`;
+      document.getElementById('mLag').textContent = `${tel.syncLagS.toFixed(2)} s`;
+      document.getElementById('mLam').textContent = tel.lambdaAuth.toFixed(2);
+      document.getElementById('mJerk').textContent = tel.rmsYawJerk.toFixed(1);
+      document.getElementById('mChat').textContent = `${tel.chatterHz.toFixed(2)} Hz`;
+
+      const ps = pilot && typeof pilot.getPilotState === 'function' ? pilot.getPilotState() : {};
+      document.getElementById('mRev').textContent = String(ps.playbookRevisions || ps.updates || 0);
+      if (ps.kind === 'parametric_sim') {
+        document.getElementById('pilotStateSub').textContent = `k_s=${ps.kSteer >= 0 ? '+' : ''}${ps.kSteer.toFixed(2)} · bias=${ps.bSteer >= 0 ? '+' : ''}${ps.bSteer.toFixed(2)}`;
+      } else if (ps.kind && ps.kind.startsWith('async_llm')) {
+        document.getElementById('pilotStateSub').textContent = `gain=${ps.pbSteerGain} · lagDamp=${ps.pbLagDamp} · dec=${ps.pbDecoyMargin}`;
+      } else {
+        document.getElementById('pilotStateSub').textContent = ps.kind || 'none';
+      }
+
+      if (ps.lastPrompt) {
+        document.getElementById('promptBox').textContent = ps.lastPrompt;
+      } else if (tel.goggles) {
+        const g = tel.goggles;
+        document.getElementById('promptBox').textContent =
+          `FPV_GOGGLES t=${g.simTime.toFixed(1)}s S${g.stage} | tgt=${g.targetBearing >= 0 ? '+' : ''}${g.targetBearing.toFixed(2)}rad (${g.targetDist.toFixed(2)}m) | ` +
+          `yaw=${g.yawRate >= 0 ? '+' : ''}${g.yawRate.toFixed(2)} | weak=${g.suspectedWeakLeg || 'none'} | cue=${g.coachingCue}`;
+      }
+
+      if (org) {
+        const sn = org.inspect();
+        document.getElementById('obsEm').textContent = sn.b1.e_m.toFixed(3);
+        document.getElementById('obsEs').textContent = sn.b0a.e_slow.toFixed(2);
+        const wm = sn.b1.w_mot;
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const v = wm[r][c];
+            const cell = wmotCells[r * 4 + c];
+            cell.textContent = v.toFixed(2);
+            const mag = Math.min(1, Math.abs(v));
+            cell.style.background = v >= 0
+              ? `rgba(16, 185, 129, ${0.14 + 0.72 * mag})`
+              : `rgba(244, 63, 94, ${0.14 + 0.72 * mag})`;
+          }
+        }
+      }
+      drawSparkline();
+    }
+
+    // Event bindings
+    document.querySelectorAll('.pilot-btn').forEach((btn) => {
+      btn.addEventListener('click', () => selectPilot(btn.dataset.pilot));
+    });
+    sliderEtaP.addEventListener('input', () => {
+      if (pilot instanceof ParametricSimPilot) pilot.config.etaPilot = Number(sliderEtaP.value);
+      applyMiddlewareSettings();
+    });
+    sliderLat.addEventListener('input', () => applyMiddlewareSettings());
+    couplingSelect.addEventListener('change', () => applyMiddlewareSettings());
+    btnFlipPol.addEventListener('click', () => {
+      invertedPolarity = !invertedPolarity;
+      pilot = buildPilotInstance(pilotMode);
+      applyMiddlewareSettings();
+    });
+    chassisSelect.addEventListener('change', () => createSimulation());
+    stageSelect.addEventListener('change', () => {
+      if (!world) return;
+      if (stageSelect.value === 'auto') world.setStage(world.stage, false);
+      else world.setStage(Number(stageSelect.value), true);
+    });
+    plasticToggle.addEventListener('click', () => {
+      plasticityFrozen = !plasticityFrozen;
+      if (org) org.setPlasticityFrozen(plasticityFrozen);
+      syncControlsUI();
+    });
+    document.querySelectorAll('.speed-group button').forEach((btn) => {
+      btn.addEventListener('click', () => { speedMult = Number(btn.dataset.speed); syncControlsUI(); });
+    });
+    pauseBtn.addEventListener('click', () => { paused = !paused; pauseBtn.textContent = paused ? 'Resume' : 'Pause'; });
+    resetBtn.addEventListener('click', () => createSimulation());
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        camMode = btn.dataset.cam;
+        document.querySelectorAll('.cam-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+    document.getElementById('btnBreakFL').addEventListener('click', () => { if (world) { world.setLegGain(0, world.legGains[0] <= 0.01 ? 1.0 : 0.0); syncControlsUI(); } });
+    document.getElementById('btnBreakBR').addEventListener('click', () => { if (world) { world.setLegGain(3, world.legGains[3] <= 0.01 ? 1.0 : 0.0); syncControlsUI(); } });
+    document.getElementById('btnIce').addEventListener('click', () => { if (world) { world.setFloorFriction(world.floorFriction < 0.45 ? NOMINAL_FRICTION : 0.16); syncControlsUI(); } });
+    document.getElementById('btnPayload').addEventListener('click', () => { if (world) { world.setPayloadKg(world.payloadKg > 0.5 ? 0.0 : 2.5); syncControlsUI(); } });
+    document.getElementById('btnRestore').addEventListener('click', () => { if (world) { world.restoreAllPerturbations(); syncControlsUI(); } });
+
+    if (window.DexteritySite && typeof window.DexteritySite.initTheme === 'function') {
+      window.DexteritySite.initTheme(() => drawSparkline());
+    }
+
+    let lastFrameMs = performance.now();
+    let fpsEma = 60;
+    let hudAccum = 0;
+
+    function animate(nowMs) {
+      requestAnimationFrame(animate);
+      const dtMs = Math.max(1, nowMs - lastFrameMs);
+      lastFrameMs = nowMs;
+      fpsEma += (1000 / dtMs - fpsEma) * 0.12;
+
+      if (world && !paused) {
+        syncHumanInput();
+        const budgetStart = performance.now();
+        for (let s = 0; s < speedMult; s++) {
+          if (chassisSelect.value === 'flat-trot') world.stepFlatBaseline(pilot);
+          else world.step(agent, pilot);
+          if (s >= 1 && performance.now() - budgetStart > 26.0) break;
+        }
+      }
+
+      syncSceneFromPhysics(nowMs * 0.001);
+      renderer.render(scene, camera);
+
+      hudAccum += dtMs;
+      if (hudAccum >= 110) {
+        hudAccum = 0;
+        updateHUD(fpsEma);
+      }
+    }
+
+    async function boot() {
+      try {
+        loaderTextEl.textContent = 'Initializing MuJoCo 4.1.0 WASM & Architecture A checkpoint…';
+        const [mj, xmlResp, ckptResp] = await Promise.all([
+          loadMujoco(),
+          fetch('../../worlds/symbiotic_quadruped/quadruped.xml?v=20261222-1'),
+          fetch('../../worlds/symbiotic_quadruped/checkpoints/trained_v41_archA_s101.json?v=20261222-1').catch(() => ({ ok: false })),
+        ]);
+        mujoco = mj;
+        if (!xmlResp.ok) throw new Error(`Failed to fetch quadruped.xml (HTTP ${xmlResp.status})`);
+        xmlText = await xmlResp.text();
+        if (ckptResp && ckptResp.ok) {
+          trainedCkpt = await ckptResp.json();
+        } else {
+          chassisSelect.value = 'birth-v41';
+          stageSelect.value = 'auto';
+        }
+        createSimulation();
+        selectPilot(pilotMode);
+        loaderEl.classList.add('hidden');
+        requestAnimationFrame(animate);
+      } catch (err) {
+        console.error('Demo 09 boot failed:', err);
+        loaderTextEl.textContent = `Boot error: ${err.message || err}`;
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
