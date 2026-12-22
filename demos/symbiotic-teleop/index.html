@@ -594,6 +594,104 @@
       word-break: break-word;
     }
 
+    .proxy-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+    }
+
+    .proxy-badge.live {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.42);
+      color: #34d399;
+    }
+
+    .live-llm-drawer {
+      margin-top: 4px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .live-llm-drawer.open {
+      display: flex;
+    }
+
+    .live-llm-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    @media (max-width: 720px) {
+      .live-llm-grid { grid-template-columns: 1fr; }
+    }
+
+    .live-llm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--muted);
+    }
+
+    .live-llm-input {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 7px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      width: 100%;
+    }
+
+    .live-llm-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    .live-llm-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .live-llm-presets button {
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      cursor: pointer;
+    }
+
+    .live-llm-presets button:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
     #sparkCanvas {
       width: 100%;
       height: 104px;
@@ -669,13 +767,14 @@
         </div>
         <h1>Demo 09 — Symbiotic Two-Robot Teleoperation &amp; Coupled-Oscillator Lab</h1>
         <p class="sim-sub">
-          Two physically identical beacons spawn in real 3D MuJoCo 4.1.0 physics: an <strong>Emerald Edible Target</strong> and a <strong>Crimson Decoy</strong>. The autopoietic horse (unmodified <code>MVP-Full v4.1</code>) smells both identically (<strong>0.000 target-identity leak</strong>) and feels only <strong>4 anonymous rein touch sensors <code>s[10..13]</code></strong> from the Symbiotic Middleware. Hot-swap riders mid-stride—<strong>Human (WASD / Virtual Stick)</strong>, <strong>Adaptive Coupled Pilot-Sim</strong>, <strong>1 Hz Async Pilot-LLM (L0 / L1 / L2 Sleep-Sync / L2 Awake)</strong>, or <strong>No Rider (INV-06 Unplug)</strong>—and inject live leg severing, ice, or payload.
+          Two physically identical beacons spawn in real 3D MuJoCo 4.1.0 physics: an <strong>Emerald Edible Target</strong> and a <strong>Crimson Decoy</strong>. The autopoietic horse (unmodified <code>MVP-Full v4.1</code>) smells both identically (<strong>0.000 target-identity leak</strong>) and feels only <strong>4 anonymous rein touch sensors <code>s[10..13]</code></strong> from the Symbiotic Middleware. Default loads <strong>seed <code>s202</code></strong> (the 1/3 Arch-A seed that learned strong causal rein steering: <strong>94.7%</strong> Steer-Only disc vs <strong>42.9%</strong> No-Rider; switch to <code>s101</code> to inspect the weak seed-lottery failure mode). Hot-swap riders mid-stride: <strong>Human (WASD / Stick)</strong>, <strong>Pilot-Sim</strong>, <strong>Simulated 1 Hz LLM Proxies</strong>, an optional <strong>Live LLM API (BYO Key)</strong>, or <strong>No Rider (INV-06 Unplug)</strong>.
         </p>
       </div>
 
       <div class="sim-controls">
         <select id="chassisSelect" class="ctrl-select" aria-label="Chassis mode">
-          <option value="trained-v41">Chassis: Trained v4.1 Arch-A (Pure Analog)</option>
+          <option value="trained-s202" selected>Chassis: Trained v4.1 Arch-A (s202 · Best Seed)</option>
+          <option value="trained-s101">Chassis: Trained v4.1 Arch-A (s101 · Weak Seed)</option>
           <option value="birth-v41">Chassis: Blank-Slate Birth (v4.1 Learn Reins Live)</option>
           <option value="flat-trot">Chassis: Flat-Output Scripted Trot (Allopoietic Ref)</option>
         </select>
@@ -729,14 +828,14 @@
         <div class="viewport-wrap">
           <div id="vpLoader" class="vp-loader">
             <div class="spinner"></div>
-            <div id="vpLoaderText">Loading MuJoCo 4.1.0 WASM &amp; Architecture A checkpoint…</div>
+            <div id="vpLoaderText">Loading MuJoCo 4.1.0 WASM &amp; Architecture A checkpoints…</div>
           </div>
           <canvas id="viewport3d"></canvas>
 
           <div class="vp-overlay-tl">
             <div id="statusPill" class="vp-pill">
               <span class="dot"></span>
-              <span id="statusPillText">Pilot: Sim (Adaptive) · Horse: v4.1 Plastic ON</span>
+              <span id="statusPillText">Pilot: Sim (Adaptive) · Horse: v4.1 s202 Plastic ON</span>
             </div>
             <div id="cuePill" class="vp-pill cue">
               <span class="dot"></span>
@@ -766,12 +865,45 @@
           </div>
           <div class="deck-row">
             <button type="button" class="pilot-btn active" data-pilot="sim">Pilot-Sim (Coupled Learner)</button>
-            <button type="button" class="pilot-btn" data-pilot="llm-l2-sleep">Pilot-LLM (L2 Sleep-Sync)</button>
-            <button type="button" class="pilot-btn" data-pilot="llm-l2">Pilot-LLM (L2 Awake)</button>
-            <button type="button" class="pilot-btn" data-pilot="llm-l1">Pilot-LLM (L1 HUD)</button>
-            <button type="button" class="pilot-btn" data-pilot="llm-l0">Pilot-LLM (L0 Static)</button>
+            <button type="button" class="pilot-btn" data-pilot="llm-l2-sleep">Sim-LLM Proxy (L2 Sleep-Sync)</button>
+            <button type="button" class="pilot-btn" data-pilot="llm-l2">Sim-LLM Proxy (L2 Awake)</button>
+            <button type="button" class="pilot-btn" data-pilot="llm-l1">Sim-LLM Proxy (L1 HUD)</button>
+            <button type="button" class="pilot-btn" data-pilot="llm-l0">Sim-LLM Proxy (L0 Static)</button>
+            <button type="button" class="pilot-btn" data-pilot="llm-live">Live LLM API (BYO Key)</button>
             <button type="button" class="pilot-btn" data-pilot="human">Pilot-Human (WASD / Stick)</button>
             <button type="button" class="pilot-btn unplug" data-pilot="none">No Rider (INV-06 Unplug)</button>
+          </div>
+
+          <!-- Optional Real Browser Live LLM API Connector (BYO Key / Local Ollama) -->
+          <div id="liveLlmDrawer" class="live-llm-drawer">
+            <div class="live-llm-bar">
+              <span><strong>Real Live LLM Teleop (OpenAI-Compatible Chat Completions)</strong> · Memory-only key (never stored)</span>
+              <div class="live-llm-presets">
+                <span>Presets:</span>
+                <button type="button" data-llm-preset="gemini">Gemini</button>
+                <button type="button" data-llm-preset="openai">OpenAI</button>
+                <button type="button" data-llm-preset="openrouter">OpenRouter</button>
+                <button type="button" data-llm-preset="ollama">Local Ollama</button>
+              </div>
+            </div>
+            <div class="live-llm-grid">
+              <label class="live-llm-field">
+                <span>Endpoint URL (/chat/completions)</span>
+                <input id="liveLlmUrl" class="live-llm-input" type="text" value="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" />
+              </label>
+              <label class="live-llm-field">
+                <span>Model</span>
+                <input id="liveLlmModel" class="live-llm-input" type="text" value="gemini-2.5-flash" />
+              </label>
+              <label class="live-llm-field">
+                <span>API Key (blank for Ollama)</span>
+                <input id="liveLlmKey" class="live-llm-input" type="password" placeholder="sk-... / AIza..." autocomplete="off" />
+              </label>
+            </div>
+            <div class="live-llm-bar">
+              <button id="btnLiveLlmToggle" class="pilot-btn" type="button" style="padding:4px 10px;">Connect Live LLM</button>
+              <span id="liveLlmStatus">Disconnected — enter endpoint/key (or Local Ollama) and click Connect</span>
+            </div>
           </div>
 
           <div class="slider-grid">
@@ -780,8 +912,8 @@
               <input id="sliderEtaP" type="range" min="0" max="0.40" step="0.02" value="0.10" />
             </label>
             <label class="slider-item">
-              <span>Async Latency L: <strong id="valLat">0.20 s</strong></span>
-              <input id="sliderLat" type="range" min="0" max="1.60" step="0.05" value="0.20" />
+              <span>Async Latency L: <strong id="valLat">0.10 s</strong></span>
+              <input id="sliderLat" type="range" min="0" max="1.60" step="0.05" value="0.10" />
             </label>
             <label class="slider-item">
               <span>Coupling Kernel: <strong id="valCoup">Nonlinear &lambda;(t)</strong></span>
@@ -898,8 +1030,8 @@
           <!-- Live Goggles Prompt & Episodic Playbook -->
           <div class="obs-card">
             <div class="obs-card-head">
-              <span>FPV Goggles HUD Packet &amp; Episodic Playbook</span>
-              <span class="obs-card-sub">~110 tokens @ 0.5–4 Hz</span>
+              <span>FPV Goggles HUD Packet &amp; Playbook</span>
+              <span class="proxy-badge" id="promptModeBadge">Parametric Sim Learner</span>
             </div>
             <div class="prompt-box" id="promptBox">Waiting for pilot query…</div>
           </div>
@@ -927,19 +1059,19 @@
     <section class="bench-strip">
       <div class="bench-item">
         <h4>1. Zero-Leak Semantic Interdependence</h4>
-        <p>Swapping the Emerald Active Target and Crimson Decoy produces bit-identical onboard sensors (<code>max_diff = 0.000e+00</code>). Neither robot can solve <code>S1–S4</code> alone—true two-robot symbiosis.</p>
+        <p>Swapping the Emerald Active Target and Crimson Decoy produces bit-identical onboard sensors (<code>max_diff = 0.000e+00</code>). On <code>s202</code>, <strong>Steer-Only</strong> scores <code>18c/1d (94.7%)</code> while <strong>No-Rider</strong> scores <code>12c/16d (42.9% chance)</code>.</p>
       </div>
       <div class="bench-item">
-        <h4>2. Architecture A: Reins as Touch Sensors</h4>
-        <p>Zero lines changed inside <code>organism/</code>. The 2-knob gamepad enters <code>MVP-Full v4.1</code> strictly as 4 anonymous bilateral sensory channels <code>s[10..13]</code>, preserving full operational closure.</p>
+        <h4>2. Candid Arch-A Seed-Lottery Finding</h4>
+        <p>Architecture A injects reins strictly as 4 anonymous sensory pins <code>s[10..13]</code> (zero core edits). Only <strong>1/3 seeds (<code>s202</code>)</strong> wired strong steering (and still left-biased: <code>+1.40</code> vs <code>+0.07 rad/s</code>); compare with <code>s101</code> in the dropdown.</p>
       </div>
       <div class="bench-item">
-        <h4>3. Human &cong; LLM Hot-Swap</h4>
-        <p>Click <strong>Pilot-Human</strong> (use <code>W/A/S/D</code> or Arrows, or drag the stick pad) then switch to <strong>Pilot-LLM (1 Hz L2 Playbook)</strong> or <strong>No Rider (INV-06 Unplug)</strong> live mid-stride without resetting weights.</p>
+        <h4>3. Sim-LLM Proxy vs Real Live LLM API</h4>
+        <p>The <strong>Sim-LLM Proxy</strong> buttons run a deterministic 1 Hz playbook surrogate (no API calls) matching <code>Symb-Bench 04</code>. Click <strong>Live LLM API (BYO Key)</strong> to connect a real Gemini / OpenAI / OpenRouter / local Ollama model live.</p>
       </div>
       <div class="bench-item">
-        <h4>4. Live Two-Sided Trauma Recovery</h4>
-        <p>Sever <code>FL</code> or toggle <code>Ice Floor</code> mid-run and compare <strong>Autopoietic v4.1</strong> (NLMS + CA3 recalibrates gait while the rider adapts trim) against the <strong>Flat-Output Scripted Trot</strong> baseline.</p>
+        <h4>4. Live Two-Sided Trauma &amp; Arch-B Gate</h4>
+        <p>Sever <code>FL</code> or toggle <code>Ice Floor</code> mid-run and feel the gap between pure sensory-port <strong>v4.1 Arch-A</strong> and direct gait modulation (<strong>Flat-Output Scripted Trot</strong>)—the empirical motivation for Paper 22 Architecture B.</p>
       </div>
     </section>
   </main>
@@ -1000,14 +1132,146 @@
     let pilotMode = params.get('pilot') || 'sim';
     let invertedPolarity = false;
 
+    const liveLlmDrawer = document.getElementById('liveLlmDrawer');
+    const liveLlmUrlEl = document.getElementById('liveLlmUrl');
+    const liveLlmModelEl = document.getElementById('liveLlmModel');
+    const liveLlmKeyEl = document.getElementById('liveLlmKey');
+    const btnLiveLlmToggle = document.getElementById('btnLiveLlmToggle');
+    const liveLlmStatusEl = document.getElementById('liveLlmStatus');
+    const promptModeBadge = document.getElementById('promptModeBadge');
+
+    class LiveBrowserLLMPilot {
+      constructor() {
+        this.connected = false;
+        this.inFlight = false;
+        this.lastCmd = { uSteer: 0.0, uPace: 0.0 };
+        this.lastPrompt = '';
+        this.lastReply = '';
+        this.lastLatencyMs = 0;
+        this.callCount = 0;
+        this.errorCount = 0;
+        this.lastError = '';
+        this.playbookNotes = [];
+        this.recentOutcomes = [];
+      }
+
+      _formatPrompt(g) {
+        const dec = g.decoyBearing !== null && g.decoyDist !== null
+          ? `decoy_bearing=${g.decoyBearing >= 0 ? '+' : ''}${g.decoyBearing.toFixed(2)}rad decoy_dist=${g.decoyDist.toFixed(2)}m`
+          : 'decoy=none';
+        const pb = this.playbookNotes.length ? this.playbookNotes.join('; ') : 'none yet';
+        return (
+          `FPV_GOGGLES t=${g.simTime.toFixed(1)}s S${g.stage} | ` +
+          `target_bearing=${g.targetBearing >= 0 ? '+' : ''}${g.targetBearing.toFixed(2)}rad target_dist=${g.targetDist.toFixed(2)}m | ` +
+          `${dec} | speed=${g.speedFwd >= 0 ? '+' : ''}${g.speedFwd.toFixed(2)}m/s yaw_rate=${g.yawRate >= 0 ? '+' : ''}${g.yawRate.toFixed(2)}rad/s | ` +
+          `foot_load=[${g.footLoad.map((v) => v.toFixed(2)).join(', ')}] weak_leg=${g.suspectedWeakLeg || 'none'} | ` +
+          `sync=${g.syncCorr >= 0 ? '+' : ''}${g.syncCorr.toFixed(2)} lag=${g.syncLagS.toFixed(2)}s lambda=${g.lambdaAuth.toFixed(2)} | ` +
+          `cue=${g.coachingCue} | PLAYBOOK=[${pb}] | ` +
+          `Respond ONLY JSON {"u_steer": [-1,1], "u_pace": [-1,1]}.`
+        );
+      }
+
+      async _queryAPI(prompt) {
+        const url = liveLlmUrlEl.value.trim();
+        const model = liveLlmModelEl.value.trim();
+        const apiKey = liveLlmKeyEl.value.trim();
+        const isLocal = url.includes('localhost') || url.includes('127.0.0.1');
+        if (!url || !model || (!apiKey && !isLocal)) {
+          this.lastError = 'Missing URL, model, or API key';
+          liveLlmStatusEl.textContent = `Config needed: ${this.lastError}`;
+          return;
+        }
+        this.inFlight = true;
+        const t0 = performance.now();
+        try {
+          const headers = { 'Content-Type': 'application/json' };
+          if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              model,
+              temperature: 0.1,
+              max_tokens: 64,
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    'You are teleoperating a 4-legged autopoietic robot through FPV goggles and a 2-knob gamepad. ' +
+                    'Green target_bearing > 0 means target is to your LEFT (+u_steer pulls left rein CCW); target_bearing < 0 means RIGHT (-u_steer). ' +
+                    'Avoid decoy_bearing. Output ONLY valid JSON {"u_steer": float, "u_pace": float} in [-1, 1].',
+                },
+                { role: 'user', content: prompt },
+              ],
+            }),
+          });
+          const dtMs = Math.round(performance.now() - t0);
+          if (!resp.ok) {
+            const errTxt = (await resp.text()).slice(0, 140);
+            throw new Error(`HTTP ${resp.status}: ${errTxt}`);
+          }
+          const data = await resp.json();
+          const raw = String(data?.choices?.[0]?.message?.content || '').trim();
+          const s = raw.indexOf('{');
+          const e = raw.lastIndexOf('}');
+          if (s < 0 || e <= s) throw new Error(`Non-JSON reply: ${raw.slice(0, 80)}`);
+          const parsed = JSON.parse(raw.slice(s, e + 1));
+          const us = Math.max(-1, Math.min(1, Number(parsed.u_steer ?? parsed.uSteer ?? 0)));
+          const up = Math.max(-1, Math.min(1, Number(parsed.u_pace ?? parsed.uPace ?? 0.5)));
+          if (!Number.isFinite(us) || !Number.isFinite(up)) throw new Error('NaN command in JSON');
+          this.lastCmd = { uSteer: us, uPace: up };
+          this.lastLatencyMs = dtMs;
+          this.lastReply = raw.slice(0, 120);
+          this.callCount += 1;
+          this.lastError = '';
+          liveLlmStatusEl.textContent = `LIVE #${this.callCount} · ${dtMs} ms · u_steer=${us >= 0 ? '+' : ''}${us.toFixed(2)}, u_pace=${up >= 0 ? '+' : ''}${up.toFixed(2)}`;
+        } catch (err) {
+          this.errorCount += 1;
+          this.lastError = String(err.message || err).slice(0, 140);
+          liveLlmStatusEl.textContent = `API error (${this.errorCount}): ${this.lastError}`;
+        } finally {
+          this.inFlight = false;
+        }
+      }
+
+      act(goggles) {
+        const prompt = this._formatPrompt(goggles);
+        this.lastPrompt = this.lastReply ? `${prompt}\n→ LIVE REPLY (${this.lastLatencyMs} ms): ${this.lastReply}` : prompt;
+        if (this.connected && !this.inFlight) {
+          this._queryAPI(prompt);
+        }
+        return this.connected ? { ...this.lastCmd } : { uSteer: 0.0, uPace: 0.0 };
+      }
+
+      onEpisodeOutcome(outcome) {
+        this.recentOutcomes.push(outcome);
+        if (this.recentOutcomes.length > 6) this.recentOutcomes.shift();
+        const decs = this.recentOutcomes.filter((o) => o === 'decoy').length;
+        const caps = this.recentOutcomes.filter((o) => o === 'capture').length;
+        this.playbookNotes = [`recent=${caps}cap/${decs}dec`];
+      }
+
+      getPilotState() {
+        return {
+          kind: 'live_llm_api',
+          connected: this.connected,
+          calls: this.callCount,
+          latencyMs: this.lastLatencyMs,
+          updates: this.callCount,
+          lastPrompt: this.lastPrompt,
+        };
+      }
+    }
+
     let mujoco = null;
     let xmlText = null;
-    let trainedCkpt = null;
+    const trainedCkpts = {};
     let world = null;
     let org = null;
     let agent = null;
     let pilot = null;
     let humanPilot = new HumanGamepadPilot();
+    const liveLlmPilot = new LiveBrowserLLMPilot();
 
     // Keyboard & virtual stick state for Human Pilot
     const keysDown = new Set();
@@ -1243,6 +1507,7 @@
       const sign = invertedPolarity ? -1.0 : 1.0;
       if (mode === 'human') return humanPilot;
       if (mode === 'none') return new NoRiderPilot();
+      if (mode === 'llm-live') return liveLlmPilot;
       if (mode === 'llm-l0') return new AsyncPlaybookLLMPilot({ tier: 'L0', seed: 101, initPolarityError: invertedPolarity, initOversteer: 1.45 });
       if (mode === 'llm-l1') return new AsyncPlaybookLLMPilot({ tier: 'L1', seed: 101, initPolarityError: invertedPolarity, initOversteer: 1.45 });
       if (mode === 'llm-l2-sleep') return new AsyncPlaybookLLMPilot({ tier: 'L2', sleepSyncOnly: true, seed: 101, initPolarityError: invertedPolarity, initOversteer: 1.45 });
@@ -1252,35 +1517,47 @@
 
     function applyMiddlewareSettings() {
       if (!world) return;
-      const isLLM = pilotMode.startsWith('llm-');
+      const isProxyLLM = pilotMode.startsWith('llm-') && pilotMode !== 'llm-live';
+      const isLiveLLM = pilotMode === 'llm-live';
       const lat = Number(sliderLat.value);
-      world.middleware.config.latencyS = lat;
-      world.middleware.config.pilotPeriodS = isLLM ? Math.max(0.85, lat) : Math.max(0.20, lat * 0.6);
+      world.middleware.config.latencyS = isLiveLLM ? 0.0 : lat;
+      world.middleware.config.pilotPeriodS = isLiveLLM
+        ? Math.max(0.85, lat || 1.0)
+        : (isProxyLLM ? Math.max(0.85, lat) : (pilotMode === 'human' ? 1 / 60 : Math.max(0.20, lat * 0.6)));
       world.middleware.config.couplingMode = couplingSelect.value;
       world.middleware.config.coachingEnabled = pilotMode !== 'llm-l0';
       document.getElementById('valEtaP').textContent = Number(sliderEtaP.value).toFixed(2);
-      document.getElementById('valLat').textContent = `${lat.toFixed(2)} s`;
+      document.getElementById('valLat').textContent = isLiveLLM ? 'Real HTTP RTT' : `${lat.toFixed(2)} s`;
       document.getElementById('valCoup').textContent = couplingSelect.value === 'nonlinear' ? 'Nonlinear λ(t)' : 'Raw Linear';
       document.getElementById('valPol').textContent = invertedPolarity ? 'Inverted (-1)' : 'Normal (+1)';
       const hz = (1.0 / world.middleware.config.pilotPeriodS).toFixed(1);
       document.getElementById('pilotMetaReadout').textContent =
-        pilotMode === 'human' ? `Human Live · Lag: ${lat.toFixed(2)} s` : `Query: ${hz} Hz · Lag: ${lat.toFixed(2)} s`;
+        pilotMode === 'human'
+          ? `Human Direct (60 Hz) · Lag: ${lat.toFixed(2)} s`
+          : (isLiveLLM
+              ? `Live LLM API · Poll: ${hz} Hz`
+              : (isProxyLLM ? `Sim Proxy (no API) · ${hz} Hz · Lag: ${lat.toFixed(2)} s` : `Query: ${hz} Hz · Lag: ${lat.toFixed(2)} s`));
     }
 
     function selectPilot(mode) {
       pilotMode = mode;
-      if (mode.startsWith('llm-') && Number(sliderLat.value) < 0.65) {
+      if (mode.startsWith('llm-') && mode !== 'llm-live' && Number(sliderLat.value) < 0.65) {
         sliderLat.value = '0.80';
       } else if (mode === 'human') {
-        sliderLat.value = '0.05';
+        sliderLat.value = '0.00';
+      } else if (mode === 'sim' && Number(sliderLat.value) > 0.35) {
+        sliderLat.value = '0.10';
       }
+      liveLlmDrawer.classList.toggle('open', mode === 'llm-live');
       pilot = buildPilotInstance(mode);
       applyMiddlewareSettings();
-      document.querySelectorAll('.pilot-btn').forEach((b) => b.classList.toggle('active', b.dataset.pilot === mode));
+      document.querySelectorAll('.pilot-btn[data-pilot]').forEach((b) => b.classList.toggle('active', b.dataset.pilot === mode));
       document.getElementById('vpHint').textContent =
         mode === 'human'
           ? 'HUMAN CONTROL ACTIVE: Use W/A/S/D or Arrow keys (or drag stick pad) · Green = Target · Red = Decoy'
-          : 'Green = Active Edible Target · Red = Identical-Scent Decoy · Drag to orbit';
+          : (mode === 'llm-live'
+              ? 'LIVE LLM API MODE: Enter your API key (or local Ollama URL) above & click Connect Live LLM'
+              : 'Green = Active Edible Target · Red = Identical-Scent Decoy · Drag to orbit');
     }
 
     function createSimulation() {
@@ -1290,7 +1567,7 @@
       const startStage = stageVal === 'auto' ? 0 : Number(stageVal);
       const lockStage = stageVal !== 'auto';
       world = new SymbioticQuadrupedWorld(mujoco, xmlText, {
-        seed: 101,
+        seed: 202,
         startStage,
         lockStage,
         antennaMode: 'ambiguous',
@@ -1302,9 +1579,10 @@
         org = null;
         agent = null;
       } else {
-        org = new MVPFullOrganism({ num_actuators: 4, num_sensors: 14, num_proprio: 4, dt: 1 / 60, seed: 101 }, '4.1');
-        if (chassisMode === 'trained-v41' && trainedCkpt) {
-          org.loadCheckpoint(trainedCkpt, true);
+        org = new MVPFullOrganism({ num_actuators: 4, num_sensors: 14, num_proprio: 4, dt: 1 / 60, seed: 202 }, '4.1');
+        const ckpt = trainedCkpts[chassisMode];
+        if (ckpt) {
+          org.loadCheckpoint(ckpt, true);
         }
         org.setPlasticityFrozen(plasticityFrozen);
         agent = new BlackBoxAgent(org);
@@ -1519,9 +1797,41 @@
       document.getElementById('telFalls').textContent = String(tel.falls);
       document.getElementById('telFps').textContent = String(Math.round(fps));
 
-      const chassisLbl = chassisSelect.value === 'flat-trot' ? 'Flat Trot' : (plasticityFrozen ? 'v4.1 FROZEN' : 'v4.1 Plastic');
-      document.getElementById('statusPillText').textContent = `Pilot: ${pilotMode.toUpperCase()} · Horse: ${chassisLbl}`;
+      const chassisMap = {
+        'flat-trot': 'Flat Trot (Ref)',
+        'trained-s202': plasticityFrozen ? 'v4.1 s202 FROZEN' : 'v4.1 s202 Plastic',
+        'trained-s101': plasticityFrozen ? 'v4.1 s101 FROZEN' : 'v4.1 s101 Plastic',
+        'birth-v41': plasticityFrozen ? 'v4.1 Birth FROZEN' : 'v4.1 Birth Plastic',
+      };
+      const pilotLabelMap = {
+        sim: 'PILOT-SIM',
+        'llm-l2-sleep': 'SIM-PROXY L2-SLEEP',
+        'llm-l2': 'SIM-PROXY L2-AWAKE',
+        'llm-l1': 'SIM-PROXY L1-HUD',
+        'llm-l0': 'SIM-PROXY L0-STATIC',
+        'llm-live': liveLlmPilot.connected ? 'LIVE LLM API' : 'LIVE LLM (IDLE)',
+        human: 'HUMAN (WASD)',
+        none: 'NO RIDER (INV-06)',
+      };
+      document.getElementById('statusPillText').textContent = `Pilot: ${pilotLabelMap[pilotMode] || pilotMode} · Horse: ${chassisMap[chassisSelect.value] || 'v4.1'}`;
       document.getElementById('cuePillText').textContent = `HUD CUE: ${tel.coachingCue} · λ=${tel.lambdaAuth.toFixed(2)}`;
+
+      if (pilotMode === 'llm-live') {
+        promptModeBadge.textContent = liveLlmPilot.connected ? `LIVE LLM API (${liveLlmPilot.callCount} calls)` : 'LIVE LLM API (disconnected)';
+        promptModeBadge.classList.toggle('live', liveLlmPilot.connected);
+      } else if (pilotMode.startsWith('llm-')) {
+        promptModeBadge.textContent = 'SIMULATED 1 Hz PROXY (no live API)';
+        promptModeBadge.classList.remove('live');
+      } else if (pilotMode === 'human') {
+        promptModeBadge.textContent = 'Human Direct (60 Hz)';
+        promptModeBadge.classList.add('live');
+      } else if (pilotMode === 'none') {
+        promptModeBadge.textContent = 'UNPLUGGED (INV-06)';
+        promptModeBadge.classList.remove('live');
+      } else {
+        promptModeBadge.textContent = 'Parametric Sim Learner';
+        promptModeBadge.classList.remove('live');
+      }
 
       drawGamepadStick(tel.uMedSteer, tel.uMedPace);
       for (let i = 0; i < 4; i++) {
@@ -1544,7 +1854,11 @@
       if (ps.kind === 'parametric_sim') {
         document.getElementById('pilotStateSub').textContent = `k_s=${ps.kSteer >= 0 ? '+' : ''}${ps.kSteer.toFixed(2)} · bias=${ps.bSteer >= 0 ? '+' : ''}${ps.bSteer.toFixed(2)}`;
       } else if (ps.kind && ps.kind.startsWith('async_llm')) {
-        document.getElementById('pilotStateSub').textContent = `gain=${ps.pbSteerGain} · lagDamp=${ps.pbLagDamp} · dec=${ps.pbDecoyMargin}`;
+        document.getElementById('pilotStateSub').textContent = `proxy gain=${ps.pbSteerGain} · lagDamp=${ps.pbLagDamp} · dec=${ps.pbDecoyMargin}`;
+      } else if (ps.kind === 'live_llm_api') {
+        document.getElementById('pilotStateSub').textContent = ps.connected ? `live calls=${ps.calls} · RTT=${ps.latencyMs}ms` : 'disconnected';
+      } else if (pilotMode === 'human' && tel.goggles) {
+        document.getElementById('pilotStateSub').textContent = `yaw=${tel.goggles.yawRate >= 0 ? '+' : ''}${tel.goggles.yawRate.toFixed(2)} · v=${tel.goggles.speedFwd >= 0 ? '+' : ''}${tel.goggles.speedFwd.toFixed(2)}m/s`;
       } else {
         document.getElementById('pilotStateSub').textContent = ps.kind || 'none';
       }
@@ -1555,7 +1869,7 @@
         const g = tel.goggles;
         document.getElementById('promptBox').textContent =
           `FPV_GOGGLES t=${g.simTime.toFixed(1)}s S${g.stage} | tgt=${g.targetBearing >= 0 ? '+' : ''}${g.targetBearing.toFixed(2)}rad (${g.targetDist.toFixed(2)}m) | ` +
-          `yaw=${g.yawRate >= 0 ? '+' : ''}${g.yawRate.toFixed(2)} | weak=${g.suspectedWeakLeg || 'none'} | cue=${g.coachingCue}`;
+          `yaw=${g.yawRate >= 0 ? '+' : ''}${g.yawRate.toFixed(2)} | v=${g.speedFwd >= 0 ? '+' : ''}${g.speedFwd.toFixed(2)}m/s | weak=${g.suspectedWeakLeg || 'none'} | cue=${g.coachingCue}`;
       }
 
       if (org) {
@@ -1579,8 +1893,31 @@
     }
 
     // Event bindings
-    document.querySelectorAll('.pilot-btn').forEach((btn) => {
+    document.querySelectorAll('.pilot-btn[data-pilot]').forEach((btn) => {
       btn.addEventListener('click', () => selectPilot(btn.dataset.pilot));
+    });
+    const LLM_PRESETS = {
+      gemini: { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash' },
+      openai: { url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4.1-mini' },
+      openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'google/gemini-2.5-flash' },
+      ollama: { url: 'http://localhost:11434/v1/chat/completions', model: 'qwen2.5:7b' },
+    };
+    document.querySelectorAll('[data-llm-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = LLM_PRESETS[btn.dataset.llmPreset];
+        if (!p) return;
+        liveLlmUrlEl.value = p.url;
+        liveLlmModelEl.value = p.model;
+      });
+    });
+    btnLiveLlmToggle.addEventListener('click', () => {
+      liveLlmPilot.connected = !liveLlmPilot.connected;
+      btnLiveLlmToggle.classList.toggle('active', liveLlmPilot.connected);
+      btnLiveLlmToggle.textContent = liveLlmPilot.connected ? 'Disconnect Live LLM' : 'Connect Live LLM';
+      liveLlmStatusEl.textContent = liveLlmPilot.connected
+        ? 'Connected — dispatching live FPV_GOGGLES JSON queries…'
+        : 'Disconnected — reins decaying to 0 (INV-06 lease)';
+      if (liveLlmPilot.connected && pilotMode !== 'llm-live') selectPilot('llm-live');
     });
     sliderEtaP.addEventListener('input', () => {
       if (pilot instanceof ParametricSimPilot) pilot.config.etaPilot = Number(sliderEtaP.value);
@@ -1657,18 +1994,21 @@
 
     async function boot() {
       try {
-        loaderTextEl.textContent = 'Initializing MuJoCo 4.1.0 WASM & Architecture A checkpoint…';
-        const [mj, xmlResp, ckptResp] = await Promise.all([
+        loaderTextEl.textContent = 'Initializing MuJoCo 4.1.0 WASM & Architecture A checkpoints (s202 & s101)…';
+        const [mj, xmlResp, ckpt202Resp, ckpt101Resp] = await Promise.all([
           loadMujoco(),
-          fetch('../../worlds/symbiotic_quadruped/quadruped.xml?v=20261222-1'),
-          fetch('../../worlds/symbiotic_quadruped/checkpoints/trained_v41_archA_s101.json?v=20261222-1').catch(() => ({ ok: false })),
+          fetch('../../worlds/symbiotic_quadruped/quadruped.xml?v=20261222-2'),
+          fetch('../../worlds/symbiotic_quadruped/checkpoints/trained_v41_archA_s202.json?v=20261222-2').catch(() => ({ ok: false })),
+          fetch('../../worlds/symbiotic_quadruped/checkpoints/trained_v41_archA_s101.json?v=20261222-2').catch(() => ({ ok: false })),
         ]);
         mujoco = mj;
         if (!xmlResp.ok) throw new Error(`Failed to fetch quadruped.xml (HTTP ${xmlResp.status})`);
         xmlText = await xmlResp.text();
-        if (ckptResp && ckptResp.ok) {
-          trainedCkpt = await ckptResp.json();
-        } else {
+        if (ckpt202Resp && ckpt202Resp.ok) trainedCkpts['trained-s202'] = await ckpt202Resp.json();
+        if (ckpt101Resp && ckpt101Resp.ok) trainedCkpts['trained-s101'] = await ckpt101Resp.json();
+        if (!trainedCkpts['trained-s202'] && trainedCkpts['trained-s101']) {
+          chassisSelect.value = 'trained-s101';
+        } else if (!trainedCkpts['trained-s202'] && !trainedCkpts['trained-s101']) {
           chassisSelect.value = 'birth-v41';
           stageSelect.value = 'auto';
         }

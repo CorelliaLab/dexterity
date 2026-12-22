@@ -55,7 +55,21 @@ Before and after running all 126 benchmark runs, every hard architectural guardr
 - **Embodiment-Agnostic Structural Coupling Proven:** `A3_inverted` achieved **`90.0%` semantic discrimination** with cleanly negative causal correlation (`sync_corr = -0.38`: `-0.10`, `-0.59`, `-0.45` across the three seeds), proving the chassis never relies on any hardcoded sign convention for `s[10..13]`—it discovers whatever mapping stabilizes metabolic survival.
 - **Zero-Leak Empirical Confirmation:** `A2_no_rider` hit `11` active targets vs `10` decoys (`52.4%`, statistically indistinguishable from a 50% coin flip), confirming empirically what `[1/5]` proved algebraically (`max_diff = 0.000e+00`).
 - **Local Reflex + Narrow-Waist Synergy:** Comparing `A1_ambig` (`47` caps, `82.5%` disc) against `A1_blind` (`22` caps, `68.8%` disc) and `A2_no_rider` (`11` caps, `52.4%` disc) reveals super-additive synergy: **the narrow-waist rider supplies global semantic disambiguation while the chassis's symmetric local antennas supply zero-lag terminal homing**.
-- **Shared Mature 10-Day Baseline for `B02–B04`:** Extending blank-slate `A1_ambig` training to `10` days (`90,000` ticks) produced mature horses across all three seeds before stress-testing: `s101` reached **Stage 4** (`61` caps / `5` decoys, `92.4%` training disc; exported as [`trained_v41_archA_s101.json`](../worlds/symbiotic_quadruped/checkpoints/trained_v41_archA_s101.json)), `s202` reached **Stage 4** (`80` caps / `4` decoys, `95.2%` disc), and `s303` reached **Stage 3** (`50` caps / `15` decoys, `76.9%` disc).
+- **Shared Mature 10-Day Baseline for `B02–B04`:** Extending blank-slate `A1_ambig` training to `10` days (`90,000` ticks) produced mature horses across all three seeds before stress-testing: `s101` reached **Stage 4** (`61` caps / `5` decoys, `92.4%` training disc; exported as [`trained_v41_archA_s101.json`](../worlds/symbiotic_quadruped/checkpoints/trained_v41_archA_s101.json)), `s202` reached **Stage 4** (`80` caps / `4` decoys, `95.2%` disc; exported as [`trained_v41_archA_s202.json`](../worlds/symbiotic_quadruped/checkpoints/trained_v41_archA_s202.json) and set as Demo 09's default), and `s303` reached **Stage 3** (`50` caps / `15` decoys, `76.9%` disc).
+
+### 3.2 Direct Causal Steering Probe & The `1/3` Seed-Lottery Failure Mode (Candid Audit)
+
+Interactive human driving in Demo 09 exposed an essential nuance hidden by multi-seed aggregate win rates: **did every 10-day horse actually learn crisp, bidirectional rein steering, or did some seeds rely on local antenna homing plus weak online nudges?** To test this directly—and rule out any hidden pace-modulation ("hot/cold buzzer") shortcut—we ran two frozen-weight causal probes on all three 10-day checkpoints: (1) **10-second constant open-field holds** (`antenna_mode = off`, raw zero-latency reins) and (2) a **2-day Stage 3 ablation** separating `Full Pilot-Sim`, `Steer-Only` (`u_pace = +0.8` fixed), `Pace-Only` (`u_steer = 0` fixed), and `No-Rider` (`0, 0`):
+
+| 10-Day Checkpoint | Open-Field `FULL LEFT (+1)` | Open-Field `FULL RIGHT (-1)` | Open-Field `NO RIDER (0)` | S3 `Full` (Frozen) | S3 `Steer-Only` (`u_pace=0.8`) | S3 `Pace-Only` (`u_steer=0`) | S3 `No-Rider` (`0, 0`) |
+|---|---:|---:|---:|---|---|---|---|
+| **`s202` (Demo 09 Default)** | **`+1.404 rad/s`** (`+0.16 m/s`) | **`+0.069 rad/s`** (`+0.02 m/s`) | `+0.463 rad/s` (`+0.18 m/s`) | **`16c/0d` (`100%` disc, `76.2%` wr)** | **`18c/1d` (`94.7%` disc, `85.7%` wr, `sync=+0.47`)** | `10c/11d` (`47.6%` chance) | `12c/16d` (`42.9%` chance) |
+| **`s101` (Weak Seed)** | `-1.069 rad/s` (`-0.07 m/s`) | `-0.912 rad/s` (`-0.30 m/s`) | `-0.816 rad/s` (`-0.22 m/s`) | `6c/1d` (`85.7%` disc, `35.3%` wr) | `5c/1d` (`83.3%` disc, `31.2%` wr) | `3c/1d` (`20.0%` wr) | `0c/0d` (`0.0%` wr) |
+| **`s303` (Weak Seed)** | `+0.029 rad/s` (`+0.40 m/s`) | `+0.060 rad/s` (`+0.39 m/s`) | `+0.065 rad/s` (`+0.41 m/s`) | `2c/0d` (`14.3%` wr) | `1c/0d` (`7.1%` wr) | `0c/0d` (`0.0%` wr) | `0c/0d` (`0.0%` wr) |
+
+**Two critical conclusions from this probe:**
+1. **No Pace-Buzzer Cheat (`s202` genuinely steers on `u_steer`):** On `s202`, freezing `u_pace = +0.8` (`Steer-Only`) achieved **`18` active captures vs `1` decoy (`94.7%` disc, `85.7%` wr, `sync = +0.47`)**, whereas freezing `u_steer = 0` (`Pace-Only`) dropped to **`47.6%` (`10c/11d`)**—indistinguishable from `No-Rider` (`42.9%`, `12c/16d`). In open field with zero antennas, `s202` exhibits a genuine **`1.335 rad/s` (`76°/s`) causal yaw shift** between Full Left (`+1.404 rad/s`) and Full Right (`+0.069 rad/s`).
+2. **Severe Architecture A Seed Lottery (`1 / 3` Crisp Seeds) & Lopsided Turning:** Only **1 of 3 seeds (`s202`)** wired strong open-field steering into `s[10..13]`—and even `s202` remains strongly left-biased (`+1.404` left vs `+0.069` right, slow `0.16 m/s`). Meanwhile `s101` (which ended 10-day training at `sync = -0.20`) defaulted to a backwards clockwise circle (`-0.82` to `-1.07 rad/s`) unresponsive to direct human WASD input, and `s303` marched straight forward (`+0.40 m/s`) with near-zero open-field rein gain. Feeding 4 anonymous rein wires alongside 10 stronger local proprioceptive/antenna signals without an open-field rein-shaping phase or bidirectional skill-manifold modulation makes Architecture A **too fragile and seed-dependent for reliable teleoperation**.
 
 ---
 
@@ -124,9 +138,9 @@ Before and after running all 126 benchmark runs, every hard architectural guardr
 
 ---
 
-## 6. Symb-Bench 04: Asynchronous `Pilot-LLM` (`1.0 Hz / 0.85 s`), Synchronized Sleep & `INV-06`
+## 6. Symb-Bench 04: Asynchronous `Sim-LLM Proxy` (`1.0 Hz / 0.85 s`), Synchronized Sleep & `INV-06`
 
-**Protocol:** Shared 10-day mature Arch-A horses (`s101, s202, s303`) teleoperated by an authentic slow asynchronous `Pilot-LLM` (`pilot_period_s = 1.0 s`, `latency_s = 0.85 s`, initial rookie oversteer `1.45`) on Stage 3 for `4` days (`36,000` ticks) across `6` arms (`18` runs total).
+**Protocol & Transparency Note:** Shared 10-day mature Arch-A horses (`s101, s202, s303`) teleoperated by `AsyncPlaybookLLMPilot`—a **deterministic `1.0 Hz / 0.85 s` simulated LLM-playbook proxy** (zero external LLM API calls during the headless benchmark; formats the exact ~110-token `FPV_GOGGLES` JSON prompt packet and executes the Paper 21 `L0 / L1 / L2` playbook update rules, while live OpenAI/Gemini/OpenRouter/Ollama API connections are supported interactively in Demo 09 and via `make_openai_compatible_callback()` in `pilots.py`) on Stage 3 for `4` days (`36,000` ticks) across `6` arms (`18` runs total).
 
 | Arm | Upstream Adaptation Mechanism | Mean `wr` | Mean `late_wr` | Pooled Disc | Avg Playbook Revisions | Chatter (Hz) | Collapses (`late_wr=0`) | Unplug Falls | Per-Seed `late_wr (disc)` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
@@ -165,17 +179,18 @@ In [Paper 21 §8.2](../paper/Symbiotic_Two_Robot_Teleop_Narrow_Waist_CoAdaptatio
 
 | Paper 21 Gate Criterion | Measured Architecture A Result | Gate Status |
 |---|---|---|
-| Structural coupling beats chance & proves `0` leakage | `82.5%` (`A1_ambig`) and `90.0%` (`A3_inverted`) vs `52.4%` (`A2_no_rider`); `0.000e+00` swap diff | **PASSED** |
+| Structural coupling beats chance & proves `0` leakage | `82.5%` (`A1_ambig`) and `90.0%` (`A3_inverted`) vs `52.4%` (`A2_no_rider`); `0.000e+00` swap diff; `s202` Steer-Only `94.7%` vs Pace-Only `47.6%` | **PASSED** |
 | Coupled-oscillator stability corridor + nonlinear middleware gain | `eta = 0.12`: `0/12` collapses; nonlinear beats `raw` by `+24.9 pp` at `L = 1.50 s` | **PASSED** |
 | Synchronized sleep beats awake playbook updates + `INV-06` unplug safety | `L2_sleep_sync`: `3.2×` late_wr over `L2_continuous`, `66.1%` disc, `0/3` collapses, `0/3` unplug falls | **PASSED** |
 | **Escalation Trigger 1:** Async `1.0 Hz / 0.85 s` win-rate & yaw-jerk ceiling | `36.5%` late_wr (`1.0 Hz / 0.85 s`) vs `65.6–85.7%` low-latency; yaw jerk `1643–1833` vs `708` (`2.3×` higher) | **TRIGGERED → Arch B** |
 | **Escalation Trigger 2:** Trauma plasticity interference & symmetric-load drift-chasing | `S1_coadapt` (`40.4%`) beat `S2`/`S3` overall but trailed `S4_flat_trot` (`97.6%`), suffered `s202` plasticity interference vs frozen `S3`, and `s101` payload drift-chasing | **TRIGGERED → Arch B** |
+| **Escalation Trigger 3:** `1/3` Seed-Lottery & Asymmetric Open-Field Steering Authority | Only `1/3` mature seeds (`s202`) learned strong open-field rein steering (and still left-biased: `+1.40` vs `+0.07 rad/s`), while `s101` and `s303` failed to bind `s[10..13]` symmetrically to yaw | **TRIGGERED → Arch B** |
 
 ### Concrete Architectural Next Steps for Paper 22 / World 10 (Architecture B)
-1. **Bidirectional Skill-Manifold Blending (Keeping `INV-01` Intact):** Instead of hardcoding quadruped kinematics like `S4_flat_trot`, let the chassis expose an **embodiment-agnostic emergent motor-primitive subspace** (e.g., online PCA / directional efficacy vectors learned by Block 1 `W_mot` & Block 5 reflexes) that the middleware gently biases via stability-gated $\lambda_{\text{safe}}(t)$, reducing the `2.3×` yaw-jerk penalty while preserving zero morphology hardcoding.
+1. **Bidirectional Skill-Manifold Blending (Keeping `INV-01` Intact):** Instead of hardcoding quadruped kinematics like `S4_flat_trot`, let the chassis expose an **embodiment-agnostic emergent motor-primitive subspace** (e.g., online PCA / directional efficacy vectors learned by Block 1 `W_mot` & Block 5 reflexes) that the middleware gently biases via stability-gated $\lambda_{\text{safe}}(t)$, eliminating the `1/3` seed lottery and `2.3×` yaw-jerk penalty while preserving zero morphology hardcoding.
 2. **Stability-Gated Plasticity & Fault-Type-Aware Rider Damping:** Gate pilot bias adaptation (`b_steer`) on detected yaw-asymmetry rather than raw speed loss so symmetric-load faults (`+2.5 kg` Payload) do not induce moving-target drift-chasing while the horse recalibrates stride effort.
-3. **Sleep-Synchronized `L2` Playbook as Default:** Promote `LLM_L2_sleep_sync` (dock-time consolidation + live `L1` stateless HUD damping during awake operation) to the permanent default upstream adaptation law for all asynchronous LLM/VLM pilots.
-4. **Stage 2 Transfer (`dexterity` Namesake):** Once Architecture B lifts async `1.0 Hz / 0.85 s` quadruped win rate above `70%` and cuts yaw jerk toward `< 1000` without violating `INV-01`, transfer the narrow-waist + sleep-synced Playbook + skill-manifold middleware directly onto the `Demo 06` 7-DoF 3-Finger Manipulation Rig (`u_g = [grasp_force, rotate_torque, release_bias]`).
+3. **Sleep-Synchronized `L2` Playbook + Real Frontier LLM Evaluation:** Promote `LLM_L2_sleep_sync` (dock-time consolidation + live `L1` stateless HUD damping during awake operation) to the permanent default upstream adaptation law and benchmark against real live LLM/VLM APIs alongside the deterministic proxy.
+4. **Stage 2 Transfer (`dexterity` Namesake):** Once Architecture B lifts async `1.0 Hz / 0.85 s` quadruped win rate above `70%`, delivers symmetric bidirectional open-field steering across `3/3` seeds, and cuts yaw jerk toward `< 1000` without violating `INV-01`, transfer the narrow-waist + sleep-synced Playbook + skill-manifold middleware directly onto the `Demo 06` 7-DoF 3-Finger Manipulation Rig (`u_g = [grasp_force, rotate_torque, release_bias]`).
 
 ---
 

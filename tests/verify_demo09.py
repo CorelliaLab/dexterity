@@ -195,26 +195,34 @@ console.log(JSON.stringify(out));
 
 
 def check_v41_archA_checkpoint_parity() -> None:
-    if not CKPT_PATH.exists():
-        print(f"  [5/5] SKIPPED checkpoint check ({CKPT_PATH.name} not yet exported)")
+    ckpt_dir = CKPT_PATH.parent
+    candidates = [
+        ckpt_dir / "trained_v41_archA_s202.json",
+        ckpt_dir / "trained_v41_archA_s101.json",
+    ]
+    existing = [p for p in candidates if p.exists()]
+    if not existing:
+        print(f"  [5/5] SKIPPED checkpoint check (no trained_v41_archA_*.json exported yet)")
         return
-    ckpt = json.loads(CKPT_PATH.read_text(encoding="utf-8"))
-    errs = {}
-    for frozen in (False, True):
-        org = MVPFullOrganism(PortConfig(4, 14, 4, dt=1.0 / 60.0, seed=101), version="4.1")
-        org.load_checkpoint(ckpt, reset_episode_clock=True)
-        org.set_plasticity_frozen(frozen)
-        py_out = []
-        for i in range(90):
-            s = [0.20 + 0.05 * ((i + k) % 7) for k in range(14)]
-            p = [0.15 * (((i + j) % 5) - 2) for j in range(4)]
-            obs = Observation(dt=1.0 / 60.0, sensors=s, proprio=p, absorbed_energy=0.28 if i == 45 else 0.0)
-            py_out.append(org.step(obs).actuators)
+    summaries = []
+    for ckpt_p in existing:
+        ckpt = json.loads(ckpt_p.read_text(encoding="utf-8"))
+        errs = {}
+        for frozen in (False, True):
+            org = MVPFullOrganism(PortConfig(4, 14, 4, dt=1.0 / 60.0, seed=101), version="4.1")
+            org.load_checkpoint(ckpt, reset_episode_clock=True)
+            org.set_plasticity_frozen(frozen)
+            py_out = []
+            for i in range(90):
+                s = [0.20 + 0.05 * ((i + k) % 7) for k in range(14)]
+                p = [0.15 * (((i + j) % 5) - 2) for j in range(4)]
+                obs = Observation(dt=1.0 / 60.0, sensors=s, proprio=p, absorbed_energy=0.28 if i == 45 else 0.0)
+                py_out.append(org.step(obs).actuators)
 
-        js_script = f"""
+            js_script = f"""
 import fs from 'fs';
 import {{ MVPFullOrganism }} from './organism/js/mvp_full.js';
-const ckpt = JSON.parse(fs.readFileSync({json.dumps(str(CKPT_PATH))}, 'utf8'));
+const ckpt = JSON.parse(fs.readFileSync({json.dumps(str(ckpt_p))}, 'utf8'));
 const org = new MVPFullOrganism({{ num_actuators: 4, num_sensors: 14, num_proprio: 4, dt: 1/60, seed: 101 }}, '4.1');
 org.loadCheckpoint(ckpt, true);
 org.setPlasticityFrozen({str(frozen).lower()});
@@ -226,14 +234,13 @@ for (let i = 0; i < 90; i++) {{
 }}
 console.log(JSON.stringify(out));
 """
-        raw = subprocess.check_output(["node", "--input-type=module", "-e", js_script], cwd=ROOT, text=True)
-        js_out = json.loads(raw)
-        max_err = max(abs(py_out[t][m] - js_out[t][m]) for t in range(90) for m in range(4))
-        assert max_err < 1e-11, f"Arch-A v4.1 checkpoint Py<->JS parity failed (frozen={frozen}): {max_err}"
-        errs[frozen] = max_err
-    print(
-        f"  [5/5] Arch-A v4.1 (K=14) checkpoint Py <-> JS parity PASSED (Plastic={errs[False]:.2e} / Frozen={errs[True]:.2e})"
-    )
+            raw = subprocess.check_output(["node", "--input-type=module", "-e", js_script], cwd=ROOT, text=True)
+            js_out = json.loads(raw)
+            max_err = max(abs(py_out[t][m] - js_out[t][m]) for t in range(90) for m in range(4))
+            assert max_err < 1e-11, f"{ckpt_p.name} Py<->JS parity failed (frozen={frozen}): {max_err}"
+            errs[frozen] = max_err
+        summaries.append(f"{ckpt_p.stem}: Plastic={errs[False]:.2e}/Frozen={errs[True]:.2e}")
+    print(f"  [5/5] Arch-A v4.1 (K=14) checkpoint Py <-> JS parity PASSED ({'; '.join(summaries)})")
 
 
 def main() -> int:
